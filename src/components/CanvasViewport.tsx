@@ -72,6 +72,161 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   const [userGuides, setUserGuides] = useState<
     { id: string; type: "x" | "y"; pos: number }[]
   >([]);
+  const [draggingGuide, setDraggingGuide] = useState<{
+    id?: string;
+    type: "x" | "y";
+    pos: number;
+    isNew: boolean;
+  } | null>(null);
+
+  // Drag guideline helper from rulers or existing guidelines
+  const handleStartRulerDrag = (e: React.PointerEvent, spawnType: "x" | "y") => {
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    let hasMoved = false;
+
+    const handlePointerMove = (ev: PointerEvent) => {
+      const dist = Math.hypot(ev.clientX - startClientX, ev.clientY - startClientY);
+      if (dist > 3) {
+        hasMoved = true;
+        const curRect = containerRef.current?.getBoundingClientRect();
+        if (!curRect) return;
+        const curPos =
+          spawnType === "x"
+            ? Math.round((ev.clientX - curRect.left - panX) / scale)
+            : Math.round((ev.clientY - curRect.top - panY) / scale);
+        setDraggingGuide({
+          type: spawnType,
+          pos: curPos,
+          isNew: true,
+        });
+      }
+    };
+
+    const handlePointerUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+
+      const curRect = containerRef.current?.getBoundingClientRect();
+      if (!curRect) {
+        setDraggingGuide(null);
+        return;
+      }
+
+      if (!hasMoved) {
+        if (spawnType === "y") {
+          const clickX = Math.round((ev.clientX - curRect.left - panX) / scale);
+          if (clickX >= 0 && clickX <= slide.width) {
+            setUserGuides((prev) => [
+              ...prev,
+              {
+                id: `guide_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                type: "x",
+                pos: clickX,
+              },
+            ]);
+          }
+        } else {
+          const clickY = Math.round((ev.clientY - curRect.top - panY) / scale);
+          if (clickY >= 0 && clickY <= slide.height) {
+            setUserGuides((prev) => [
+              ...prev,
+              {
+                id: `guide_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                type: "y",
+                pos: clickY,
+              },
+            ]);
+          }
+        }
+      } else {
+        const finalPos =
+          spawnType === "x"
+            ? Math.round((ev.clientX - curRect.left - panX) / scale)
+            : Math.round((ev.clientY - curRect.top - panY) / scale);
+
+        const max = spawnType === "x" ? slide.width : slide.height;
+        if (finalPos >= 0 && finalPos <= max) {
+          setUserGuides((prev) => [
+            ...prev,
+            {
+              id: `guide_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              type: spawnType,
+              pos: finalPos,
+            },
+          ]);
+        }
+      }
+      setDraggingGuide(null);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+  };
+
+  const handleStartGuideMove = (
+    e: React.PointerEvent,
+    guide: { id: string; type: "x" | "y"; pos: number },
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    setDraggingGuide({
+      id: guide.id,
+      type: guide.type,
+      pos: guide.pos,
+      isNew: false,
+    });
+
+    const handlePointerMove = (ev: PointerEvent) => {
+      const curRect = containerRef.current?.getBoundingClientRect();
+      if (!curRect) return;
+      const curPos =
+        guide.type === "x"
+          ? Math.round((ev.clientX - curRect.left - panX) / scale)
+          : Math.round((ev.clientY - curRect.top - panY) / scale);
+      setDraggingGuide({
+        id: guide.id,
+        type: guide.type,
+        pos: curPos,
+        isNew: false,
+      });
+    };
+
+    const handlePointerUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+
+      const curRect = containerRef.current?.getBoundingClientRect();
+      if (!curRect) {
+        setDraggingGuide(null);
+        return;
+      }
+      const finalPos =
+        guide.type === "x"
+          ? Math.round((ev.clientX - curRect.left - panX) / scale)
+          : Math.round((ev.clientY - curRect.top - panY) / scale);
+
+      const max = guide.type === "x" ? slide.width : slide.height;
+      // If dragged out of artboard bounds (< -15 or > max + 15), remove guide
+      if (finalPos < 0 || finalPos > max) {
+        setUserGuides((prev) => prev.filter((g) => g.id !== guide.id));
+      } else {
+        setUserGuides((prev) =>
+          prev.map((g) => (g.id === guide.id ? { ...g, pos: finalPos } : g)),
+        );
+      }
+      setDraggingGuide(null);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+  };
 
   // Spacebar Hand Tool Listener
   React.useEffect(() => {
@@ -393,6 +548,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           scale={scale}
           snapToGrid={snapToGrid}
           gridSize={gridSize}
+          userGuides={userGuides}
           selectedElementIds={selectedElementIds}
           selectedElements={selectedElements}
           onSelectElement={onSelectElement}
@@ -405,35 +561,85 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         />
 
         {/* User Custom Guidelines (Figma Style) */}
-        {userGuides.map((g) => (
+        {userGuides.map((g) => {
+          if (draggingGuide?.id === g.id) return null;
+          return (
+            <div
+              key={g.id}
+              onPointerDown={(e) => handleStartGuideMove(e, g)}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                setUserGuides((prev) => prev.filter((item) => item.id !== g.id));
+              }}
+              title={`${g.type.toUpperCase()}: ${g.pos}px (Seret untuk memindahkan, klik 2x untuk hapus)`}
+              className={`absolute pointer-events-auto z-40 group cursor-grab active:cursor-grabbing ${
+                g.type === "x"
+                  ? "top-0 bottom-0 border-l border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:border-sky-300"
+                  : "left-0 right-0 border-t border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:border-sky-300"
+              }`}
+              data-export-ignore="true"
+              style={
+                g.type === "x" ? { left: `${g.pos}px` } : { top: `${g.pos}px` }
+              }
+            >
+              <div
+                className={`absolute px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-mono text-[9px] font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity select-none ${
+                  g.type === "x"
+                    ? "top-2 -translate-x-1/2"
+                    : "left-2 -translate-y-1/2"
+                }`}
+              >
+                {g.type.toUpperCase()}: {g.pos}px ✕
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Live Dragging Guideline Overlay */}
+        {draggingGuide && (
           <div
-            key={g.id}
-            onDoubleClick={(e) => {
-              e.stopPropagation();
-              setUserGuides((prev) => prev.filter((item) => item.id !== g.id));
-            }}
-            title={`${g.type.toUpperCase()}: ${g.pos}px (Klik 2x untuk hapus)`}
-            className={`absolute pointer-events-auto z-40 group cursor-pointer ${
-              g.type === "x"
-                ? "top-0 bottom-0 border-l border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
-                : "left-0 right-0 border-t border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+            className={`absolute pointer-events-none z-50 ${
+              draggingGuide.type === "x"
+                ? "top-0 bottom-0 border-l-2 border-dashed border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.9)]"
+                : "left-0 right-0 border-t-2 border-dashed border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.9)]"
             }`}
             data-export-ignore="true"
             style={
-              g.type === "x" ? { left: `${g.pos}px` } : { top: `${g.pos}px` }
+              draggingGuide.type === "x"
+                ? { left: `${draggingGuide.pos}px` }
+                : { top: `${draggingGuide.pos}px` }
             }
           >
             <div
-              className={`absolute px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-mono text-[9px] font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity select-none ${
-                g.type === "x"
-                  ? "top-2 -translate-x-1/2"
-                  : "left-2 -translate-y-1/2"
+              className={`absolute px-2 py-0.5 rounded-full font-mono text-[10px] font-bold shadow-lg flex items-center gap-1.5 backdrop-blur-md ${
+                draggingGuide.pos < 0 ||
+                draggingGuide.pos >
+                  (draggingGuide.type === "x" ? slide.width : slide.height)
+                  ? "bg-rose-500/95 text-white border border-rose-300"
+                  : "bg-cyan-500 text-slate-950 border border-cyan-200"
+              } ${
+                draggingGuide.type === "x"
+                  ? "top-4 -translate-x-1/2"
+                  : "left-4 -translate-y-1/2"
               }`}
             >
-              {g.type.toUpperCase()}: {g.pos}px ✕
+              <span>
+                {draggingGuide.type.toUpperCase()}: {Math.round(draggingGuide.pos)}px
+              </span>
+              {draggingGuide.pos < 0 ||
+              draggingGuide.pos >
+                (draggingGuide.type === "x" ? slide.width : slide.height) ? (
+                <span className="text-[9px] font-semibold text-rose-100">
+                  (Lepas untuk hapus)
+                </span>
+              ) : (
+                <span className="text-[9px] font-semibold text-slate-800">
+                  (Lepaskan di kanvas)
+                </span>
+              )}
             </div>
           </div>
-        ))}
+        )}
 
         {/* Safe Margin (8% inset) */}
         {showSafeMargin && (
@@ -521,24 +727,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
               {/* Top Horizontal Ruler */}
               <div
-                onClick={(e) => {
-                  const rect = containerRef.current?.getBoundingClientRect();
-                  if (!rect) return;
-                  const clickArtboardX = Math.round(
-                    (e.clientX - rect.left - panX) / scale,
-                  );
-                  if (clickArtboardX >= 0 && clickArtboardX <= slide.width) {
-                    setUserGuides((prev) => [
-                      ...prev,
-                      {
-                        id: `guide_${Date.now()}`,
-                        type: "x",
-                        pos: clickArtboardX,
-                      },
-                    ]);
-                  }
-                }}
-                title="Klik penggaris untuk menambah Garis Pandu Vertikal"
+                onPointerDown={(e) => handleStartRulerDrag(e, "y")}
+                title="Seret ke bawah untuk membuat Garis Pandu Horisontal (Y), atau klik untuk Garis Pandu Vertikal (X)"
                 className="absolute top-0 left-5 right-0 h-5 bg-slate-950/90 backdrop-blur-sm border-b border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
                 data-export-ignore="true"
               >
@@ -611,24 +801,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
               {/* Left Vertical Ruler */}
               <div
-                onClick={(e) => {
-                  const rect = containerRef.current?.getBoundingClientRect();
-                  if (!rect) return;
-                  const clickArtboardY = Math.round(
-                    (e.clientY - rect.top - panY) / scale,
-                  );
-                  if (clickArtboardY >= 0 && clickArtboardY <= slide.height) {
-                    setUserGuides((prev) => [
-                      ...prev,
-                      {
-                        id: `guide_${Date.now()}`,
-                        type: "y",
-                        pos: clickArtboardY,
-                      },
-                    ]);
-                  }
-                }}
-                title="Klik penggaris untuk menambah Garis Pandu Horisontal"
+                onPointerDown={(e) => handleStartRulerDrag(e, "x")}
+                title="Seret ke kanan untuk membuat Garis Pandu Vertikal (X), atau klik untuk Garis Pandu Horisontal (Y)"
                 className="absolute top-5 left-0 bottom-0 w-5 bg-slate-950/90 backdrop-blur-sm border-r border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
                 data-export-ignore="true"
               >

@@ -67,6 +67,17 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   const activeSlide = slides[activeIndex] || slides[0];
 
   // If collapsed, show a sleek mini status bar
+  // Escape to clear multi-selection
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && selectedSlideIds.length > 0) {
+        setSelectedSlideIds([]);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedSlideIds.length]);
+
   if (isCollapsed) {
     return (
       <div className="h-9 bg-slate-950/90 border-t border-slate-800/80 px-3 sm:px-4 flex items-center justify-between select-none shrink-0 z-10 backdrop-blur-md">
@@ -170,15 +181,18 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             </button>
             <button
               onClick={() => setSelectedSlideIds([])}
-              className="p-1 rounded hover:bg-slate-800 text-slate-400"
+              title="Batal seleksi ganda (Esc)"
+              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-medium transition-colors flex items-center gap-1"
             >
-              ✕
+              <span>✕</span>
+              <span className="hidden sm:inline text-[11px]">Batal (Esc)</span>
             </button>
           </div>
         </div>
       )}
       {slides.map((slide, index) => {
         const isActive = index === (activeIndex !== -1 ? activeIndex : 0);
+        const isMultiSelected = selectedSlideIds.includes(slide.id);
         const slideW = slide.width || 1920;
         const slideH = slide.height || 1080;
         const cardInnerW = 146;
@@ -235,15 +249,27 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 onSelectSlide(slide.id);
               }
             }}
-            className={`group relative h-[122px] w-40 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${dragOverIndex === index && draggedSlideId !== slide.id
-              ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
-              : selectedSlideIds.includes(slide.id)
-                ? "border-cyan-400 ring-2 ring-cyan-400/50 bg-slate-900"
-                : isActive
-                  ? "border-indigo-500 bg-slate-900 shadow-lg shadow-indigo-600/20 ring-1 ring-indigo-500/50"
-                  : "border-slate-800/90 bg-slate-900/60 hover:border-slate-700"
-              }`}
+            className={`group relative h-[122px] w-40 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
+              dragOverIndex === index && draggedSlideId !== slide.id
+                ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
+                : isMultiSelected && isActive
+                  ? "border-cyan-400 ring-2 ring-cyan-400/80 bg-slate-900 shadow-lg shadow-cyan-500/20"
+                  : isMultiSelected
+                    ? "border-cyan-400/90 border-dashed ring-1 ring-cyan-400/40 bg-slate-900/90"
+                    : isActive
+                      ? "border-indigo-500 bg-slate-900 shadow-lg shadow-indigo-600/20 ring-1 ring-indigo-500/50"
+                      : "border-slate-800/90 bg-slate-900/60 hover:border-slate-700"
+            }`}
           >
+            {/* Multi-Selection Checkmark Badge */}
+            {isMultiSelected && (
+              <div
+                title="Slide terseleksi"
+                className="absolute top-1.5 right-1.5 z-30 flex items-center justify-center w-4 h-4 rounded-full bg-cyan-400 text-slate-950 font-black text-[9px] shadow-md ring-2 ring-slate-950 animate-in zoom-in-75 duration-100"
+              >
+                ✓
+              </div>
+            )}
             {/* Slide Header: Index + Editable Title */}
             <div className="flex items-center justify-between z-10 w-full gap-1">
               <div className="flex items-center gap-1 min-w-0">

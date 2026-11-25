@@ -82,6 +82,45 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
         />
       </div>
 
+      {/* Rasio Aspek Cepat (1-Click Aspect Ratio) */}
+      <div className="space-y-1.5">
+        <label className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">
+          Rasio Kanvas Cepat
+        </label>
+        <div className="grid grid-cols-4 gap-1">
+          {[
+            { label: "16:9", w: 1920, h: 1080, name: "Slide 16:9 (FHD)" },
+            { label: "4:3", w: 1024, h: 768, name: "Slide 4:3 (Klasik)" },
+            { label: "9:16", w: 1080, h: 1920, name: "Story / Mobile 9:16" },
+            { label: "1:1", w: 1080, h: 1080, name: "Persegi 1:1" },
+          ].map((item) => {
+            const isMatch =
+              activeSlide.width === item.w && activeSlide.height === item.h;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  onUpdateSlide(activeSlide.id, {
+                    presetName: item.name,
+                    width: item.w,
+                    height: item.h,
+                  });
+                }}
+                title={`${item.name} (${item.w}×${item.h})`}
+                className={`py-1.5 px-1 rounded-lg text-xs font-semibold font-mono text-center border transition-all ${
+                  isMatch
+                    ? "bg-indigo-600 border-indigo-500 text-white shadow-xs"
+                    : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-indigo-400"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Preset Ukuran Artboard */}
       <div className="space-y-1.5">
         <label className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">

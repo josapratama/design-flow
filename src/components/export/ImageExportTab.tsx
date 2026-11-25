@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Download, Copy, Check } from 'lucide-react';
+import { Sparkles, Download, Copy, Check, Archive } from 'lucide-react';
 import { Slide } from '../../types';
 
 interface ImageExportTabProps {
@@ -8,10 +8,12 @@ interface ImageExportTabProps {
   isExporting: boolean;
   copiedImage: boolean;
   copiedSvg: boolean;
+  totalSlidesCount?: number;
   onScaleChange: (scale: number) => void;
   onExportImage: (format: 'png' | 'jpeg' | 'webp' | 'svg') => void;
   onCopyImage: () => void;
   onCopySvg: () => void;
+  onExportAllZip?: () => void;
 }
 
 export const ImageExportTab: React.FC<ImageExportTabProps> = ({
@@ -20,10 +22,12 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
   isExporting,
   copiedImage,
   copiedSvg,
+  totalSlidesCount = 1,
   onScaleChange,
   onExportImage,
   onCopyImage,
   onCopySvg,
+  onExportAllZip,
 }) => {
   return (
     <div className="space-y-4">
@@ -153,6 +157,34 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Unduh Seluruh Slide (.ZIP PNG HD) */}
+      {onExportAllZip && (
+        <div className="p-3.5 bg-gradient-to-r from-slate-900 to-indigo-950/50 border border-indigo-500/40 rounded-xl flex items-center justify-between gap-3 shadow-md mt-2">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-indigo-500/20 text-indigo-400 rounded-xl shrink-0">
+              <Archive className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-white block">
+                Unduh Semua Slide ({totalSlidesCount} Slide) (.ZIP)
+              </span>
+              <span className="text-[10px] text-slate-400">
+                Arsipkan seluruh slide proyek dalam 1 berkas .ZIP berisi gambar resolusi tinggi ({imageScale}x PNG)
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onExportAllZip}
+            disabled={isExporting}
+            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
+          >
+            <Download className="w-4 h-4" />
+            <span>Unduh .ZIP</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

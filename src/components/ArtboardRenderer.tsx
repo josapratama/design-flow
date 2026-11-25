@@ -12,6 +12,7 @@ interface ArtboardRendererProps {
   scale: number;
   snapToGrid?: boolean;
   gridSize?: number;
+  userGuides?: { id: string; type: "x" | "y"; pos: number }[];
   selectedElementIds: string[];
   selectedElements: DesignElement[];
   onSelectElement: (elementId: string, multiSelect: boolean) => void;
@@ -40,6 +41,7 @@ export const ArtboardRenderer = forwardRef<
       scale,
       snapToGrid = true,
       gridSize = 20,
+      userGuides = [],
       selectedElementIds,
       selectedElements,
       onSelectElement,
@@ -263,6 +265,7 @@ export const ArtboardRenderer = forwardRef<
                     scale={scale}
                     snapToGrid={snapToGrid}
                     gridSize={gridSize}
+                    userGuides={userGuides}
                     artboardWidth={slide.width}
                     artboardHeight={slide.height}
                     selectedElements={selectedElements}

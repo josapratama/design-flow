@@ -430,6 +430,64 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     }
   };
 
+  const handleExportAllSlidesZip = async () => {
+    setIsExporting(true);
+    setExportProgress("Menyiapkan arsip bundel gambar .ZIP...");
+    try {
+      const zip = new JSZip();
+      const folderName = `${(project.title || "slides").toLowerCase().replace(/[^a-z0-9]/g, "_")}_images`;
+      const imgFolder = zip.folder(folderName) || zip;
+
+      for (let i = 0; i < project.slides.length; i++) {
+        const curSlide = project.slides[i];
+        setExportProgress(
+          `Merender slide ${i + 1} dari ${project.slides.length} (${imageScale}x PNG)...`,
+        );
+
+        const targetElement = document.getElementById(
+          `export-slide-offscreen-${i}`,
+        );
+        if (targetElement) {
+          await waitForExportReady(targetElement);
+          const dataUrl = await toPng(targetElement, {
+            quality: 0.95,
+            pixelRatio: imageScale,
+          });
+          const base64Data = dataUrl.split(",")[1];
+          const slideNum = String(i + 1).padStart(2, "0");
+          const safeTitle = (curSlide.title || `slide_${i + 1}`)
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "_");
+          imgFolder.file(`slide_${slideNum}_${safeTitle}.png`, base64Data, {
+            base64: true,
+          });
+        }
+      }
+
+      setExportProgress("Mengompresi berkas .ZIP...");
+      const content = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(content);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${folderName}.zip`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      confetti({ particleCount: 75, spread: 65, origin: { y: 0.7 } });
+    } catch (err: any) {
+      dialogAlert({
+        title: "Gagal Ekspor ZIP",
+        message:
+          "Gagal mengekspor berkas ZIP: " +
+          (err?.message || "Kesalahan tidak diketahui"),
+        variant: "danger",
+      });
+    } finally {
+      setIsExporting(false);
+      setExportProgress("");
+    }
+  };
+
   const handleExportImage = async (format: "png" | "jpeg" | "svg" | "webp") => {
     if (!artboardRef.current) return;
     setIsExporting(true);
@@ -714,10 +772,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               isExporting={isExporting}
               copiedImage={copiedImage}
               copiedSvg={copiedSvg}
+              totalSlidesCount={project.slides.length}
               onScaleChange={setImageScale}
               onExportImage={handleExportImage}
               onCopyImage={handleCopyImageToClipboard}
               onCopySvg={handleCopySvgCode}
+              onExportAllZip={handleExportAllSlidesZip}
             />
           )}
 

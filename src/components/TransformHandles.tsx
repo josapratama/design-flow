@@ -9,6 +9,7 @@ interface TransformHandlesProps {
   scale: number;
   snapToGrid?: boolean;
   gridSize?: number;
+  userGuides?: { id: string; type: "x" | "y"; pos: number }[];
   artboardWidth?: number;
   artboardHeight?: number;
   selectedElements: DesignElement[];
@@ -37,6 +38,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
   scale,
   snapToGrid = true,
   gridSize = 20,
+  userGuides = [],
   artboardWidth,
   artboardHeight,
   selectedElements,
@@ -53,6 +55,8 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
   const [resizingDims, setResizingDims] = useState<{
     w: number;
     h: number;
+    x?: number;
+    y?: number;
   } | null>(null);
   const hasPlayedSnap = useRef(false);
 
@@ -206,7 +210,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       }
       // --- end snap ---
 
-      setResizingDims({ w: newWidth, h: newHeight });
+      setResizingDims({ w: newWidth, h: newHeight, x: newX, y: newY });
       onUpdateLive({ width: newWidth, height: newHeight, x: newX, y: newY });
     };
 
@@ -366,6 +370,36 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         }
       }
 
+      // 1c. Magnetic Snapping to User Custom Guidelines (X axis)
+      if (guides.x === undefined && userGuides && userGuides.length > 0) {
+        const curLeft = bx + finalDeltaX;
+        const curRight = curLeft + bw;
+        const curMidX = curLeft + bw / 2;
+
+        for (const g of userGuides) {
+          if (g.type !== "x") continue;
+          if (Math.abs(curLeft - g.pos) <= snapThreshold) {
+            finalDeltaX = g.pos - bx;
+            guides.x = g.pos;
+            guides.isElementSnap = true;
+            guides.labelX = `Pandu X: ${Math.round(g.pos)}px`;
+            break;
+          } else if (Math.abs(curRight - g.pos) <= snapThreshold) {
+            finalDeltaX = g.pos - bw - bx;
+            guides.x = g.pos;
+            guides.isElementSnap = true;
+            guides.labelX = `Pandu X: ${Math.round(g.pos)}px`;
+            break;
+          } else if (Math.abs(curMidX - g.pos) <= snapThreshold) {
+            finalDeltaX = Math.round(g.pos - bw / 2 - bx);
+            guides.x = g.pos;
+            guides.isElementSnap = true;
+            guides.labelX = `Pandu X: ${Math.round(g.pos)}px`;
+            break;
+          }
+        }
+      }
+
       // 2. Magnetic Snapping on Y Axis
       // 2a. Artboard Center Y
       if (artboardHeight) {
@@ -420,6 +454,36 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
             guides.y = sibTop;
             guides.isElementSnap = true;
             guides.labelY = `Menempel Atas (${Math.round(sibTop)}px)`;
+            break;
+          }
+        }
+      }
+
+      // 2c. Magnetic Snapping to User Custom Guidelines (Y axis)
+      if (guides.y === undefined && userGuides && userGuides.length > 0) {
+        const curTop = by + finalDeltaY;
+        const curBottom = curTop + bh;
+        const curMidY = curTop + bh / 2;
+
+        for (const g of userGuides) {
+          if (g.type !== "y") continue;
+          if (Math.abs(curTop - g.pos) <= snapThreshold) {
+            finalDeltaY = g.pos - by;
+            guides.y = g.pos;
+            guides.isElementSnap = true;
+            guides.labelY = `Pandu Y: ${Math.round(g.pos)}px`;
+            break;
+          } else if (Math.abs(curBottom - g.pos) <= snapThreshold) {
+            finalDeltaY = g.pos - bh - by;
+            guides.y = g.pos;
+            guides.isElementSnap = true;
+            guides.labelY = `Pandu Y: ${Math.round(g.pos)}px`;
+            break;
+          } else if (Math.abs(curMidY - g.pos) <= snapThreshold) {
+            finalDeltaY = Math.round(g.pos - bh / 2 - by);
+            guides.y = g.pos;
+            guides.isElementSnap = true;
+            guides.labelY = `Pandu Y: ${Math.round(g.pos)}px`;
             break;
           }
         }
@@ -636,10 +700,26 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         data-export-ignore="true"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <span>
-          {resizingDims ? Math.round(resizingDims.w) : element.width} ×{" "}
-          {resizingDims ? Math.round(resizingDims.h) : element.height} px
-        </span>
+        {isDragging ? (
+          <span className="flex items-center gap-1.5 font-mono text-[10px]">
+            <span className="font-bold text-emerald-200">X: {Math.round(element.x)}</span>
+            <span className="text-emerald-300/60">•</span>
+            <span className="font-bold text-emerald-200">Y: {Math.round(element.y)}</span>
+            <span className="text-emerald-300/60">•</span>
+            <span>{element.width} × {element.height}</span>
+          </span>
+        ) : resizingDims ? (
+          <span className="flex items-center gap-1.5 font-mono text-[10px]">
+            <span className="font-bold text-amber-200">{Math.round(resizingDims.w)} × {Math.round(resizingDims.h)}</span>
+            <span className="text-amber-300/60">•</span>
+            <span>X: {Math.round(resizingDims.x ?? element.x)}</span>
+            <span>Y: {Math.round(resizingDims.y ?? element.y)}</span>
+          </span>
+        ) : (
+          <span>
+            {element.width} × {element.height} px
+          </span>
+        )}
         {element.rotation ? (
           <span className="opacity-80">({element.rotation}°)</span>
         ) : null}
