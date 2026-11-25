@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "../i18n/PolyglotContext";
-import { Slide } from "../types";
+import { Slide, SlideTransitionIn } from "../types";
 import { getSlideBackground } from "../utils/slideStyle";
 import { ElementRenderer } from "./ElementRenderer";
 import {
@@ -15,6 +15,8 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
+  Sparkles,
+  Check,
 } from "lucide-react";
 
 // Thumbnail viewport bounds (in CSS px) used to cull elements that are clipped
@@ -35,6 +37,12 @@ interface SlideStripProps {
     direction: "left" | "right" | "start" | "end",
   ) => void;
   onMoveSlideToIndex?: (slideId: string, targetIndex: number) => void;
+  onMoveMultipleSlidesToIndex?: (slideIds: string[], targetIndex: number) => void;
+  onUpdateSlideTransition?: (
+    slideId: string,
+    transitionIn: SlideTransitionIn,
+    applyToAll?: boolean,
+  ) => void;
   onUpdateSlideTitle?: (slideId: string, newTitle: string) => void;
   onOpenSlideSorter?: () => void;
   onDeleteMultipleSlides?: (slideIds: string[]) => void;
@@ -50,6 +58,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   onDeleteSlide,
   onReorderSlide,
   onMoveSlideToIndex,
+  onMoveMultipleSlidesToIndex,
+  onUpdateSlideTransition,
   onUpdateSlideTitle,
   onOpenSlideSorter,
   onDeleteMultipleSlides,
@@ -62,9 +72,32 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   const [draggedSlideId, setDraggedSlideId] = useState<string | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [selectedSlideIds, setSelectedSlideIds] = useState<string[]>([]);
+  const [transitionPopoverSlideId, setTransitionPopoverSlideId] = useState<string | null>(null);
+  const [applyToAllTransitions, setApplyToAllTransitions] = useState(false);
+
+  const QUICK_TRANSITIONS: { id: SlideTransitionIn; label: string; icon: string }[] = [
+    { id: "none", label: "Tanpa Efek (Cut)", icon: "○" },
+    { id: "fade", label: "Fade Lembut", icon: "✦" },
+    { id: "slide-left", label: "Slide dari Kanan", icon: "←" },
+    { id: "slide-right", label: "Slide dari Kiri", icon: "→" },
+    { id: "slide-up", label: "Slide dari Bawah", icon: "↑" },
+    { id: "zoom", label: "Zoom In", icon: "⊕" },
+    { id: "flip-cube", label: "Balik 3D (Cube)", icon: "↻" },
+  ];
 
   const activeIndex = slides.findIndex((s) => s.id === activeSlideId);
   const activeSlide = slides[activeIndex] || slides[0];
+
+  // Close transition popover when clicking anywhere else
+  React.useEffect(() => {
+    const handleGlobalClick = () => {
+      setTransitionPopoverSlideId(null);
+    };
+    if (transitionPopoverSlideId) {
+      window.addEventListener("click", handleGlobalClick);
+    }
+    return () => window.removeEventListener("click", handleGlobalClick);
+  }, [transitionPopoverSlideId]);
 
   // If collapsed, show a sleek mini status bar
   // Escape to clear multi-selection
@@ -259,8 +292,16 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               e.preventDefault();
               const sourceId =
                 e.dataTransfer.getData("text/plain") || draggedSlideId;
-              if (sourceId && onMoveSlideToIndex && sourceId !== slide.id) {
-                onMoveSlideToIndex(sourceId, index);
+              if (sourceId && sourceId !== slide.id) {
+                if (
+                  selectedSlideIds.includes(sourceId) &&
+                  selectedSlideIds.length > 1 &&
+                  onMoveMultipleSlidesToIndex
+                ) {
+                  onMoveMultipleSlidesToIndex(selectedSlideIds, index);
+                } else if (onMoveSlideToIndex) {
+                  onMoveSlideToIndex(sourceId, index);
+                }
               }
               setDraggedSlideId(null);
               setDragOverIndex(null);
@@ -348,23 +389,96 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 )}
               </div>
 
-              {/* Status Icons: Transition & Notes */}
-              <div className="flex items-center gap-1 shrink-0">
-                {hasTransition ? (
-                  <span
-                    title={transitionTooltip}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[8px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 shrink-0"
+              {/* Status Icons: Transition Popover Trigger & Notes */}
+              <div className="flex items-center gap-1 shrink-0 relative">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setTransitionPopoverSlideId(
+                      transitionPopoverSlideId === slide.id ? null : slide.id
+                    );
+                  }}
+                  title="Klik untuk ubah efek transisi slide ini dengan cepat"
+                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0 ${
+                    hasTransition
+                      ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25"
+                      : "text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800/80 hover:text-slate-600 dark:hover:text-slate-300"
+                  }`}
+                >
+                  {hasTransition ? `✦ ${transInLabel || "Aktif"}` : "○ No Trans"}
+                </button>
+
+                {/* Quick Transition Picker Popover */}
+                {transitionPopoverSlideId === slide.id && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute bottom-full mb-1.5 right-0 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2 z-50 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
                   >
-                    ✦ {transInLabel || "Aktif"}
-                  </span>
-                ) : (
-                  <span
-                    title="Slide ini belum ada efek transisi"
-                    className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-normal text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800/80 shrink-0"
-                  >
-                    ○ No Trans
-                  </span>
+                    <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                      <span className="flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-indigo-500" />
+                        <span>Transisi Slide</span>
+                      </span>
+                      <span className="text-[9px] font-mono text-slate-400">
+                        #{index + 1}
+                      </span>
+                    </div>
+
+                    <div className="space-y-0.5 max-h-40 overflow-y-auto pr-0.5">
+                      {QUICK_TRANSITIONS.map((opt) => {
+                        const isCurSelected =
+                          (slide.transitionIn || slide.transition || "none") ===
+                          opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              if (onUpdateSlideTransition) {
+                                onUpdateSlideTransition(
+                                  slide.id,
+                                  opt.id,
+                                  applyToAllTransitions
+                                );
+                              }
+                              setTransitionPopoverSlideId(null);
+                            }}
+                            className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${
+                              isCurSelected
+                                ? "bg-indigo-600 text-white font-semibold"
+                                : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            }`}
+                          >
+                            <span className="flex items-center gap-1.5 truncate">
+                              <span className="text-xs">{opt.icon}</span>
+                              <span>{opt.label}</span>
+                            </span>
+                            {isCurSelected && (
+                              <Check className="w-3 h-3 text-white shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Apply to All Slides Option */}
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                      <label className="flex items-center gap-1.5 text-[9px] font-medium text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={applyToAllTransitions}
+                          onChange={(e) =>
+                            setApplyToAllTransitions(e.target.checked)
+                          }
+                          className="w-3 h-3 rounded accent-indigo-600 text-indigo-600 cursor-pointer"
+                        />
+                        <span>Terapkan ke semua</span>
+                      </label>
+                    </div>
+                  </div>
                 )}
+
                 {slide.notes && slide.notes.trim() ? (
                   <span
                     title={t("slideStrip.hasNotes")}

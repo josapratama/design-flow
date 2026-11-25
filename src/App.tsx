@@ -88,6 +88,7 @@ export default function App() {
     duplicateSlides,
     reorderSlide,
     moveSlideToIndex,
+    moveMultipleSlidesToIndex,
     reverseSlidesOrder,
     loadTemplate,
     appendTemplateSlides,
@@ -446,14 +447,18 @@ export default function App() {
         return;
       }
 
-      // 4.1 Duplicate Element: Ctrl+D / Cmd+D (without Shift)
+      // 4.1 Duplicate Element or Slide: Ctrl+D / Cmd+D (without Shift)
       if (
         (e.ctrlKey || e.metaKey) &&
         !e.shiftKey &&
         e.key.toLowerCase() === "d"
       ) {
         e.preventDefault();
-        duplicateSelectedElements();
+        if (project.selectedElementIds.length > 0) {
+          duplicateSelectedElements();
+        } else if (activeSlide) {
+          duplicateSlide(activeSlide.id);
+        }
       }
 
       // 5. Copy: Ctrl+C / Cmd+C
@@ -1071,6 +1076,14 @@ export default function App() {
           onDuplicateMultipleSlides={duplicateSlides}
           onReorderSlide={reorderSlide}
           onMoveSlideToIndex={moveSlideToIndex}
+          onMoveMultipleSlidesToIndex={moveMultipleSlidesToIndex}
+          onUpdateSlideTransition={(slideId, transitionIn, applyToAll) => {
+            if (applyToAll) {
+              batchUpdateSlideTransitions(transitionIn);
+            } else {
+              updateSlideSettings(slideId, { transition: transitionIn, transitionIn });
+            }
+          }}
           onUpdateSlideTitle={(slideId, title) =>
             updateSlideSettings(slideId, { title })
           }

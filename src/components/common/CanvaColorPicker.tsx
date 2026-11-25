@@ -7,6 +7,7 @@ interface CanvaColorPickerProps {
   value: string; // e.g. '#6366f1', 'transparent', or linear-gradient(...)
   onChange: (color: string) => void;
   documentColors?: string[];
+  imageColors?: string[];
   allowTransparent?: boolean;
   label?: string;
   showToast?: (msg: string) => void;
@@ -363,6 +364,7 @@ export const CanvaColorPicker: React.FC<CanvaColorPickerProps> = ({
   value,
   onChange,
   documentColors = [],
+  imageColors = [],
   allowTransparent = true,
   label,
   showToast,
@@ -664,6 +666,44 @@ export const CanvaColorPicker: React.FC<CanvaColorPickerProps> = ({
               </div>
             )}
           </div>
+
+          {/* Section: Warna dari Gambar/Wallpaper (Canva Photo Colors) */}
+          {imageColors && imageColors.length > 0 && (
+            <div className="space-y-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <span className="flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-amber-500" />
+                  <span>Warna dari Gambar</span>
+                </span>
+                <span className="font-mono text-amber-500 font-bold">
+                  {imageColors.length}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {imageColors.slice(0, 10).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => {
+                      onChange(c);
+                      setHexInput(c);
+                    }}
+                    title={`Ekstrak gambar: ${c}`}
+                    className={`w-5 h-5 rounded-md border transition-all hover:scale-110 shadow-xs relative ${
+                      value === c
+                        ? "border-amber-500 ring-2 ring-amber-500/40 scale-110"
+                        : "border-slate-200 dark:border-slate-700"
+                    }`}
+                    style={{ backgroundColor: c }}
+                  >
+                    {value === c && (
+                      <Check className="w-3 h-3 text-white absolute inset-0 m-auto drop-shadow-sm" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Section: Warna Dokumen (Document Colors) */}
           {documentColors && documentColors.length > 0 && (

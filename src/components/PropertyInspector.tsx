@@ -10,6 +10,7 @@ import {
   subscribeStyleClipboard,
 } from "../utils/styleClipboard";
 import { generateColorHarmonies } from "../utils/colorHarmonies";
+import { extractPaletteFromImage } from "../utils/paletteExtractor";
 import { overridePatchFor } from "../utils/symbols";
 import { useDialog } from "./dialogs/DialogProvider";
 import { useTranslation } from "../i18n/PolyglotContext";
@@ -124,6 +125,32 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     });
     return Array.from(set).slice(0, 10);
   }, [activeSlide]);
+
+  // Auto-extracted colors from wallpaper or first image element in slide
+  const [imageColors, setImageColors] = useState<string[]>([]);
+  useEffect(() => {
+    let canceled = false;
+    const targetUrl =
+      activeSlide.wallpaper ||
+      activeSlide.elements.find(
+        (el) => el.type === "image" && (el.imageUrl || el.content)
+      )?.imageUrl ||
+      activeSlide.elements.find(
+        (el) => el.type === "image" && (el.imageUrl || el.content)
+      )?.content;
+    if (targetUrl) {
+      extractPaletteFromImage(targetUrl).then((pal) => {
+        if (!canceled && pal && pal.swatches) {
+          setImageColors(pal.swatches);
+        }
+      });
+    } else {
+      setImageColors([]);
+    }
+    return () => {
+      canceled = true;
+    };
+  }, [activeSlide.wallpaper, activeSlide.elements]);
 
   const [recentColors, setRecentColors] = useState<string[]>(() => {
     try {
@@ -543,6 +570,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             handleEyeDropper={handleEyeDropper}
             handleAutoContrast={handleAutoContrast}
             documentColors={documentColors}
+            imageColors={imageColors}
             recentColors={recentColors}
             colorHarmonies={colorHarmonies}
             activeColorForHarmonies={activeColorForHarmonies}

@@ -29,6 +29,12 @@ interface TransformHandlesProps {
       isElementSnap?: boolean;
       labelX?: string;
       labelY?: string;
+      equidistant?: {
+        axis: "x" | "y";
+        gap: number;
+        gap1Box: { x: number; y: number; w: number; h: number };
+        gap2Box: { x: number; y: number; w: number; h: number };
+      };
     } | null,
   ) => void;
 }
@@ -306,6 +312,12 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         isElementSnap?: boolean;
         labelX?: string;
         labelY?: string;
+        equidistant?: {
+          axis: "x" | "y";
+          gap: number;
+          gap1Box: { x: number; y: number; w: number; h: number };
+          gap2Box: { x: number; y: number; w: number; h: number };
+        };
       } = {};
       const snapThreshold = 7;
 
@@ -400,6 +412,49 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         }
       }
 
+      // 1d. Equidistant Spacing on X Axis (Smart Equal Spacing between Left & Right Siblings)
+      if (guides.x === undefined && siblings.length >= 2) {
+        const curLeft = bx + finalDeltaX;
+        const curRight = curLeft + bw;
+        const leftSiblings = siblings.filter((s) => s.x + s.width <= curLeft + 24);
+        const rightSiblings = siblings.filter((s) => s.x >= curRight - 24);
+
+        for (const lSib of leftSiblings) {
+          const gapLeft = curLeft - (lSib.x + lSib.width);
+          if (gapLeft < 6) continue;
+          for (const rSib of rightSiblings) {
+            const gapRight = rSib.x - curRight;
+            if (gapRight < 6) continue;
+
+            if (Math.abs(gapLeft - gapRight) <= snapThreshold) {
+              const equalGap = Math.round((gapLeft + gapRight) / 2);
+              finalDeltaX = Math.round(lSib.x + lSib.width + equalGap - bx);
+              guides.x = Math.round(bx + finalDeltaX);
+              guides.isElementSnap = true;
+              guides.labelX = `↔ Jarak Sama (${equalGap}px) ↔`;
+              guides.equidistant = {
+                axis: "x",
+                gap: equalGap,
+                gap1Box: {
+                  x: lSib.x + lSib.width,
+                  y: Math.min(lSib.y, by + finalDeltaY),
+                  w: equalGap,
+                  h: Math.max(lSib.height, bh),
+                },
+                gap2Box: {
+                  x: bx + finalDeltaX + bw,
+                  y: Math.min(rSib.y, by + finalDeltaY),
+                  w: equalGap,
+                  h: Math.max(rSib.height, bh),
+                },
+              };
+              break;
+            }
+          }
+          if (guides.equidistant) break;
+        }
+      }
+
       // 2. Magnetic Snapping on Y Axis
       // 2a. Artboard Center Y
       if (artboardHeight) {
@@ -486,6 +541,49 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
             guides.labelY = `Pandu Y: ${Math.round(g.pos)}px`;
             break;
           }
+        }
+      }
+
+      // 2d. Equidistant Spacing on Y Axis (Smart Equal Spacing between Top & Bottom Siblings)
+      if (guides.y === undefined && siblings.length >= 2) {
+        const curTop = by + finalDeltaY;
+        const curBottom = curTop + bh;
+        const topSiblings = siblings.filter((s) => s.y + s.height <= curTop + 24);
+        const bottomSiblings = siblings.filter((s) => s.y >= curBottom - 24);
+
+        for (const tSib of topSiblings) {
+          const gapTop = curTop - (tSib.y + tSib.height);
+          if (gapTop < 6) continue;
+          for (const bSib of bottomSiblings) {
+            const gapBottom = bSib.y - curBottom;
+            if (gapBottom < 6) continue;
+
+            if (Math.abs(gapTop - gapBottom) <= snapThreshold) {
+              const equalGap = Math.round((gapTop + gapBottom) / 2);
+              finalDeltaY = Math.round(tSib.y + tSib.height + equalGap - by);
+              guides.y = Math.round(by + finalDeltaY);
+              guides.isElementSnap = true;
+              guides.labelY = `↕ Jarak Sama (${equalGap}px) ↕`;
+              guides.equidistant = {
+                axis: "y",
+                gap: equalGap,
+                gap1Box: {
+                  x: Math.min(tSib.x, bx + finalDeltaX),
+                  y: tSib.y + tSib.height,
+                  w: Math.max(tSib.width, bw),
+                  h: equalGap,
+                },
+                gap2Box: {
+                  x: Math.min(bSib.x, bx + finalDeltaX),
+                  y: by + finalDeltaY + bh,
+                  w: Math.max(bSib.width, bw),
+                  h: equalGap,
+                },
+              };
+              break;
+            }
+          }
+          if (guides.equidistant) break;
         }
       }
 

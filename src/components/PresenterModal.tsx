@@ -93,6 +93,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const [navSearch, setNavSearch] = useState('');
   const [isSoundMuted, setIsSoundMuted] = useState(!soundEffects.isSoundEnabled());
   const [laserPos, setLaserPos] = useState({ x: -100, y: -100 });
+  const trailCanvasRef = useRef<HTMLCanvasElement>(null);
+  const trailPointsRef = useRef<Array<{ x: number; y: number; time: number }>>([]);
   const [isAutoPlay, setIsAutoPlay] = useState(false);
   const [autoPlayInterval, setAutoPlayInterval] = useState(5);
   const [autoPlayRemaining, setAutoPlayRemaining] = useState(5);
@@ -744,12 +746,78 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     }
   };
 
+  // Smooth 60fps Glowing Laser Pointer Trail Animation Loop
+  useEffect(() => {
+    if (!isLaserActive) {
+      trailPointsRef.current = [];
+      const canvas = trailCanvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return;
+    }
+
+    let animId: number;
+    const canvas = trailCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const renderLaserTrail = () => {
+      const now = Date.now();
+      // Keep points within last 380ms for a snappy comet tail
+      trailPointsRef.current = trailPointsRef.current.filter((p) => now - p.time < 380);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pts = trailPointsRef.current;
+      if (pts.length > 1) {
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1];
+          const p1 = pts[i];
+          const age = now - p1.time;
+          const progress = 1 - age / 380;
+          const alpha = Math.max(0, Math.min(1, progress * 0.75));
+          const width = Math.max(1.5, progress * 5.5);
+
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = laserColor;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = width;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.shadowColor = laserColor;
+          ctx.shadowBlur = progress * 14;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+      }
+
+      animId = requestAnimationFrame(renderLaserTrail);
+    };
+
+    animId = requestAnimationFrame(renderLaserTrail);
+    return () => {
+      cancelAnimationFrame(animId);
+    };
+  }, [isLaserActive, laserColor]);
+
   const handleMouseMove = (e: React.MouseEvent) => {
     if ((isLaserActive || isSpotlightActive) && slideAreaRef.current) {
       const areaRect = slideAreaRef.current.getBoundingClientRect();
       const x = e.clientX - areaRect.left;
       const y = e.clientY - areaRect.top;
       setLaserPos({ x, y });
+
+      if (isLaserActive) {
+        trailPointsRef.current.push({ x, y, time: Date.now() });
+        if (trailPointsRef.current.length > 50) {
+          trailPointsRef.current.shift();
+        }
+      }
 
       let xRatio = Math.max(0, Math.min(1, x / areaRect.width));
       let yRatio = Math.max(0, Math.min(1, y / areaRect.height));
@@ -1095,6 +1163,16 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               undoPenStroke={undoPenStroke}
               clearPenCanvas={clearPenCanvas}
             />
+
+            {/* Glowing Laser Pointer Trail Canvas */}
+            {isLaserActive && (
+              <canvas
+                ref={trailCanvasRef}
+                width={slideAreaRef.current?.clientWidth || window.innerWidth}
+                height={slideAreaRef.current?.clientHeight || window.innerHeight}
+                className="absolute inset-0 pointer-events-none z-40"
+              />
+            )}
 
             {/* Glowing Virtual Laser Pointer */}
             {isLaserActive && (

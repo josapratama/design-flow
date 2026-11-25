@@ -12,6 +12,7 @@ interface ColorFillSectionProps {
   handleChange: (field: keyof DesignElement, val: any) => void;
   handleEyeDropper: (field: "fill" | "color" | "stroke") => void;
   documentColors: string[];
+  imageColors?: string[];
   colorHarmonies: any;
   showToast: (msg: string) => void;
 }
@@ -42,6 +43,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
   handleChange,
   handleEyeDropper,
   documentColors = [],
+  imageColors = [],
   colorHarmonies,
   showToast,
 }) => {
@@ -227,6 +229,39 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
           allowTransparent={activeSpectrumField === "fill"}
           showToast={showToast}
         />
+      )}
+
+      {/* Image / Wallpaper Extracted Colors Palette Row */}
+      {imageColors && imageColors.length > 0 && (
+        <div className="space-y-1.5 pt-1 border-t border-slate-200/80 dark:border-slate-800/80">
+          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-amber-500" />
+              <span>Warna Gambar/Wallpaper</span>
+            </span>
+            <span className="font-mono text-amber-500 font-bold">
+              {imageColors.length}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {imageColors.slice(0, 10).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => {
+                  if (element.type === "heading" || element.type === "text") {
+                    handleChange("color", c);
+                  } else {
+                    handleChange("fill", c);
+                  }
+                }}
+                title={`Ekstrak gambar: ${c}`}
+                className="w-5 h-5 rounded-md border border-amber-500/50 hover:scale-110 transition-transform shadow-2xs hover:border-amber-400"
+                style={{ backgroundColor: c }}
+              />
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Document Colors Palette Quick Row */}

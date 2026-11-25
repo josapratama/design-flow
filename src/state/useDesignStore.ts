@@ -1057,6 +1057,46 @@ export function useDesignStore() {
     [pushHistory],
   );
 
+  const moveMultipleSlidesToIndex = useCallback(
+    (slideIds: string[], targetIndex: number) => {
+      if (!slideIds.length) return;
+      setProject((prev) => {
+        const idSet = new Set(slideIds);
+        const movingSlides = prev.slides.filter((s) => idSet.has(s.id));
+        if (!movingSlides.length) return prev;
+
+        const clampedTarget = Math.max(0, Math.min(targetIndex, prev.slides.length - 1));
+        const targetRefSlide = prev.slides[clampedTarget];
+
+        pushHistory(prev.slides);
+        const remaining = prev.slides.filter((s) => !idSet.has(s.id));
+
+        let insertIndex = remaining.length;
+        if (targetRefSlide && !idSet.has(targetRefSlide.id)) {
+          const idx = remaining.findIndex((s) => s.id === targetRefSlide.id);
+          if (idx !== -1) {
+            insertIndex = targetIndex > prev.slides.indexOf(targetRefSlide) ? idx + 1 : idx;
+          }
+        } else {
+          insertIndex = Math.min(clampedTarget, remaining.length);
+        }
+
+        const newSlides = [
+          ...remaining.slice(0, insertIndex),
+          ...movingSlides,
+          ...remaining.slice(insertIndex),
+        ];
+
+        return {
+          ...prev,
+          slides: newSlides,
+          activeSlideId: movingSlides[0].id,
+        };
+      });
+    },
+    [pushHistory],
+  );
+
   const reverseSlidesOrder = useCallback(() => {
     setProject((prev) => {
       if (prev.slides.length <= 1) return prev;
@@ -1464,6 +1504,7 @@ export function useDesignStore() {
     duplicateSlides,
     reorderSlide,
     moveSlideToIndex,
+    moveMultipleSlidesToIndex,
     reverseSlidesOrder,
     loadTemplate,
     appendTemplateSlides,

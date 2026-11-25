@@ -63,6 +63,12 @@ export const ArtboardRenderer = forwardRef<
       isElementSnap?: boolean;
       labelX?: string;
       labelY?: string;
+      equidistant?: {
+        axis: "x" | "y";
+        gap: number;
+        gap1Box: { x: number; y: number; w: number; h: number };
+        gap2Box: { x: number; y: number; w: number; h: number };
+      };
     } | null>(null);
 
     return (
@@ -149,6 +155,41 @@ export const ArtboardRenderer = forwardRef<
                 {guideLines.labelY}
               </span>
             )}
+          </div>
+        )}
+
+        {/* Smart Equidistant Spacing Indicators (Canva & Figma style equal gaps) */}
+        {guideLines?.equidistant && (
+          <div className="pointer-events-none z-40" data-export-ignore="true">
+            {/* Gap 1 Box */}
+            <div
+              className="absolute bg-fuchsia-500/20 border-2 border-dashed border-fuchsia-400/80 rounded flex items-center justify-center shadow-[0_0_12px_rgba(217,70,239,0.35)]"
+              style={{
+                left: `${guideLines.equidistant.gap1Box.x}px`,
+                top: `${guideLines.equidistant.gap1Box.y}px`,
+                width: `${guideLines.equidistant.gap1Box.w}px`,
+                height: `${guideLines.equidistant.gap1Box.h}px`,
+              }}
+            >
+              <span className="px-1.5 py-0.5 rounded bg-fuchsia-950/90 text-fuchsia-300 font-mono text-[9px] font-extrabold border border-fuchsia-500/50 shadow-md whitespace-nowrap">
+                {guideLines.equidistant.axis === "x" ? "↔" : "↕"} {guideLines.equidistant.gap}px
+              </span>
+            </div>
+
+            {/* Gap 2 Box */}
+            <div
+              className="absolute bg-fuchsia-500/20 border-2 border-dashed border-fuchsia-400/80 rounded flex items-center justify-center shadow-[0_0_12px_rgba(217,70,239,0.35)]"
+              style={{
+                left: `${guideLines.equidistant.gap2Box.x}px`,
+                top: `${guideLines.equidistant.gap2Box.y}px`,
+                width: `${guideLines.equidistant.gap2Box.w}px`,
+                height: `${guideLines.equidistant.gap2Box.h}px`,
+              }}
+            >
+              <span className="px-1.5 py-0.5 rounded bg-fuchsia-950/90 text-fuchsia-300 font-mono text-[9px] font-extrabold border border-fuchsia-500/50 shadow-md whitespace-nowrap">
+                {guideLines.equidistant.axis === "x" ? "↔" : "↕"} {guideLines.equidistant.gap}px
+              </span>
+            </div>
           </div>
         )}
 

@@ -13,6 +13,7 @@ interface ElementDesignTabProps {
   handleEyeDropper: (field: 'fill' | 'color' | 'stroke') => void;
   handleAutoContrast: () => void;
   documentColors: string[];
+  imageColors?: string[];
   recentColors: string[];
   colorHarmonies: any;
   activeColorForHarmonies: string;
@@ -34,6 +35,7 @@ export const ElementDesignTab: React.FC<ElementDesignTabProps> = ({
   handleEyeDropper,
   handleAutoContrast,
   documentColors,
+  imageColors = [],
   colorHarmonies,
   showIconPicker,
   setShowIconPicker,
@@ -76,6 +78,7 @@ export const ElementDesignTab: React.FC<ElementDesignTabProps> = ({
         handleChange={handleChange}
         handleEyeDropper={handleEyeDropper}
         documentColors={documentColors}
+        imageColors={imageColors}
         colorHarmonies={colorHarmonies}
         showToast={showToast}
       />

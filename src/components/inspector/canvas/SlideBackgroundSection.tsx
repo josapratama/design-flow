@@ -226,6 +226,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
           onUpdateSlide(activeSlide.id, { background: newBg })
         }
         documentColors={slideDocumentColors}
+        imageColors={extractedPalette?.swatches || []}
         allowTransparent={false}
         label={t("inspector.backgroundColor") || "Warna Latar"}
         showToast={showToast}
