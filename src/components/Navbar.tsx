@@ -441,17 +441,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             title={t("navbar.moreOptions")}
             className={`p-1.5 rounded-xl border transition-colors ${
               isMoreMenuOpen || isCodeOpen
-                ? "bg-slate-800 text-white border-slate-700"
-                : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800"
+                ? "bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700"
+                : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800"
             }`}
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
 
           {isMoreMenuOpen && (
-            <div className="absolute top-full right-0 mt-1.5 w-60 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl space-y-1">
+            <div className="absolute top-full right-0 mt-1.5 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl space-y-1">
               {/* Preferences Section: Theme & Language */}
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/80">
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800/80">
                 {t("navbar.preferences") || "Preferensi"}
               </div>
 
@@ -463,7 +463,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     ? t("theme.switchToLight")
                     : t("theme.switchToDark")
                 }
-                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
+                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2">
                   {theme === "dark" ? (
@@ -473,15 +473,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   )}
                   <span>{t("navbar.theme") || "Tema"}</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-200 border border-slate-700/60 font-medium">
+                <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-medium">
                   {theme === "dark" ? t("theme.dark") : t("theme.light")}
                 </span>
               </button>
 
               {/* Language Switcher in Overflow Menu */}
-              <div className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:bg-slate-800/60 flex items-center justify-between transition-colors">
+              <div className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 flex items-center justify-between transition-colors">
                 <div className="flex items-center gap-2">
-                  <Globe className="w-3.5 h-3.5 text-indigo-400" />
+                  <Globe className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                   <span>{t("navbar.language") || "Bahasa"}</span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -492,7 +492,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold uppercase transition-all ${
                         locale === lang
                           ? "bg-indigo-600 text-white shadow-sm"
-                          : "bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700"
+                          : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
                       }`}
                     >
                       {lang}
@@ -502,7 +502,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
 
               {/* Tools & Extensions Section */}
-              <div className="px-2 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-t border-slate-800/80">
+              <div className="px-2 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/80">
                 {t("navbar.toolsAndExtensions")}
               </div>
 
@@ -514,16 +514,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className={`w-full px-2.5 py-1.5 text-left rounded-lg text-xs flex items-center justify-between transition-colors ${
                   isCodeOpen
-                    ? "bg-indigo-600/20 text-indigo-300 font-semibold"
-                    : "text-slate-300 hover:text-white hover:bg-slate-800"
+                    ? "bg-indigo-50 dark:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 font-semibold"
+                    : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <Code className="w-3.5 h-3.5 text-indigo-400" />
+                  <Code className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                   <span>{t("navbar.dslEditor")}</span>
                 </div>
                 {isCodeOpen && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />
                 )}
               </button>
 
@@ -534,9 +534,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onOpenStats();
                     setIsMoreMenuOpen(false);
                   }}
-                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                 >
-                  <BarChart2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <BarChart2 className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
                   <span>{t("navbar.statsAndDuration")}</span>
                 </button>
               )}
@@ -548,13 +548,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onOpenFindReplace();
                     setIsMoreMenuOpen(false);
                   }}
-                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-between transition-colors"
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <Replace className="w-3.5 h-3.5 text-amber-400" />
+                    <Replace className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                     <span>{t("navbar.findReplace")}</span>
                   </div>
-                  <kbd className="text-[10px] text-slate-500 font-mono">
+                  <kbd className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                     Ctrl+H
                   </kbd>
                 </button>
@@ -567,13 +567,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onOpenShortcuts();
                     setIsMoreMenuOpen(false);
                   }}
-                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-between transition-colors border-t border-slate-800/80 mt-1 pt-1.5"
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors border-t border-slate-100 dark:border-slate-800/80 mt-1 pt-1.5"
                 >
                   <div className="flex items-center gap-2">
                     <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
                     <span>{t("navbar.keyboardShortcuts")}</span>
                   </div>
-                  <kbd className="text-[10px] text-slate-500 font-mono">?</kbd>
+                  <kbd className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">?</kbd>
                 </button>
               )}
 

@@ -24,7 +24,8 @@
     "next": "Selanjutnya",
     "previous": "Sebelumnya",
     "apply": "Terapkan",
-    "loading": "Memuat..."
+    "loading": "Memuat...",
+    "reset": "Reset Filter"
   },
   "dialog": {
     "confirmTitle": "Konfirmasi Tindakan",
@@ -85,7 +86,9 @@
     "tabBlocks": "Blok AI ✨",
     "showingElements": "Menampilkan",
     "clickToAdd": "Klik untuk menambahkan",
-    "noElementsMatch": "Tidak ada elemen yang cocok dengan kata kunci"
+    "noElementsMatch": "Tidak ada elemen yang cocok dengan kata kunci",
+    "elements": "Palet Elemen",
+    "inspector": "Inspektur Properti"
   },
   "inspector": {
     "slideSettings": "Pengaturan Slide / Kanvas",
@@ -214,7 +217,11 @@
     "closeIconLibrary": "Tutup Pustaka",
     "changeIcon": "Ganti Ikon",
     "deleteMenu": "Hapus Menu",
-    "deleteTab": "Hapus Tab"
+    "deleteTab": "Hapus Tab",
+    "rescaleWarning": "Mengubah ukuran artboard tidak otomatis me-rescale elemen yang sudah ada.",
+    "autoFitRescale": "Sesuaikan & Pusatkan Elemen",
+    "rescaleElementsTooltip": "Skalakan seluruh elemen secara proporsional dan letakkan tepat di tengah artboard",
+    "speakerNotesPlaceholder": "Tuliskan poin-poin pembicara atau naskah pidato untuk slide ini..."
   },
   "presenter": {
     "live": "Live Presentasi",
@@ -473,5 +480,9 @@
     "hasNotesTooltip": "Catatan Pembicara: \"{notes}\"",
     "hasWallpaperTooltip": "Slide ini menggunakan gambar latar / wallpaper",
     "elementsCount": "{count} elemen"
+  },
+  "export": {
+    "title": "Ekspor Proyek Desain",
+    "subtitle": "Pilih format ekspor sesuai kebutuhan Anda"
   }
 }

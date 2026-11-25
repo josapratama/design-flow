@@ -24,7 +24,8 @@
     "next": "次へ",
     "previous": "前へ",
     "apply": "適用",
-    "loading": "読み込み中..."
+    "loading": "読み込み中...",
+    "reset": "フィルターをリセット"
   },
   "dialog": {
     "confirmTitle": "操作の確認",
@@ -85,7 +86,9 @@
     "tabBlocks": "AIブロック ✨",
     "showingElements": "表示中",
     "clickToAdd": "クリックして追加",
-    "noElementsMatch": "該当する要素が見つかりませんでした:"
+    "noElementsMatch": "該当する要素が見つかりませんでした:",
+    "elements": "要素パレット",
+    "inspector": "プロパティインスペクター"
   },
   "inspector": {
     "slideSettings": "スライド・キャンバス設定",
@@ -214,7 +217,11 @@
     "closeIconLibrary": "ライブラリを閉じる",
     "changeIcon": "アイコンを変更",
     "deleteMenu": "メニューを削除",
-    "deleteTab": "タブを削除"
+    "deleteTab": "タブを削除",
+    "rescaleWarning": "アートボードのサイズを変更しても既存の要素は自動的に拡大縮小されません。",
+    "autoFitRescale": "要素をフィット＆中央揃え",
+    "rescaleElementsTooltip": "すべての要素を比例して拡大縮小し、アートボードの中央に配置します",
+    "speakerNotesPlaceholder": "このスライドの発表者ノートや原稿を入力..."
   },
   "presenter": {
     "live": "ライブ発表",
@@ -473,5 +480,9 @@
     "hasNotesTooltip": "発表者ノート: 「{notes}」",
     "hasWallpaperTooltip": "このスライドには壁紙が設定されています",
     "elementsCount": "{count}個の要素"
+  },
+  "export": {
+    "title": "デザインプロジェクトのエクスポート",
+    "subtitle": "用途に合わせてエクスポート形式を選択してください"
   }
 }

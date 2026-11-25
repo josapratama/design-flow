@@ -36,15 +36,15 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   const { t } = useTranslation();
 
   return (
-    <aside className="w-72 h-full bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 select-none z-10">
-      <div className="p-3 border-b border-slate-800 flex items-center gap-2 bg-slate-950/40">
-        <Monitor className="w-4 h-4 text-indigo-400" />
-        <span className="text-xs font-bold text-slate-100">
+    <aside className="w-72 h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 select-none z-10">
+      <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 bg-slate-50 dark:bg-slate-950/40">
+        <Monitor className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
           {t("inspector.slideSettings")}
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-slate-300">
+      <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-slate-700 dark:text-slate-300">
         {/* Slide Dimensions, Preset & Rescale */}
         <SlideDimensionsSection
           activeSlide={activeSlide}

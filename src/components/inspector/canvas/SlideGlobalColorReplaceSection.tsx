@@ -37,19 +37,19 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
   }
 
   return (
-    <details className="group border border-slate-800/80 rounded-xl bg-slate-950/40 overflow-hidden">
-      <summary className="px-2.5 py-2 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-slate-200 select-none">
+    <details className="group border border-slate-200 dark:border-slate-800/80 rounded-xl bg-slate-50 dark:bg-slate-950/40 overflow-hidden">
+      <summary className="px-2.5 py-2 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 select-none">
         <span className="flex items-center gap-1.5">
-          <Palette className="w-3.5 h-3.5 text-cyan-400" />
+          <Palette className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
           <span>{t("inspector.replaceColor")}</span>
         </span>
-        <span className="text-slate-500 text-[10px] group-open:rotate-180 transition-transform">
+        <span className="text-slate-400 dark:text-slate-500 text-[10px] group-open:rotate-180 transition-transform">
           ▼
         </span>
       </summary>
-      <div className="p-2.5 pt-1 border-t border-slate-800/60 space-y-2">
+      <div className="p-2.5 pt-1 border-t border-slate-200 dark:border-slate-800/60 space-y-2">
         <div>
-          <span className="text-[9px] text-slate-500 block mb-1">
+          <span className="text-[9px] text-slate-500 dark:text-slate-400 block mb-1">
             {t("inspector.selectSourceColor")}
           </span>
           <div className="flex items-center gap-1 flex-wrap">
@@ -60,8 +60,8 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
                 onClick={() => setGlobalColorFrom(c)}
                 className={`w-4 h-4 rounded-full border transition-all ${
                   (globalColorFrom || documentColors[0]) === c
-                    ? "border-cyan-400 scale-125 ring-1 ring-cyan-400/50"
-                    : "border-slate-700/80 hover:scale-110"
+                    ? "border-cyan-500 scale-125 ring-1 ring-cyan-500/50"
+                    : "border-slate-300 dark:border-slate-700/80 hover:scale-110"
                 }`}
                 style={{ backgroundColor: c }}
               />
@@ -71,10 +71,10 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
 
         <div className="flex items-center gap-2 pt-1">
           <div className="flex-1">
-            <span className="text-[9px] text-slate-500 block mb-1">
+            <span className="text-[9px] text-slate-500 dark:text-slate-400 block mb-1">
               {t("inspector.replaceWith")}
             </span>
-            <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
+            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1">
               <input
                 type="color"
                 value={globalColorTo}
@@ -85,7 +85,7 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
                 type="text"
                 value={globalColorTo}
                 onChange={(e) => setGlobalColorTo(e.target.value)}
-                className="w-full bg-transparent text-[10px] font-mono text-slate-200 outline-none uppercase"
+                className="w-full bg-transparent text-[10px] font-mono text-slate-800 dark:text-slate-200 outline-none uppercase"
               />
             </div>
           </div>

@@ -194,13 +194,13 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
   };
 
   return (
-    <div className="space-y-2 pt-2 border-t border-slate-800">
-      <span className="text-[10px] text-slate-500 uppercase font-semibold flex items-center gap-1.5">
-        <Palette className="w-3.5 h-3.5 text-indigo-400" />
+    <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+      <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold flex items-center gap-1.5">
+        <Palette className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
         <span>{t("inspector.backgroundColor")}</span>
       </span>
 
-      <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
+      <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1">
         <input
           type="color"
           value={
@@ -213,7 +213,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
           }
           className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
         />
-        <span className="text-xs font-mono text-slate-300 flex-1 truncate">
+        <span className="text-xs font-mono text-slate-700 dark:text-slate-300 flex-1 truncate">
           {activeSlide.background}
         </span>
       </div>
@@ -227,9 +227,9 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
               onUpdateSlide(activeSlide.id, { background: swatch.color })
             }
             title={swatch.name}
-            className={`h-7 w-7 rounded-full border border-white/10 hover:scale-110 transition-transform shadow-md relative ${
+            className={`h-7 w-7 rounded-full border border-slate-300 dark:border-white/10 hover:scale-110 transition-transform shadow-md relative ${
               activeSlide.background === swatch.color
-                ? "ring-2 ring-indigo-500 ring-offset-2 ring-offset-slate-900 scale-105"
+                ? "ring-2 ring-indigo-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 scale-105"
                 : ""
             }`}
             style={{ backgroundColor: swatch.color }}

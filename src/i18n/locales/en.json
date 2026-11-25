@@ -24,7 +24,8 @@
     "next": "Next",
     "previous": "Previous",
     "apply": "Apply",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "reset": "Reset Filter"
   },
   "dialog": {
     "confirmTitle": "Confirm Action",
@@ -85,7 +86,9 @@
     "tabBlocks": "AI Blocks ✨",
     "showingElements": "Showing",
     "clickToAdd": "Click to add",
-    "noElementsMatch": "No elements matched the search query"
+    "noElementsMatch": "No elements matched the search query",
+    "elements": "Elements Palette",
+    "inspector": "Property Inspector"
   },
   "inspector": {
     "slideSettings": "Slide / Canvas Settings",
@@ -214,7 +217,11 @@
     "closeIconLibrary": "Close Library",
     "changeIcon": "Change Icon",
     "deleteMenu": "Delete Menu",
-    "deleteTab": "Delete Tab"
+    "deleteTab": "Delete Tab",
+    "rescaleWarning": "Changing artboard size does not automatically rescale existing elements.",
+    "autoFitRescale": "Fit & Center Elements",
+    "rescaleElementsTooltip": "Scale all elements proportionally and center them on the artboard",
+    "speakerNotesPlaceholder": "Write speaker talking points or presentation notes for this slide..."
   },
   "presenter": {
     "live": "Live Presentation",
@@ -473,5 +480,9 @@
     "hasNotesTooltip": "Speaker Notes: \"{notes}\"",
     "hasWallpaperTooltip": "This slide uses a background wallpaper",
     "elementsCount": "{count} elements"
+  },
+  "export": {
+    "title": "Export Design Project",
+    "subtitle": "Select export format according to your needs"
   }
 }

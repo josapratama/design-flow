@@ -57,9 +57,9 @@ export const PropertyInspectorHeader: React.FC<
 }) => {
   const { t } = useTranslation();
   return (
-    <div className="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
+    <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/40">
       <div className="flex items-center gap-2 truncate">
-        <span className="text-xs font-bold text-slate-200 truncate capitalize">
+        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate capitalize">
           {element.name || element.type}
         </span>
         {selectedCount > 1 && (

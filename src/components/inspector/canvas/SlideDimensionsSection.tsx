@@ -69,7 +69,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
     <>
       {/* Judul Slide */}
       <div className="space-y-1.5">
-        <label className="text-[10px] text-slate-500 uppercase font-semibold">
+        <label className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">
           {t("inspector.slideTitle")}
         </label>
         <input
@@ -78,13 +78,13 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
           onChange={(e) =>
             onUpdateSlide(activeSlide.id, { title: e.target.value })
           }
-          className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 text-xs font-medium"
+          className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-slate-200 outline-none focus:border-indigo-500 text-xs font-medium"
         />
       </div>
 
       {/* Preset Ukuran Artboard */}
       <div className="space-y-1.5">
-        <label className="text-[10px] text-slate-500 uppercase font-semibold">
+        <label className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">
           {t("inspector.presetArtboard")}
         </label>
         <select
@@ -99,7 +99,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
               });
             }
           }}
-          className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 text-xs"
+          className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-slate-200 outline-none focus:border-indigo-500 text-xs"
         >
           {PRESET_SIZES.map((p) => (
             <option key={p.name} value={p.name}>
@@ -112,7 +112,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
       {/* Dimensi Custom */}
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] text-slate-500 block mb-1">
+          <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">
             {t("inspector.width")}
           </label>
           <input
@@ -123,11 +123,11 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
                 width: Math.max(100, Number(e.target.value)),
               })
             }
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 font-mono text-xs"
+            className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-slate-200 outline-none focus:border-indigo-500 font-mono text-xs"
           />
         </div>
         <div>
-          <label className="text-[10px] text-slate-500 block mb-1">
+          <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">
             {t("inspector.height")}
           </label>
           <input
@@ -138,13 +138,13 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
                 height: Math.max(100, Number(e.target.value)),
               })
             }
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 font-mono text-xs"
+            className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-slate-200 outline-none focus:border-indigo-500 font-mono text-xs"
           />
         </div>
       </div>
       {activeSlide.elements.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10px] text-amber-400 leading-tight flex items-start gap-1">
+          <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium leading-tight flex items-start gap-1">
             <span>⚠️</span>
             <span>
               {t("inspector.rescaleWarning")}
@@ -154,9 +154,9 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
             type="button"
             onClick={handleAutoFitAndRescale}
             title={t("inspector.rescaleElementsTooltip")}
-            className="w-full py-1.5 px-2 bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 hover:text-white border border-indigo-500/30 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+            className="w-full py-2 px-2.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-600/20 dark:hover:bg-indigo-600/35 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
+            <Maximize2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>{t("inspector.autoFitRescale")}</span>
           </button>
         </div>

@@ -478,7 +478,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   };
 
   return (
-    <aside className="w-72 h-full bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 select-none z-10 relative">
+    <aside className="w-72 h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 select-none z-10 relative">
       {/* Toast Feedback */}
       {inspectorToast && (
         <div className="absolute top-12 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 bg-slate-950 border border-indigo-500/60 text-white rounded-xl shadow-2xl backdrop-blur-md flex items-center gap-1.5 animate-in fade-in zoom-in-95 duration-100 whitespace-nowrap">
@@ -507,7 +507,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
       />
 
       {/* 2 Modern Segmented Tabs: Desain & Tata Letak */}
-      <div className="grid grid-cols-2 p-1.5 border-b border-slate-800 bg-slate-950/60 shrink-0 gap-1">
+      <div className="grid grid-cols-2 p-1.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 shrink-0 gap-1">
         <button
           type="button"
           onClick={() => setInspectorTab("design")}
@@ -532,7 +532,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-slate-300">
+      <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-slate-700 dark:text-slate-300">
         {inspectorTab === "design" ? (
           <ElementDesignTab
             element={element}
