@@ -532,7 +532,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-slate-700 dark:text-slate-300">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-5 text-xs text-slate-700 dark:text-slate-300">
         {inspectorTab === "design" ? (
           <ElementDesignTab
             element={element}

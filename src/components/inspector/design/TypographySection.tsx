@@ -241,7 +241,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
           />
         </div>
 
-        {/* Ketebalan & Format Bar */}
+        {/* Ketebalan & Gaya Format Bar */}
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1 font-medium">
@@ -262,100 +262,96 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
 
           <div>
             <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1 font-medium">
-              {t("inspector.styleAndAlignment") || "Gaya & Rata"}
+              {t("inspector.fontStyle") || "Gaya Huruf"}
             </label>
-            <div className="flex items-center gap-1">
-              <div className="flex items-center bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-0.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleChange(
-                      "fontWeight",
-                      element.fontWeight === "bold" ? "normal" : "bold",
-                    )
-                  }
-                  title={t("inspector.bold") || "Tebal"}
-                  className={`p-1 rounded transition-colors ${
-                    element.fontWeight === "bold" ||
-                    element.fontWeight === "extrabold"
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Bold className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleChange(
-                      "fontStyle",
-                      element.fontStyle === "italic" ? "normal" : "italic",
-                    )
-                  }
-                  title={t("inspector.italic") || "Miring"}
-                  className={`p-1 rounded transition-colors ${
-                    element.fontStyle === "italic"
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Italic className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleChange(
-                      "textDecoration",
-                      element.textDecoration === "underline"
-                        ? "none"
-                        : "underline",
-                    )
-                  }
-                  title={t("inspector.underline") || "Garis Bawah"}
-                  className={`p-1 rounded transition-colors ${
+            <div className="grid grid-cols-3 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-0.5">
+              <button
+                type="button"
+                onClick={() =>
+                  handleChange(
+                    "fontWeight",
+                    element.fontWeight === "bold" ? "normal" : "bold",
+                  )
+                }
+                title={t("inspector.bold") || "Tebal"}
+                className={`py-1 rounded flex justify-center items-center transition-colors ${
+                  element.fontWeight === "bold" ||
+                  element.fontWeight === "extrabold"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <Bold className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleChange(
+                    "fontStyle",
+                    element.fontStyle === "italic" ? "normal" : "italic",
+                  )
+                }
+                title={t("inspector.italic") || "Miring"}
+                className={`py-1 rounded flex justify-center items-center transition-colors ${
+                  element.fontStyle === "italic"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <Italic className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleChange(
+                    "textDecoration",
                     element.textDecoration === "underline"
+                      ? "none"
+                      : "underline",
+                  )
+                }
+                title={t("inspector.underline") || "Garis Bawah"}
+                className={`py-1 rounded flex justify-center items-center transition-colors ${
+                  element.textDecoration === "underline"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <Underline className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Perataan Teks (Alignment) */}
+        <div className="space-y-1">
+          <label className="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">
+            {t("inspector.textAlign") || "Perataan Teks"}
+          </label>
+          <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-0.5">
+            {[
+              { id: "left", title: t("inspector.alignLeft") || "Rata Kiri", icon: AlignLeft },
+              { id: "center", title: t("inspector.alignCenter") || "Rata Tengah", icon: AlignCenter },
+              { id: "right", title: t("inspector.alignRight") || "Rata Kanan", icon: AlignRight },
+            ].map((item) => {
+              const Icon = item.icon;
+              const isActive = (element.textAlign || "left") === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleChange("textAlign", item.id)}
+                  title={item.title}
+                  className={`py-1 rounded flex justify-center items-center transition-colors ${
+                    isActive
                       ? "bg-indigo-600 text-white shadow-xs"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
-                  <Underline className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5" />
                 </button>
-              </div>
-
-              <div className="flex items-center bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-0.5">
-                {[
-                  { id: "left", title: t("inspector.alignLeft"), icon: AlignLeft },
-                  {
-                    id: "center",
-                    title: t("inspector.alignCenter"),
-                    icon: AlignCenter,
-                  },
-                  {
-                    id: "right",
-                    title: t("inspector.alignRight"),
-                    icon: AlignRight,
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const isActive = (element.textAlign || "left") === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleChange("textAlign", item.id)}
-                      title={item.title}
-                      className={`p-1 rounded transition-colors ${
-                        isActive
-                          ? "bg-indigo-600 text-white shadow-xs"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
 
