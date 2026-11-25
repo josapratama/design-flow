@@ -382,7 +382,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                             setPreviewTemplate(template);
                             setPreviewSlideIdx(0);
                           }}
-                          className="w-full aspect-video rounded-xl bg-slate-900 overflow-hidden relative border border-slate-200/80 dark:border-slate-800/80 group-hover:border-indigo-500/40 shadow-inner cursor-pointer"
+                          className="w-full aspect-video rounded-xl bg-slate-900 overflow-hidden relative border border-slate-200/80 dark:border-slate-800/80 group-hover:border-indigo-500/40 shadow-inner cursor-pointer @container"
                         >
                           {template.slides[0] && (
                             <div className="absolute inset-0 pointer-events-none origin-top-left overflow-hidden">
@@ -390,29 +390,36 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                                 style={{
                                   width: template.slides[0].width || 1920,
                                   height: template.slides[0].height || 1080,
-                                  transform: `scale(${280 / (template.slides[0].width || 1920)})`,
+                                  transform: `scale(calc(100cqw / ${template.slides[0].width || 1920}))`,
                                   transformOrigin: '0 0',
                                   backgroundColor: template.slides[0].background || '#090d16',
                                 }}
                                 className="relative select-none"
                               >
-                                {template.slides[0].elements.map(el => (
-                                  <div
-                                    key={el.id}
-                                    style={{
-                                      position: 'absolute',
-                                      left: el.x,
-                                      top: el.y,
-                                      width: el.width,
-                                      height: el.height,
-                                      transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
-                                      zIndex: el.zIndex,
-                                      opacity: el.opacity !== undefined ? el.opacity : 1,
-                                    }}
-                                  >
-                                    <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
-                                  </div>
-                                ))}
+                                {template.slides[0].elements.map(el => {
+                                  if (el.hidden) return null;
+                                  return (
+                                    <div
+                                      key={el.id}
+                                      style={{
+                                        position: 'absolute',
+                                        left: el.x,
+                                        top: el.y,
+                                        width: el.width,
+                                        height: el.height,
+                                        transform: [
+                                          el.rotation ? `rotate(${el.rotation}deg)` : '',
+                                          el.flipX ? 'scaleX(-1)' : '',
+                                          el.flipY ? 'scaleY(-1)' : '',
+                                        ].filter(Boolean).join(' ') || undefined,
+                                        zIndex: el.zIndex,
+                                        opacity: el.opacity !== undefined ? el.opacity : 1,
+                                      }}
+                                    >
+                                      <ElementRenderer element={el} isSelected={false} isThumbnail={false} />
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
@@ -425,15 +432,15 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                             </span>
                           </div>
 
-                          {/* Badge Corner */}
+                          {/* Category Badge Corner */}
                           <div className="absolute top-2 left-2 z-10">
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-950/80 text-indigo-300 border border-indigo-400/30 backdrop-blur-sm shadow">
-                              {template.badge}
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-950/85 text-indigo-300 border border-indigo-400/30 backdrop-blur-sm shadow">
+                              {template.badge.includes('•') ? template.badge.split('•')[1].trim() : template.badge}
                             </span>
                           </div>
 
                           <div className="absolute top-2 right-2 z-10">
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 text-slate-300 border border-slate-700/60 backdrop-blur-sm">
+                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-950/85 text-slate-200 border border-slate-700/60 backdrop-blur-sm">
                               {template.slides.length} Slide
                             </span>
                           </div>
@@ -442,10 +449,10 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                         {/* Title & Metadata */}
                         <div className="mt-3.5">
                           <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">
-                            {template.name}
+                            {template.name.replace(/\(\d+\s*Slide\)/i, `(${template.slides.length} Slide)`)}
                           </h4>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-                            {template.description}
+                            {template.description.replace(/\b\d+\s*slide\b/i, `${template.slides.length} slide`)}
                           </p>
                         </div>
 
@@ -710,7 +717,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                             opacity: el.opacity !== undefined ? el.opacity : 1,
                           }}
                         >
-                          <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+                          <ElementRenderer element={el} isSelected={false} isThumbnail={false} />
                         </div>
                       ))}
                     </div>
