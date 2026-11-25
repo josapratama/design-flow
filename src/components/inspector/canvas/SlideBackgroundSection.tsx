@@ -197,7 +197,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
     <div className="space-y-2 pt-2 border-t border-slate-800">
       <span className="text-[10px] text-slate-500 uppercase font-semibold flex items-center gap-1.5">
         <Palette className="w-3.5 h-3.5 text-indigo-400" />
-        <span>Warna Latar (Background)</span>
+        <span>{t("inspector.backgroundColor")}</span>
       </span>
 
       <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
@@ -270,7 +270,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             {t("inspector.harmonicThemes")}
           </span>
           <span className="text-[9px] text-indigo-400 font-mono font-medium">
-            Auto-Theming
+            {t("inspector.autoTheming")}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
@@ -286,7 +286,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
                   });
                 }
               }}
-              title={`Terapkan tema ${theme.name} ke background dan seluruh elemen`}
+              title={`${t("inspector.harmonicThemes")}: ${theme.name}`}
               className="p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-indigo-500 hover:scale-[1.02] flex items-center gap-2 group transition-all text-left shadow-sm"
             >
               <span
@@ -298,7 +298,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
                   {theme.name}
                 </div>
                 <div className="text-[9px] text-slate-500 truncate">
-                  {t("inspector.alignElements")}
+                  {t("inspector.harmonicThemes")}
                 </div>
               </div>
             </button>
@@ -307,7 +307,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
         {onInvertSlideTheme && (
           <button
             onClick={onInvertSlideTheme}
-            title="Balik warna latar belakang dan teks secara otomatis (Gelap ⇄ Terang)"
+            title={t("inspector.invertTheme")}
             className="w-full mt-2 py-1.5 px-3 rounded-lg border border-slate-700 hover:border-indigo-500/60 bg-slate-900/60 hover:bg-indigo-950/20 text-slate-300 hover:text-white text-xs flex items-center justify-center gap-2 transition-colors active:scale-98"
           >
             <SunMoon className="w-3.5 h-3.5 text-amber-400" />
@@ -331,7 +331,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             >
               {lowContrastElements.length === 0
                 ? "WCAG Optimal"
-                : `${lowContrastElements.length} Perlu Fix`}
+                : `${lowContrastElements.length} Fix`}
             </span>
           </div>
           <button
@@ -342,8 +342,8 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>
               {lowContrastElements.length > 0
-                ? `Perbaiki Otomatis (${lowContrastElements.length} Elemen)`
-                : "Optimalkan Kontras & Keterbacaan Slide"}
+                ? t("inspector.fixLowContrast", { count: lowContrastElements.length })
+                : t("inspector.optimizeContrast")}
             </span>
           </button>
         </div>
@@ -363,7 +363,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
               }
               className="text-[9px] text-rose-400 hover:underline"
             >
-              Hapus Wallpaper
+              {t("inspector.removeWallpaper")}
             </button>
           )}
         </div>
@@ -400,7 +400,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
         <div className="pt-1 flex flex-col gap-1.5">
           <input
             type="text"
-            placeholder="Tempel URL gambar latar lalu Enter..."
+            placeholder={t("inspector.wallpaperUrlPlaceholder")}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 const val = e.currentTarget.value.trim();
@@ -441,7 +441,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-slate-300 font-medium flex items-center gap-1.5">
                 <SunMoon className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Dimmer Gelap Foto</span>
+                <span>{t("inspector.dimmer")}</span>
               </span>
               <span className="font-mono text-indigo-400 font-bold">
                 {Math.round((activeSlide.wallpaperOverlay ?? 0) * 100)}%
@@ -462,10 +462,10 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             />
             <div className="flex items-center justify-between gap-1 pt-0.5">
               {[
-                { label: "0%", val: 0, title: "Original Jernih" },
-                { label: "30%", val: 0.3, title: "Dim Sedang" },
-                { label: "50%", val: 0.5, title: "Kontras Teks Bagus" },
-                { label: "75%", val: 0.75, title: "Gelap Fokus Teks" },
+                { label: "0%", val: 0, title: "0%" },
+                { label: "30%", val: 0.3, title: "30%" },
+                { label: "50%", val: 0.5, title: "50%" },
+                { label: "75%", val: 0.75, title: "75%" },
               ].map((preset) => (
                 <button
                   key={preset.label}
@@ -495,7 +495,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-slate-300 font-medium flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Blur Wallpaper (Glass)</span>
+                <span>{t("inspector.blurGlass")}</span>
               </span>
               <span className="font-mono text-cyan-400 font-bold">
                 {activeSlide.wallpaperBlur ?? 0}px
@@ -516,10 +516,10 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             />
             <div className="flex items-center justify-between gap-1 pt-0.5">
               {[
-                { label: "0px", val: 0, title: "Tajam" },
-                { label: "4px", val: 4, title: "Halus" },
-                { label: "10px", val: 10, title: "Kaca Modern" },
-                { label: "20px", val: 20, title: "Ultra Glass" },
+                { label: "0px", val: 0, title: "0px" },
+                { label: "4px", val: 4, title: "4px" },
+                { label: "10px", val: 10, title: "10px" },
+                { label: "20px", val: 20, title: "20px" },
               ].map((preset) => (
                 <button
                   key={preset.label}
@@ -549,7 +549,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Ekstraksi Warna Foto</span>
+                <span>{t("inspector.extractPalette")}</span>
               </span>
               <button
                 type="button"
@@ -569,7 +569,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
               >
                 <Palette className="w-3 h-3" />
                 <span>
-                  {isExtractingPalette ? "Menganalisis..." : "Ekstrak Palet"}
+                  {isExtractingPalette ? t("inspector.analyzing") : t("inspector.extractPaletteBtn")}
                 </span>
               </button>
             </div>
@@ -577,8 +577,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             {extractedPalette && (
               <div className="space-y-2 pt-2 border-t border-slate-800/80">
                 <span className="text-[9px] text-slate-400 block font-medium">
-                  Warna dominan foto (klik swatch untuk terapkan ke warna latar
-                  slide):
+                  {t("inspector.dominantColorsHint")}
                 </span>
                 <div className="flex items-center gap-1.5">
                   {extractedPalette.swatches.map((color, idx) => (
@@ -590,7 +589,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
                           background: color,
                         });
                       }}
-                      title={`Warna: ${color} (Klik untuk terapkan ke warna latar)`}
+                      title={`${color}`}
                       className="w-7 h-7 rounded-lg border border-slate-700 cursor-pointer shadow-sm hover:scale-110 hover:ring-2 hover:ring-indigo-400 transition-all shrink-0"
                       style={{ backgroundColor: color }}
                     />
@@ -611,7 +610,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
                     className="w-full py-1.5 bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-indigo-300 hover:text-white rounded-lg text-[10px] font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
                   >
                     <Sparkles className="w-3 h-3 text-indigo-400" />
-                    <span>Terapkan Palet Foto ke Elemen Slide</span>
+                    <span>{t("inspector.applyPhotoPalette")}</span>
                   </button>
                 )}
               </div>

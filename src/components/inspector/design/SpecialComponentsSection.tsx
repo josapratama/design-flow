@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "../../../i18n/PolyglotContext";
 import {
   QrCode,
   BarChart3,
@@ -43,6 +44,7 @@ export const SpecialComponentsSection: React.FC<
   filteredIcons,
   onExplodeElement,
 }) => {
+  const { t } = useTranslation();
   const [csvRawInput, setCsvRawInput] = useState("");
   const [showCsvImporter, setShowCsvImporter] = useState(false);
 
@@ -143,7 +145,7 @@ export const SpecialComponentsSection: React.FC<
                   className="px-2 py-0.5 rounded bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[10px] font-semibold flex items-center gap-1 transition-colors"
                 >
                   <FileSpreadsheet className="w-3 h-3" />
-                  <span>{showCsvImporter ? "Tutup CSV" : "Impor CSV"}</span>
+                  <span>{showCsvImporter ? t("inspector.closeCsv") : t("inspector.importCsv")}</span>
                 </button>
               </div>
 
@@ -243,7 +245,7 @@ export const SpecialComponentsSection: React.FC<
                         );
                       }}
                       className="p-1 text-slate-500 hover:text-rose-400 disabled:opacity-25"
-                      title="Hapus baris"
+                      title={t("inspector.deleteRow")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -284,7 +286,7 @@ export const SpecialComponentsSection: React.FC<
               className="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold flex items-center gap-1 transition-colors"
             >
               <FileSpreadsheet className="w-3 h-3" />
-              <span>{showCsvImporter ? "Tutup CSV" : "Impor CSV / Excel"}</span>
+              <span>{showCsvImporter ? t("inspector.closeCsv") : `${t("inspector.importCsv")} / Excel`}</span>
             </button>
           </div>
 
@@ -340,7 +342,7 @@ export const SpecialComponentsSection: React.FC<
           </div>
           <div>
             <label className="text-[10px] text-slate-400 block mb-1">
-              Tautan Web / URL Tujuan
+              {t("inspector.targetWebUrl")}
             </label>
             <input
               type="url"
@@ -358,7 +360,7 @@ export const SpecialComponentsSection: React.FC<
               type="text"
               value={element.subTitle || ""}
               onChange={(e) => handleChange("subTitle", e.target.value)}
-              placeholder="Pindai untuk Unduh Materi"
+              placeholder={t("inspector.scanToDownloadPlaceholder")}
               className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500"
             />
           </div>
@@ -450,7 +452,7 @@ export const SpecialComponentsSection: React.FC<
           {/* Trend direction (controls color) */}
           <div>
             <label className="text-[10px] text-slate-500 block mb-1">
-              Arah Tren (Warna Badge)
+              {t("inspector.trendDirection")}
             </label>
             <div className="grid grid-cols-3 gap-1">
               {[
@@ -580,7 +582,7 @@ export const SpecialComponentsSection: React.FC<
               onClick={() => setShowIconPicker(!showIconPicker)}
               className="text-[10px] text-indigo-400 hover:underline font-semibold"
             >
-              {showIconPicker ? "Tutup Pustaka" : "Ganti Ikon"}
+              {showIconPicker ? t("inspector.closeIconLibrary") : t("inspector.changeIcon")}
             </button>
           </div>
 
@@ -701,7 +703,7 @@ export const SpecialComponentsSection: React.FC<
                           updateItems(items.filter((_, i) => i !== idx))
                         }
                         className="p-1 text-slate-500 hover:text-rose-400 disabled:opacity-20"
-                        title="Hapus Menu"
+                        title={t("inspector.deleteMenu")}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -816,7 +818,7 @@ export const SpecialComponentsSection: React.FC<
                           updateItems(items.filter((_, i) => i !== idx))
                         }
                         className="p-1 text-slate-500 hover:text-rose-400 disabled:opacity-20"
-                        title="Hapus Tab"
+                        title={t("inspector.deleteTab")}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

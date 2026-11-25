@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../../i18n/PolyglotContext';
 import { Sparkles, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 import { DesignElement, Slide } from '../../../types';
 import { POPULAR_FONTS, getFontFamilyStyle } from '../../../utils/fontLoader';
@@ -21,6 +22,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
   fontFilterCategory,
   setFontFilterCategory,
 }) => {
+  const { t } = useTranslation();
   const isTextual =
     element.fontSize !== undefined ||
     ['heading', 'text', 'quote', 'button', 'card'].includes(element.type);
@@ -39,7 +41,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-          Tipografi
+          {t("inspector.typography")}
         </span>
         <div className="flex items-center gap-1.5">
           <span
@@ -55,7 +57,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
           <button
             type="button"
             onClick={handleAutoContrast}
-            title="Otomatis sesuaikan kontras warna teks terhadap latar belakang (WCAG AAA)"
+            title={t("inspector.autoContrastTooltip")}
             className="text-[10px] text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1 hover:underline"
           >
             <Sparkles className="w-3 h-3" />
@@ -66,7 +68,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[10px] text-slate-500 block mb-1">Ukuran Font</label>
+          <label className="text-[10px] text-slate-500 block mb-1">{t("inspector.fontSize")}</label>
           <input
             type="number"
             value={element.fontSize || 16}
@@ -75,7 +77,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
           />
         </div>
         <div>
-          <label className="text-[10px] text-slate-500 block mb-1">Ketebalan</label>
+          <label className="text-[10px] text-slate-500 block mb-1">{t("inspector.fontWeight")}</label>
           <select
             value={element.fontWeight || 'normal'}
             onChange={e => handleChange('fontWeight', e.target.value)}
@@ -92,7 +94,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
         {/* Quick Font Size Hierarchy Pills */}
         <div className="col-span-2 space-y-1 pt-0.5">
           <div className="flex items-center justify-between text-[10px] text-slate-500">
-            <span>Hierarki Cepat</span>
+            <span>{t("inspector.quickHierarchy")}</span>
             <span className="font-mono text-indigo-400 font-semibold">{element.fontSize || 16}px</span>
           </div>
           <div className="grid grid-cols-6 gap-1">
@@ -196,7 +198,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
           {/* Live Preview Badge */}
           <div className="p-2 bg-slate-950/80 rounded-lg border border-slate-800/80 space-y-1">
             <div className="flex items-center justify-between text-[10px]">
-              <span className="text-slate-400 font-medium">Pratinjau Tipografi</span>
+              <span className="text-slate-400 font-medium">{t("inspector.typographyPreview")}</span>
               <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 font-mono">
                 {POPULAR_FONTS.find(
                   f => f.id === element.fontFamily || f.name.toLowerCase() === element.fontFamily?.toLowerCase()
@@ -214,13 +216,13 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
           {/* Styles & Alignment */}
           <div className="space-y-2 pt-2 border-t border-slate-800/80">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] text-slate-500">Gaya & Rata</label>
+              <label className="text-[10px] text-slate-500">{t("inspector.styleAndAlignment")}</label>
               <div className="flex items-center gap-1.5">
                 <div className="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5">
                   <button
                     type="button"
                     onClick={() => handleChange('fontWeight', element.fontWeight === 'bold' ? 'normal' : 'bold')}
-                    title="Tebal (Bold)"
+                    title={t("inspector.bold")}
                     className={`p-1.5 rounded transition-colors ${
                       element.fontWeight === 'bold' || element.fontWeight === 'extrabold'
                         ? 'bg-indigo-600 text-white shadow'
@@ -232,7 +234,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
                   <button
                     type="button"
                     onClick={() => handleChange('fontStyle', element.fontStyle === 'italic' ? 'normal' : 'italic')}
-                    title="Miring (Italic)"
+                    title={t("inspector.italic")}
                     className={`p-1.5 rounded transition-colors ${
                       element.fontStyle === 'italic'
                         ? 'bg-indigo-600 text-white shadow'
@@ -244,7 +246,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
                   <button
                     type="button"
                     onClick={() => handleChange('textDecoration', element.textDecoration === 'underline' ? 'none' : 'underline')}
-                    title="Garis Bawah (Underline)"
+                    title={t("inspector.underline")}
                     className={`p-1.5 rounded transition-colors ${
                       element.textDecoration === 'underline'
                         ? 'bg-indigo-600 text-white shadow'
@@ -256,7 +258,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
                   <button
                     type="button"
                     onClick={() => handleChange('textDecoration', element.textDecoration === 'line-through' ? 'none' : 'line-through')}
-                    title="Coret (Strikethrough)"
+                    title={t("inspector.strikethrough")}
                     className={`p-1.5 rounded transition-colors ${
                       element.textDecoration === 'line-through'
                         ? 'bg-indigo-600 text-white shadow'
@@ -269,9 +271,9 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
 
                 <div className="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5">
                   {[
-                    { id: 'left', label: 'Kiri', icon: AlignLeft },
-                    { id: 'center', label: 'Tengah', icon: AlignCenter },
-                    { id: 'right', label: 'Kanan', icon: AlignRight },
+                    { id: 'left', title: t("inspector.alignLeft"), icon: AlignLeft },
+                    { id: 'center', title: t("inspector.alignCenter"), icon: AlignCenter },
+                    { id: 'right', title: t("inspector.alignRight"), icon: AlignRight },
                   ].map(item => {
                     const Icon = item.icon;
                     const isActive = (element.textAlign || 'left') === item.id;
@@ -280,7 +282,7 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => handleChange('textAlign', item.id)}
-                        title={`Rata ${item.label}`}
+                        title={item.title}
                         className={`p-1.5 rounded transition-colors ${
                           isActive
                             ? 'bg-indigo-600 text-white shadow'

@@ -62,7 +62,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
     });
 
     onUpdateSlideElements(activeSlide.id, rescaled);
-    showToast("Elemen berhasil disesuaikan & dipusatkan ke ukuran kanvas!");
+    showToast(t("inspector.rescaleSuccess"));
   };
 
   return (

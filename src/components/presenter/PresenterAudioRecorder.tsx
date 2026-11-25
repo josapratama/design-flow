@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { useTranslation } from "../../i18n/PolyglotContext";
 import {
   Mic,
   Square,
@@ -29,6 +30,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
   totalSlides,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -169,10 +171,10 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
           </div>
           <div>
             <h4 className="text-xs font-bold text-white">
-              Perekam Narasi Presentasi
+              {t("presenter.audioRecorderTitle")}
             </h4>
             <p className="text-[10px] text-slate-400">
-              Audio sinkron pergantian slide
+              {t("presenter.audioSyncSubtitle")}
             </p>
           </div>
         </div>
@@ -196,10 +198,10 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
         </div>
         <span className="text-[10px] text-slate-400 font-medium">
           {isRecording
-            ? `Sedang merekam pada Slide ${currentSlideIndex + 1} dari ${totalSlides}...`
+            ? t("presenter.recordingSlide", { current: currentSlideIndex + 1, total: totalSlides })
             : audioUrl
-              ? "Rekaman selesai & siap diputar"
-              : "Tekan tombol rekam untuk mulai latihan bicara"}
+              ? t("presenter.recordingReady")
+              : t("presenter.pressRecordToStart")}
         </span>
       </div>
 
@@ -211,7 +213,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
             className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/30 transition-all active:scale-95"
           >
             <Mic className="w-4 h-4" />
-            <span>Mulai Rekam Suara</span>
+            <span>{t("presenter.startRecordAudio")}</span>
           </button>
         )}
 
@@ -221,7 +223,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
             className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700 shadow-lg transition-all active:scale-95"
           >
             <Square className="w-4 h-4 text-rose-400" />
-            <span>Selesai & Simpan</span>
+            <span>{t("presenter.finishAndSave")}</span>
           </button>
         )}
 
@@ -236,11 +238,11 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
               ) : (
                 <Play className="w-3.5 h-3.5" />
               )}
-              <span>{isPlaying ? "Jeda" : "Putar Audio"}</span>
+              <span>{isPlaying ? t("presenter.pause") : t("presenter.playAudio")}</span>
             </button>
             <button
               onClick={handleDownloadAudio}
-              title="Unduh Berkas Audio WebM"
+              title={t("presenter.downloadAudioWebM")}
               className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl transition-colors border border-slate-700"
             >
               <Download className="w-4 h-4 text-indigo-400" />

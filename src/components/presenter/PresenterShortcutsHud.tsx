@@ -67,7 +67,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
           </div>
 
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
-            <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider">Layar & Interaksi</span>
+            <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider">{t("presenter.screenAndInteraction")}</span>
             <div className="flex justify-between items-center text-slate-300">
               <span>{t("presenter.laser")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">L</kbd>
@@ -91,7 +91,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
           </div>
 
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
-            <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">Fokus Audiens</span>
+            <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">{t("presenter.audienceFocus")}</span>
             <div className="flex justify-between items-center text-slate-300">
               <span>{t("presenter.blackScreen")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-rose-300">B / .</kbd>
@@ -107,13 +107,13 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
           </div>
 
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
-            <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Presenter & Audio</span>
+            <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">{t("presenter.presenterAndAudio")}</span>
             <div className="flex justify-between items-center text-slate-300">
               <span>{t("presenter.toggleNotes")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">N</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Mute / Unmute Suara</span>
+              <span>{t("presenter.muteUnmuteSound")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">M</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
@@ -124,7 +124,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
         </div>
 
         <div className="text-center pt-1 text-[11px] text-slate-500 font-mono">
-          Tekan <kbd className="text-indigo-400">Esc</kbd> atau klik di luar untuk menutup
+          {t("presenter.pressEscToClose", { key: "Esc" })}
         </div>
       </div>
     </div>

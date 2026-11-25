@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "../../../i18n/PolyglotContext";
 import { Palette } from "lucide-react";
 import { Slide } from "../../../types";
 
@@ -13,6 +14,7 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
   onReplaceColorInProject,
   showToast,
 }) => {
+  const { t } = useTranslation();
   const [globalColorFrom, setGlobalColorFrom] = useState("");
   const [globalColorTo, setGlobalColorTo] = useState("#6366f1");
 
@@ -39,7 +41,7 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
       <summary className="px-2.5 py-2 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-slate-200 select-none">
         <span className="flex items-center gap-1.5">
           <Palette className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Ganti Warna Serentak Seluruh Proyek</span>
+          <span>{t("inspector.replaceColor")}</span>
         </span>
         <span className="text-slate-500 text-[10px] group-open:rotate-180 transition-transform">
           ▼
@@ -48,7 +50,7 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
       <div className="p-2.5 pt-1 border-t border-slate-800/60 space-y-2">
         <div>
           <span className="text-[9px] text-slate-500 block mb-1">
-            Pilih Warna Asal:
+            {t("inspector.selectSourceColor")}
           </span>
           <div className="flex items-center gap-1 flex-wrap">
             {documentColors.map((c) => (
@@ -70,7 +72,7 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
         <div className="flex items-center gap-2 pt-1">
           <div className="flex-1">
             <span className="text-[9px] text-slate-500 block mb-1">
-              Ganti Menjadi:
+              {t("inspector.replaceWith")}
             </span>
             <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
               <input
@@ -93,11 +95,11 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
               const from = globalColorFrom || documentColors[0];
               if (!from || !globalColorTo) return;
               const count = onReplaceColorInProject(from, globalColorTo);
-              showToast(`Warna diperbarui pada ${count} elemen!`);
+              showToast(t("inspector.colorReplacedCount", { count }));
             }}
             className="self-end px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs shadow-sm transition-colors"
           >
-            Terapkan
+            {t("common.apply")}
           </button>
         </div>
       </div>

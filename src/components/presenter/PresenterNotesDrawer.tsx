@@ -107,7 +107,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsTeleprompterRunning(!isTeleprompterRunning)}
-                  title={isTeleprompterRunning ? 'Jeda Gulir Otomatis Teleprompter' : 'Mulai Gulir Otomatis Teleprompter'}
+                  title={isTeleprompterRunning ? t("presenter.pauseTeleprompter") : t("presenter.startTeleprompter")}
                   className={`px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition-colors ${
                     isTeleprompterRunning
                       ? 'bg-emerald-600 text-white animate-pulse'
@@ -120,7 +120,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 {isTeleprompterRunning && (
                   <button
                     onClick={() => setTeleprompterSpeed(s => (s === 1 ? 2 : s === 2 ? 3 : 1))}
-                    title="Ubah Kecepatan Gulir Teleprompter"
+                    title={t("presenter.teleprompterSpeedTooltip")}
                     className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-slate-950 border border-slate-800 text-indigo-300 hover:bg-slate-800"
                   >
                     {teleprompterSpeed}x
@@ -134,7 +134,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                     else if (notesFontSize === 'lg') setNotesFontSize('base');
                     else if (notesFontSize === 'base') setNotesFontSize('sm');
                   }}
-                  title="Perkecil Ukuran Font Catatan (A-)"
+                  title={t("presenter.decreaseFontSize")}
                   className="text-[10px] text-slate-400 hover:text-white px-0.5"
                 >
                   A-
@@ -146,7 +146,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                     else if (notesFontSize === 'base') setNotesFontSize('lg');
                     else if (notesFontSize === 'lg') setNotesFontSize('xl');
                   }}
-                  title="Perbesar Ukuran Font Catatan (A+)"
+                  title={t("presenter.increaseFontSize")}
                   className="text-[10px] text-slate-400 hover:text-white px-0.5 font-bold"
                 >
                   A+
@@ -183,13 +183,13 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
             <div className="pt-3 border-t border-slate-800 space-y-1.5 shrink-0">
               <div className="flex items-center justify-between text-[10px]">
                 <span className="font-semibold text-slate-500 uppercase tracking-wider">
-                  Slide Selanjutnya ({currentIndex + 2}/{slides.length})
+                  {t("presenter.nextSlide")} ({currentIndex + 2}/{slides.length})
                 </span>
                 <span className="text-indigo-400 font-mono text-[9px]">{t("presenter.clickToAdvance")} →</span>
               </div>
               <button
                 onClick={goToNext}
-                title="Klik untuk berpindah ke slide berikutnya"
+                title={t("presenter.advanceTooltip")}
                 className="w-full text-left group bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-indigo-500/70 rounded-xl p-2 transition-all shadow hover:shadow-indigo-500/10"
               >
                 {/* Visual scaled miniature */}

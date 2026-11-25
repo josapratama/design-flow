@@ -32,7 +32,7 @@ export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSec
           </span>
           {words > 0 && (
             <span
-              title="Estimasi durasi bicara (~130 kata/menit)"
+              title={t("inspector.speechPacingTooltip")}
               className="text-[9px] font-mono text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20"
             >
               {words} kata • ~{durationStr}
@@ -108,10 +108,10 @@ export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSec
                 );
               }
             }}
-            title="Pratinjau Efek Transisi Langsung di Kanvas"
+            title={t("inspector.previewTransitionTooltip")}
             className="px-2.5 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 rounded-lg text-xs font-semibold shrink-0 transition-colors"
           >
-            ▶ Tes
+            ▶ {t("inspector.testTransition")}
           </button>
         </div>
       </div>

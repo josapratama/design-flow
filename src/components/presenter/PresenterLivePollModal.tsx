@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../i18n/PolyglotContext';
 import { BarChart3, Plus, RotateCcw, Trophy, X, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -42,6 +43,7 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
   onClose,
   onTriggerConfetti,
 }) => {
+  const { t } = useTranslation();
   if (!poll.isOpen) return null;
 
   const totalVotes = poll.options.reduce((acc, o) => acc + o.votes, 0);
@@ -99,20 +101,20 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-white">Live Interactive Poll & Voting Audiens</h3>
+                <h3 className="text-sm font-bold text-white">{t("presenter.pollTitle")}</h3>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   LIVE SYNC
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Tersinkronisasi otomatis ke Layar Proyektor / Audiens secara real-time
+                {t("presenter.pollSubtitle")}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            title="Sembunyikan Panel Poll"
+            title={t("presenter.hidePollPanel")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -124,7 +126,7 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1 flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-indigo-400" />
-              Template Cepat:
+              {t("presenter.quickPresets")}
             </span>
             <button
               type="button"
@@ -248,7 +250,7 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
                         onClick={() => handleVote(opt.id, -1)}
                         disabled={opt.votes === 0}
                         className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300 font-mono text-xs flex items-center justify-center"
-                        title="Kurangi 1 suara"
+                        title={t("presenter.decreaseVote")}
                       >
                         -
                       </button>
@@ -256,10 +258,10 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
                         type="button"
                         onClick={() => handleVote(opt.id, 1)}
                         className="px-2.5 h-7 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1 shadow"
-                        title="Tambah 1 suara"
+                        title={t("presenter.increaseVote")}
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Suara</span>
+                        <span>{t("presenter.vote")}</span>
                       </button>
                     </div>
                   </div>
@@ -272,8 +274,8 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
         {/* Footer */}
         <div className="px-5 py-3 bg-slate-950/90 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="text-xs text-slate-400">
-            Total Suara Masuk:{' '}
-            <strong className="text-white font-mono text-sm">{totalVotes}</strong> responden
+            {t("presenter.totalVotesReceived")}{' '}
+            <strong className="text-white font-mono text-sm">{totalVotes}</strong> {t("presenter.respondents")}
           </div>
           <div className="flex items-center gap-2">
             <button

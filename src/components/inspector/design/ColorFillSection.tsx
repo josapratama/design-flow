@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "../../../i18n/PolyglotContext";
 import { Pipette, Sparkles } from "lucide-react";
 import { DesignElement, Slide } from "../../../types";
 import { evaluateContrast } from "../../../utils/colorContrast";
@@ -23,6 +24,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
   colorHarmonies,
   showToast,
 }) => {
+  const { t } = useTranslation();
   const effectiveBg =
     element.fill &&
     element.fill !== "transparent" &&
@@ -35,7 +37,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-          Warna & Tampilan Visual
+          {t("inspector.visualAppearance")}
         </span>
       </div>
 
@@ -44,12 +46,12 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="text-[10px] text-slate-500 font-medium">
-              Warna Isi (Fill)
+              {t("inspector.fillColor")}
             </label>
             <button
               type="button"
               onClick={() => handleEyeDropper("fill")}
-              title="Ambil warna dari layar (Pipet Eyedropper)"
+              title={t("inspector.eyedropperTooltip")}
               className="p-0.5 hover:bg-slate-800 text-slate-400 hover:text-indigo-400 rounded transition-colors"
             >
               <Pipette className="w-3 h-3" />
@@ -114,8 +116,8 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
 
         {/* Gradient Picker */}
         <details className="group col-span-2 border border-slate-800/60 rounded-lg overflow-hidden">
-          <summary className="px-2 py-1.5 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-slate-200 select-none">
-            <span>Gradasi (Gradient)</span>
+          <summary className="px-2.5 py-1.5 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-slate-200 select-none">
+            <span>{t("inspector.gradient")}</span>
             <span className="text-slate-500 text-[10px] group-open:rotate-180 transition-transform">
               ▼
             </span>
@@ -154,7 +156,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
                 }}
                 className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
               />
-              <span className="text-[10px] text-slate-400">Warna Awal</span>
+              <span className="text-[10px] text-slate-400">{t("inspector.startColor")}</span>
             </div>
             {/* Color stop 2 */}
             <div className="flex items-center gap-2">
@@ -173,11 +175,11 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
                 }}
                 className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
               />
-              <span className="text-[10px] text-slate-400">Warna Akhir</span>
+              <span className="text-[10px] text-slate-400">{t("inspector.endColor")}</span>
             </div>
             {/* Angle slider */}
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-slate-400 w-12">Sudut</span>
+              <span className="text-[10px] text-slate-400 w-12">{t("inspector.angle")}</span>
               <input
                 type="range"
                 min="0"
@@ -211,7 +213,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-1">
               <label className="text-[10px] text-slate-500 font-medium">
-                Warna Teks
+                {t("inspector.textColor")}
               </label>
               <span
                 className={`text-[8px] px-1 py-0.2 rounded border font-mono ${
@@ -227,7 +229,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
             <button
               type="button"
               onClick={() => handleEyeDropper("color")}
-              title="Ambil warna dari layar (Pipet Eyedropper)"
+              title={t("inspector.eyedropperTooltip")}
               className="p-0.5 hover:bg-slate-800 text-slate-400 hover:text-indigo-400 rounded transition-colors"
             >
               <Pipette className="w-3 h-3" />
@@ -277,7 +279,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
         <summary className="px-2.5 py-1.5 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-slate-200 select-none">
           <span className="flex items-center gap-1.5">
             <Sparkles className="w-3 h-3 text-indigo-400" />
-            <span>Preset Gradien Elemen</span>
+            <span>{t("inspector.elementGradientPresets")}</span>
           </span>
           <span className="text-slate-500 text-[10px] group-open:rotate-180 transition-transform">
             ▼
@@ -337,7 +339,7 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
       {/* Opacity Slider */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-[10px] text-slate-400">
-          <span>Opasitas (Transparansi)</span>
+          <span>{t("inspector.opacity")}</span>
           <span className="font-mono text-indigo-400">
             {Math.round(
               (element.opacity !== undefined ? element.opacity : 1) * 100,

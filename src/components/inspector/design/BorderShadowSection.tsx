@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../../i18n/PolyglotContext';
 import { Pipette } from 'lucide-react';
 import { DesignElement } from '../../../types';
 
@@ -13,6 +14,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
   handleChange,
   handleEyeDropper,
 }) => {
+  const { t } = useTranslation();
   const isPureText = ['heading', 'text', 'quote'].includes(element.type);
 
   const borderControls = (
@@ -20,7 +22,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
       {/* Sudut Lengkung (Border Radius) */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-[10px] text-slate-400">
-          <span>Sudut Lengkung (Radius)</span>
+          <span>{t("inspector.borderRadius")}</span>
           <div className="flex items-center gap-1">
             <input
               type="number"
@@ -53,7 +55,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
       {/* Garis Tepi (Border / Stroke) */}
       <div className="space-y-2 pt-2 border-t border-slate-800/70">
         <div className="flex items-center justify-between">
-          <label className="text-[10px] text-slate-400 font-medium">Garis Tepi (Border)</label>
+          <label className="text-[10px] text-slate-400 font-medium">{t("inspector.borderStroke")}</label>
           {element.stroke && (
             <button
               type="button"
@@ -63,7 +65,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
               }}
               className="text-[9px] text-rose-400 hover:underline"
             >
-              Hapus Border
+              {t("inspector.removeBorder")}
             </button>
           )}
         </div>
@@ -71,11 +73,11 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-slate-500">Warna Garis</span>
+              <span className="text-[10px] text-slate-500">{t("inspector.strokeColor")}</span>
               <button
                 type="button"
                 onClick={() => handleEyeDropper('stroke')}
-                title="Ambil warna dari layar"
+                title={t("inspector.pickColorEyedropper")}
                 className="p-0.5 hover:bg-slate-800 text-slate-400 hover:text-indigo-400 rounded transition-colors"
               >
                 <Pipette className="w-3 h-3" />
@@ -107,7 +109,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
           </div>
 
           <div>
-            <span className="text-[10px] text-slate-500 block mb-1">Gaya Garis</span>
+            <span className="text-[10px] text-slate-500 block mb-1">{t("inspector.strokeStyle")}</span>
             <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
               {[
                 { id: 'solid', label: 'Solid' },
@@ -138,7 +140,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
         {/* Ketebalan Garis */}
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="text-slate-500">Ketebalan</span>
+            <span className="text-slate-500">{t("inspector.strokeWidth")}</span>
             <span className="font-mono text-slate-300 font-medium">
               {element.stroke ? `${element.strokeWidth || 1}px` : '0px'}
             </span>
@@ -172,7 +174,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
 
       {/* Efek Bayangan (Shadow) */}
       <div className="space-y-2 pt-2 border-t border-slate-800/70">
-        <label className="text-[10px] text-slate-400 font-medium block">Efek Bayangan (Shadow)</label>
+        <label className="text-[10px] text-slate-400 font-medium block">{t("inspector.shadowEffect")}</label>
         <div className="grid grid-cols-6 gap-1">
           {['none', 'sm', 'md', 'lg', 'xl', '2xl'].map(s => (
             <button
@@ -191,7 +193,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
 
         {/* Neon Glow Presets */}
         <div className="pt-1 flex items-center justify-between">
-          <span className="text-[9px] text-slate-500 font-medium">Pendaran (Glow):</span>
+          <span className="text-[9px] text-slate-500 font-medium">{t("inspector.glow")}</span>
           <div className="flex items-center gap-1.5">
             {[
               { id: 'glow-indigo', name: 'Indigo', color: 'bg-indigo-500' },
@@ -227,7 +229,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
     return (
       <details className="group border border-slate-800/80 rounded-xl bg-slate-950/40 overflow-hidden">
         <summary className="px-2.5 py-1.5 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-slate-200 select-none">
-          <span>Border & Bayangan (Opsional)</span>
+          <span>{t("inspector.borderAndShadowOptional")}</span>
           <span className="text-slate-500 text-[10px] group-open:rotate-180 transition-transform">▼</span>
         </summary>
         <div className="p-2.5 pt-1 border-t border-slate-800/60">{borderControls}</div>

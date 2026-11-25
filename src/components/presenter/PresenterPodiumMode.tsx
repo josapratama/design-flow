@@ -104,7 +104,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
           {/* Close Podium Button */}
           <button
             onClick={() => setIsPodiumMode(false)}
-            title="Kembali ke Tampilan Standar (Esc)"
+            title={t("presenter.exitPodiumTooltip")}
             className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <span>{t("presenter.exit")}</span>
@@ -147,7 +147,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                 {isTeleprompterRunning && (
                   <button
                     onClick={() => setTeleprompterSpeed(s => (s === 1 ? 2 : s === 2 ? 3 : 1))}
-                    title="Ubah Kecepatan Gulir Teleprompter"
+                    title={t("presenter.teleprompterSpeedTooltip")}
                     className="px-1.5 py-1 rounded text-[10px] font-mono font-bold bg-slate-950 border border-slate-800 text-indigo-300 hover:bg-slate-800"
                   >
                     {teleprompterSpeed}x
@@ -161,7 +161,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                     else if (notesFontSize === 'lg') setNotesFontSize('base');
                     else if (notesFontSize === 'base') setNotesFontSize('sm');
                   }}
-                  title="Perkecil Ukuran Font Catatan (A-)"
+                  title={t("presenter.decreaseFontSize")}
                   className="text-xs text-slate-400 hover:text-white px-1 font-semibold"
                 >
                   A-
@@ -173,7 +173,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                     else if (notesFontSize === 'base') setNotesFontSize('lg');
                     else if (notesFontSize === 'lg') setNotesFontSize('xl');
                   }}
-                  title="Perbesar Ukuran Font Catatan (A+)"
+                  title={t("presenter.increaseFontSize")}
                   className="text-xs text-slate-400 hover:text-white px-1 font-bold"
                 >
                   A+
@@ -181,7 +181,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               </div>
               <button
                 onClick={downloadSpeakerNotes}
-                title="Unduh Naskah (.md)"
+                title={t("presenter.downloadNotesTooltip")}
                 className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg border border-slate-800"
               >
                 <FileDown className="w-3.5 h-3.5 text-indigo-400" />
@@ -195,7 +195,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               ref={podiumTextareaRef}
               value={currentSlide.notes || ''}
               onChange={e => onUpdateSlideNotes?.(currentSlide.id, e.target.value)}
-              placeholder="Ketik poin penting, panduan berbicara, atau naskah presentasi untuk slide ini..."
+              placeholder={t("presenter.notesPlaceholder")}
               className={`w-full h-full bg-transparent border-none focus:outline-none text-slate-100 placeholder-slate-600 leading-relaxed resize-none font-sans ${
                 notesFontSize === 'sm'
                   ? 'text-base'
@@ -209,9 +209,9 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
           </div>
 
           <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500 shrink-0">
-            <span>Tip: Anda dapat mengedit teks ini langsung saat presentasi.</span>
+            <span>{t("presenter.editableNotesTip")}</span>
             <span className="font-mono">
-              {currentSlide.notes ? `${currentSlide.notes.trim().split(/\s+/).filter(Boolean).length} kata` : '0 kata'}
+              {t("presenter.wordsCount", { count: currentSlide.notes ? currentSlide.notes.trim().split(/\s+/).filter(Boolean).length : 0 })}
             </span>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "../../i18n/PolyglotContext";
 import { DesignElement, Slide } from "../../types";
 import {
   AlignLeft,
@@ -65,13 +66,14 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
   gridSize,
   onApplyAutoLayout,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
       {/* Bilah Perataan Cepat (Smart Alignment Tools) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-            Perataan (Align)
+            {t("inspector.align")}
           </span>
           <button
             type="button"
@@ -83,51 +85,51 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
                 onAlignElement("middle");
               }
             }}
-            title="Pusatkan Elemen Tepat di Tengah Kanvas (Horizontal & Vertikal)"
+            title={t("inspector.centerHVTooltip")}
             className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 hover:underline"
           >
-            <span>Pusatkan H+V</span>
+            <span>{t("inspector.centerHV")}</span>
           </button>
         </div>
         <div className="grid grid-cols-6 gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800">
           <button
             onClick={() => onAlignElement("left")}
-            title="Rata Kiri"
+            title={t("inspector.alignLeft")}
             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded flex justify-center"
           >
             <AlignLeft className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onAlignElement("center")}
-            title="Rata Tengah Horizontal"
+            title={t("inspector.alignCenterHorizontal")}
             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded flex justify-center"
           >
             <AlignCenter className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onAlignElement("right")}
-            title="Rata Kanan"
+            title={t("inspector.alignRight")}
             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded flex justify-center"
           >
             <AlignRight className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onAlignElement("top")}
-            title="Rata Atas"
+            title={t("inspector.alignTop")}
             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded flex justify-center"
           >
             <AlignStartVertical className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onAlignElement("middle")}
-            title="Rata Tengah Vertikal"
+            title={t("inspector.alignMiddle")}
             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded flex justify-center"
           >
             <AlignCenterVertical className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onAlignElement("bottom")}
-            title="Rata Bawah"
+            title={t("inspector.alignBottom")}
             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded flex justify-center"
           >
             <AlignEndVertical className="w-3.5 h-3.5" />
@@ -140,7 +142,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-              Penataan Cepat
+              {t("inspector.quickArrangement")}
             </span>
             {onTidyUpElements && (
               <button
@@ -149,7 +151,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
                 className="px-2 py-0.5 rounded bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-[10px] font-bold flex items-center gap-1 transition-colors"
               >
                 <Sparkles className="w-3 h-3 text-indigo-400" />
-                <span>Rapikan Grid (Auto)</span>
+                <span>{t("inspector.tidyGridAuto")}</span>
               </button>
             )}
           </div>
@@ -160,14 +162,14 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
                 className="p-2 bg-slate-950 border border-slate-800 hover:border-indigo-500 rounded-lg flex items-center justify-center gap-1.5 text-slate-300 hover:text-white text-xs"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Rata Horizontal</span>
+                <span>{t("inspector.distributeHorizontal")}</span>
               </button>
               <button
                 onClick={() => onDistributeElements("vertical")}
                 className="p-2 bg-slate-950 border border-slate-800 hover:border-indigo-500 rounded-lg flex items-center justify-center gap-1.5 text-slate-300 hover:text-white text-xs"
               >
                 <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Rata Vertikal</span>
+                <span>{t("inspector.distributeVertical")}</span>
               </button>
             </div>
           )}
@@ -179,11 +181,10 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
         <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <span className="text-[10px] font-semibold text-violet-400 uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles className="w-3 h-3 text-violet-400" />
-            <span>Auto-Layout Grup</span>
+            <span>{t("inspector.autoLayoutGroup")}</span>
           </span>
           <p className="text-[10px] text-slate-500 leading-tight">
-            Susun elemen terpilih otomatis dalam baris atau kolom dengan jarak
-            merata.
+            {t("inspector.autoLayoutDesc")}
           </p>
           <div className="grid grid-cols-2 gap-1.5">
             <button
@@ -225,7 +226,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold text-indigo-300 uppercase tracking-wider flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
-              <span>Format Teks Massal</span>
+              <span>{t("inspector.batchTextFormat")}</span>
             </span>
             <span className="text-[9px] font-mono text-indigo-400">
               {selectedCount} item
@@ -289,12 +290,12 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
       {/* Posisi, Dimensi & Rotasi */}
       <div className="space-y-2">
         <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-          Ukuran, Posisi & Rotasi
+          {t("inspector.sizePositionRotation")}
         </span>
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="text-[10px] text-slate-500 block mb-1">
-              X (Posisi)
+              {t("inspector.posX")}
             </label>
             <input
               type="number"
@@ -312,7 +313,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
           </div>
           <div>
             <label className="text-[10px] text-slate-500 block mb-1">
-              Y (Posisi)
+              {t("inspector.posY")}
             </label>
             <input
               type="number"
@@ -331,7 +332,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
           <div className="col-span-2 grid grid-cols-5 gap-1.5 items-end">
             <div className="col-span-2">
               <label className="text-[10px] text-slate-500 block mb-1">
-                Lebar (W)
+                {t("inspector.widthW")}
               </label>
               <input
                 type="number"
@@ -363,8 +364,8 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
                 onClick={() => setIsRatioLocked(!isRatioLocked)}
                 title={
                   isRatioLocked
-                    ? "Kunci Rasio Aktif (Klik untuk Buka)"
-                    : "Kunci Rasio Aspek W:H"
+                    ? t("inspector.ratioLockedActive")
+                    : t("inspector.lockAspectRatio")
                 }
                 className={`p-1.5 rounded-lg border transition-colors ${
                   isRatioLocked
@@ -382,7 +383,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
 
             <div className="col-span-2">
               <label className="text-[10px] text-slate-500 block mb-1">
-                Tinggi (H)
+                {t("inspector.heightH")}
               </label>
               <input
                 type="number"
@@ -415,7 +416,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
           <div className="flex items-center justify-between">
             <label className="text-[10px] text-slate-500 flex items-center gap-1">
               <RotateCw className="w-3 h-3 text-indigo-400" />
-              <span>Rotasi Putar (Derajat)</span>
+              <span>{t("inspector.rotation")}</span>
             </label>
             <span className="font-mono text-indigo-400 text-[11px]">
               {element.rotation || 0}°
@@ -480,33 +481,33 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
       {/* Susunan Layer */}
       <div className="space-y-2 pt-2 border-t border-slate-800">
         <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-          Urutan Layer (Z-Index)
+          {t("inspector.layerOrder")}
         </span>
         <div className="grid grid-cols-4 gap-1">
           <button
             onClick={() => onReorder("front")}
-            title="Paling Depan"
+            title={t("inspector.bringToFront")}
             className="p-2 bg-slate-800/80 hover:bg-slate-800 rounded-lg flex justify-center text-slate-300 transition-colors"
           >
             <BringToFront className="w-4 h-4" />
           </button>
           <button
             onClick={() => onReorder("up")}
-            title="Maju Satu Tingkat"
+            title={t("inspector.bringForward")}
             className="p-2 bg-slate-800/80 hover:bg-slate-800 rounded-lg flex justify-center text-slate-300 transition-colors"
           >
             <ArrowUp className="w-4 h-4" />
           </button>
           <button
             onClick={() => onReorder("down")}
-            title="Mundur Satu Tingkat"
+            title={t("inspector.sendBackward")}
             className="p-2 bg-slate-800/80 hover:bg-slate-800 rounded-lg flex justify-center text-slate-300 transition-colors"
           >
             <ArrowDown className="w-4 h-4" />
           </button>
           <button
             onClick={() => onReorder("back")}
-            title="Paling Belakang"
+            title={t("inspector.sendToBack")}
             className="p-2 bg-slate-800/80 hover:bg-slate-800 rounded-lg flex justify-center text-slate-300 transition-colors"
           >
             <SendToBack className="w-4 h-4" />
@@ -519,7 +520,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
         <summary className="px-2.5 py-2 cursor-pointer flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-slate-200 select-none">
           <span className="flex items-center gap-1.5">
             <Link className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Tautan Aksi Klik (Prototyping)</span>
+            <span>{t("inspector.prototypingLink")}</span>
           </span>
           <div className="flex items-center gap-1.5">
             {element.linkToSlideId && (
@@ -541,7 +542,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
                 onClick={() => handleChange("linkToSlideId", undefined)}
                 className="text-[9px] text-rose-400 hover:underline"
               >
-                Hapus Tautan
+                {t("inspector.removeLink")}
               </button>
             )}
           </div>
@@ -552,16 +553,15 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
             }
             className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none focus:border-indigo-500 text-xs"
           >
-            <option value="">Tidak Ada Aksi (Statis)</option>
+            <option value="">{t("inspector.noLink")}</option>
             {slides.map((s, idx) => (
               <option key={s.id} value={s.id}>
-                Lompat ke Slide {idx + 1}: {s.title}
+                {t("inspector.goToSlide")} {idx + 1}: {s.title}
               </option>
             ))}
           </select>
           <span className="text-[9px] text-slate-500 block leading-tight">
-            Saat diklik pada Mode Presentasi atau Layar Audiens, otomatis
-            berpindah ke slide target.
+            {t("inspector.prototypingDesc")}
           </span>
         </div>
       </details>
@@ -678,7 +678,7 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
               }}
               className="w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5"
             >
-              <span>▶ Putar Ulang Animasi</span>
+              <span>▶ {t("inspector.replayAnimation")}</span>
             </button>
           )}
         </div>
