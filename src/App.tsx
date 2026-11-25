@@ -516,14 +516,14 @@ export default function App() {
         setShowSafeMargin((prev) => !prev);
       }
 
-      // 6.4 Reorder Slide Position: Ctrl+Shift+Up / Ctrl+Shift+Down
+      // 6.4 Reorder Slide Position: Ctrl+Shift+Up/Down/Left/Right
       if (
         (e.ctrlKey || e.metaKey) &&
         e.shiftKey &&
-        (e.key === "ArrowUp" || e.key === "ArrowDown")
+        (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight")
       ) {
         e.preventDefault();
-        if (e.key === "ArrowUp") {
+        if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
           reorderSlide(project.activeSlideId, "left");
         } else {
           reorderSlide(project.activeSlideId, "right");

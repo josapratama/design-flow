@@ -67,7 +67,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   >("pptx");
   const [isExporting, setIsExporting] = useState(false);
   const [imageScale, setImageScale] = useState<number>(2);
-  const [pdfScope, setPdfScope] = useState<"all" | "active">("all");
+  const [pdfScope, setPdfScope] = useState<"all" | "active" | "custom">("all");
+  const [customRange, setCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [codeScope, setCodeScope] = useState<"active" | "deck">("active");
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
@@ -491,12 +492,41 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     }
   };
 
+  // Helper to parse custom range strings like "1-3, 5, 7-9"
+  const parseSlideRange = (rangeStr: string, total: number): number[] => {
+    const indices = new Set<number>();
+    const parts = rangeStr.split(/[,;\s]+/);
+    for (const part of parts) {
+      if (!part.trim()) continue;
+      if (part.includes("-")) {
+        const [startStr, endStr] = part.split("-");
+        const start = Math.max(1, parseInt(startStr, 10));
+        const end = Math.min(total, parseInt(endStr, 10));
+        if (!isNaN(start) && !isNaN(end)) {
+          for (let i = start; i <= end; i++) indices.add(i - 1);
+        }
+      } else {
+        const num = parseInt(part, 10);
+        if (!isNaN(num) && num >= 1 && num <= total) {
+          indices.add(num - 1);
+        }
+      }
+    }
+    return Array.from(indices).sort((a, b) => a - b);
+  };
+
   // Multi-Slide or Active-Slide PDF Exporter (renders slides offscreen)
   const handleExportPDF = async () => {
     setIsExporting(true);
     try {
-      const targetSlides =
-        pdfScope === "active" ? [activeSlide] : project.slides;
+      let targetSlides = project.slides;
+      if (pdfScope === "active") {
+        targetSlides = [activeSlide];
+      } else if (pdfScope === "custom") {
+        const matched = parseSlideRange(customRange, project.slides.length);
+        targetSlides = matched.map((i) => project.slides[i]).filter(Boolean);
+        if (targetSlides.length === 0) targetSlides = [activeSlide];
+      }
       const firstSlide = targetSlides[0];
       const orientation =
         firstSlide.width > firstSlide.height ? "landscape" : "portrait";
@@ -729,9 +759,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               project={project}
               activeSlide={activeSlide}
               pdfScope={pdfScope}
+              customRange={customRange}
               isExporting={isExporting}
               exportProgress={exportProgress}
               onPdfScopeChange={setPdfScope}
+              onCustomRangeChange={setCustomRange}
               onExport={handleExportPDF}
             />
           )}

@@ -62,6 +62,7 @@ export const ElementDesignTab: React.FC<ElementDesignTabProps> = ({
       {/* 2. Typography Controls */}
       <TypographySection
         element={element}
+        activeSlide={activeSlide}
         handleChange={handleChange}
         handleAutoContrast={handleAutoContrast}
         fontFilterCategory={fontFilterCategory}

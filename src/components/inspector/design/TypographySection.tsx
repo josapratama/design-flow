@@ -1,10 +1,12 @@
 import React from 'react';
 import { Sparkles, Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
-import { DesignElement } from '../../../types';
+import { DesignElement, Slide } from '../../../types';
 import { POPULAR_FONTS, getFontFamilyStyle } from '../../../utils/fontLoader';
+import { evaluateContrast } from '../../../utils/colorContrast';
 
 interface TypographySectionProps {
   element: DesignElement;
+  activeSlide?: Slide;
   handleChange: (field: keyof DesignElement, val: any) => void;
   handleAutoContrast: () => void;
   fontFilterCategory: 'all' | 'Sans Serif' | 'Serif' | 'Monospace' | 'Display';
@@ -13,6 +15,7 @@ interface TypographySectionProps {
 
 export const TypographySection: React.FC<TypographySectionProps> = ({
   element,
+  activeSlide,
   handleChange,
   handleAutoContrast,
   fontFilterCategory,
@@ -24,21 +27,41 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
 
   if (!isTextual) return null;
 
+  const effectiveBg =
+    element.fill &&
+    element.fill !== 'transparent' &&
+    !element.fill.startsWith('rgba')
+      ? element.fill
+      : activeSlide?.background || '#0f172a';
+  const contrast = evaluateContrast(element.color || '#ffffff', effectiveBg);
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
           Tipografi
         </span>
-        <button
-          type="button"
-          onClick={handleAutoContrast}
-          title="Otomatis sesuaikan kontras warna teks terhadap latar belakang (WCAG AAA)"
-          className="text-[10px] text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1 hover:underline"
-        >
-          <Sparkles className="w-3 h-3" />
-          <span>Kontras Otomatis</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`text-[8px] px-1.5 py-0.5 rounded border font-mono font-bold ${
+              contrast.level === 'AAA' || contrast.level === 'AA'
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+            }`}
+            title={`Rasio Kontras: ${contrast.ratio}:1 (${contrast.label})`}
+          >
+            WCAG {contrast.level} ({contrast.ratio}:1)
+          </span>
+          <button
+            type="button"
+            onClick={handleAutoContrast}
+            title="Otomatis sesuaikan kontras warna teks terhadap latar belakang (WCAG AAA)"
+            className="text-[10px] text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1 hover:underline"
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>Auto</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
