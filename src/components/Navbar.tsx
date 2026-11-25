@@ -25,7 +25,10 @@ import {
   Sliders,
   Globe,
   History,
+  Sun,
+  Moon,
 } from "lucide-react";
+import { useTheme } from "../theme/ThemeContext";
 
 interface NavbarProps {
   title: string;
@@ -115,6 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const { confirm, alert } = useDialog();
   const { t, locale, toggleLocale } = useTranslation();
+  const { theme, toggleTheme } = useTheme();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -428,6 +432,26 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Download className="w-3.5 h-3.5" />
           <span>Ekspor</span>
+        </button>
+
+        {/* Theme Switcher Button */}
+        <button
+          onClick={toggleTheme}
+          title={
+            theme === "dark"
+              ? t("theme.switchToLight")
+              : t("theme.switchToDark")
+          }
+          className="px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-800 transition-colors shadow-sm cursor-pointer"
+        >
+          {theme === "dark" ? (
+            <Moon className="w-3.5 h-3.5 text-amber-300" />
+          ) : (
+            <Sun className="w-3.5 h-3.5 text-amber-500" />
+          )}
+          <span className="text-[10px] hidden sm:inline font-medium">
+            {theme === "dark" ? t("theme.dark") : t("theme.light")}
+          </span>
         </button>
 
         {/* Language Switcher Pill */}

@@ -172,5 +172,12 @@
     },
     "downloadHtml": "単一HTMLファイル (.html)",
     "downloadZip": "完全パッケージ (.zip)"
+  },
+  "theme": {
+    "toggle": "テーマ切り替え",
+    "dark": "ダークモード",
+    "light": "ライトモード",
+    "switchToLight": "ライトモードに切り替え",
+    "switchToDark": "ダークモードに切り替え"
   }
 }

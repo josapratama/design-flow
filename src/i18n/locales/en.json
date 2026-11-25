@@ -172,5 +172,12 @@
     },
     "downloadHtml": "Download 1 HTML File (.html)",
     "downloadZip": "Download Full Package (.zip)"
+  },
+  "theme": {
+    "toggle": "Toggle Theme",
+    "dark": "Dark Mode",
+    "light": "Light Mode",
+    "switchToLight": "Switch to Light Mode",
+    "switchToDark": "Switch to Dark Mode"
   }
 }

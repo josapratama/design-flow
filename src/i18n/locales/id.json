@@ -172,5 +172,12 @@
     },
     "downloadHtml": "Unduh 1 Berkas HTML (.html)",
     "downloadZip": "Unduh Paket Lengkap (.zip)"
+  },
+  "theme": {
+    "toggle": "Beralih Tema",
+    "dark": "Mode Gelap",
+    "light": "Mode Terang",
+    "switchToLight": "Beralih ke Mode Terang",
+    "switchToDark": "Beralih ke Mode Gelap"
   }
 }
