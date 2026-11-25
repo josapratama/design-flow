@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { STUDIO_TEMPLATES_50 } from '../templates/studioTemplates50';
 import { MARKETPLACE_TEMPLATES_50, MarketplaceItem } from '../templates/marketplaceTemplates50';
 import { TemplateDefinition } from '../templates/decks/types';
@@ -70,6 +70,18 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
   // Preview Lightbox
   const [previewTemplate, setPreviewTemplate] = useState<TemplateDefinition | null>(null);
   const [previewSlideIdx, setPreviewSlideIdx] = useState(0);
+  const thumbStripRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-scroll thumbnail strip so the active slide button is always in view and starts at slide 1
+  useEffect(() => {
+    if (!previewTemplate) return;
+    if (previewSlideIdx === 0 && thumbStripRef.current) {
+      thumbStripRef.current.scrollLeft = 0;
+    } else {
+      const activeBtn = document.getElementById(`template-preview-thumb-${previewSlideIdx}`);
+      activeBtn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [previewSlideIdx, previewTemplate]);
 
   // Marketplace Cloud Data & Loading
   const [cloudTemplates, setCloudTemplates] = useState<MarketplaceItem[]>(MARKETPLACE_TEMPLATES_50);
@@ -726,12 +738,16 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
 
                 {/* Lightbox Footer Thumbnail Strip */}
                 {previewTemplate.slides.length > 1 && (
-                  <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 flex items-center justify-center gap-3 overflow-x-auto">
+                  <div
+                    ref={thumbStripRef}
+                    className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 flex items-center justify-start gap-2.5 overflow-x-auto scroll-smooth"
+                  >
                     {previewTemplate.slides.map((s, idx) => (
                       <button
                         key={s.id}
+                        id={`template-preview-thumb-${idx}`}
                         onClick={() => setPreviewSlideIdx(idx)}
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shrink-0 cursor-pointer ${
                           previewSlideIdx === idx
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-md scale-105'
                             : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-indigo-400'
