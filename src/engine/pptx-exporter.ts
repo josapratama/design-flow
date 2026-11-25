@@ -2,10 +2,24 @@ import pptxgen from 'pptxgenjs';
 import { DesignProject, Slide } from '../types';
 import { getQrCodePngDataUrl } from '../utils/qrGenerator';
 
+export type PptxExportMode = 'high_fidelity' | 'vector';
+
+export interface PptxExportOptions {
+  mode?: PptxExportMode;
+  slideImagesMap?: Map<string, string>;
+}
+
 /**
  * Generates and downloads a real, editable Microsoft PowerPoint presentation (.pptx).
+ * Supports two modes:
+ * - 'high_fidelity': 100% pixel-perfect slide capture matching web/PDF + native speaker notes.
+ * - 'vector': Native PowerPoint shapes, text boxes, and elements.
  */
-export async function exportToPowerPoint(project: DesignProject, slidesToExport?: Slide[]): Promise<void> {
+export async function exportToPowerPoint(
+  project: DesignProject,
+  slidesToExport?: Slide[],
+  options?: PptxExportOptions,
+): Promise<void> {
   const pptx = new pptxgen();
 
   pptx.layout = 'LAYOUT_16x9';
@@ -15,6 +29,26 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
   const slides = slidesToExport && slidesToExport.length > 0 ? slidesToExport : project.slides;
   for (const slideData of slides) {
     const slide = pptx.addSlide();
+
+    // Speaker Notes
+    if (slideData.notes) {
+      slide.addNotes(slideData.notes);
+    }
+
+    // High Fidelity Mode: 100% pixel-perfect capture from DOM identical to PDF
+    if (options?.mode === 'high_fidelity' && options.slideImagesMap?.has(slideData.id)) {
+      const imgData = options.slideImagesMap.get(slideData.id);
+      if (imgData) {
+        slide.addImage({
+          data: imgData,
+          x: 0,
+          y: 0,
+          w: 10,
+          h: 5.625,
+        });
+      }
+      continue;
+    }
 
     // Background color or wallpaper
     if (slideData.wallpaper) {
@@ -62,6 +96,8 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
     // Screen width is slideData.width (default 1920 x 1080)
     const scaleX = 10 / slideData.width;
     const scaleY = 5.625 / slideData.height;
+    // Mathematical font conversion: 10 inches * 72 pt/in = 720 pt. 720 / 1920 = 0.375
+    const fontScale = (10 * 72) / slideData.width;
 
     for (const el of slideData.elements) {
       if (el.hidden) continue;
@@ -101,16 +137,23 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
 
         case 'heading':
         case 'text': {
+          const fs = el.fontSize ? Math.max(9, Math.round(el.fontSize * fontScale)) : 16;
           slide.addText(el.content || '', {
             x: posX,
             y: posY,
-            w: w,
-            h: h,
-            fontSize: el.fontSize ? Math.round(el.fontSize * 0.5) : 18,
+            w: Math.max(0.5, w + 0.1),
+            h: Math.max(0.25, h),
+            fontSize: fs,
+            fontFace: el.fontFamily || 'Inter',
             bold: el.fontWeight === 'bold' || el.fontWeight === 'extrabold',
+            italic: el.fontStyle === 'italic',
             color: cleanHex(el.color || '#FFFFFF'),
             align: (el.textAlign as any) || 'left',
             valign: 'top',
+            margin: 0,
+            wrap: true,
+            shrinkText: true,
+            lineSpacingMultiple: 1.15,
           });
           break;
         }
@@ -1391,13 +1434,27 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
 
         case 'rect':
         default: {
-          slide.addShape(pptx.ShapeType.roundRect, {
+          const minDim = Math.min(el.width, el.height) || 1;
+          const isCircle =
+            (el as any).type === 'circle' ||
+            (el.borderRadius !== undefined && (el.borderRadius >= minDim / 2 || el.borderRadius >= 500));
+
+          const shapeType = isCircle
+            ? pptx.ShapeType.ellipse
+            : el.borderRadius && el.borderRadius > 0
+              ? pptx.ShapeType.roundRect
+              : pptx.ShapeType.rect;
+
+          const transparency = extractTransparency(el.fill, el.opacity);
+
+          slide.addShape(shapeType, {
             x: posX,
             y: posY,
             w: w,
             h: h,
-            fill: el.fill ? { color: cleanHex(el.fill) } : { color: '1E293B' },
+            fill: el.fill ? { color: cleanHex(el.fill), transparency } : { color: '1E293B', transparency },
             line: el.stroke ? { color: cleanHex(el.stroke), width: el.strokeWidth || 1 } : undefined,
+            rectRadius: !isCircle && el.borderRadius ? Math.min(0.5, el.borderRadius / minDim) : undefined,
           });
 
           if (el.content) {
@@ -1406,11 +1463,14 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
               y: posY,
               w: w,
               h: h,
-              fontSize: el.fontSize ? Math.round(el.fontSize * 0.45) : 14,
+              fontSize: el.fontSize ? Math.max(8, Math.round(el.fontSize * fontScale)) : 12,
+              fontFace: el.fontFamily || 'Inter',
               color: cleanHex(el.color || '#FFFFFF'),
               bold: el.fontWeight === 'bold',
               align: (el.textAlign as any) || 'center',
               valign: 'middle',
+              margin: 0,
+              wrap: true,
             });
           }
           break;
@@ -1432,9 +1492,49 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
   await pptx.writeFile({ fileName });
 }
 
-function cleanHex(hex: string): string {
+function extractTransparency(colorStr?: string, opacity?: number): number {
+  let alpha = 1.0;
+  if (opacity !== undefined && opacity !== null) {
+    alpha = opacity;
+  }
+  if (colorStr) {
+    const trimmed = colorStr.trim();
+    if (trimmed.startsWith('#') && trimmed.length === 9) {
+      const hexA = trimmed.substring(7, 9);
+      const parsedA = parseInt(hexA, 16) / 255;
+      alpha *= parsedA;
+    } else if (trimmed.startsWith('rgba')) {
+      const match = trimmed.match(/rgba\s*\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([\d.]+)\s*\)/);
+      if (match && match[1]) {
+        alpha *= parseFloat(match[1]);
+      }
+    }
+  }
+  return Math.min(100, Math.max(0, Math.round((1 - alpha) * 100)));
+}
+
+function cleanHex(hex?: string): string {
   if (!hex) return 'FFFFFF';
-  let cleaned = hex.replace('#', '').trim();
+  let cleaned = hex.trim();
+  if (cleaned.startsWith('rgba')) {
+    const match = cleaned.match(/rgba\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    if (match) {
+      const r = parseInt(match[1]).toString(16).padStart(2, '0');
+      const g = parseInt(match[2]).toString(16).padStart(2, '0');
+      const b = parseInt(match[3]).toString(16).padStart(2, '0');
+      return (r + g + b).toUpperCase();
+    }
+  }
+  if (cleaned.startsWith('rgb')) {
+    const match = cleaned.match(/rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    if (match) {
+      const r = parseInt(match[1]).toString(16).padStart(2, '0');
+      const g = parseInt(match[2]).toString(16).padStart(2, '0');
+      const b = parseInt(match[3]).toString(16).padStart(2, '0');
+      return (r + g + b).toUpperCase();
+    }
+  }
+  cleaned = cleaned.replace('#', '').trim();
   if (cleaned.length === 3) {
     cleaned = cleaned.split('').map(c => c + c).join('');
   }

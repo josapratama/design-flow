@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { DesignProject, Slide } from "../types";
-import { exportToPowerPoint } from "../engine/pptx-exporter";
+import { exportToPowerPoint, PptxExportMode } from "../engine/pptx-exporter";
 import {
   exportArtboardToImage,
   copyArtboardToClipboard,
@@ -72,6 +72,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [pdfQuality, setPdfQuality] = useState<PdfQuality>("balanced");
   const [customRange, setCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [pptxScope, setPptxScope] = useState<"all" | "active" | "custom">("all");
+  const [pptxMode, setPptxMode] = useState<PptxExportMode>("high_fidelity");
   const [pptxCustomRange, setPptxCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [htmlScope, setHtmlScope] = useState<"all" | "active" | "custom">("all");
   const [htmlCustomRange, setHtmlCustomRange] = useState<string>(() => `1-${project.slides.length}`);
@@ -407,7 +408,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   const handleExportPPTX = async () => {
     setIsExporting(true);
-    setExportProgress("Menyusun struktur slide dan shape...");
+    setExportProgress("Menyusun presentasi PowerPoint...");
     try {
       let targetSlides = project.slides;
       if (pptxScope === "active") {
@@ -417,7 +418,33 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         targetSlides = matched.map((i) => project.slides[i]).filter(Boolean);
         if (targetSlides.length === 0) targetSlides = [activeSlide];
       }
-      await exportToPowerPoint(project, targetSlides);
+
+      let slideImagesMap: Map<string, string> | undefined = undefined;
+      if (pptxMode === "high_fidelity") {
+        slideImagesMap = new Map();
+        for (let i = 0; i < targetSlides.length; i++) {
+          const curSlide = targetSlides[i];
+          setExportProgress(`Merender Slide HD ${i + 1} dari ${targetSlides.length} ke PowerPoint...`);
+          const origIdx = project.slides.findIndex((s) => s.id === curSlide.id);
+          const targetElement = document.getElementById(
+            `export-slide-offscreen-${origIdx}`,
+          );
+          if (targetElement) {
+            await waitForExportReady(targetElement);
+            const imgData = await toJpeg(targetElement, {
+              quality: 0.95,
+              pixelRatio: 1.5,
+            });
+            slideImagesMap.set(curSlide.id, imgData);
+          }
+        }
+      }
+
+      setExportProgress("Menyusun berkas PowerPoint (.pptx)...");
+      await exportToPowerPoint(project, targetSlides, {
+        mode: pptxMode,
+        slideImagesMap,
+      });
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
@@ -822,10 +849,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               project={project}
               activeSlide={activeSlide}
               pptxScope={pptxScope}
+              pptxMode={pptxMode}
               customRange={pptxCustomRange}
               isExporting={isExporting}
               exportProgress={exportProgress}
               onPptxScopeChange={setPptxScope}
+              onPptxModeChange={setPptxMode}
               onCustomRangeChange={setPptxCustomRange}
               onExport={handleExportPPTX}
             />
