@@ -466,16 +466,104 @@ html.light ::-webkit-scrollbar-thumb:hover {
   animation: dfPulseGlow 2.5s ease-in-out infinite;
 }
 
+/* ==========================================================
+   DesignFlow Slide Transitions (In & Out Engine)
+   ========================================================== */
+
+/* Exit Keyframes */
+@keyframes dfFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes dfSlideLeftOut {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-90px); }
+}
+
+@keyframes dfSlideRightOut {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(90px); }
+}
+
+@keyframes dfSlideUpOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-80px); }
+}
+
+@keyframes dfSlideDownOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(80px); }
+}
+
+@keyframes dfZoomOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.88); }
+}
+
+@keyframes dfFlipCubeOut {
+  from { opacity: 1; transform: perspective(1000px) rotateY(0deg); }
+  to { opacity: 0; transform: perspective(1000px) rotateY(35deg) scale(0.92); }
+}
+
+@keyframes dfBlurFadeOut {
+  from { opacity: 1; filter: blur(0px); }
+  to { opacity: 0; filter: blur(14px); }
+}
+
+/* Slide Transition In Classes */
+.df-trans-fade-in {
+  animation: dfFadeIn var(--df-trans-in-dur, 0.35s) ease-out both;
+}
+.df-trans-slide-right-in {
+  animation: dfSlideRight var(--df-trans-in-dur, 0.35s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.df-trans-slide-left-in {
+  animation: dfSlideLeft var(--df-trans-in-dur, 0.35s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.df-trans-slide-up-in,
 .df-trans-slide-vertical {
-  animation: dfSlideVertical 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: dfSlideVertical var(--df-trans-in-dur, 0.35s) cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-
+.df-trans-slide-down-in {
+  animation: dfSlideDown var(--df-trans-in-dur, 0.35s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.df-trans-zoom-in {
+  animation: dfZoomIn var(--df-trans-in-dur, 0.3s) ease-out both;
+}
+.df-trans-flip-cube-in,
 .df-trans-flip-cube {
-  animation: dfFlipCube 0.4s ease-out both;
+  animation: dfFlipCube var(--df-trans-in-dur, 0.4s) ease-out both;
+}
+.df-trans-blur-fade-in,
+.df-trans-blur-fade {
+  animation: dfBlurFade var(--df-trans-in-dur, 0.35s) ease-out both;
 }
 
-.df-trans-blur-fade {
-  animation: dfBlurFade 0.35s ease-out both;
+/* Slide Transition Out Classes */
+.df-trans-fade-out {
+  animation: dfFadeOut var(--df-trans-out-dur, 0.3s) ease-in forwards;
+}
+.df-trans-slide-left-out {
+  animation: dfSlideLeftOut var(--df-trans-out-dur, 0.3s) cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.df-trans-slide-right-out {
+  animation: dfSlideRightOut var(--df-trans-out-dur, 0.3s) cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.df-trans-slide-up-out {
+  animation: dfSlideUpOut var(--df-trans-out-dur, 0.3s) cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.df-trans-slide-down-out {
+  animation: dfSlideDownOut var(--df-trans-out-dur, 0.3s) cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.df-trans-zoom-out {
+  animation: dfZoomOut var(--df-trans-out-dur, 0.28s) ease-in forwards;
+}
+.df-trans-flip-cube-out {
+  animation: dfFlipCubeOut var(--df-trans-out-dur, 0.35s) ease-in forwards;
+}
+.df-trans-blur-fade-out {
+  animation: dfBlurFadeOut var(--df-trans-out-dur, 0.3s) ease-in forwards;
 }
 
 /* Offscreen export container: neutralize element entrance animations so that

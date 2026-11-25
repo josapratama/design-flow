@@ -6,6 +6,11 @@ import { ElementRenderer } from './ElementRenderer';
 import { getSlideBackground } from '../utils/slideStyle';
 import confetti from 'canvas-confetti';
 import { soundEffects } from '../utils/audioEffects';
+import {
+  getTransitionInClass,
+  getTransitionOutClass,
+  resolveSlideTransitions,
+} from '../utils/slideTransitionUtils';
 import { PresenterPodiumMode } from './presenter/PresenterPodiumMode';
 import { PresenterNotesDrawer } from './presenter/PresenterNotesDrawer';
 import { PresenterShortcutsHud } from './presenter/PresenterShortcutsHud';
@@ -65,6 +70,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     });
   }, []);
   const [currentIndex, setCurrentIndex] = useState(initialSlideIndex);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [activeExitClass, setActiveExitClass] = useState('');
   // Prototype navigation history: slides visited through linkToSlideId hotspots,
   // so Backspace / Alt+← can return to where the user came from.
   const protoHistoryRef = useRef<number[]>([]);
@@ -674,36 +681,49 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     channelRef.current?.postMessage({ type: 'CONFETTI' });
   };
 
-  const goToNext = () => {
-    if (currentIndex < slides.length - 1) {
-      clearPenCanvas();
-      setCurrentIndex(i => i + 1);
-      soundEffects.playSlideTransition();
-      if (currentIndex + 1 === slides.length - 1) {
-        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
-        channelRef.current?.postMessage({ type: 'CONFETTI' });
+  const goToSlide = (index: number) => {
+    if (index >= 0 && index < slides.length && index !== currentIndex && !isNavigating) {
+      const { effectiveOut, outDuration: exitDur } = resolveSlideTransitions(currentSlide);
+      const exitCls = getTransitionOutClass(effectiveOut);
+
+      if (exitCls) {
+        setIsNavigating(true);
+        setActiveExitClass(exitCls);
+        setTimeout(() => {
+          clearPenCanvas();
+          setCurrentIndex(index);
+          setActiveExitClass('');
+          setIsNavigating(false);
+          soundEffects.playSlideTransition();
+          channelRef.current?.postMessage({ type: 'SLIDE_CHANGE', index });
+          if (index === slides.length - 1) {
+            confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+            channelRef.current?.postMessage({ type: 'CONFETTI' });
+          }
+        }, exitDur * 1000);
+      } else {
+        clearPenCanvas();
+        setCurrentIndex(index);
+        setActiveExitClass('');
+        soundEffects.playSlideTransition();
+        channelRef.current?.postMessage({ type: 'SLIDE_CHANGE', index });
+        if (index === slides.length - 1) {
+          confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+          channelRef.current?.postMessage({ type: 'CONFETTI' });
+        }
       }
+    }
+  };
+
+  const goToNext = () => {
+    if (currentIndex < slides.length - 1 && !isNavigating) {
+      goToSlide(currentIndex + 1);
     }
   };
 
   const goToPrev = () => {
-    if (currentIndex > 0) {
-      clearPenCanvas();
-      setCurrentIndex(i => i - 1);
-      soundEffects.playSlideTransition();
-    }
-  };
-
-  const goToSlide = (index: number) => {
-    if (index >= 0 && index < slides.length && index !== currentIndex) {
-      clearPenCanvas();
-      setCurrentIndex(index);
-      soundEffects.playSlideTransition();
-      channelRef.current?.postMessage({ type: 'SLIDE_CHANGE', index });
-      if (index === slides.length - 1) {
-        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
-        channelRef.current?.postMessage({ type: 'CONFETTI' });
-      }
+    if (currentIndex > 0 && !isNavigating) {
+      goToSlide(currentIndex - 1);
     }
   };
 
@@ -788,27 +808,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       ? t("presenter.speechEstimateMinutes", { min: estimatedSpeechMinutes, sec: estimatedSpeechSeconds })
       : t("presenter.speechEstimateSeconds", { sec: estimatedSpeechSeconds });
 
-  const effectiveTransition =
-    currentSlide.transition && currentSlide.transition !== 'none'
-      ? currentSlide.transition
-      : currentSlide.transition === 'none'
-      ? 'none'
-      : transitionEffect;
-
-  const transitionClass =
-    effectiveTransition === 'none'
-      ? ''
-      : effectiveTransition === 'slide'
-      ? 'animate-in slide-in-from-right-10 duration-300'
-      : effectiveTransition === 'slide-vertical'
-      ? 'df-trans-slide-vertical'
-      : effectiveTransition === 'zoom'
-      ? 'animate-in zoom-in-95 duration-200'
-      : effectiveTransition === 'flip-cube'
-      ? 'df-trans-flip-cube'
-      : effectiveTransition === 'blur-fade'
-      ? 'df-trans-blur-fade'
-      : 'animate-in fade-in duration-200';
+  const { effectiveIn, inDuration, outDuration } = resolveSlideTransitions(currentSlide);
+  const transitionInClass = getTransitionInClass(effectiveIn || (transitionEffect as any));
+  const activeAnimClass = activeExitClass || transitionInClass;
 
   const isHudHidden = isControlsIdle && !isLaserActive && !isPenActive && !livePoll.isOpen;
 
@@ -983,13 +985,15 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               <div
                 key={currentIndex}
                 ref={slideContainerRef}
-                className={`absolute top-0 left-0 shadow-2xl shadow-black/90 rounded-sm overflow-hidden ${transitionClass}`}
+                className={`absolute top-0 left-0 shadow-2xl shadow-black/90 rounded-sm overflow-hidden ${activeAnimClass}`}
                 style={{
                   width: `${currentSlide.width}px`,
                   height: `${currentSlide.height}px`,
                   background: currentSlide.wallpaperBlur ? (currentSlide.background || '#0f172a') : getSlideBackground(currentSlide),
                   transform: `scale(${scale})`,
                   transformOrigin: 'top left',
+                  ['--df-trans-in-dur' as any]: `${inDuration}s`,
+                  ['--df-trans-out-dur' as any]: `${outDuration}s`,
                 }}
               >
                 {/* Blurred Wallpaper Background Layer */}

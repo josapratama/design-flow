@@ -229,6 +229,30 @@ export interface DesignElement {
   meta?: Record<string, any>;
 }
 
+export type SlideTransitionIn =
+  | "fade"
+  | "slide"
+  | "slide-right"
+  | "slide-left"
+  | "slide-vertical"
+  | "slide-up"
+  | "slide-down"
+  | "zoom"
+  | "flip-cube"
+  | "blur-fade"
+  | "none";
+
+export type SlideTransitionOut =
+  | "fade-out"
+  | "slide-left-out"
+  | "slide-right-out"
+  | "slide-up-out"
+  | "slide-down-out"
+  | "zoom-out"
+  | "flip-cube-out"
+  | "blur-fade-out"
+  | "none";
+
 export interface Slide {
   id: string;
   title: string;
@@ -237,15 +261,12 @@ export interface Slide {
   wallpaper?: string;
   wallpaperOverlay?: number; // 0 to 0.9 (darkness dimming overlay)
   wallpaperBlur?: number; // 0 to 24 (blur in pixels for glassmorphic effect)
-  transition?:
-    | "fade"
-    | "slide"
-    | "slide-vertical"
-    | "zoom"
-    | "flip-cube"
-    | "blur-fade"
-    | "none";
+  transition?: SlideTransitionIn;
   transitionDuration?: number; // seconds
+  transitionIn?: SlideTransitionIn;
+  transitionOut?: SlideTransitionOut;
+  transitionInDuration?: number; // seconds (default 0.3s)
+  transitionOutDuration?: number; // seconds (default 0.3s)
   elements: DesignElement[];
   width: number;
   height: number;

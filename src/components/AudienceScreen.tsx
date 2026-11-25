@@ -4,6 +4,10 @@ import { ElementRenderer } from "./ElementRenderer";
 import { getSlideBackground } from "../utils/slideStyle";
 import confetti from "canvas-confetti";
 import { soundEffects } from "../utils/audioEffects";
+import {
+  resolveSlideTransitions,
+  getTransitionInClass,
+} from "../utils/slideTransitionUtils";
 import { LivePollState } from "./presenter/PresenterLivePollModal";
 
 interface DoodleStroke {
@@ -292,27 +296,8 @@ export const AudienceScreen: React.FC = () => {
     windowDimensions.height / currentSlide.height,
   );
 
-  const effectiveTransition =
-    currentSlide.transition && currentSlide.transition !== "none"
-      ? currentSlide.transition
-      : currentSlide.transition === "none"
-        ? "none"
-        : transitionEffect;
-
-  const transitionClass =
-    effectiveTransition === "none"
-      ? ""
-      : effectiveTransition === "slide"
-        ? "animate-in slide-in-from-right-10 duration-300"
-        : effectiveTransition === "slide-vertical"
-          ? "df-trans-slide-vertical"
-          : effectiveTransition === "zoom"
-            ? "animate-in zoom-in-95 duration-200"
-            : effectiveTransition === "flip-cube"
-              ? "df-trans-flip-cube"
-              : effectiveTransition === "blur-fade"
-                ? "df-trans-blur-fade"
-                : "animate-in fade-in duration-200";
+  const { effectiveIn, inDuration } = resolveSlideTransitions(currentSlide);
+  const transitionClass = getTransitionInClass(effectiveIn || (transitionEffect as any));
 
   return (
     <div
@@ -420,6 +405,7 @@ export const AudienceScreen: React.FC = () => {
           background: getSlideBackground(currentSlide),
           transform: `scale(${scale})`,
           transformOrigin: "center center",
+          ["--df-trans-in-dur" as any]: `${inDuration}s`,
         }}
       >
         {/* Slide Elements */}

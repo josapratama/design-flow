@@ -11,6 +11,7 @@ import {
 
 interface SlideCanvasInspectorProps {
   activeSlide: Slide;
+  slides?: Slide[];
   onUpdateSlide: (slideId: string, updates: Partial<Slide>) => void;
   onUpdateSlideElements?: (slideId: string, elements: DesignElement[]) => void;
   onApplySlideTheme?: (theme: {
@@ -26,6 +27,7 @@ interface SlideCanvasInspectorProps {
 
 export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   activeSlide,
+  slides,
   onUpdateSlide,
   onUpdateSlideElements,
   onApplySlideTheme,
@@ -34,6 +36,15 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   showToast,
 }) => {
   const { t } = useTranslation();
+
+  const handleApplyToAllSlides = (updates: Partial<Slide>) => {
+    if (slides && slides.length > 0) {
+      slides.forEach((s) => onUpdateSlide(s.id, updates));
+      showToast(`✓ Transisi slide berhasil diterapkan ke seluruh ${slides.length} slide`);
+    } else {
+      onUpdateSlide(activeSlide.id, updates);
+    }
+  };
 
   return (
     <aside className="w-72 h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 select-none z-10">
@@ -67,6 +78,7 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
         <SlideNotesAndTransitionSection
           activeSlide={activeSlide}
           onUpdateSlide={onUpdateSlide}
+          onApplyToAllSlides={handleApplyToAllSlides}
         />
 
         {/* Global Color Replace across Project */}

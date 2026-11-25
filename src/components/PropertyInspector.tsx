@@ -372,6 +372,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     return (
       <SlideCanvasInspector
         activeSlide={activeSlide}
+        slides={slides}
         onUpdateSlide={onUpdateSlide}
         onApplySlideTheme={onApplySlideTheme}
         onInvertSlideTheme={onInvertSlideTheme}
