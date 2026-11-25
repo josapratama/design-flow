@@ -127,8 +127,13 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         }
       }
 
-      // Proportional Aspect Ratio Lock on Corner Drag + Shift key
-      if (isCorner && moveEvent.shiftKey) {
+      // Proportional Aspect Ratio Lock on Corner Drag + Shift key (or auto-locked for images, avatars, qr-codes, circles)
+      const isMediaLocked = ["image", "avatar", "qr-code", "circle"].includes(
+        element.type,
+      );
+      const isProportional = isCorner && (moveEvent.shiftKey || isMediaLocked);
+
+      if (isProportional) {
         if (Math.abs(deltaX) >= Math.abs(deltaY)) {
           newHeight = Math.max(20, Math.round(newWidth / initialRatio));
           if (direction.includes("n")) {
@@ -216,7 +221,6 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       }
       // --- end snap ---
 
-      const isProportional = isCorner && moveEvent.shiftKey;
       setResizingDims({
         w: newWidth,
         h: newHeight,

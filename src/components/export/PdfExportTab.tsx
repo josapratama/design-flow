@@ -1,20 +1,23 @@
 import React from 'react';
-import { Download, Loader2, Zap, Sparkles, Printer } from 'lucide-react';
+import { Download, Loader2, Zap, Sparkles, Printer, Layout, FileText } from 'lucide-react';
 import { DesignProject, Slide } from '../../types';
 
 export type PdfQuality = 'balanced' | 'high' | 'uncompressed';
+export type PdfLayout = 'presentation' | 'handout';
 
 interface PdfExportTabProps {
   project: DesignProject;
   activeSlide: Slide;
   pdfScope: 'all' | 'active' | 'custom';
   pdfQuality?: PdfQuality;
+  pdfLayout?: PdfLayout;
   customRange?: string;
   watermarkText?: string;
   isExporting: boolean;
   exportProgress: string;
   onPdfScopeChange: (scope: 'all' | 'active' | 'custom') => void;
   onPdfQualityChange?: (quality: PdfQuality) => void;
+  onPdfLayoutChange?: (layout: PdfLayout) => void;
   onCustomRangeChange?: (range: string) => void;
   onWatermarkChange?: (text: string) => void;
   onExport: () => void;
@@ -25,18 +28,69 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
   activeSlide,
   pdfScope,
   pdfQuality = 'balanced',
+  pdfLayout = 'presentation',
   customRange = '1',
   watermarkText = '',
   isExporting,
   exportProgress,
   onPdfScopeChange,
   onPdfQualityChange,
+  onPdfLayoutChange,
   onCustomRangeChange,
   onWatermarkChange,
   onExport,
 }) => {
   return (
     <div className="space-y-4">
+      {/* PDF Layout Selector: Presentation (16:9) vs Handout (A4 + Notes) */}
+      {onPdfLayoutChange && (
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center justify-between">
+            <span>📐 Format Tata Letak PDF</span>
+            <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">
+              {pdfLayout === 'handout' ? 'A4 Cetak + Catatan Pemateri' : '16:9 Slide Penuh Layar'}
+            </span>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onPdfLayoutChange('presentation')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                pdfLayout === 'presentation'
+                  ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <Layout className="w-3.5 h-3.5" />
+                <span>Slide Presentasi Penuh</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Format 16:9 penuh layar (proyektor)
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPdfLayoutChange('handout')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                pdfLayout === 'handout'
+                  ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <FileText className="w-3.5 h-3.5" />
+                <span>Handout & Catatan Pembicara</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Kertas A4 portrait + ruang memo cetak
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
       <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
         Pilih cakupan dokumen PDF yang ingin Anda cetak:
       </p>

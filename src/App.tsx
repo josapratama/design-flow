@@ -107,6 +107,7 @@ export default function App() {
     reverseSlidesOrder,
     loadTemplate,
     appendTemplateSlides,
+    insertSingleSlide,
     saveProjectToFile,
     loadProjectData,
     lastSaved,
@@ -414,12 +415,26 @@ export default function App() {
         return;
       }
 
+      // 0.90 Layout Auto-Fix: Alt+Shift+F
+      if (e.altKey && e.shiftKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        soundEffects.playClick();
+        const count = applyLayoutAutoFixToActiveSlide();
+        setBridgeNotice(
+          count > 0
+            ? `✓ Berhasil merapikan ${count} penyesuaian tata letak otomatis (Alt+Shift+F)`
+            : `✓ Tata letak slide sudah optimal dan rapi`,
+        );
+        return;
+      }
+
       // 0.9 Zen / Focus Canvas Mode: Shift+F
       if (
         e.shiftKey &&
         e.key.toLowerCase() === "f" &&
         !e.ctrlKey &&
-        !e.metaKey
+        !e.metaKey &&
+        !e.altKey
       ) {
         e.preventDefault();
         setIsZenMode((prev) => !prev);
@@ -1447,6 +1462,12 @@ export default function App() {
             });
           }}
           onAppendTemplate={appendTemplateSlides}
+          onInsertSingleSlide={(slide, tmplName) => {
+            const added = insertSingleSlide(slide, tmplName);
+            requestAnimationFrame(() => {
+              handleZoomToFit(added);
+            });
+          }}
           currentSlideCount={project.slides.length}
           currentProject={project}
           showToast={(msg) => setBridgeNotice(msg)}

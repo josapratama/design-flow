@@ -101,6 +101,7 @@ interface TemplatesModalProps {
   initialTab?: 'studio' | 'marketplace' | 'upload';
   onSelectTemplate: (template: TemplateDefinition) => void;
   onAppendTemplate?: (template: TemplateDefinition) => void;
+  onInsertSingleSlide?: (slide: Slide, templateName?: string) => void;
   currentSlideCount?: number;
   currentProject?: DesignProject | null;
   showToast?: (msg: string) => void;
@@ -111,6 +112,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
   initialTab = 'studio',
   onSelectTemplate,
   onAppendTemplate,
+  onInsertSingleSlide,
   currentSlideCount = 1,
   currentProject,
   showToast,
@@ -659,6 +661,28 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {onInsertSingleSlide && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const currentSlide = previewTemplate.slides[previewSlideIdx];
+                          if (currentSlide) {
+                            onInsertSingleSlide(currentSlide, previewTemplate.name);
+                            if (showToast) {
+                              showToast(`✓ Berhasil menyisipkan slide "${currentSlide.title}" ke proyek`);
+                            }
+                            setPreviewTemplate(null);
+                            onClose();
+                          }
+                        }}
+                        title="Sisipkan hanya slide yang sedang Anda lihat ini ke dalam proyek"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Sisipkan Slide Ini Saja (+1)</span>
+                      </button>
+                    )}
+
                     {onAppendTemplate && (
                       <button
                         type="button"

@@ -147,14 +147,152 @@ export async function exportElementToPng(
   }
 }
 
+export interface ExportPdfOptions {
+  quality?: "balanced" | "high" | "uncompressed";
+  layout?: "presentation" | "handout";
+}
+
 /**
  * Exports all project slides into a single multi-page PDF document.
  */
 export async function exportProjectToPDF(
   project: DesignProject,
   artboardElementsMap: Map<string, HTMLElement>,
+  options?: ExportPdfOptions,
 ): Promise<void> {
   if (project.slides.length === 0) return;
+
+  const layout = options?.layout || "presentation";
+  const quality = options?.quality || "balanced";
+  const jpegQuality = quality === "high" ? 0.95 : 0.90;
+  const pixelRatio = quality === "high" ? 1.5 : 1.25;
+
+  if (layout === "handout") {
+    const a4Width = 595.28;
+    const a4Height = 841.89;
+    const marginX = 40;
+    const marginY = 36;
+    const contentWidth = a4Width - marginX * 2;
+
+    const pdf = new jsPDF({
+      orientation: "portrait",
+      unit: "pt",
+      format: "a4",
+      compress: true,
+    });
+
+    let renderedCount = 0;
+
+    for (let i = 0; i < project.slides.length; i++) {
+      const slide = project.slides[i];
+      const el = artboardElementsMap.get(slide.id);
+      if (!el) continue;
+
+      if (renderedCount > 0) {
+        pdf.addPage("a4", "portrait");
+      }
+      renderedCount++;
+
+      const imgData = await toJpeg(el, {
+        quality: jpegQuality,
+        pixelRatio,
+        filter: exportFilter,
+      });
+
+      // Top Header
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(8);
+      pdf.setTextColor(100, 116, 139);
+      pdf.text(
+        (project.title || "PRESENTASI").toUpperCase(),
+        marginX,
+        marginY + 6,
+      );
+      pdf.text(
+        `SLIDE ${i + 1} / ${project.slides.length}`,
+        a4Width - marginX,
+        marginY + 6,
+        { align: "right" },
+      );
+
+      // Divider rule
+      pdf.setDrawColor(226, 232, 240);
+      pdf.setLineWidth(0.75);
+      pdf.line(marginX, marginY + 12, a4Width - marginX, marginY + 12);
+
+      // Slide image preview
+      const slideImgW = contentWidth;
+      const slideImgH = slideImgW * (slide.height / slide.width);
+      const slideImgY = marginY + 20;
+
+      pdf.addImage(imgData, "JPEG", marginX, slideImgY, slideImgW, slideImgH, undefined, "FAST");
+
+      // Slide frame
+      pdf.setDrawColor(203, 213, 225);
+      pdf.setLineWidth(0.5);
+      pdf.rect(marginX, slideImgY, slideImgW, slideImgH);
+
+      // Title & Notes
+      let curY = slideImgY + slideImgH + 24;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(13);
+      pdf.setTextColor(15, 23, 42);
+      const titleLines = pdf.splitTextToSize(
+        `${i + 1}. ${slide.title || `Slide ${i + 1}`}`,
+        contentWidth,
+      );
+      pdf.text(titleLines, marginX, curY);
+      curY += titleLines.length * 16 + 10;
+
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(9);
+      pdf.setTextColor(79, 70, 229);
+      pdf.text("CATATAN PEMBICARA & POIN UTAMA", marginX, curY);
+      curY += 14;
+
+      const notesText = (slide.notes || "").trim();
+      if (notesText) {
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(10);
+        pdf.setTextColor(51, 65, 85);
+        const noteLines = pdf.splitTextToSize(notesText, contentWidth - 8);
+        pdf.text(noteLines, marginX + 2, curY);
+        curY += noteLines.length * 14 + 14;
+      } else {
+        pdf.setFont("helvetica", "italic");
+        pdf.setFontSize(9);
+        pdf.setTextColor(148, 163, 184);
+        pdf.text(
+          "*(Tidak ada catatan khusus untuk slide ini. Gunakan area bergaris di bawah untuk memo rapat/presentasi)*",
+          marginX + 2,
+          curY,
+        );
+        curY += 18;
+      }
+
+      // Memo lines
+      const linesRemaining = Math.max(
+        2,
+        Math.min(6, Math.floor((a4Height - marginY - 36 - curY) / 22)),
+      );
+      pdf.setDrawColor(226, 232, 240);
+      pdf.setLineWidth(0.5);
+      for (let l = 0; l < linesRemaining; l++) {
+        pdf.line(marginX + 2, curY + l * 22, a4Width - marginX - 2, curY + l * 22);
+      }
+
+      // Footer
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.setTextColor(148, 163, 184);
+      pdf.text("DesignFlow Presentation Handout Document", marginX, a4Height - marginY + 12);
+      pdf.text(`Halaman ${i + 1} dari ${project.slides.length}`, a4Width - marginX, a4Height - marginY + 12, { align: "right" });
+    }
+
+    if (renderedCount === 0) return;
+    pdf.save(`${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_handout.pdf`);
+    return;
+  }
 
   // Build the document lazily from the first slide that actually has a rendered
   // artboard, so a missing first slide never leaves a blank page 0 with mismatched
@@ -167,8 +305,8 @@ export async function exportProjectToPDF(
     if (!el) continue;
 
     const imgData = await toJpeg(el, {
-      quality: 0.90,
-      pixelRatio: 1.25,
+      quality: jpegQuality,
+      pixelRatio,
       filter: exportFilter,
     });
     const orientation = slide.width > slide.height ? "landscape" : "portrait";

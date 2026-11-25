@@ -1167,6 +1167,38 @@ export function useDesignStore() {
     [project.slides, pushHistory],
   );
 
+  // Insert a single slide from a template into the project right after the active slide
+  const insertSingleSlide = useCallback(
+    (slide: Slide, templateName?: string): Slide => {
+      pushHistory(project.slides);
+      const newSlideId = genSlideId();
+      const clonedSlide: Slide = {
+        ...JSON.parse(JSON.stringify(slide)),
+        id: newSlideId,
+        title: templateName ? `${slide.title} (${templateName})` : slide.title,
+        elements: slide.elements.map((el) => ({
+          ...JSON.parse(JSON.stringify(el)),
+          id: genElementId(),
+        })),
+      };
+
+      setProject((prev) => {
+        const curIdx = prev.slides.findIndex((s) => s.id === prev.activeSlideId);
+        const insertIdx = curIdx !== -1 ? curIdx + 1 : prev.slides.length;
+        const newSlides = [...prev.slides];
+        newSlides.splice(insertIdx, 0, clonedSlide);
+        return {
+          ...prev,
+          slides: newSlides,
+          activeSlideId: newSlideId,
+          selectedElementIds: [],
+        };
+      });
+      return clonedSlide;
+    },
+    [project.slides, pushHistory],
+  );
+
   // Save project as JSON file
   const saveProjectToFile = useCallback(() => {
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
@@ -1628,6 +1660,7 @@ export function useDesignStore() {
     reverseSlidesOrder,
     loadTemplate,
     appendTemplateSlides,
+    insertSingleSlide,
     saveProjectToFile,
     loadProjectData,
     replaceTextInElements,

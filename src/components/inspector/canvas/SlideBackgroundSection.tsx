@@ -84,6 +84,14 @@ const GRADIENT_SWATCHES = [
     name: "Mesh Velvet Dusk",
     bg: "radial-gradient(at 10% 90%, #e11d48 0px, transparent 50%), radial-gradient(at 90% 10%, #6366f1 0px, transparent 50%), #09090b",
   },
+  {
+    name: "Mesh Emerald Glow",
+    bg: "radial-gradient(at 0% 0%, #059669 0px, transparent 50%), radial-gradient(at 100% 100%, #0284c7 0px, transparent 50%), #021a12",
+  },
+  {
+    name: "Mesh Neon Electric",
+    bg: "radial-gradient(at 100% 0%, #3b82f6 0px, transparent 50%), radial-gradient(at 0% 100%, #8b5cf6 0px, transparent 50%), radial-gradient(at 50% 50%, #06b6d4 0px, transparent 40%), #030712",
+  },
 ];
 
 const HARMONIC_THEMES = [
@@ -137,6 +145,22 @@ const WALLPAPER_PRESETS = [
   {
     name: "Minimal Arch",
     url: "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=1920&q=80",
+  },
+  {
+    name: "Dark Aurora",
+    url: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1920&q=80",
+  },
+  {
+    name: "Obsidian Flow",
+    url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1920&q=80&sat=-100",
+  },
+  {
+    name: "Warm Sunset Mist",
+    url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1920&q=80",
+  },
+  {
+    name: "Studio Minimal",
+    url: "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1920&q=80",
   },
 ];
 

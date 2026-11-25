@@ -40,6 +40,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         { keys: ['Ctrl', 'K'], description: 'Buka Spotlight Command Palette Cepat' },
         { keys: ['Ctrl', 'H'], description: 'Buka Dialog Cari & Ganti Teks (Find & Replace)' },
         { keys: ['Ctrl', 'E'], description: 'Buka Modal Ekspor Desain (PNG/WebP/PDF/React)' },
+        { keys: ['Alt', 'Shift', 'F'], description: 'Rapikan & perbaiki tata letak slide otomatis (Auto-Fix Linter)' },
         { keys: ['Ctrl', 'Shift', 'C'], description: 'Salin Gambar Artboard Aktif ke Clipboard (PNG 2x)' },
         { keys: ['Ctrl', 'Shift', '↑ / ↓'], description: 'Pindah urutan posisi slide aktif naik / turun' },
         { keys: ['Statistik Dek'], description: 'Analisis durasi bicara & kesiapan naskah pembicara' },

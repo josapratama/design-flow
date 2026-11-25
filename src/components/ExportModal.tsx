@@ -41,7 +41,7 @@ import { useDialog } from "./dialogs/DialogProvider";
 import { useTranslation } from "../i18n/PolyglotContext";
 import { PptxExportTab } from "./export/PptxExportTab";
 import { ImageExportTab } from "./export/ImageExportTab";
-import { PdfExportTab, PdfQuality } from "./export/PdfExportTab";
+import { PdfExportTab, PdfQuality, PdfLayout } from "./export/PdfExportTab";
 import { CodeExportTab } from "./export/CodeExportTab";
 import { NotesExportTab } from "./export/NotesExportTab";
 import { HtmlExportTab } from "./export/HtmlExportTab";
@@ -70,6 +70,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [imageScale, setImageScale] = useState<number>(2);
   const [pdfScope, setPdfScope] = useState<"all" | "active" | "custom">("all");
   const [pdfQuality, setPdfQuality] = useState<PdfQuality>("balanced");
+  const [pdfLayout, setPdfLayout] = useState<PdfLayout>("presentation");
   const [customRange, setCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [pptxScope, setPptxScope] = useState<"all" | "active" | "custom">("all");
   const [pptxMode, setPptxMode] = useState<PptxExportMode>("high_fidelity");
@@ -657,6 +658,189 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         targetSlides = matched.map((i) => project.slides[i]).filter(Boolean);
         if (targetSlides.length === 0) targetSlides = [activeSlide];
       }
+      if (pdfLayout === "handout") {
+        // A4 page dimensions in points: 595.28 x 841.89 pt
+        const a4Width = 595.28;
+        const a4Height = 841.89;
+        const marginX = 40;
+        const marginY = 36;
+        const contentWidth = a4Width - marginX * 2; // 515.28 pt
+
+        const pdf = new jsPDF({
+          orientation: "portrait",
+          unit: "pt",
+          format: "a4",
+          compress: true,
+        });
+
+        for (let i = 0; i < targetSlides.length; i++) {
+          const curSlide = targetSlides[i];
+          setExportProgress(
+            `Merender Handout Slide ${i + 1} dari ${targetSlides.length}...`,
+          );
+
+          if (i > 0) {
+            pdf.addPage("a4", "portrait");
+          }
+
+          const origIdx = project.slides.findIndex((s) => s.id === curSlide.id);
+          const targetElement = document.getElementById(
+            `export-slide-offscreen-${origIdx}`,
+          );
+
+          if (targetElement) {
+            await waitForExportReady(targetElement);
+            const imgData = await toJpeg(targetElement, {
+              quality: pdfQuality === "uncompressed" ? 1 : 0.88,
+              pixelRatio: 1.25,
+            });
+
+            // Top Header: Document Title & Slide Indicator
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(8);
+            pdf.setTextColor(100, 116, 139);
+            pdf.text(
+              (project.title || "PRESENTASI").toUpperCase(),
+              marginX,
+              marginY + 6,
+            );
+            pdf.text(
+              `SLIDE ${i + 1} / ${targetSlides.length}`,
+              a4Width - marginX,
+              marginY + 6,
+              { align: "right" },
+            );
+
+            // Divider rule
+            pdf.setDrawColor(226, 232, 240);
+            pdf.setLineWidth(0.75);
+            pdf.line(marginX, marginY + 12, a4Width - marginX, marginY + 12);
+
+            // Slide Image Preview (top half of A4)
+            const slideImgW = contentWidth;
+            const slideImgH = slideImgW * (curSlide.height / curSlide.width);
+            const slideImgY = marginY + 20;
+
+            pdf.addImage(
+              imgData,
+              "JPEG",
+              marginX,
+              slideImgY,
+              slideImgW,
+              slideImgH,
+              undefined,
+              "FAST",
+            );
+
+            // Thin border around slide
+            pdf.setDrawColor(203, 213, 225);
+            pdf.setLineWidth(0.5);
+            pdf.rect(marginX, slideImgY, slideImgW, slideImgH);
+
+            // Content below slide:
+            let curY = slideImgY + slideImgH + 24;
+
+            // Slide Title
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(13);
+            pdf.setTextColor(15, 23, 42);
+            const titleLines = pdf.splitTextToSize(
+              `${i + 1}. ${curSlide.title || `Slide ${i + 1}`}`,
+              contentWidth,
+            );
+            pdf.text(titleLines, marginX, curY);
+            curY += titleLines.length * 16 + 10;
+
+            // Section Label: CATATAN PEMBICARA / SPEAKER NOTES
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(9);
+            pdf.setTextColor(79, 70, 229);
+            pdf.text("CATATAN PEMBICARA & POIN UTAMA", marginX, curY);
+            curY += 14;
+
+            // Notes Body
+            const notesText = (curSlide.notes || "").trim();
+            if (notesText) {
+              pdf.setFont("helvetica", "normal");
+              pdf.setFontSize(10);
+              pdf.setTextColor(51, 65, 85);
+              const noteLines = pdf.splitTextToSize(
+                notesText,
+                contentWidth - 8,
+              );
+              pdf.text(noteLines, marginX + 2, curY);
+              curY += noteLines.length * 14 + 14;
+            } else {
+              pdf.setFont("helvetica", "italic");
+              pdf.setFontSize(9);
+              pdf.setTextColor(148, 163, 184);
+              pdf.text(
+                "*(Tidak ada catatan khusus untuk slide ini. Gunakan area bergaris di bawah untuk memo rapat/presentasi)*",
+                marginX + 2,
+                curY,
+              );
+              curY += 18;
+            }
+
+            // Lined memo area for physical notes
+            const linesRemaining = Math.max(
+              2,
+              Math.min(6, Math.floor((a4Height - marginY - 36 - curY) / 22)),
+            );
+            pdf.setDrawColor(226, 232, 240);
+            pdf.setLineWidth(0.5);
+            for (let l = 0; l < linesRemaining; l++) {
+              pdf.line(
+                marginX + 2,
+                curY + l * 22,
+                a4Width - marginX - 2,
+                curY + l * 22,
+              );
+            }
+
+            // Footer
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(8);
+            pdf.setTextColor(148, 163, 184);
+            pdf.text(
+              "DesignFlow Presentation Handout Document",
+              marginX,
+              a4Height - marginY + 12,
+            );
+            pdf.text(
+              `Halaman ${i + 1} dari ${targetSlides.length}`,
+              a4Width - marginX,
+              a4Height - marginY + 12,
+              { align: "right" },
+            );
+
+            // Watermark (if any)
+            if (watermarkText.trim()) {
+              try {
+                (pdf as any).saveGraphicsState?.();
+                pdf.setTextColor(203, 213, 225);
+                pdf.setFontSize(40);
+                pdf.text(
+                  watermarkText.trim().toUpperCase(),
+                  a4Width / 2,
+                  a4Height / 2,
+                  { align: "center", angle: 35 },
+                );
+                (pdf as any).restoreGraphicsState?.();
+              } catch {}
+            }
+          }
+        }
+
+        const fileBase =
+          pdfScope === "active" ? activeSlide.title : project.title;
+        const fileName = `${fileBase.toLowerCase().replace(/[^a-z0-9]/g, "_")}_handout.pdf`;
+        pdf.save(fileName);
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        return;
+      }
+
+      // Default: Presentation Layout (Full-bleed 16:9)
       const firstSlide = targetSlides[0];
       const orientation =
         firstSlide.width > firstSlide.height ? "landscape" : "portrait";
@@ -884,12 +1068,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               activeSlide={activeSlide}
               pdfScope={pdfScope}
               pdfQuality={pdfQuality}
+              pdfLayout={pdfLayout}
               customRange={customRange}
               watermarkText={watermarkText}
               isExporting={isExporting}
               exportProgress={exportProgress}
               onPdfScopeChange={setPdfScope}
               onPdfQualityChange={setPdfQuality}
+              onPdfLayoutChange={setPdfLayout}
               onCustomRangeChange={setCustomRange}
               onWatermarkChange={setWatermarkText}
               onExport={handleExportPDF}
