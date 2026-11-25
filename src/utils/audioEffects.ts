@@ -43,6 +43,41 @@ class AudioManager {
   }
 
   /**
+   * Subtle soft click/pop for UI toggles and button interactions
+   */
+  public playClick() {
+    if (!this.soundEnabled) return;
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(
+        300,
+        this.ctx.currentTime + 0.04,
+      );
+
+      gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        this.ctx.currentTime + 0.04,
+      );
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.05);
+    } catch {
+      // Ignore
+    }
+  }
+
+  /**
    * Modern subtle whoosh / slide click
    */
   public playSlideTransition() {

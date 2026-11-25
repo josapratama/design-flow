@@ -5,11 +5,13 @@ import { Slide } from '../../types';
 interface ImageExportTabProps {
   activeSlide: Slide;
   imageScale: number;
+  watermarkText?: string;
   isExporting: boolean;
   copiedImage: boolean;
   copiedSvg: boolean;
   totalSlidesCount?: number;
   onScaleChange: (scale: number) => void;
+  onWatermarkChange?: (text: string) => void;
   onExportImage: (format: 'png' | 'jpeg' | 'webp' | 'svg') => void;
   onCopyImage: () => void;
   onCopySvg: () => void;
@@ -19,11 +21,13 @@ interface ImageExportTabProps {
 export const ImageExportTab: React.FC<ImageExportTabProps> = ({
   activeSlide,
   imageScale,
+  watermarkText = "",
   isExporting,
   copiedImage,
   copiedSvg,
   totalSlidesCount = 1,
   onScaleChange,
+  onWatermarkChange,
   onExportImage,
   onCopyImage,
   onCopySvg,
@@ -61,6 +65,46 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
           ))}
         </div>
       </div>
+
+      {/* Watermark Protection Option */}
+      {onWatermarkChange && (
+        <div className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+              <span>🛡️ Watermark / Cap Air Transparan</span>
+            </span>
+            {watermarkText && (
+              <button
+                type="button"
+                onClick={() => onWatermarkChange("")}
+                className="text-[10px] text-slate-400 hover:text-rose-400 transition-colors"
+              >
+                Hapus Cap
+              </button>
+            )}
+          </div>
+          <input
+            type="text"
+            value={watermarkText}
+            onChange={(e) => onWatermarkChange(e.target.value)}
+            placeholder="Contoh: DRAFT, CONFIDENTIAL, RAHASIA (Opsional)"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none transition-colors"
+          />
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+            <span>Preset:</span>
+            {["DRAFT", "CONFIDENTIAL", "INTERNAL ONLY", "PREVIEW"].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => onWatermarkChange(preset)}
+                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono transition-colors text-[9px]"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Quick Copy Artboard to OS Clipboard */}
       <div className="p-3 bg-slate-900/90 border border-slate-800 rounded-xl flex items-center justify-between gap-3 shadow-inner">

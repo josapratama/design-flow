@@ -616,6 +616,16 @@ export default function App() {
         return;
       }
 
+      // 6.9 Toggle Zen Mode (Distraction-Free Mode): Ctrl + Shift + F or Shift + F
+      if (
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") ||
+        (e.shiftKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "f")
+      ) {
+        e.preventDefault();
+        setIsZenMode((prev) => !prev);
+        return;
+      }
+
       // 7. Arrow Key Nudge (when elements selected) or Slide Navigation (when canvas idle)
       if (project.selectedElementIds.length > 0) {
         const step = e.shiftKey ? 10 : 1;

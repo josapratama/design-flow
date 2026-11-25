@@ -4,6 +4,7 @@ import { exportToPowerPoint } from "../engine/pptx-exporter";
 import {
   exportArtboardToImage,
   copyArtboardToClipboard,
+  applyWatermarkToCanvas,
 } from "../engine/canvas-exporter";
 import {
   exportToReactTailwind,
@@ -30,7 +31,7 @@ import {
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { exportToVideo } from "../engine/videoExporter";
-import { toPng, toSvg } from "html-to-image";
+import { toPng, toSvg, toCanvas } from "html-to-image";
 import { waitForExportReady } from "../utils/exportReady";
 import jsPDF from "jspdf";
 import JSZip from "jszip";
@@ -79,6 +80,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [copiedSvg, setCopiedSvg] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
+  const [watermarkText, setWatermarkText] = useState<string>("");
   const [exportProgress, setExportProgress] = useState<string>("");
 
   const tailwindCode =
@@ -449,11 +451,21 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         );
         if (targetElement) {
           await waitForExportReady(targetElement);
-          const dataUrl = await toPng(targetElement, {
-            quality: 0.95,
-            pixelRatio: imageScale,
-          });
-          const base64Data = dataUrl.split(",")[1];
+          let base64Data: string;
+          if (watermarkText.trim()) {
+            const canvas = await toCanvas(targetElement, {
+              quality: 0.95,
+              pixelRatio: imageScale,
+            });
+            applyWatermarkToCanvas(canvas, watermarkText);
+            base64Data = canvas.toDataURL("image/png").split(",")[1];
+          } else {
+            const dataUrl = await toPng(targetElement, {
+              quality: 0.95,
+              pixelRatio: imageScale,
+            });
+            base64Data = dataUrl.split(",")[1];
+          }
           const slideNum = String(i + 1).padStart(2, "0");
           const safeTitle = (curSlide.title || `slide_${i + 1}`)
             .toLowerCase()
@@ -500,6 +512,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         format,
         activeSlide.title.toLowerCase().replace(/\s+/g, "_"),
         imageScale,
+        watermarkText,
       );
       confetti({ particleCount: 60, spread: 50, origin: { y: 0.7 } });
     } catch (err: any) {
@@ -524,6 +537,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       const success = await copyArtboardToClipboard(
         artboardRef.current,
         imageScale,
+        watermarkText,
       );
       if (success) {
         setCopiedImage(true);
@@ -647,6 +661,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             );
           }
           pdf.addImage(imgData, "PNG", 0, 0, curSlide.width, curSlide.height);
+          if (watermarkText.trim()) {
+            try {
+              (pdf as any).saveGraphicsState?.();
+              pdf.setTextColor(148, 163, 184);
+              pdf.setFontSize(Math.max(28, Math.round(curSlide.width / 22)));
+              pdf.text(
+                watermarkText.trim().toUpperCase(),
+                curSlide.width / 2,
+                curSlide.height / 2,
+                { align: "center", angle: 30 },
+              );
+              (pdf as any).restoreGraphicsState?.();
+            } catch {}
+          }
         }
       }
 
@@ -769,11 +797,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <ImageExportTab
               activeSlide={activeSlide}
               imageScale={imageScale}
+              watermarkText={watermarkText}
               isExporting={isExporting}
               copiedImage={copiedImage}
               copiedSvg={copiedSvg}
               totalSlidesCount={project.slides.length}
               onScaleChange={setImageScale}
+              onWatermarkChange={setWatermarkText}
               onExportImage={handleExportImage}
               onCopyImage={handleCopyImageToClipboard}
               onCopySvg={handleCopySvgCode}
@@ -787,10 +817,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               activeSlide={activeSlide}
               pdfScope={pdfScope}
               customRange={customRange}
+              watermarkText={watermarkText}
               isExporting={isExporting}
               exportProgress={exportProgress}
               onPdfScopeChange={setPdfScope}
               onCustomRangeChange={setCustomRange}
+              onWatermarkChange={setWatermarkText}
               onExport={handleExportPDF}
             />
           )}

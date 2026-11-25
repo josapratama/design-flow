@@ -64,6 +64,8 @@ export const AudienceScreen: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
+  const laserTrailCanvasRef = useRef<HTMLCanvasElement>(null);
+  const laserTrailPointsRef = useRef<Array<{ x: number; y: number; time: number }>>([]);
 
   // Fade out top hint after 5 seconds
   useEffect(() => {
@@ -158,6 +160,18 @@ export const AudienceScreen: React.FC = () => {
         setBlankMode(data.mode);
       } else if (data.type === "LASER_MOVE") {
         setLaserPos(data.pos);
+        if (data.pos && currentSlide) {
+          laserTrailPointsRef.current.push({
+            x: data.pos.xRatio * currentSlide.width,
+            y: data.pos.yRatio * currentSlide.height,
+            time: Date.now(),
+          });
+          if (laserTrailPointsRef.current.length > 50) {
+            laserTrailPointsRef.current.shift();
+          }
+        } else if (!data.pos) {
+          laserTrailPointsRef.current = [];
+        }
       } else if (data.type === "SYNC_STROKES") {
         setStrokes(data.strokes || []);
       } else if (data.type === "CONFETTI") {
@@ -274,6 +288,63 @@ export const AudienceScreen: React.FC = () => {
   }, [currentIndex, slides.length]);
 
   const currentSlide = slides[currentIndex];
+
+  // 60fps Glowing Laser Pointer Trail Loop for Audience Screen
+  useEffect(() => {
+    if (!laserPos || laserPos.mode === "spotlight") {
+      laserTrailPointsRef.current = [];
+      const canvas = laserTrailCanvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return;
+    }
+
+    let animId: number;
+    const canvas = laserTrailCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const renderLaserTrail = () => {
+      const now = Date.now();
+      laserTrailPointsRef.current = laserTrailPointsRef.current.filter((p) => now - p.time < 380);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pts = laserTrailPointsRef.current;
+      const col = laserPos.color || "#f43f5e";
+      if (pts.length > 1) {
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1];
+          const p1 = pts[i];
+          const age = now - p1.time;
+          const progress = 1 - age / 380;
+          const alpha = Math.max(0, Math.min(1, progress * 0.75));
+          const width = Math.max(1.5, progress * 5.5);
+
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = width;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.shadowColor = col;
+          ctx.shadowBlur = progress * 14;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+      }
+
+      animId = requestAnimationFrame(renderLaserTrail);
+    };
+
+    animId = requestAnimationFrame(renderLaserTrail);
+    return () => cancelAnimationFrame(animId);
+  }, [laserPos, currentSlide]);
 
   if (!currentSlide) {
     return (
@@ -481,6 +552,16 @@ export const AudienceScreen: React.FC = () => {
             style={{
               background: `radial-gradient(circle 140px at ${laserPos.xRatio * currentSlide.width}px ${laserPos.yRatio * currentSlide.height}px, transparent 0%, rgba(0,0,0,0.72) 100%)`,
             }}
+          />
+        )}
+
+        {/* Glowing Laser Pointer Trail Canvas */}
+        {laserPos && laserPos.mode !== "spotlight" && (
+          <canvas
+            ref={laserTrailCanvasRef}
+            width={currentSlide.width}
+            height={currentSlide.height}
+            className="absolute inset-0 pointer-events-none z-45"
           />
         )}
 

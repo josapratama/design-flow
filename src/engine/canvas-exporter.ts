@@ -17,17 +17,48 @@ const exportFilter = (node: HTMLElement) => {
 };
 
 /**
+ * Helper to apply diagonal translucent watermark text across canvas
+ */
+export function applyWatermarkToCanvas(
+  canvas: HTMLCanvasElement,
+  watermarkText?: string,
+): void {
+  if (!watermarkText || !watermarkText.trim()) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(-Math.PI / 6);
+  const fontSize = Math.max(36, Math.round(canvas.width / 18));
+  ctx.font = `bold ${fontSize}px sans-serif`;
+  ctx.fillStyle = "rgba(148, 163, 184, 0.32)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(watermarkText.trim().toUpperCase(), 0, 0);
+  ctx.restore();
+}
+
+/**
  * Copies the active HTML artboard node directly to clipboard as PNG image.
  */
 export async function copyArtboardToClipboard(
   element: HTMLElement,
   pixelRatio: number = 2,
+  watermarkText?: string,
 ): Promise<boolean> {
   try {
-    const blob = await toBlob(element, {
-      pixelRatio,
-      filter: exportFilter,
-    });
+    let blob: Blob | null = null;
+    if (watermarkText && watermarkText.trim()) {
+      const canvas = await toCanvas(element, { pixelRatio, filter: exportFilter });
+      applyWatermarkToCanvas(canvas, watermarkText);
+      blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    } else {
+      blob = await toBlob(element, {
+        pixelRatio,
+        filter: exportFilter,
+      });
+    }
+
     if (blob && navigator.clipboard && (navigator.clipboard as any).write) {
       await (navigator.clipboard as any).write([
         new ClipboardItem({ "image/png": blob }),
@@ -48,6 +79,7 @@ export async function exportArtboardToImage(
   format: "png" | "jpeg" | "svg" | "webp",
   fileName: string = "designflow-export",
   pixelRatio: number = 2,
+  watermarkText?: string,
 ): Promise<void> {
   let dataUrl: string;
 
@@ -57,7 +89,17 @@ export async function exportArtboardToImage(
     filter: exportFilter,
   };
 
-  if (format === "png") {
+  if (watermarkText && watermarkText.trim() && format !== "svg") {
+    const canvas = await toCanvas(element, options);
+    applyWatermarkToCanvas(canvas, watermarkText);
+    if (format === "jpeg") {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.98);
+    } else if (format === "webp") {
+      dataUrl = canvas.toDataURL("image/webp", 0.95);
+    } else {
+      dataUrl = canvas.toDataURL("image/png");
+    }
+  } else if (format === "png") {
     dataUrl = await toPng(element, options);
   } else if (format === "jpeg") {
     dataUrl = await toJpeg(element, options);

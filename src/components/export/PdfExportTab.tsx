@@ -7,10 +7,12 @@ interface PdfExportTabProps {
   activeSlide: Slide;
   pdfScope: 'all' | 'active' | 'custom';
   customRange?: string;
+  watermarkText?: string;
   isExporting: boolean;
   exportProgress: string;
   onPdfScopeChange: (scope: 'all' | 'active' | 'custom') => void;
   onCustomRangeChange?: (range: string) => void;
+  onWatermarkChange?: (text: string) => void;
   onExport: () => void;
 }
 
@@ -19,10 +21,12 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
   activeSlide,
   pdfScope,
   customRange = '1',
+  watermarkText = '',
   isExporting,
   exportProgress,
   onPdfScopeChange,
   onCustomRangeChange,
+  onWatermarkChange,
   onExport,
 }) => {
   return (
@@ -88,6 +92,46 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
           <p className="text-[10px] text-slate-500">
             Format: <code className="text-indigo-400">1-3, 5</code> akan mengekspor slide 1, 2, 3, dan 5.
           </p>
+        </div>
+      )}
+
+      {/* Watermark Protection Option */}
+      {onWatermarkChange && (
+        <div className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+              <span>🛡️ Watermark / Cap Air Transparan Dokumen</span>
+            </span>
+            {watermarkText && (
+              <button
+                type="button"
+                onClick={() => onWatermarkChange("")}
+                className="text-[10px] text-slate-400 hover:text-rose-400 transition-colors"
+              >
+                Hapus Cap
+              </button>
+            )}
+          </div>
+          <input
+            type="text"
+            value={watermarkText}
+            onChange={(e) => onWatermarkChange(e.target.value)}
+            placeholder="Contoh: DRAFT, CONFIDENTIAL, RAHASIA (Opsional)"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none transition-colors"
+          />
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+            <span>Preset:</span>
+            {["DRAFT", "CONFIDENTIAL", "INTERNAL ONLY", "PROPOSAL"].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => onWatermarkChange(preset)}
+                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono transition-colors text-[9px]"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
