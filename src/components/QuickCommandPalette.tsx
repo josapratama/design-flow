@@ -47,6 +47,7 @@ import {
   Globe,
   ListOrdered,
   Percent,
+  ChevronRight,
 } from "lucide-react";
 import { DesignElement, ElementType } from "../types";
 import { SMART_BLOCKS } from "../templates/smart-blocks";
@@ -651,6 +652,41 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
             subTitle: "Tim Desain Produk",
             value: "+5",
             fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "rating-interactive",
+      title: "Bintang Rating Ulasan (Rating Stars)",
+      subtitle: "5 bintang interaktif + nilai skor & jumlah ulasan",
+      category: "Komponen Interaktif",
+      icon: <Star className="w-4 h-4 text-amber-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("rating", "Rating Bintang", 260, 52, {
+            content: "4.9",
+            subTitle: "(2.5k ulasan)",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "accordion-faq",
+      title: "Accordion FAQ Interaktif",
+      subtitle: "Kartu tanya-jawab lipat buka/tutup dengan chevron",
+      category: "Komponen Interaktif",
+      icon: <ChevronRight className="w-4 h-4 text-indigo-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("accordion-item", "FAQ Item", 460, 90, {
+            subTitle: "Bagaimana cara integrasi API?",
+            content: "Gunakan endpoint REST API kami dengan autentikasi Bearer Token.",
+            value: "open",
+            fill: "#1e293b",
             stroke: "#334155",
             borderRadius: 14,
           }),

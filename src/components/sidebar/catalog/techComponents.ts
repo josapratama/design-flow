@@ -1035,6 +1035,7 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Tab TypeScript, Python, cURL dengan tombol salin",
       icon: Code2,
       color: "text-emerald-400",
+      isInteractive: true,
       action: () =>
         add(
           base("code-tabs", "Kode Multi-Bahasa", 420, 180, {

@@ -251,16 +251,37 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       id: "accordion",
       cat: "content",
       name: "Accordion FAQ",
-      desc: "Pertanyaan lipat",
+      desc: "Pertanyaan lipat interaktif",
       icon: ChevronRight,
-      color: "text-slate-400",
+      color: "text-indigo-400",
+      isInteractive: true,
       action: () =>
         add(
           base("accordion-item", "FAQ Item", 460, 90, {
             subTitle: "Bagaimana cara integrasi API?",
             content:
               "Gunakan endpoint REST API kami dengan autentikasi Bearer Token.",
+            value: "open",
             fill: "#1e293b",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "rating-stars",
+      cat: "data",
+      name: "Bintang Rating Ulasan",
+      desc: "5 bintang interaktif + skor & ulasan",
+      icon: Star,
+      color: "text-amber-400",
+      isInteractive: true,
+      action: () =>
+        add(
+          base("rating", "Rating Bintang", 260, 52, {
+            content: "4.9",
+            subTitle: "(2.5k ulasan)",
+            fill: "#0f172a",
             stroke: "#334155",
             borderRadius: 14,
           }),
@@ -670,6 +691,7 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       desc: "Overlapping user avatars & counter badge",
       icon: Users,
       color: "text-indigo-400",
+      isInteractive: true,
       action: () =>
         add(
           base("avatar-stack", "Tumpukan Avatar", 280, 56, {

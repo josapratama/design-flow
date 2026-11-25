@@ -247,6 +247,7 @@ export function getChartComponents(add: AddElementFn, base: BaseElementFn): Comp
       desc: "Busur radial indikator skor",
       icon: Gauge,
       color: "text-cyan-400",
+      isInteractive: true,
       action: () =>
         add(
           base("kpi-gauge", "Speedometer KPI", 220, 160, {
@@ -266,6 +267,7 @@ export function getChartComponents(add: AddElementFn, base: BaseElementFn): Comp
       desc: "Circular percentage ring indikator target",
       icon: Percent,
       color: "text-indigo-400",
+      isInteractive: true,
       action: () =>
         add(
           base("radial-progress", "Cincin Progres", 180, 180, {

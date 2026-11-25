@@ -358,6 +358,7 @@ export function getDataComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Chip emas, nomor timbul, visa/mastercard",
       icon: CreditCard,
       color: "text-amber-400",
+      isInteractive: true,
       action: () =>
         add(
           base("credit-card", "Kartu Kredit Bank", 320, 195, {
@@ -376,6 +377,7 @@ export function getDataComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Pertanyaan + opsi persentase suara",
       icon: BarChart3,
       color: "text-indigo-400",
+      isInteractive: true,
       action: () =>
         add(
           base("poll-card", "Kartu Polling", 320, 180, {
@@ -395,6 +397,7 @@ export function getDataComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Tombol play, audio scrubber, judul",
       icon: Play,
       color: "text-rose-400",
+      isInteractive: true,
       action: () =>
         add(
           base("audio-player", "Audio Player", 340, 72, {

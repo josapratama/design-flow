@@ -378,6 +378,7 @@ export function getFormComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Pengatur persentase interaktif",
       icon: Sliders,
       color: "text-indigo-400",
+      isInteractive: true,
       action: () =>
         add(
           base("slider", "Slider Kontrol Nilai", 280, 78, {
@@ -397,6 +398,7 @@ export function getFormComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Pill selector multi-opsi",
       icon: Sliders,
       color: "text-cyan-400",
+      isInteractive: true,
       action: () =>
         add(
           base("segmented-control", "Segmented Tabs", 340, 52, {
@@ -415,6 +417,7 @@ export function getFormComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Indikator progress wizard",
       icon: ArrowRight,
       color: "text-emerald-400",
+      isInteractive: true,
       action: () =>
         add(
           base("stepper", "Alur Multi-Step", 420, 60, {
@@ -433,6 +436,7 @@ export function getFormComponents(add: AddElementFn, base: BaseElementFn): Compo
       desc: "Floating status dialog",
       icon: Bell,
       color: "text-amber-400",
+      isInteractive: true,
       action: () =>
         add(
           base("toast-notification", "Toast Notifikasi", 320, 64, {

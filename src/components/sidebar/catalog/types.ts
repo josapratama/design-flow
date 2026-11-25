@@ -4,6 +4,7 @@ import { createBaseElement } from "../sidebarUtils";
 
 export type Category =
   | "all"
+  | "interactive"
   | "form"
   | "data"
   | "chart"
@@ -24,6 +25,7 @@ export type Category =
 
 export const CATEGORIES: { id: Category; label: string; emoji: string }[] = [
   { id: "all", label: "Semua", emoji: "⬛" },
+  { id: "interactive", label: "⚡ Interaktif", emoji: "⚡" },
   { id: "fintech", label: "Fintech & Pay", emoji: "💳" },
   { id: "ai", label: "AI & ML", emoji: "🤖" },
   { id: "cloud", label: "Cloud & Dev", emoji: "☁️" },
@@ -51,6 +53,7 @@ export interface ComponentDef {
   icon: React.ElementType;
   color: string;
   action: () => void;
+  isInteractive?: boolean;
 }
 
 export type AddElementFn = (element: DesignElement) => void;

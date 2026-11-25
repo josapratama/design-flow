@@ -888,6 +888,7 @@ export function getWireframeComponents(add: AddElementFn, base: BaseElementFn): 
       desc: "Header chrome + URL + traffic lights",
       icon: Globe,
       color: "text-blue-400",
+      isInteractive: true,
       action: () =>
         add(
           base("browser-mockup", "Jendela Browser", 520, 320, {

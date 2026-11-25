@@ -28,7 +28,10 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
   }, [onAddElement]);
 
   const filtered = useMemo(() => {
-    return components.filter((c) => {
+    const list = components.filter((c) => {
+      if (cat === "interactive") {
+        return Boolean(c.isInteractive || c.cat === "interactive");
+      }
       if (cat !== "all" && c.cat !== cat) return false;
       if (!q.trim()) return true;
       const lq = q.toLowerCase();
@@ -38,6 +41,17 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
         c.cat.toLowerCase().includes(lq)
       );
     });
+
+    // Featured First: When 'all' and no search query, put interactive components at the very top!
+    if (cat === "all" && !q.trim()) {
+      return [...list].sort((a, b) => {
+        const aInter = a.isInteractive ? 1 : 0;
+        const bInter = b.isInteractive ? 1 : 0;
+        return bInter - aInter;
+      });
+    }
+
+    return list;
   }, [components, cat, q]);
 
   return (
@@ -95,8 +109,21 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
             key={comp.id}
             onClick={comp.action}
             title={comp.desc}
-            className="p-2 bg-slate-50 dark:bg-slate-900/60 hover:bg-indigo-50/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 rounded-xl flex flex-col items-center gap-1.5 transition-all text-center group active:scale-95 shadow-2xs"
+            className={`p-2 rounded-xl flex flex-col items-center gap-1.5 transition-all text-center group active:scale-95 shadow-2xs relative ${
+              comp.isInteractive
+                ? "bg-indigo-50/50 dark:bg-indigo-950/20 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800/60 hover:border-indigo-400"
+                : "bg-slate-50 dark:bg-slate-900/60 hover:bg-indigo-50/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60"
+            }`}
           >
+            {/* Interactive Badge Indicator */}
+            {comp.isInteractive && (
+              <span
+                className="absolute -top-1 -right-1 px-1 py-0.2 rounded-full bg-gradient-to-r from-amber-400 to-indigo-500 text-white font-extrabold text-[8px] shadow-xs flex items-center justify-center leading-tight ring-1 ring-white dark:ring-slate-900"
+                title="Komponen Interaktif Real-Time"
+              >
+                ⚡
+              </span>
+            )}
             <div
               className={`p-1.5 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 group-hover:border-indigo-500/40 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/30 transition-colors shadow-2xs ${comp.color}`}
             >

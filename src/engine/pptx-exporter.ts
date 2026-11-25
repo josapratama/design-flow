@@ -1260,6 +1260,135 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
           break;
         }
 
+        case 'slider': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          const val = Math.min(100, Math.max(0, parseInt(el.content || '65', 10) || 65));
+          const label = el.subTitle || 'Kapasitas Server';
+          slide.addText(`${label}  (${val}%)`, {
+            x: posX + 0.15,
+            y: posY + 0.08,
+            w: w - 0.3,
+            h: 0.25,
+            fontSize: 10,
+            bold: true,
+            color: '818CF8',
+            align: 'left',
+          });
+          const trackY = posY + h * 0.52;
+          const trackH = 0.08;
+          const trackW = w - 0.3;
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX + 0.15,
+            y: trackY,
+            w: trackW,
+            h: trackH,
+            fill: { color: '1E293B' },
+            rectRadius: 0.04,
+          });
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX + 0.15,
+            y: trackY,
+            w: Math.max(0.05, trackW * (val / 100)),
+            h: trackH,
+            fill: { color: '6366F1' },
+            rectRadius: 0.04,
+          });
+          slide.addShape(pptx.ShapeType.ellipse, {
+            x: posX + 0.15 + (trackW * (val / 100)) - 0.08,
+            y: trackY - 0.04,
+            w: 0.16,
+            h: 0.16,
+            fill: { color: 'FFFFFF' },
+            line: { color: '4F46E5', width: 1.5 },
+          });
+          break;
+        }
+
+        case 'rating': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          const score = el.content || '4.9';
+          const label = el.subTitle || '(2.5k ulasan)';
+          slide.addText(`⭐ ⭐ ⭐ ⭐ ⭐   ${score}   ${label}`, {
+            x: posX + 0.15,
+            y: posY,
+            w: w - 0.3,
+            h: h,
+            fontSize: 11,
+            bold: true,
+            color: 'FBBF24',
+            align: 'left',
+            valign: 'middle',
+          });
+          break;
+        }
+
+        case 'accordion-item': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '1E293B' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          const isOpen = el.value !== 'closed';
+          const title = el.subTitle || 'Pertanyaan yang Sering Diajukan (FAQ)';
+          const chevron = isOpen ? '▲' : '▼';
+
+          if (!isOpen) {
+            slide.addText(`${title}   ${chevron}`, {
+              x: posX + 0.15,
+              y: posY,
+              w: w - 0.3,
+              h: h,
+              fontSize: 10,
+              bold: true,
+              color: 'F1F5F9',
+              align: 'left',
+              valign: 'middle',
+            });
+          } else {
+            slide.addText(`${title}   ${chevron}`, {
+              x: posX + 0.15,
+              y: posY + 0.08,
+              w: w - 0.3,
+              h: 0.3,
+              fontSize: 10,
+              bold: true,
+              color: '818CF8',
+              align: 'left',
+            });
+            const answer = el.content || 'Jawaban lengkap dan penjelasan rinci mengenai topik terkait.';
+            slide.addText(answer, {
+              x: posX + 0.15,
+              y: posY + 0.38,
+              w: w - 0.3,
+              h: Math.max(0.3, h - 0.45),
+              fontSize: 9,
+              color: 'CBD5E1',
+              align: 'left',
+            });
+          }
+          break;
+        }
+
         case 'rect':
         default: {
           slide.addShape(pptx.ShapeType.roundRect, {

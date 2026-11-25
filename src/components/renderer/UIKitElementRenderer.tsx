@@ -597,11 +597,12 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
     }
 
     case "rating": {
+      const numScore = parseFloat(content || "4.9") || 4.9;
       const score = content || "4.9";
       const label = subTitle || "(2.5k ulasan)";
       return (
         <div
-          className={`w-full h-full p-3.5 flex items-center gap-3 border select-none ${glassClass} ${shadowClass}`}
+          className={`w-full h-full p-3.5 flex items-center gap-3 border select-none transition-all duration-150 ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#0f172a",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
@@ -609,12 +610,17 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           }}
         >
           <div className="flex items-center gap-1 text-amber-400 shrink-0">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Icons.Star
-                key={i}
-                className="w-4 h-4 fill-amber-400 text-amber-400"
-              />
-            ))}
+            {[1, 2, 3, 4, 5].map((i) => {
+              const filled = i <= Math.round(numScore);
+              return (
+                <Icons.Star
+                  key={i}
+                  className={`w-4 h-4 transition-transform active:scale-125 ${
+                    filled ? "fill-amber-400 text-amber-400" : "fill-slate-800 text-slate-600"
+                  }`}
+                />
+              );
+            })}
           </div>
           <div className="flex items-baseline gap-1.5 min-w-0">
             <span className="text-sm font-bold text-white font-mono">
@@ -708,10 +714,13 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
       );
     }
 
-    case "accordion-item":
+    case "accordion-item": {
+      const isOpen = value !== "closed";
       return (
         <div
-          className={`w-full h-full p-4 flex flex-col justify-between border select-none ${glassClass} ${shadowClass}`}
+          className={`w-full h-full p-4 flex flex-col ${
+            isOpen ? "justify-between" : "justify-center"
+          } border select-none transition-all duration-200 ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#1e293b",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
@@ -722,14 +731,21 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
             <div className="text-xs font-semibold text-slate-100 truncate">
               {subTitle || "Pertanyaan yang Sering Diajukan (FAQ)"}
             </div>
-            <Icons.ChevronDown className="w-4 h-4 text-indigo-400 shrink-0" />
+            <Icons.ChevronDown
+              className={`w-4 h-4 text-indigo-400 shrink-0 transition-transform duration-200 ${
+                isOpen ? "rotate-0" : "-rotate-90"
+              }`}
+            />
           </div>
-          <div className="text-[11px] text-slate-300 pt-2 border-t border-slate-700/60 leading-relaxed">
-            {content ||
-              "Jawaban lengkap dan penjelasan rinci mengenai topik terkait disajikan di sini secara terstruktur."}
-          </div>
+          {isOpen && (
+            <div className="text-[11px] text-slate-300 pt-2 border-t border-slate-700/60 leading-relaxed animate-in fade-in duration-150">
+              {content ||
+                "Jawaban lengkap dan penjelasan rinci mengenai topik terkait disajikan di sini secara terstruktur."}
+            </div>
+          )}
         </div>
       );
+    }
 
     case "progress-bar": {
       const pct = Math.min(

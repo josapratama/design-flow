@@ -305,6 +305,16 @@ export const ArtboardRenderer = forwardRef<
                     const curIdx = presets.findIndex((p) => p.content === curContent);
                     const nextPreset = presets[(curIdx + 1) % presets.length];
                     onUpdateElement(element.id, { content: nextPreset.content, value: nextPreset.value });
+                  } else if (element.type === "rating") {
+                    soundEffects.playClick();
+                    const ratings = ["5.0", "4.8", "4.5", "4.0", "3.5"];
+                    const cur = element.content || "4.9";
+                    const nextIdx = (ratings.findIndex((r) => r === cur) + 1) % ratings.length;
+                    onUpdateElement(element.id, { content: ratings[nextIdx] });
+                  } else if (element.type === "accordion-item") {
+                    soundEffects.playClick();
+                    const nextVal = element.value === "closed" ? "open" : "closed";
+                    onUpdateElement(element.id, { value: nextVal });
                   }
                 }}
               >

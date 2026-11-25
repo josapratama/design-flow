@@ -1222,6 +1222,30 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                                   value: nextExtra,
                                 },
                               }));
+                            } else if (effectiveEl.type === 'rating') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              const ratings = ['5.0', '4.8', '4.5', '4.0', '3.5'];
+                              const cur = effectiveEl.content || '4.9';
+                              const nextIdx = (ratings.findIndex(r => r === cur) + 1) % ratings.length;
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: {
+                                  ...prev[effectiveEl.id],
+                                  content: ratings[nextIdx],
+                                },
+                              }));
+                            } else if (effectiveEl.type === 'accordion-item') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              const nextVal = effectiveEl.value === 'closed' ? 'open' : 'closed';
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: {
+                                  ...prev[effectiveEl.id],
+                                  value: nextVal,
+                                },
+                              }));
                             }
                           }}
                           style={{

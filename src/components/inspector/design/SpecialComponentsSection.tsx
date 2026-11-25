@@ -514,6 +514,56 @@ export const SpecialComponentsSection: React.FC<
         </div>
       )}
 
+      {/* Pengaturan Khusus Accordion FAQ */}
+      {element.type === "accordion-item" && (
+        <div className="space-y-2.5 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider block">
+              Pengaturan Accordion FAQ
+            </span>
+            <button
+              onClick={() =>
+                handleChange(
+                  "value",
+                  element.value === "closed" ? "open" : "closed"
+                )
+              }
+              className={`px-2 py-0.5 text-[10px] font-medium rounded border transition-colors ${
+                element.value === "closed"
+                  ? "bg-slate-800 border-slate-700 text-slate-400 hover:text-white"
+                  : "bg-indigo-600/30 border-indigo-500/50 text-indigo-300"
+              }`}
+            >
+              {element.value === "closed" ? "Tertutup (Closed)" : "Terbuka (Open)"}
+            </button>
+          </div>
+          <div>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Pertanyaan / Judul
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="Pertanyaan FAQ..."
+              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Jawaban / Isi Konten
+            </label>
+            <textarea
+              rows={3}
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="Jawaban lengkap..."
+              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500 resize-none"
+            />
+          </div>
+        </div>
+      )}
+
       {/* Pengaturan Khusus Alert Banner */}
       {element.type === "alert-box" && (
         <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
