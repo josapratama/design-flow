@@ -1,9 +1,9 @@
-import React, { forwardRef, useState } from 'react';
-import { DesignElement, Slide } from '../types';
-import { ElementRenderer } from './ElementRenderer';
-import { TransformHandles } from './TransformHandles';
-import { getSlideBackground } from '../utils/slideStyle';
-import { getFontFamilyStyle } from '../utils/fontLoader';
+import React, { forwardRef, useState } from "react";
+import { DesignElement, Slide } from "../types";
+import { ElementRenderer } from "./ElementRenderer";
+import { TransformHandles } from "./TransformHandles";
+import { getSlideBackground } from "../utils/slideStyle";
+import { getFontFamilyStyle } from "../utils/fontLoader";
 
 interface ArtboardRendererProps {
   slide: Slide;
@@ -14,14 +14,24 @@ interface ArtboardRendererProps {
   selectedElements: DesignElement[];
   onSelectElement: (elementId: string, multiSelect: boolean) => void;
   onUpdateElement: (elementId: string, updates: Partial<DesignElement>) => void;
-  onUpdateElementLive: (elementId: string, updates: Partial<DesignElement>) => void;
-  onMoveSelectedLive: (deltaX: number, deltaY: number, basePositions: Map<string, { x: number; y: number }>) => void;
+  onUpdateElementLive: (
+    elementId: string,
+    updates: Partial<DesignElement>,
+  ) => void;
+  onMoveSelectedLive: (
+    deltaX: number,
+    deltaY: number,
+    basePositions: Map<string, { x: number; y: number }>,
+  ) => void;
   onCommitHistory: () => void;
   onDuplicateSelected?: () => void;
   onContextMenuElement?: (e: React.MouseEvent, element: DesignElement) => void;
 }
 
-export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps>(
+export const ArtboardRenderer = forwardRef<
+  HTMLDivElement,
+  ArtboardRendererProps
+>(
   (
     {
       slide,
@@ -38,9 +48,11 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
       onDuplicateSelected,
       onContextMenuElement,
     },
-    ref
+    ref,
   ) => {
-    const [editingElementId, setEditingElementId] = useState<string | null>(null);
+    const [editingElementId, setEditingElementId] = useState<string | null>(
+      null,
+    );
     const [guideLines, setGuideLines] = useState<{
       x?: number;
       y?: number;
@@ -58,11 +70,12 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
           width: `${slide.width}px`,
           height: `${slide.height}px`,
           background: getSlideBackground(slide),
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+          boxShadow:
+            "0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05)",
         }}
-        onClick={e => {
+        onClick={(e) => {
           if (e.target === e.currentTarget) {
-            onSelectElement('', false);
+            onSelectElement("", false);
             setEditingElementId(null);
           }
         }}
@@ -72,8 +85,8 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
           <div
             className={`absolute top-0 bottom-0 pointer-events-none z-40 border-l-2 border-dashed ${
               guideLines.isElementSnap
-                ? 'border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]'
-                : 'border-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]'
+                ? "border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]"
+                : "border-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"
             }`}
             data-export-ignore="true"
             style={{ left: `${guideLines.x}px` }}
@@ -82,8 +95,8 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
               <span
                 className={`absolute top-3 left-2 px-2 py-0.5 rounded text-[9px] font-mono font-bold whitespace-nowrap shadow-xl border backdrop-blur-md ${
                   guideLines.isElementSnap
-                    ? 'bg-cyan-950/90 text-cyan-300 border-cyan-500/50'
-                    : 'bg-rose-950/90 text-rose-300 border-rose-500/50'
+                    ? "bg-cyan-950/90 text-cyan-300 border-cyan-500/50"
+                    : "bg-rose-950/90 text-rose-300 border-rose-500/50"
                 }`}
               >
                 {guideLines.labelX}
@@ -95,8 +108,8 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
           <div
             className={`absolute left-0 right-0 pointer-events-none z-40 border-t-2 border-dashed ${
               guideLines.isElementSnap
-                ? 'border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]'
-                : 'border-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]'
+                ? "border-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]"
+                : "border-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"
             }`}
             data-export-ignore="true"
             style={{ top: `${guideLines.y}px` }}
@@ -105,8 +118,8 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
               <span
                 className={`absolute left-3 top-2 px-2 py-0.5 rounded text-[9px] font-mono font-bold whitespace-nowrap shadow-xl border backdrop-blur-md ${
                   guideLines.isElementSnap
-                    ? 'bg-cyan-950/90 text-cyan-300 border-cyan-500/50'
-                    : 'bg-rose-950/90 text-rose-300 border-rose-500/50'
+                    ? "bg-cyan-950/90 text-cyan-300 border-cyan-500/50"
+                    : "bg-rose-950/90 text-rose-300 border-rose-500/50"
                 }`}
               >
                 {guideLines.labelY}
@@ -119,11 +132,19 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
         {slide.elements
           .slice()
           .sort((a, b) => a.zIndex - b.zIndex)
-          .map(element => {
+          .map((element) => {
             if (element.hidden) return null;
             const isSelected = selectedElementIds.includes(element.id);
             const isEditing = editingElementId === element.id;
-            const isTextual = ['heading', 'text', 'quote', 'button', 'card', 'badge-shape', 'metric-card'].includes(element.type);
+            const isTextual = [
+              "heading",
+              "text",
+              "quote",
+              "button",
+              "card",
+              "badge-shape",
+              "metric-card",
+            ].includes(element.type);
 
             return (
               <div
@@ -136,19 +157,25 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
                   width: `${element.width}px`,
                   height: `${element.height}px`,
                   zIndex: element.zIndex,
-                  transform: [
-                    element.rotation ? `rotate(${element.rotation}deg)` : '',
-                    element.flipX ? 'scaleX(-1)' : '',
-                    element.flipY ? 'scaleY(-1)' : '',
-                  ].filter(Boolean).join(' ') || undefined,
+                  transform:
+                    [
+                      element.rotation ? `rotate(${element.rotation}deg)` : "",
+                      element.flipX ? "scaleX(-1)" : "",
+                      element.flipY ? "scaleY(-1)" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ") || undefined,
                   opacity: element.opacity !== undefined ? element.opacity : 1,
-                  pointerEvents: element.locked ? 'none' : 'auto',
+                  pointerEvents: element.locked ? "none" : "auto",
                 }}
-                onClick={e => {
+                onClick={(e) => {
                   e.stopPropagation();
-                  onSelectElement(element.id, e.shiftKey || e.metaKey || e.ctrlKey);
+                  onSelectElement(
+                    element.id,
+                    e.shiftKey || e.metaKey || e.ctrlKey,
+                  );
                 }}
-                onContextMenu={e => {
+                onContextMenu={(e) => {
                   if (onContextMenuElement) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -158,7 +185,7 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
                     onContextMenuElement(e, element);
                   }
                 }}
-                onDoubleClick={e => {
+                onDoubleClick={(e) => {
                   e.stopPropagation();
                   if (isTextual && !element.locked) {
                     setEditingElementId(element.id);
@@ -169,37 +196,47 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
                 {isEditing ? (
                   <textarea
                     autoFocus
-                    defaultValue={element.content || ''}
-                    onBlur={e => {
+                    spellCheck
+                    defaultValue={element.content || ""}
+                    onBlur={(e) => {
                       onUpdateElement(element.id, { content: e.target.value });
                       setEditingElementId(null);
                     }}
-                    onKeyDown={e => {
-                      if (e.key === 'Escape') {
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
                         setEditingElementId(null);
                       }
-                      if (e.key === 'Enter' && !e.shiftKey && element.type !== 'text') {
+                      if (
+                        e.key === "Enter" &&
+                        !e.shiftKey &&
+                        element.type !== "text"
+                      ) {
                         e.preventDefault();
-                        onUpdateElement(element.id, { content: e.currentTarget.value });
+                        onUpdateElement(element.id, {
+                          content: e.currentTarget.value,
+                        });
                         setEditingElementId(null);
                       }
                     }}
                     className="w-full h-full bg-slate-900/90 border-2 border-indigo-400 rounded p-1 outline-none resize-none shadow-2xl font-inherit"
                     style={{
                       fontFamily: getFontFamilyStyle(element.fontFamily),
-                      color: element.color || '#ffffff',
+                      color: element.color || "#ffffff",
                       fontSize: `${element.fontSize || 24}px`,
                       fontWeight:
-                        element.fontWeight === 'extrabold'
+                        element.fontWeight === "extrabold"
                           ? 800
-                          : element.fontWeight === 'bold'
+                          : element.fontWeight === "bold"
                             ? 700
-                            : element.fontWeight === 'semibold'
+                            : element.fontWeight === "semibold"
                               ? 600
                               : 400,
-                      textAlign: element.textAlign || 'left',
+                      textAlign: element.textAlign || "left",
                       textTransform: element.textTransform || undefined,
-                      letterSpacing: element.letterSpacing !== undefined ? `${element.letterSpacing}px` : undefined,
+                      letterSpacing:
+                        element.letterSpacing !== undefined
+                          ? `${element.letterSpacing}px`
+                          : undefined,
                       lineHeight: 1.25,
                     }}
                   />
@@ -219,6 +256,22 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
                   </div>
                 )}
 
+                {/* Animation Indicator Badge on Canvas */}
+                {element.animation &&
+                  element.animation !== "none" &&
+                  !isEditing && (
+                    <div
+                      data-export-ignore="true"
+                      title={`Animasi: ${element.animation} (${element.animationDuration || 0.6}s${element.animationDelay ? ` +${element.animationDelay}s delay` : ""})`}
+                      className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-500/90 border border-amber-400 text-slate-950 shadow-lg text-[9px] font-mono font-bold pointer-events-none select-none backdrop-blur-sm"
+                    >
+                      <span>⚡</span>
+                      <span className="hidden sm:inline">
+                        {element.animation}
+                      </span>
+                    </div>
+                  )}
+
                 {/* Show resize, drag and rotate handles if selected and not actively typing */}
                 {isSelected && !isEditing && (
                   <TransformHandles
@@ -230,7 +283,9 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
                     artboardHeight={slide.height}
                     selectedElements={selectedElements}
                     allElements={slide.elements}
-                    onUpdateLive={updates => onUpdateElementLive(element.id, updates)}
+                    onUpdateLive={(updates) =>
+                      onUpdateElementLive(element.id, updates)
+                    }
                     onMoveSelectedLive={onMoveSelectedLive}
                     onCommitHistory={onCommitHistory}
                     onDuplicateSelected={onDuplicateSelected}
@@ -242,35 +297,40 @@ export const ArtboardRenderer = forwardRef<HTMLDivElement, ArtboardRendererProps
           })}
 
         {/* Collective Multi-Selection Bounding Box & Dimensions Pill */}
-        {selectedElements.length >= 2 && (() => {
-          const minX = Math.min(...selectedElements.map(e => e.x));
-          const maxX = Math.max(...selectedElements.map(e => e.x + e.width));
-          const minY = Math.min(...selectedElements.map(e => e.y));
-          const maxY = Math.max(...selectedElements.map(e => e.y + e.height));
-          const width = maxX - minX;
-          const height = maxY - minY;
+        {selectedElements.length >= 2 &&
+          (() => {
+            const minX = Math.min(...selectedElements.map((e) => e.x));
+            const maxX = Math.max(
+              ...selectedElements.map((e) => e.x + e.width),
+            );
+            const minY = Math.min(...selectedElements.map((e) => e.y));
+            const maxY = Math.max(
+              ...selectedElements.map((e) => e.y + e.height),
+            );
+            const width = maxX - minX;
+            const height = maxY - minY;
 
-          return (
-            <div
-              className="absolute pointer-events-none z-30 border border-indigo-500/70 border-dashed rounded"
-              data-export-ignore="true"
-              style={{
-                left: `${minX}px`,
-                top: `${minY}px`,
-                width: `${width}px`,
-                height: `${height}px`,
-              }}
-            >
+            return (
               <div
-                className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-indigo-600 text-white font-mono text-[10px] font-bold shadow-lg flex items-center gap-1.5 whitespace-nowrap"
+                className="absolute pointer-events-none z-30 border border-indigo-500/70 border-dashed rounded"
+                data-export-ignore="true"
+                style={{
+                  left: `${minX}px`,
+                  top: `${minY}px`,
+                  width: `${width}px`,
+                  height: `${height}px`,
+                }}
               >
-                <span>{selectedElements.length} elemen dipilih</span>
-                <span className="opacity-70">({Math.round(width)} × {Math.round(height)}px)</span>
+                <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-indigo-600 text-white font-mono text-[10px] font-bold shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+                  <span>{selectedElements.length} elemen dipilih</span>
+                  <span className="opacity-70">
+                    ({Math.round(width)} × {Math.round(height)}px)
+                  </span>
+                </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
       </div>
     );
-  }
+  },
 );

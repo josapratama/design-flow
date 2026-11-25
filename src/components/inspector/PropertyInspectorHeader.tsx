@@ -1,5 +1,5 @@
-import React from 'react';
-import { DesignElement } from '../../types';
+import React from "react";
+import { DesignElement } from "../../types";
 import {
   Lock,
   Unlock,
@@ -11,7 +11,8 @@ import {
   Code,
   Copy,
   Trash2,
-} from 'lucide-react';
+  Component,
+} from "lucide-react";
 
 interface PropertyInspectorHeaderProps {
   element: DesignElement;
@@ -21,6 +22,8 @@ interface PropertyInspectorHeaderProps {
   onToggleHide?: (elementId: string) => void;
   onGroup?: () => void;
   onUngroup?: () => void;
+  onMakeSymbol?: () => void;
+  onPropagateSymbol?: () => void;
   onCopyStyle: () => void;
   onPasteStyle: () => void;
   onCopyJSX: () => void;
@@ -28,7 +31,9 @@ interface PropertyInspectorHeaderProps {
   onDelete: () => void;
 }
 
-export const PropertyInspectorHeader: React.FC<PropertyInspectorHeaderProps> = ({
+export const PropertyInspectorHeader: React.FC<
+  PropertyInspectorHeaderProps
+> = ({
   element,
   selectedCount,
   copiedStyleActive,
@@ -36,6 +41,8 @@ export const PropertyInspectorHeader: React.FC<PropertyInspectorHeaderProps> = (
   onToggleHide,
   onGroup,
   onUngroup,
+  onMakeSymbol,
+  onPropagateSymbol,
   onCopyStyle,
   onPasteStyle,
   onCopyJSX,
@@ -60,12 +67,18 @@ export const PropertyInspectorHeader: React.FC<PropertyInspectorHeaderProps> = (
         {onToggleLock && (
           <button
             onClick={() => onToggleLock(element.id)}
-            title={element.locked ? 'Buka Kunci' : 'Kunci Elemen'}
+            title={element.locked ? "Buka Kunci" : "Kunci Elemen"}
             className={`p-1.5 rounded-lg transition-colors ${
-              element.locked ? 'bg-amber-500/20 text-amber-400' : 'hover:bg-slate-800 text-slate-400'
+              element.locked
+                ? "bg-amber-500/20 text-amber-400"
+                : "hover:bg-slate-800 text-slate-400"
             }`}
           >
-            {element.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            {element.locked ? (
+              <Lock className="w-3.5 h-3.5" />
+            ) : (
+              <Unlock className="w-3.5 h-3.5" />
+            )}
           </button>
         )}
 
@@ -73,7 +86,7 @@ export const PropertyInspectorHeader: React.FC<PropertyInspectorHeaderProps> = (
         {onToggleHide && (
           <button
             onClick={() => onToggleHide(element.id)}
-            title={element.hidden ? 'Tampilkan' : 'Sembunyikan'}
+            title={element.hidden ? "Tampilkan" : "Sembunyikan"}
             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors"
           >
             {element.hidden ? (
@@ -104,6 +117,33 @@ export const PropertyInspectorHeader: React.FC<PropertyInspectorHeaderProps> = (
           >
             <Boxes className="w-3.5 h-3.5" />
           </button>
+        )}
+
+        {/* Symbol / Master Component */}
+        {!element.symbolId && onMakeSymbol && (
+          <button
+            onClick={onMakeSymbol}
+            title="Jadikan Symbol / Master Component — semua salinan ikut update saat master diedit"
+            className="p-1.5 hover:bg-violet-500/20 text-slate-400 hover:text-violet-300 rounded-lg transition-colors"
+          >
+            <Component className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {element.symbolId && (
+          <span
+            title={
+              element.isMaster
+                ? "Master Symbol — perubahan visual propagasi ke semua instance"
+                : "Symbol Instance — terhubung ke master"
+            }
+            className={`text-[9px] px-1.5 py-0.5 rounded-full font-mono font-bold border select-none ${
+              element.isMaster
+                ? "bg-violet-500/20 text-violet-300 border-violet-500/30"
+                : "bg-cyan-500/20 text-cyan-300 border-cyan-500/30"
+            }`}
+          >
+            {element.isMaster ? "⬡ Master" : "◈ Instance"}
+          </span>
         )}
 
         {/* Format Painter: Salin Gaya */}

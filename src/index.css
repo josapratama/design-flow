@@ -2,11 +2,17 @@
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      sans-serif;
   }
-  
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", monospace;
   }
 }
 
@@ -127,7 +133,8 @@
 }
 
 @keyframes dfPulseGlow {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
     filter: drop-shadow(0 0 6px rgba(99, 102, 241, 0.4));
   }
@@ -174,35 +181,43 @@
 }
 
 .df-anim-fade-in {
-  animation: dfFadeIn var(--df-anim-dur, 0.6s) ease-out var(--df-anim-delay, 0s) both;
+  animation: dfFadeIn var(--df-anim-dur, 0.6s) ease-out var(--df-anim-delay, 0s)
+    both;
 }
 
 .df-anim-slide-up {
-  animation: dfSlideUp var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--df-anim-delay, 0s) both;
+  animation: dfSlideUp var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--df-anim-delay, 0s) both;
 }
 
 .df-anim-slide-down {
-  animation: dfSlideDown var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--df-anim-delay, 0s) both;
+  animation: dfSlideDown var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--df-anim-delay, 0s) both;
 }
 
 .df-anim-slide-left {
-  animation: dfSlideLeft var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--df-anim-delay, 0s) both;
+  animation: dfSlideLeft var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--df-anim-delay, 0s) both;
 }
 
 .df-anim-slide-right {
-  animation: dfSlideRight var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--df-anim-delay, 0s) both;
+  animation: dfSlideRight var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--df-anim-delay, 0s) both;
 }
 
 .df-anim-zoom-in {
-  animation: dfZoomIn var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--df-anim-delay, 0s) both;
+  animation: dfZoomIn var(--df-anim-dur, 0.6s) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--df-anim-delay, 0s) both;
 }
 
 .df-anim-bounce-in {
-  animation: dfBounceIn var(--df-anim-dur, 0.75s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--df-anim-delay, 0s) both;
+  animation: dfBounceIn var(--df-anim-dur, 0.75s)
+    cubic-bezier(0.34, 1.56, 0.64, 1) var(--df-anim-delay, 0s) both;
 }
 
 .df-anim-flip-in {
-  animation: dfFlipIn var(--df-anim-dur, 0.7s) ease-out var(--df-anim-delay, 0s) both;
+  animation: dfFlipIn var(--df-anim-dur, 0.7s) ease-out var(--df-anim-delay, 0s)
+    both;
 }
 
 .df-anim-pulse-glow {
@@ -219,4 +234,13 @@
 
 .df-trans-blur-fade {
   animation: dfBlurFade 0.35s ease-out both;
+}
+
+/* Offscreen export container: neutralize element entrance animations so that
+   PNG/PDF rasterization captures each element at its final (rest) state rather
+   than mid-animation (e.g. fade-in at opacity:0 or slide-in translated), which
+   otherwise yields blank or mis-positioned elements in exported files —
+   especially for elements with a large animationDelay. */
+.df-export-static [class*="df-anim-"] {
+  animation: none !important;
 }

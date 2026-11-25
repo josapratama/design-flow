@@ -40,6 +40,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   onClose,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(initialSlideIndex);
+  // Prototype navigation history: slides visited through linkToSlideId hotspots,
+  // so Backspace / Alt+← can return to where the user came from.
+  const protoHistoryRef = useRef<number[]>([]);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [targetMinutes, setTargetMinutes] = useState<number>(0);
   const [isTimerRunning, setIsTimerRunning] = useState(true);
@@ -519,6 +522,14 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
         goToNext();
+      } else if (
+        (e.key === 'Backspace' || (e.altKey && e.key === 'ArrowLeft')) &&
+        protoHistoryRef.current.length > 0 &&
+        !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)
+      ) {
+        e.preventDefault();
+        const back = protoHistoryRef.current.pop()!;
+        goToSlide(back);
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         goToPrev();
       } else if (e.key === 'Home') {
@@ -963,6 +974,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                         if (!isPenActive && el.linkToSlideId) {
                           const targetIdx = slides.findIndex(s => s.id === el.linkToSlideId);
                           if (targetIdx !== -1 && targetIdx !== currentIndex) {
+                            protoHistoryRef.current.push(currentIndex);
                             goToSlide(targetIdx);
                           }
                         }

@@ -1,6 +1,6 @@
-import React, { useState, useRef } from 'react';
-import { DesignElement } from '../types';
-import { soundEffects } from '../utils/audioEffects';
+import React, { useState, useRef } from "react";
+import { DesignElement } from "../types";
+import { soundEffects } from "../utils/audioEffects";
 
 interface TransformHandlesProps {
   element: DesignElement;
@@ -12,10 +12,22 @@ interface TransformHandlesProps {
   selectedElements: DesignElement[];
   allElements?: DesignElement[];
   onUpdateLive: (updates: Partial<DesignElement>) => void;
-  onMoveSelectedLive: (deltaX: number, deltaY: number, basePositions: Map<string, { x: number; y: number }>) => void;
+  onMoveSelectedLive: (
+    deltaX: number,
+    deltaY: number,
+    basePositions: Map<string, { x: number; y: number }>,
+  ) => void;
   onCommitHistory: () => void;
   onDuplicateSelected?: () => void;
-  onGuideLinesChange?: (guides: { x?: number; y?: number; isElementSnap?: boolean; labelX?: string; labelY?: string } | null) => void;
+  onGuideLinesChange?: (
+    guides: {
+      x?: number;
+      y?: number;
+      isElementSnap?: boolean;
+      labelX?: string;
+      labelY?: string;
+    } | null,
+  ) => void;
 }
 
 export const TransformHandles: React.FC<TransformHandlesProps> = ({
@@ -36,8 +48,17 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
   const [isAltDuplicating, setIsAltDuplicating] = useState(false);
-  const [resizingDims, setResizingDims] = useState<{ w: number; h: number } | null>(null);
+  const [resizingDims, setResizingDims] = useState<{
+    w: number;
+    h: number;
+  } | null>(null);
   const hasPlayedSnap = useRef(false);
+
+  // Keep latest selected elements available to drag handlers so Alt+drag
+  // duplication (which updates the selection asynchronously) moves the freshly
+  // duplicated elements rather than the stale originals.
+  const selectedElementsRef = useRef(selectedElements);
+  selectedElementsRef.current = selectedElements;
 
   const applySnap = (val: number): number => {
     if (!snapToGrid) return Math.round(val);
@@ -47,7 +68,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
   // 1. Resize handler
   const handleResizePointerDown = (
     e: React.PointerEvent,
-    direction: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
+    direction: "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w",
   ) => {
     if (element.locked) return;
     e.stopPropagation();
@@ -60,7 +81,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
     const initialX = element.x;
     const initialY = element.y;
     const initialRatio = initialWidth / initialHeight;
-    const isCorner = ['nw', 'ne', 'se', 'sw'].includes(direction);
+    const isCorner = ["nw", "ne", "se", "sw"].includes(direction);
 
     const handlePointerMove = (moveEvent: PointerEvent) => {
       const deltaX = (moveEvent.clientX - startX) / scale;
@@ -71,20 +92,26 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       let newX = initialX;
       let newY = initialY;
 
-      if (direction.includes('e')) newWidth = Math.max(20, applySnap(initialWidth + deltaX));
-      if (direction.includes('s')) newHeight = Math.max(20, applySnap(initialHeight + deltaY));
-      if (direction.includes('w')) {
+      if (direction.includes("e"))
+        newWidth = Math.max(20, applySnap(initialWidth + deltaX));
+      if (direction.includes("s"))
+        newHeight = Math.max(20, applySnap(initialHeight + deltaY));
+      if (direction.includes("w")) {
         const potentialWidth = initialWidth - deltaX;
         if (potentialWidth > 20) {
           newWidth = applySnap(potentialWidth);
-          newX = snapToGrid ? Math.round((initialX + deltaX) / gridSize) * gridSize : Math.round(initialX + deltaX);
+          newX = snapToGrid
+            ? Math.round((initialX + deltaX) / gridSize) * gridSize
+            : Math.round(initialX + deltaX);
         }
       }
-      if (direction.includes('n')) {
+      if (direction.includes("n")) {
         const potentialHeight = initialHeight - deltaY;
         if (potentialHeight > 20) {
           newHeight = applySnap(potentialHeight);
-          newY = snapToGrid ? Math.round((initialY + deltaY) / gridSize) * gridSize : Math.round(initialY + deltaY);
+          newY = snapToGrid
+            ? Math.round((initialY + deltaY) / gridSize) * gridSize
+            : Math.round(initialY + deltaY);
         }
       }
 
@@ -92,16 +119,90 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       if (isCorner && moveEvent.shiftKey) {
         if (Math.abs(deltaX) >= Math.abs(deltaY)) {
           newHeight = Math.max(20, Math.round(newWidth / initialRatio));
-          if (direction.includes('n')) {
+          if (direction.includes("n")) {
             newY = initialY + (initialHeight - newHeight);
           }
         } else {
           newWidth = Math.max(20, Math.round(newHeight * initialRatio));
-          if (direction.includes('w')) {
+          if (direction.includes("w")) {
             newX = initialX + (initialWidth - newWidth);
           }
         }
       }
+
+      // --- Magnetic snap to sibling edges during resize ---
+      if (snapToGrid) {
+        const snapThreshold = 8 / scale;
+        const siblings = allElements.filter(
+          (s) => !s.hidden && s.id !== element.id,
+        );
+
+        if (direction.includes("e") || direction.includes("w")) {
+          const curRight = newX + newWidth;
+          for (const sib of siblings) {
+            if (Math.abs(curRight - sib.x) < snapThreshold) {
+              newWidth = sib.x - newX;
+              break;
+            }
+            if (Math.abs(curRight - (sib.x + sib.width)) < snapThreshold) {
+              newWidth = sib.x + sib.width - newX;
+              break;
+            }
+            if (
+              direction.includes("w") &&
+              Math.abs(newX - sib.x) < snapThreshold
+            ) {
+              const diff = sib.x - newX;
+              newX = sib.x;
+              newWidth -= diff;
+              break;
+            }
+            if (
+              direction.includes("w") &&
+              Math.abs(newX - (sib.x + sib.width)) < snapThreshold
+            ) {
+              const diff = sib.x + sib.width - newX;
+              newX = sib.x + sib.width;
+              newWidth -= diff;
+              break;
+            }
+          }
+        }
+        if (direction.includes("s") || direction.includes("n")) {
+          const curBottom = newY + newHeight;
+          for (const sib of siblings) {
+            if (Math.abs(curBottom - sib.y) < snapThreshold) {
+              newHeight = sib.y - newY;
+              break;
+            }
+            if (Math.abs(curBottom - (sib.y + sib.height)) < snapThreshold) {
+              newHeight = sib.y + sib.height - newY;
+              break;
+            }
+            if (
+              direction.includes("n") &&
+              Math.abs(newY - sib.y) < snapThreshold
+            ) {
+              const diff = sib.y - newY;
+              newY = sib.y;
+              newHeight -= diff;
+              break;
+            }
+            if (
+              direction.includes("n") &&
+              Math.abs(newY - (sib.y + sib.height)) < snapThreshold
+            ) {
+              const diff = sib.y + sib.height - newY;
+              newY = sib.y + sib.height;
+              newHeight -= diff;
+              break;
+            }
+          }
+        }
+        newWidth = Math.max(20, newWidth);
+        newHeight = Math.max(20, newHeight);
+      }
+      // --- end snap ---
 
       setResizingDims({ w: newWidth, h: newHeight });
       onUpdateLive({ width: newWidth, height: newHeight, x: newX, y: newY });
@@ -109,13 +210,13 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
 
     const handlePointerUp = () => {
       setResizingDims(null);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
       onCommitHistory();
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
   };
 
   // 2. Drag element position (moves ALL selected elements together + Magnetic Center Guides)
@@ -123,8 +224,15 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
     if (isRotating || element.locked) return;
     e.stopPropagation();
 
-    // Alt + Drag quick duplication (Figma / Illustrator style)
-    if (e.altKey && onDuplicateSelected) {
+    // Alt + Drag quick duplication (Figma / Illustrator style).
+    // The store update that creates the duplicates is asynchronous, so the freshly
+    // duplicated elements only become the active selection after a re-render.
+    // Capturing base positions eagerly (now) would snapshot the ORIGINALS and the
+    // drag would end up moving them instead of the copies. We therefore capture the
+    // base positions lazily on the first pointermove, reading the latest selection
+    // from selectedElementsRef.
+    const isAltDuplicate = e.altKey && onDuplicateSelected;
+    if (isAltDuplicate) {
       onDuplicateSelected();
       setIsAltDuplicating(true);
     }
@@ -132,15 +240,33 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
     const startX = e.clientX;
     const startY = e.clientY;
 
-    // Snapshot current positions of all selected elements
-    const basePositions = new Map<string, { x: number; y: number }>();
-    selectedElements.forEach(el => {
-      basePositions.set(el.id, { x: el.x, y: el.y });
-    });
+    // Base positions of the elements being dragged, plus the sibling set used for
+    // magnetic snapping. Eagerly initialized for normal drags; re-derived on the
+    // first move for Alt-duplicate drags once the new selection is available.
+    let basePositions = new Map<string, { x: number; y: number }>();
+    let selectedIdSet = new Set<string>();
+    let siblings = allElements.filter((s) => !s.hidden);
+    let baseCaptured = false;
+
+    const captureBase = () => {
+      baseCaptured = true;
+      const current = selectedElementsRef.current;
+      basePositions = new Map();
+      selectedIdSet = new Set(current.map((s) => s.id));
+      siblings = allElements.filter(
+        (s) => !selectedIdSet.has(s.id) && !s.hidden,
+      );
+      current.forEach((el) => {
+        basePositions.set(el.id, { x: el.x, y: el.y });
+      });
+    };
+
+    if (!isAltDuplicate) captureBase();
 
     setIsDragging(true);
 
     const handlePointerMove = (moveEvent: PointerEvent) => {
+      if (!baseCaptured) captureBase();
       const deltaX = (moveEvent.clientX - startX) / scale;
       const deltaY = (moveEvent.clientY - startY) / scale;
 
@@ -151,12 +277,16 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         ? Math.round((element.y + deltaY) / gridSize) * gridSize - element.y
         : Math.round(deltaY);
 
-      const guides: { x?: number; y?: number; isElementSnap?: boolean; labelX?: string; labelY?: string } = {};
+      const guides: {
+        x?: number;
+        y?: number;
+        isElementSnap?: boolean;
+        labelX?: string;
+        labelY?: string;
+      } = {};
       const snapThreshold = 7;
 
-      // Filter sibling elements not being moved
-      const selectedIdSet = new Set(selectedElements.map(s => s.id));
-      const siblings = allElements.filter(s => !selectedIdSet.has(s.id) && !s.hidden);
+      // Sibling set for magnetic snapping is derived in captureBase() above.
 
       // 1. Magnetic Snapping on X Axis
       // 1a. Artboard Center X
@@ -164,7 +294,9 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         const potentialCenterX = element.x + finalDeltaX + element.width / 2;
         const artboardMidX = Math.round(artboardWidth / 2);
         if (Math.abs(potentialCenterX - artboardMidX) <= 12) {
-          finalDeltaX = Math.round(artboardMidX - element.width / 2 - element.x);
+          finalDeltaX = Math.round(
+            artboardMidX - element.width / 2 - element.x,
+          );
           guides.x = artboardMidX;
           guides.labelX = `Tengah Kanvas (${artboardMidX}px)`;
         }
@@ -221,7 +353,9 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         const potentialCenterY = element.y + finalDeltaY + element.height / 2;
         const artboardMidY = Math.round(artboardHeight / 2);
         if (Math.abs(potentialCenterY - artboardMidY) <= 12) {
-          finalDeltaY = Math.round(artboardMidY - element.height / 2 - element.y);
+          finalDeltaY = Math.round(
+            artboardMidY - element.height / 2 - element.y,
+          );
           guides.y = artboardMidY;
           guides.labelY = `Tengah Kanvas (${artboardMidY}px)`;
         }
@@ -290,13 +424,13 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       setIsAltDuplicating(false);
       hasPlayedSnap.current = false;
       onGuideLinesChange?.(null);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
       onCommitHistory();
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
   };
 
   // 3. Rotation handle
@@ -329,13 +463,13 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
 
     const handlePointerUp = () => {
       setIsRotating(false);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
       onCommitHistory();
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
   };
 
   const handleSize = 9 / scale;
@@ -352,14 +486,19 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       <div
         className="transform-handles absolute inset-0 pointer-events-auto border-2 border-dashed border-amber-500/80 rounded-[2px]"
         data-export-ignore="true"
-        style={{ outline: '1px solid rgba(245, 158, 11, 0.3)', cursor: 'not-allowed' }}
+        style={{
+          outline: "1px solid rgba(245, 158, 11, 0.3)",
+          cursor: "not-allowed",
+        }}
       >
         <div
           className="absolute -top-7 left-0 px-2 py-0.5 text-[10px] font-mono text-amber-300 bg-amber-950/95 border border-amber-500/50 rounded shadow-lg pointer-events-none whitespace-nowrap flex items-center gap-1.5"
           data-export-ignore="true"
         >
           <span>🔒 Terkunci</span>
-          <span className="text-amber-400/80 font-sans text-[9px]">(Buka kunci di panel untuk mengedit)</span>
+          <span className="text-amber-400/80 font-sans text-[9px]">
+            (Buka kunci di panel untuk mengedit)
+          </span>
         </div>
       </div>
     );
@@ -370,8 +509,8 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       className="transform-handles absolute inset-0 pointer-events-auto border-2 border-indigo-500 rounded-[2px]"
       data-export-ignore="true"
       style={{
-        outline: '1px solid rgba(99, 102, 241, 0.4)',
-        cursor: isDragging ? 'grabbing' : 'grab',
+        outline: "1px solid rgba(99, 102, 241, 0.4)",
+        cursor: isDragging ? "grabbing" : "grab",
       }}
       onPointerDown={handleDragPointerDown}
     >
@@ -391,59 +530,99 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       {/* 8 Resize Handles */}
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('nwse-resize'), top: `${offset}px`, left: `${offset}px` }}
-        onPointerDown={e => handleResizePointerDown(e, 'nw')}
+        style={{
+          ...handleStyle("nwse-resize"),
+          top: `${offset}px`,
+          left: `${offset}px`,
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "nw")}
       />
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('ns-resize'), top: `${offset}px`, left: '50%', transform: 'translateX(-50%)' }}
-        onPointerDown={e => handleResizePointerDown(e, 'n')}
+        style={{
+          ...handleStyle("ns-resize"),
+          top: `${offset}px`,
+          left: "50%",
+          transform: "translateX(-50%)",
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "n")}
       />
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('nesw-resize'), top: `${offset}px`, right: `${offset}px` }}
-        onPointerDown={e => handleResizePointerDown(e, 'ne')}
+        style={{
+          ...handleStyle("nesw-resize"),
+          top: `${offset}px`,
+          right: `${offset}px`,
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "ne")}
       />
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('ew-resize'), top: '50%', right: `${offset}px`, transform: 'translateY(-50%)' }}
-        onPointerDown={e => handleResizePointerDown(e, 'e')}
+        style={{
+          ...handleStyle("ew-resize"),
+          top: "50%",
+          right: `${offset}px`,
+          transform: "translateY(-50%)",
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "e")}
       />
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('nwse-resize'), bottom: `${offset}px`, right: `${offset}px` }}
-        onPointerDown={e => handleResizePointerDown(e, 'se')}
+        style={{
+          ...handleStyle("nwse-resize"),
+          bottom: `${offset}px`,
+          right: `${offset}px`,
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "se")}
       />
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('ns-resize'), bottom: `${offset}px`, left: '50%', transform: 'translateX(-50%)' }}
-        onPointerDown={e => handleResizePointerDown(e, 's')}
+        style={{
+          ...handleStyle("ns-resize"),
+          bottom: `${offset}px`,
+          left: "50%",
+          transform: "translateX(-50%)",
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "s")}
       />
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('nesw-resize'), bottom: `${offset}px`, left: `${offset}px` }}
-        onPointerDown={e => handleResizePointerDown(e, 'sw')}
+        style={{
+          ...handleStyle("nesw-resize"),
+          bottom: `${offset}px`,
+          left: `${offset}px`,
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "sw")}
       />
       <div
         className="absolute bg-white border-2 border-indigo-600 rounded-sm shadow-md"
-        style={{ ...handleStyle('ew-resize'), top: '50%', left: `${offset}px`, transform: 'translateY(-50%)' }}
-        onPointerDown={e => handleResizePointerDown(e, 'w')}
+        style={{
+          ...handleStyle("ew-resize"),
+          top: "50%",
+          left: `${offset}px`,
+          transform: "translateY(-50%)",
+        }}
+        onPointerDown={(e) => handleResizePointerDown(e, "w")}
       />
 
       {/* Floating Coordinates, Live Resize Dimensions & Rotation Tag */}
       <div
-        className={`absolute -top-7 left-0 px-2 py-0.5 text-[10px] font-mono text-white rounded shadow-lg pointer-events-none whitespace-nowrap transition-all duration-75 flex items-center gap-1.5 ${resizingDims
-          ? 'bg-amber-600 ring-2 ring-amber-400 scale-105 z-50 shadow-amber-500/30'
-          : isDragging
-            ? 'bg-emerald-600 ring-1 ring-emerald-400'
-            : 'bg-indigo-600'
-          }`}
+        className={`absolute -top-7 left-0 px-2 py-0.5 text-[10px] font-mono text-white rounded shadow-lg pointer-events-none whitespace-nowrap transition-all duration-75 flex items-center gap-1.5 ${
+          resizingDims
+            ? "bg-amber-600 ring-2 ring-amber-400 scale-105 z-50 shadow-amber-500/30"
+            : isDragging
+              ? "bg-emerald-600 ring-1 ring-emerald-400"
+              : "bg-indigo-600"
+        }`}
         data-export-ignore="true"
       >
         <span>
-          {resizingDims ? Math.round(resizingDims.w) : element.width} × {resizingDims ? Math.round(resizingDims.h) : element.height} px
+          {resizingDims ? Math.round(resizingDims.w) : element.width} ×{" "}
+          {resizingDims ? Math.round(resizingDims.h) : element.height} px
         </span>
-        {element.rotation ? <span className="opacity-80">({element.rotation}°)</span> : null}
+        {element.rotation ? (
+          <span className="opacity-80">({element.rotation}°)</span>
+        ) : null}
         {isAltDuplicating && (
           <span className="px-1 py-0.2 bg-emerald-400 text-slate-950 font-bold rounded text-[9px] animate-pulse">
             + Duplikat

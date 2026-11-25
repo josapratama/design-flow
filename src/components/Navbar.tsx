@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { DesignMode, DesignProject } from '../types';
-import { useDialog } from './dialogs/DialogProvider';
-import { useTranslation } from '../i18n/PolyglotContext';
+import React, { useState, useRef, useEffect } from "react";
+import { DesignMode, DesignProject } from "../types";
+import { useDialog } from "./dialogs/DialogProvider";
+import { useTranslation } from "../i18n/PolyglotContext";
 import {
   Undo2,
   Redo2,
@@ -25,7 +25,7 @@ import {
   Sliders,
   Globe,
   History,
-} from 'lucide-react';
+} from "lucide-react";
 
 interface NavbarProps {
   title: string;
@@ -46,6 +46,8 @@ interface NavbarProps {
   onOpenFindReplace?: () => void;
   onOpenStats?: () => void;
   onOpenVersionHistory?: () => void;
+  onOpenCloudSync?: () => void;
+  onOpenMarketplace?: () => void;
   onResetProject?: () => void;
   onSaveProject: () => void;
   onLoadProject: (project: DesignProject) => void;
@@ -75,6 +77,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenFindReplace,
   onOpenStats,
   onOpenVersionHistory,
+  onOpenCloudSync,
+  onOpenMarketplace,
   onResetProject,
   onSaveProject,
   onLoadProject,
@@ -92,15 +96,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   // Close menus on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (fileMenuRef.current && !fileMenuRef.current.contains(e.target as Node)) {
+      if (
+        fileMenuRef.current &&
+        !fileMenuRef.current.contains(e.target as Node)
+      ) {
         setIsFileMenuOpen(false);
       }
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(e.target as Node)
+      ) {
         setIsMoreMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const { confirm, alert } = useDialog();
@@ -111,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = async ev => {
+    reader.onload = async (ev) => {
       try {
         const json = JSON.parse(ev.target?.result as string);
         if (json && Array.isArray(json.slides)) {
@@ -119,21 +129,21 @@ export const Navbar: React.FC<NavbarProps> = ({
           setIsFileMenuOpen(false);
         } else {
           await alert({
-            title: t('dialog.invalidFileTitle'),
-            message: t('dialog.invalidFileMessage'),
-            variant: 'danger',
+            title: t("dialog.invalidFileTitle"),
+            message: t("dialog.invalidFileMessage"),
+            variant: "danger",
           });
         }
       } catch (err: any) {
         await alert({
-          title: t('dialog.loadErrorTitle'),
-          message: `${t('dialog.loadErrorMessage')} ${err.message}`,
-          variant: 'danger',
+          title: t("dialog.loadErrorTitle"),
+          message: `${t("dialog.loadErrorMessage")} ${err.message}`,
+          variant: "danger",
         });
       }
     };
     reader.readAsText(file);
-    e.target.value = '';
+    e.target.value = "";
   };
 
   return (
@@ -156,7 +166,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="hidden md:flex flex-col">
             <div className="flex items-center gap-1.5 leading-none">
-              <span className="text-xs font-bold text-slate-100 tracking-tight">DesignFlow</span>
+              <span className="text-xs font-bold text-slate-100 tracking-tight">
+                DesignFlow
+              </span>
               <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
                 PRO
               </span>
@@ -167,11 +179,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Project Dropdown / File Menu */}
         <div ref={fileMenuRef} className="relative shrink-0">
           <button
-            onClick={() => setIsFileMenuOpen(prev => !prev)}
+            onClick={() => setIsFileMenuOpen((prev) => !prev)}
             className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors ${
               isFileMenuOpen
-                ? 'bg-slate-800 text-white'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                ? "bg-slate-800 text-white"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
             }`}
             title="Menu Berkas & Proyek"
           >
@@ -205,7 +217,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Save className="w-3.5 h-3.5 text-cyan-400" />
                 <div className="flex-1 flex items-center justify-between">
                   <span>Simpan Proyek</span>
-                  <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+S</kbd>
+                  <kbd className="text-[10px] text-slate-500 font-mono">
+                    Ctrl+S
+                  </kbd>
                 </div>
               </button>
 
@@ -228,16 +242,48 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               )}
 
+              {/* Cloud Sync */}
+              {onOpenCloudSync && (
+                <button
+                  onClick={() => {
+                    setIsFileMenuOpen(false);
+                    onOpenCloudSync();
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                >
+                  <span className="w-3.5 h-3.5 text-cyan-400 flex items-center justify-center">
+                    ☁️
+                  </span>
+                  <span>Cloud Sync</span>
+                </button>
+              )}
+
+              {/* Template Marketplace */}
+              {onOpenMarketplace && (
+                <button
+                  onClick={() => {
+                    setIsFileMenuOpen(false);
+                    onOpenMarketplace();
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                >
+                  <span className="w-3.5 h-3.5 text-violet-400 flex items-center justify-center">
+                    ✨
+                  </span>
+                  <span>Marketplace Template</span>
+                </button>
+              )}
+
               {onResetProject && (
                 <button
                   onClick={async () => {
                     setIsFileMenuOpen(false);
                     const ok = await confirm({
-                      title: t('dialog.resetTitle'),
-                      message: t('dialog.resetMessage'),
-                      confirmText: t('dialog.resetTitle'),
-                      cancelText: t('common.cancel'),
-                      variant: 'danger',
+                      title: t("dialog.resetTitle"),
+                      message: t("dialog.resetMessage"),
+                      confirmText: t("dialog.resetTitle"),
+                      cancelText: t("common.cancel"),
+                      variant: "danger",
                     });
                     if (ok) {
                       onResetProject();
@@ -246,7 +292,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 flex items-center gap-2 transition-colors mt-0.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{t('navbar.resetProject')}</span>
+                  <span>{t("navbar.resetProject")}</span>
                 </button>
               )}
 
@@ -265,7 +311,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <input
             type="text"
             value={title}
-            onChange={e => onTitleChange(e.target.value)}
+            onChange={(e) => onTitleChange(e.target.value)}
             className="w-full text-xs font-medium text-slate-300 hover:text-white focus:text-white bg-transparent hover:bg-slate-800/40 focus:bg-slate-900 border border-transparent hover:border-slate-800 focus:border-indigo-500/80 rounded-lg px-2 py-1 outline-none truncate transition-all"
             title="Klik untuk mengubah nama dokumen"
           />
@@ -295,10 +341,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
       <div className="hidden lg:flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-0.5 gap-0.5 shadow-inner">
         {[
-          { id: 'slide', label: 'Presentasi', icon: Presentation },
-          { id: 'uiux', label: 'UI/UX Wireframe', icon: Smartphone },
-          { id: 'graphic', label: 'Grafis Bebas', icon: Palette },
-        ].map(item => {
+          { id: "slide", label: "Presentasi", icon: Presentation },
+          { id: "uiux", label: "UI/UX Wireframe", icon: Smartphone },
+          { id: "graphic", label: "Grafis Bebas", icon: Palette },
+        ].map((item) => {
           const Icon = item.icon;
           const isActive = mode === item.id;
           return (
@@ -307,8 +353,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onModeChange(item.id as DesignMode)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                 isActive
-                  ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                  ? "bg-indigo-600 text-white font-semibold shadow-sm"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -326,8 +372,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onToggleMobileLeft}
             className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${
               isMobileLeftOpen
-                ? 'bg-indigo-600 border-indigo-500 text-white'
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                ? "bg-indigo-600 border-indigo-500 text-white"
+                : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
             }`}
             title="Panel Elemen"
           >
@@ -340,8 +386,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onToggleMobileRight}
             className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${
               isMobileRightOpen
-                ? 'bg-indigo-600 border-indigo-500 text-white'
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                ? "bg-indigo-600 border-indigo-500 text-white"
+                : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
             }`}
             title="Panel Properti"
           >
@@ -360,7 +406,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         {/* 2. Presenter Button (Slide Mode only) */}
-        {mode === 'slide' && (
+        {mode === "slide" && (
           <button
             onClick={onOpenPresenter}
             title="Mulai Slideshow Presentasi (F5)"
@@ -387,22 +433,28 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Language Switcher Pill */}
         <button
           onClick={toggleLocale}
-          title={locale === 'id' ? 'Switch language to English' : 'Ganti bahasa ke Bahasa Indonesia'}
+          title={
+            locale === "id"
+              ? "Switch language to English"
+              : "Ganti bahasa ke Bahasa Indonesia"
+          }
           className="px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-800 transition-colors shadow-sm"
         >
           <Globe className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="font-mono text-[10px] font-bold uppercase">{locale.toUpperCase()}</span>
+          <span className="font-mono text-[10px] font-bold uppercase">
+            {locale.toUpperCase()}
+          </span>
         </button>
 
         {/* 4. Overflow "..." (More Options) Dropdown */}
         <div ref={moreMenuRef} className="relative">
           <button
-            onClick={() => setIsMoreMenuOpen(prev => !prev)}
+            onClick={() => setIsMoreMenuOpen((prev) => !prev)}
             title="Opsi & Alat Tambahan"
             className={`p-1.5 rounded-xl border transition-colors ${
               isMoreMenuOpen || isCodeOpen
-                ? 'bg-slate-800 text-white border-slate-700'
-                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800'
+                ? "bg-slate-800 text-white border-slate-700"
+                : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800"
             }`}
           >
             <MoreHorizontal className="w-4 h-4" />
@@ -425,11 +477,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="flex items-center gap-2">
                   <Globe className="w-3.5 h-3.5 text-indigo-400" />
                   <span>
-                    {locale === 'id'
-                      ? 'Bahasa: Indonesia (ID)'
-                      : locale === 'ja'
-                      ? '言語: 日本語 (JA)'
-                      : 'Language: English (EN)'}
+                    {locale === "id"
+                      ? "Bahasa: Indonesia (ID)"
+                      : locale === "ja"
+                        ? "言語: 日本語 (JA)"
+                        : "Language: English (EN)"}
                   </span>
                 </div>
                 <span className="font-mono text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300 font-bold uppercase">
@@ -445,15 +497,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className={`w-full px-2.5 py-1.5 text-left rounded-lg text-xs flex items-center justify-between transition-colors ${
                   isCodeOpen
-                    ? 'bg-indigo-600/20 text-indigo-300 font-semibold'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                    ? "bg-indigo-600/20 text-indigo-300 font-semibold"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800"
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <Code className="w-3.5 h-3.5 text-indigo-400" />
                   <span>Editor Kode DSL</span>
                 </div>
-                {isCodeOpen && <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />}
+                {isCodeOpen && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                )}
               </button>
 
               {/* Stats & Health */}
@@ -483,7 +537,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <Replace className="w-3.5 h-3.5 text-amber-400" />
                     <span>Cari & Ganti Teks</span>
                   </div>
-                  <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+H</kbd>
+                  <kbd className="text-[10px] text-slate-500 font-mono">
+                    Ctrl+H
+                  </kbd>
                 </button>
               )}
 
@@ -510,10 +566,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   Mode Kanvas
                 </div>
                 {[
-                  { id: 'slide', label: 'Presentasi' },
-                  { id: 'uiux', label: 'UI/UX Wireframe' },
-                  { id: 'graphic', label: 'Grafis Bebas' },
-                ].map(item => (
+                  { id: "slide", label: "Presentasi" },
+                  { id: "uiux", label: "UI/UX Wireframe" },
+                  { id: "graphic", label: "Grafis Bebas" },
+                ].map((item) => (
                   <button
                     key={item.id}
                     onClick={() => {
@@ -521,7 +577,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setIsMoreMenuOpen(false);
                     }}
                     className={`w-full px-2.5 py-1 text-left rounded-lg text-xs flex items-center justify-between ${
-                      mode === item.id ? 'text-indigo-400 font-bold bg-slate-800' : 'text-slate-400 hover:text-white'
+                      mode === item.id
+                        ? "text-indigo-400 font-bold bg-slate-800"
+                        : "text-slate-400 hover:text-white"
                     }`}
                   >
                     <span>{item.label}</span>

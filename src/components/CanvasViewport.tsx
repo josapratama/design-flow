@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { DesignElement, Slide } from '../types';
-import { ArtboardRenderer } from './ArtboardRenderer';
+import React, { useRef, useState, useEffect } from "react";
+import { DesignElement, Slide } from "../types";
+import { ArtboardRenderer } from "./ArtboardRenderer";
 
 interface CanvasViewportProps {
   slide: Slide;
@@ -20,12 +20,23 @@ interface CanvasViewportProps {
   onSelectElement: (elementId: string, multiSelect: boolean) => void;
   onSelectMultipleElements: (elementIds: string[]) => void;
   onUpdateElement: (elementId: string, updates: Partial<DesignElement>) => void;
-  onUpdateElementLive: (elementId: string, updates: Partial<DesignElement>) => void;
-  onMoveSelectedLive: (deltaX: number, deltaY: number, basePositions: Map<string, { x: number; y: number }>) => void;
+  onUpdateElementLive: (
+    elementId: string,
+    updates: Partial<DesignElement>,
+  ) => void;
+  onMoveSelectedLive: (
+    deltaX: number,
+    deltaY: number,
+    basePositions: Map<string, { x: number; y: number }>,
+  ) => void;
   onCommitHistory: () => void;
   onDuplicateSelected?: () => void;
   onContextMenuElement?: (e: React.MouseEvent, element: DesignElement) => void;
   onContextMenuCanvas?: (e: React.MouseEvent) => void;
+  /** Called with artboard-space coordinates on every mouse move (for collaboration cursor sync) */
+  onCursorMove?: (x: number, y: number) => void;
+  /** Called when the cursor leaves the viewport */
+  onCursorLeave?: () => void;
 }
 
 export const CanvasViewport: React.FC<CanvasViewportProps> = ({
@@ -52,35 +63,44 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onDuplicateSelected,
   onContextMenuElement,
   onContextMenuCanvas,
+  onCursorMove,
+  onCursorLeave,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [isSpaceDown, setIsSpaceDown] = useState(false);
-  const [userGuides, setUserGuides] = useState<{ id: string; type: 'x' | 'y'; pos: number }[]>([]);
+  const [userGuides, setUserGuides] = useState<
+    { id: string; type: "x" | "y"; pos: number }[]
+  >([]);
 
   // Spacebar Hand Tool Listener
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
         return;
       }
-      if (e.code === 'Space' && !e.repeat) {
+      if (e.code === "Space" && !e.repeat) {
         setIsSpaceDown(true);
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
+      if (e.code === "Space") {
         setIsSpaceDown(false);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
     };
   }, []);
 
@@ -120,7 +140,10 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         e.preventDefault();
         const t1 = e.touches[0];
         const t2 = e.touches[1];
-        initialTouchDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        initialTouchDist = Math.hypot(
+          t2.clientX - t1.clientX,
+          t2.clientY - t1.clientY,
+        );
         initialTouchScale = scale;
         initialTouchMidX = (t1.clientX + t2.clientX) / 2;
         initialTouchMidY = (t1.clientY + t2.clientY) / 2;
@@ -134,17 +157,23 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         e.preventDefault();
         const t1 = e.touches[0];
         const t2 = e.touches[1];
-        const curDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const curDist = Math.hypot(
+          t2.clientX - t1.clientX,
+          t2.clientY - t1.clientY,
+        );
         if (initialTouchDist > 0) {
           const ratio = curDist / initialTouchDist;
-          const newScale = Math.min(3.0, Math.max(0.15, Number((initialTouchScale * ratio).toFixed(2))));
+          const newScale = Math.min(
+            3.0,
+            Math.max(0.15, Number((initialTouchScale * ratio).toFixed(2))),
+          );
           onScaleChange(newScale);
 
           const curMidX = (t1.clientX + t2.clientX) / 2;
           const curMidY = (t1.clientY + t2.clientY) / 2;
           onPanChange(
             initialTouchPanX + (curMidX - initialTouchMidX),
-            initialTouchPanY + (curMidY - initialTouchMidY)
+            initialTouchPanY + (curMidY - initialTouchMidY),
           );
         }
       }
@@ -154,25 +183,29 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       initialTouchDist = 0;
     };
 
-    container.addEventListener('wheel', onWheelHandler, { passive: false });
-    container.addEventListener('touchstart', onTouchStartHandler, { passive: false });
-    container.addEventListener('touchmove', onTouchMoveHandler, { passive: false });
-    container.addEventListener('touchend', onTouchEndHandler);
+    container.addEventListener("wheel", onWheelHandler, { passive: false });
+    container.addEventListener("touchstart", onTouchStartHandler, {
+      passive: false,
+    });
+    container.addEventListener("touchmove", onTouchMoveHandler, {
+      passive: false,
+    });
+    container.addEventListener("touchend", onTouchEndHandler);
 
     return () => {
-      container.removeEventListener('wheel', onWheelHandler);
-      container.removeEventListener('touchstart', onTouchStartHandler);
-      container.removeEventListener('touchmove', onTouchMoveHandler);
-      container.removeEventListener('touchend', onTouchEndHandler);
+      container.removeEventListener("wheel", onWheelHandler);
+      container.removeEventListener("touchstart", onTouchStartHandler);
+      container.removeEventListener("touchmove", onTouchMoveHandler);
+      container.removeEventListener("touchend", onTouchEndHandler);
     };
   }, [scale, panX, panY, onScaleChange, onPanChange]);
 
   // Pointer Down on background (Panning via Middle Click, Spacebar, or Marquee via Left Click)
   const handlePointerDown = (e: React.PointerEvent) => {
     const targetEl = e.target as HTMLElement;
-    const isInsideElement = targetEl.closest('[data-element-id]') !== null;
-    const isTransformHandle = targetEl.closest('.transform-handles') !== null;
-    const isGuideline = targetEl.closest('[data-guideline]') !== null;
+    const isInsideElement = targetEl.closest("[data-element-id]") !== null;
+    const isTransformHandle = targetEl.closest(".transform-handles") !== null;
+    const isGuideline = targetEl.closest("[data-guideline]") !== null;
     const isBackground = !isInsideElement && !isTransformHandle && !isGuideline;
     if (!isBackground && !isSpaceDown) return;
 
@@ -189,18 +222,18 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       const handlePointerMove = (moveEvent: PointerEvent) => {
         onPanChange(
           initialPanX + (moveEvent.clientX - startX),
-          initialPanY + (moveEvent.clientY - startY)
+          initialPanY + (moveEvent.clientY - startY),
         );
       };
 
       const handlePointerUp = () => {
         setIsPanning(false);
-        window.removeEventListener('pointermove', handlePointerMove);
-        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
       };
 
-      window.addEventListener('pointermove', handlePointerMove);
-      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
       return;
     }
 
@@ -216,7 +249,10 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       let isDragging = false;
 
       const handlePointerMove = (moveEvent: PointerEvent) => {
-        const dist = Math.hypot(moveEvent.clientX - startClientX, moveEvent.clientY - startClientY);
+        const dist = Math.hypot(
+          moveEvent.clientX - startClientX,
+          moveEvent.clientY - startClientY,
+        );
         if (!isDragging && dist > 3) {
           isDragging = true;
         }
@@ -245,7 +281,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           const maxArtboardY = (maxClientY - artboardRect.top) / scale;
 
           const intersectingIds = slide.elements
-            .filter(el => {
+            .filter((el) => {
               if (el.locked || el.hidden) return false;
               return (
                 el.x + el.width >= minArtboardX &&
@@ -254,7 +290,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 el.y <= maxArtboardY
               );
             })
-            .map(el => el.id);
+            .map((el) => el.id);
 
           onSelectMultipleElements(intersectingIds);
         }
@@ -262,35 +298,49 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
       const handlePointerUp = () => {
         setMarquee(null);
-        window.removeEventListener('pointermove', handlePointerMove);
-        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
         if (!isDragging) {
-          onSelectElement('', false);
+          onSelectElement("", false);
         }
       };
 
-      window.addEventListener('pointermove', handlePointerMove);
-      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
     }
   };
 
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden select-none bg-slate-950 ${isPanning
-        ? 'cursor-grabbing'
-        : isSpaceDown
-          ? 'cursor-grab'
-          : 'cursor-default'
-        }`}
+      className={`relative w-full h-full overflow-hidden select-none bg-slate-950 ${
+        isPanning
+          ? "cursor-grabbing"
+          : isSpaceDown
+            ? "cursor-grab"
+            : "cursor-default"
+      }`}
       onPointerDown={handlePointerDown}
-      onClick={e => {
+      onMouseMove={(e) => {
+        if (!onCursorMove) return;
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        // Convert screen coords → artboard coords
+        const artX = (e.clientX - rect.left - panX) / scale;
+        const artY = (e.clientY - rect.top - panY) / scale;
+        onCursorMove(Math.round(artX), Math.round(artY));
+      }}
+      onMouseLeave={() => onCursorLeave?.()}
+      onClick={(e) => {
         if (e.target === containerRef.current) {
-          onSelectElement('', false);
+          onSelectElement("", false);
         }
       }}
-      onContextMenu={e => {
-        if (e.target === containerRef.current || e.target === artboardRef.current) {
+      onContextMenu={(e) => {
+        if (
+          e.target === containerRef.current ||
+          e.target === artboardRef.current
+        ) {
           e.preventDefault();
           onContextMenuCanvas?.(e);
         }
@@ -335,24 +385,30 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         />
 
         {/* User Custom Guidelines (Figma Style) */}
-        {userGuides.map(g => (
+        {userGuides.map((g) => (
           <div
             key={g.id}
-            onDoubleClick={e => {
+            onDoubleClick={(e) => {
               e.stopPropagation();
-              setUserGuides(prev => prev.filter(item => item.id !== g.id));
+              setUserGuides((prev) => prev.filter((item) => item.id !== g.id));
             }}
             title={`${g.type.toUpperCase()}: ${g.pos}px (Klik 2x untuk hapus)`}
-            className={`absolute pointer-events-auto z-40 group cursor-pointer ${g.type === 'x'
-              ? 'top-0 bottom-0 border-l border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]'
-              : 'left-0 right-0 border-t border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]'
-              }`}
+            className={`absolute pointer-events-auto z-40 group cursor-pointer ${
+              g.type === "x"
+                ? "top-0 bottom-0 border-l border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+                : "left-0 right-0 border-t border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+            }`}
             data-export-ignore="true"
-            style={g.type === 'x' ? { left: `${g.pos}px` } : { top: `${g.pos}px` }}
+            style={
+              g.type === "x" ? { left: `${g.pos}px` } : { top: `${g.pos}px` }
+            }
           >
             <div
-              className={`absolute px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-mono text-[9px] font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity select-none ${g.type === 'x' ? 'top-2 -translate-x-1/2' : 'left-2 -translate-y-1/2'
-                }`}
+              className={`absolute px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-mono text-[9px] font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity select-none ${
+                g.type === "x"
+                  ? "top-2 -translate-x-1/2"
+                  : "left-2 -translate-y-1/2"
+              }`}
             >
               {g.type.toUpperCase()}: {g.pos}px ✕
             </div>
@@ -376,7 +432,6 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
             </span>
           </div>
         )}
-
       </div>
 
       {/* Marquee Selection Rectangle Overlay (Crisp Viewport-Level Canvas Box) */}
@@ -394,113 +449,159 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       )}
 
       {/* Interactive Pixel Rulers (Top & Left) */}
-      {showRulers && (() => {
-        const tickStep = scale < 0.35 ? 200 : scale < 0.85 ? 100 : 50;
-        const hTicks: { val: number; x: number }[] = [];
-        for (let val = 0; val <= slide.width; val += tickStep) {
-          hTicks.push({ val, x: panX + val * scale });
-        }
-        const vTicks: { val: number; y: number }[] = [];
-        for (let val = 0; val <= slide.height; val += tickStep) {
-          vTicks.push({ val, y: panY + val * scale });
-        }
+      {showRulers &&
+        (() => {
+          const tickStep = scale < 0.35 ? 200 : scale < 0.85 ? 100 : 50;
+          const hTicks: { val: number; x: number }[] = [];
+          for (let val = 0; val <= slide.width; val += tickStep) {
+            hTicks.push({ val, x: panX + val * scale });
+          }
+          const vTicks: { val: number; y: number }[] = [];
+          for (let val = 0; val <= slide.height; val += tickStep) {
+            vTicks.push({ val, y: panY + val * scale });
+          }
 
-        return (
-          <>
-            {/* Top-Left Corner Block with Clear All Guides */}
-            <div
-              onClick={() => {
-                if (userGuides.length > 0) {
-                  setUserGuides([]);
+          return (
+            <>
+              {/* Top-Left Corner Block with Clear All Guides */}
+              <div
+                onClick={() => {
+                  if (userGuides.length > 0) {
+                    setUserGuides([]);
+                  }
+                }}
+                title={
+                  userGuides.length > 0
+                    ? `Klik untuk bersihkan semua (${userGuides.length}) garis pandu`
+                    : "Penggaris Piksel"
                 }
-              }}
-              title={
-                userGuides.length > 0
-                  ? `Klik untuk bersihkan semua (${userGuides.length}) garis pandu`
-                  : 'Penggaris Piksel'
-              }
-              className={`absolute top-0 left-0 w-5 h-5 border-r border-b z-30 flex items-center justify-center text-[8px] font-mono font-bold select-none transition-colors ${
-                userGuides.length > 0
-                  ? 'bg-sky-600 border-sky-500 text-white cursor-pointer hover:bg-rose-600 hover:border-rose-500 shadow'
-                  : 'bg-slate-950 border-slate-800 text-slate-500 pointer-events-none'
-              }`}
-              data-export-ignore="true"
-            >
-              {userGuides.length > 0 ? '✕' : 'px'}
-            </div>
+                className={`absolute top-0 left-0 w-5 h-5 border-r border-b z-30 flex items-center justify-center text-[8px] font-mono font-bold select-none transition-colors ${
+                  userGuides.length > 0
+                    ? "bg-sky-600 border-sky-500 text-white cursor-pointer hover:bg-rose-600 hover:border-rose-500 shadow"
+                    : "bg-slate-950 border-slate-800 text-slate-500 pointer-events-none"
+                }`}
+                data-export-ignore="true"
+              >
+                {userGuides.length > 0 ? "✕" : "px"}
+              </div>
 
-            {/* Top Horizontal Ruler */}
-            <div
-              onClick={e => {
-                const rect = containerRef.current?.getBoundingClientRect();
-                if (!rect) return;
-                const clickArtboardX = Math.round((e.clientX - rect.left - panX) / scale);
-                if (clickArtboardX >= 0 && clickArtboardX <= slide.width) {
-                  setUserGuides(prev => [...prev, { id: `guide_${Date.now()}`, type: 'x', pos: clickArtboardX }]);
-                }
-              }}
-              title="Klik penggaris untuk menambah Garis Pandu Vertikal"
-              className="absolute top-0 left-5 right-0 h-5 bg-slate-950/90 backdrop-blur-sm border-b border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
-              data-export-ignore="true"
-            >
-              <svg className="w-full h-full pointer-events-none">
-                {/* Active Artboard Span Indicator */}
-                <line
-                  x1={panX}
-                  y1={19}
-                  x2={panX + slide.width * scale}
-                  y2={19}
-                  stroke="#6366f1"
-                  strokeWidth={2}
-                />
-                {hTicks.map(({ val, x }) => (
-                  <g key={val} transform={`translate(${x}, 0)`}>
-                    <line x1={0} y1={12} x2={0} y2={20} stroke="rgba(255,255,255,0.2)" strokeWidth={1} />
-                    <text x={2} y={10} fill="#64748b" fontSize={8} fontFamily="monospace">
-                      {val}
-                    </text>
-                  </g>
-                ))}
-              </svg>
-            </div>
+              {/* Top Horizontal Ruler */}
+              <div
+                onClick={(e) => {
+                  const rect = containerRef.current?.getBoundingClientRect();
+                  if (!rect) return;
+                  const clickArtboardX = Math.round(
+                    (e.clientX - rect.left - panX) / scale,
+                  );
+                  if (clickArtboardX >= 0 && clickArtboardX <= slide.width) {
+                    setUserGuides((prev) => [
+                      ...prev,
+                      {
+                        id: `guide_${Date.now()}`,
+                        type: "x",
+                        pos: clickArtboardX,
+                      },
+                    ]);
+                  }
+                }}
+                title="Klik penggaris untuk menambah Garis Pandu Vertikal"
+                className="absolute top-0 left-5 right-0 h-5 bg-slate-950/90 backdrop-blur-sm border-b border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
+                data-export-ignore="true"
+              >
+                <svg className="w-full h-full pointer-events-none">
+                  {/* Active Artboard Span Indicator */}
+                  <line
+                    x1={panX}
+                    y1={19}
+                    x2={panX + slide.width * scale}
+                    y2={19}
+                    stroke="#6366f1"
+                    strokeWidth={2}
+                  />
+                  {hTicks.map(({ val, x }) => (
+                    <g key={val} transform={`translate(${x}, 0)`}>
+                      <line
+                        x1={0}
+                        y1={12}
+                        x2={0}
+                        y2={20}
+                        stroke="rgba(255,255,255,0.2)"
+                        strokeWidth={1}
+                      />
+                      <text
+                        x={2}
+                        y={10}
+                        fill="#64748b"
+                        fontSize={8}
+                        fontFamily="monospace"
+                      >
+                        {val}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
 
-            {/* Left Vertical Ruler */}
-            <div
-              onClick={e => {
-                const rect = containerRef.current?.getBoundingClientRect();
-                if (!rect) return;
-                const clickArtboardY = Math.round((e.clientY - rect.top - panY) / scale);
-                if (clickArtboardY >= 0 && clickArtboardY <= slide.height) {
-                  setUserGuides(prev => [...prev, { id: `guide_${Date.now()}`, type: 'y', pos: clickArtboardY }]);
-                }
-              }}
-              title="Klik penggaris untuk menambah Garis Pandu Horisontal"
-              className="absolute top-5 left-0 bottom-0 w-5 bg-slate-950/90 backdrop-blur-sm border-r border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
-              data-export-ignore="true"
-            >
-              <svg className="w-full h-full pointer-events-none">
-                {/* Active Artboard Span Indicator */}
-                <line
-                  x1={19}
-                  y1={panY}
-                  x2={19}
-                  y2={panY + slide.height * scale}
-                  stroke="#6366f1"
-                  strokeWidth={2}
-                />
-                {vTicks.map(({ val, y }) => (
-                  <g key={val} transform={`translate(0, ${y})`}>
-                    <line x1={12} y1={0} x2={20} y2={0} stroke="rgba(255,255,255,0.2)" strokeWidth={1} />
-                    <text x={2} y={-2} fill="#64748b" fontSize={7} fontFamily="monospace" transform="rotate(-90 2,-2)">
-                      {val}
-                    </text>
-                  </g>
-                ))}
-              </svg>
-            </div>
-          </>
-        );
-      })()}
+              {/* Left Vertical Ruler */}
+              <div
+                onClick={(e) => {
+                  const rect = containerRef.current?.getBoundingClientRect();
+                  if (!rect) return;
+                  const clickArtboardY = Math.round(
+                    (e.clientY - rect.top - panY) / scale,
+                  );
+                  if (clickArtboardY >= 0 && clickArtboardY <= slide.height) {
+                    setUserGuides((prev) => [
+                      ...prev,
+                      {
+                        id: `guide_${Date.now()}`,
+                        type: "y",
+                        pos: clickArtboardY,
+                      },
+                    ]);
+                  }
+                }}
+                title="Klik penggaris untuk menambah Garis Pandu Horisontal"
+                className="absolute top-5 left-0 bottom-0 w-5 bg-slate-950/90 backdrop-blur-sm border-r border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
+                data-export-ignore="true"
+              >
+                <svg className="w-full h-full pointer-events-none">
+                  {/* Active Artboard Span Indicator */}
+                  <line
+                    x1={19}
+                    y1={panY}
+                    x2={19}
+                    y2={panY + slide.height * scale}
+                    stroke="#6366f1"
+                    strokeWidth={2}
+                  />
+                  {vTicks.map(({ val, y }) => (
+                    <g key={val} transform={`translate(0, ${y})`}>
+                      <line
+                        x1={12}
+                        y1={0}
+                        x2={20}
+                        y2={0}
+                        stroke="rgba(255,255,255,0.2)"
+                        strokeWidth={1}
+                      />
+                      <text
+                        x={2}
+                        y={-2}
+                        fill="#64748b"
+                        fontSize={7}
+                        fontFamily="monospace"
+                        transform="rotate(-90 2,-2)"
+                      >
+                        {val}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+            </>
+          );
+        })()}
     </div>
   );
 };

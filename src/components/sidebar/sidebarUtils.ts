@@ -1,13 +1,14 @@
-import { DesignElement, ElementType } from '../../types';
+import { DesignElement, ElementType } from "../../types";
+import { genElementId } from "../../utils/id";
 
 export const createBaseElement = (
   type: ElementType,
   name: string,
   width: number,
   height: number,
-  overrides: Partial<DesignElement> = {}
+  overrides: Partial<DesignElement> = {},
 ): DesignElement => ({
-  id: `el_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+  id: genElementId(),
   type,
   name,
   x: 120,

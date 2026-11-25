@@ -1,8 +1,44 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { DesignElement, DesignMode, DesignProject, PRESET_SIZES, Slide } from '../types';
-import { TEMPLATES } from '../templates/template-library';
+import { useState, useCallback, useRef, useEffect } from "react";
+import {
+  DesignElement,
+  DesignMode,
+  DesignProject,
+  PRESET_SIZES,
+  Slide,
+} from "../types";
+import { TEMPLATES } from "../templates/template-library";
+import {
+  genElementId,
+  genSlideId,
+  genGroupId,
+  genProjectId,
+} from "../utils/id";
+import { computeSymbolPropagation } from "../utils/symbols";
 
-const AUTOSAVE_STORAGE_KEY = 'designflow_project_state_v1';
+const AUTOSAVE_STORAGE_KEY = "designflow_project_state_v1";
+const UNDO_STORAGE_KEY = "designflow_undo_history_v1";
+
+function persistUndoHistory(past: Slide[][], future: Slide[][]) {
+  try {
+    // Keep only the last 10 snapshots in sessionStorage to stay within quota.
+    sessionStorage.setItem(
+      UNDO_STORAGE_KEY,
+      JSON.stringify({ past: past.slice(-10), future: future.slice(-10) }),
+    );
+  } catch {
+    // Quota exceeded or sessionStorage unavailable — silently skip
+  }
+}
+
+function loadUndoHistory(): { past: Slide[][]; future: Slide[][] } | null {
+  try {
+    const saved = sessionStorage.getItem(UNDO_STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch {
+    // Invalid JSON or unavailable
+  }
+  return null;
+}
 
 function getInitialProject(): DesignProject {
   const initialTemplate = TEMPLATES[0]; // Academic Thesis template as default
@@ -15,12 +51,12 @@ function getInitialProject(): DesignProject {
       }
     }
   } catch (err) {
-    console.warn('Failed to parse autosaved project from localStorage', err);
+    console.warn("Failed to parse autosaved project from localStorage", err);
   }
   return {
-    id: 'proj_1',
-    title: 'Naskah Presentasi Sidang Skripsi',
-    mode: 'slide',
+    id: "proj_1",
+    title: "Naskah Presentasi Sidang Skripsi",
+    mode: "slide",
     slides: JSON.parse(JSON.stringify(initialTemplate.slides)),
     activeSlideId: initialTemplate.slides[0].id,
     selectedElementIds: [],
@@ -45,7 +81,7 @@ export function useDesignStore() {
         localStorage.setItem(AUTOSAVE_STORAGE_KEY, JSON.stringify(project));
         setLastSaved(new Date());
       } catch (e) {
-        console.warn('LocalStorage autosave failed:', e);
+        console.warn("LocalStorage autosave failed:", e);
       }
     }, 600);
 
@@ -59,17 +95,28 @@ export function useDesignStore() {
   // Internal Clipboard for Cross-Slide Copy & Paste
   const clipboardRef = useRef<DesignElement[]>([]);
 
+  // Restore undo/redo history from sessionStorage on mount (crash / refresh recovery)
+  useEffect(() => {
+    const loaded = loadUndoHistory();
+    if (loaded) {
+      pastRef.current = loaded.past || [];
+      futureRef.current = loaded.future || [];
+    }
+  }, []);
+
   const pushHistory = useCallback((currentSlides: Slide[]) => {
     pastRef.current.push(JSON.parse(JSON.stringify(currentSlides)));
     if (pastRef.current.length > 35) pastRef.current.shift();
     futureRef.current = [];
+    persistUndoHistory(pastRef.current, futureRef.current);
   }, []);
 
   const undo = useCallback(() => {
     if (pastRef.current.length === 0) return;
     const previous = pastRef.current.pop()!;
     futureRef.current.push(JSON.parse(JSON.stringify(project.slides)));
-    setProject(prev => ({
+    persistUndoHistory(pastRef.current, futureRef.current);
+    setProject((prev) => ({
       ...prev,
       slides: previous,
       selectedElementIds: [],
@@ -80,7 +127,8 @@ export function useDesignStore() {
     if (futureRef.current.length === 0) return;
     const next = futureRef.current.pop()!;
     pastRef.current.push(JSON.parse(JSON.stringify(project.slides)));
-    setProject(prev => ({
+    persistUndoHistory(pastRef.current, futureRef.current);
+    setProject((prev) => ({
       ...prev,
       slides: next,
       selectedElementIds: [],
@@ -88,106 +136,192 @@ export function useDesignStore() {
   }, [project.slides]);
 
   // Current active slide helper
-  const activeSlide = project.slides.find(s => s.id === project.activeSlideId) || project.slides[0];
+  const activeSlide =
+    project.slides.find((s) => s.id === project.activeSlideId) ||
+    project.slides[0];
 
   // Selected element helper
-  const selectedElements = activeSlide?.elements.filter(el =>
-    project.selectedElementIds.includes(el.id)
-  ) || [];
+  const selectedElements =
+    activeSlide?.elements.filter((el) =>
+      project.selectedElementIds.includes(el.id),
+    ) || [];
 
-  const updateActiveSlide = useCallback((updater: (slide: Slide) => Slide) => {
-    setProject(prev => {
-      pushHistory(prev.slides);
-      const newSlides = prev.slides.map(s => (s.id === prev.activeSlideId ? updater(s) : s));
-      return { ...prev, slides: newSlides };
-    });
-  }, [pushHistory]);
+  const updateActiveSlide = useCallback(
+    (updater: (slide: Slide) => Slide) => {
+      setProject((prev) => {
+        pushHistory(prev.slides);
+        const newSlides = prev.slides.map((s) =>
+          s.id === prev.activeSlideId ? updater(s) : s,
+        );
+        return { ...prev, slides: newSlides };
+      });
+    },
+    [pushHistory],
+  );
 
-  const updateSlideSettings = useCallback((slideId: string, updates: Partial<Slide>) => {
-    setProject(prev => {
-      pushHistory(prev.slides);
-      const newSlides = prev.slides.map(s => (s.id === slideId ? { ...s, ...updates } : s));
-      return { ...prev, slides: newSlides };
-    });
-  }, [pushHistory]);
+  const updateSlideSettings = useCallback(
+    (slideId: string, updates: Partial<Slide>) => {
+      setProject((prev) => {
+        pushHistory(prev.slides);
+        const newSlides = prev.slides.map((s) =>
+          s.id === slideId ? { ...s, ...updates } : s,
+        );
+        return { ...prev, slides: newSlides };
+      });
+    },
+    [pushHistory],
+  );
 
-  const addElement = useCallback((element: DesignElement) => {
-    updateActiveSlide(slide => {
-      const highestZ = slide.elements.reduce((max, el) => Math.max(max, el.zIndex || 0), 0);
-      const elementWithZ = {
-        ...element,
-        zIndex: element.zIndex && element.zIndex > highestZ ? element.zIndex : highestZ + 1,
-      };
-      return {
+  // Update elements array on a specific slide — used by Magic Contrast Harmonizer
+  // and other tools that need to bulk-replace all elements atomically with a single
+  // undo entry. Using updateSlideSettings for elements is incorrect because it
+  // bypasses the element-specific history logic.
+  const updateActiveSlideElements = useCallback(
+    (slideId: string, elements: DesignElement[]) => {
+      setProject((prev) => {
+        pushHistory(prev.slides);
+        const newSlides = prev.slides.map((s) =>
+          s.id === slideId ? { ...s, elements } : s,
+        );
+        return { ...prev, slides: newSlides };
+      });
+    },
+    [pushHistory],
+  );
+
+  const addElement = useCallback(
+    (element: DesignElement) => {
+      updateActiveSlide((slide) => {
+        const highestZ = slide.elements.reduce(
+          (max, el) => Math.max(max, el.zIndex || 0),
+          0,
+        );
+        const elementWithZ = {
+          ...element,
+          zIndex:
+            element.zIndex && element.zIndex > highestZ
+              ? element.zIndex
+              : highestZ + 1,
+        };
+        return {
+          ...slide,
+          elements: [...slide.elements, elementWithZ],
+        };
+      });
+      setProject((prev) => ({ ...prev, selectedElementIds: [element.id] }));
+    },
+    [updateActiveSlide],
+  );
+
+  const addElements = useCallback(
+    (elements: DesignElement[]) => {
+      updateActiveSlide((slide) => ({
         ...slide,
-        elements: [...slide.elements, elementWithZ],
-      };
-    });
-    setProject(prev => ({ ...prev, selectedElementIds: [element.id] }));
-  }, [updateActiveSlide]);
-
-  const addElements = useCallback((elements: DesignElement[]) => {
-    updateActiveSlide(slide => ({
-      ...slide,
-      elements: [...slide.elements, ...elements],
-    }));
-    setProject(prev => ({ ...prev, selectedElementIds: elements.map(e => e.id) }));
-  }, [updateActiveSlide]);
+        elements: [...slide.elements, ...elements],
+      }));
+      setProject((prev) => ({
+        ...prev,
+        selectedElementIds: elements.map((e) => e.id),
+      }));
+    },
+    [updateActiveSlide],
+  );
 
   // Update element with history tracking
-  const updateElement = useCallback((elementId: string, updates: Partial<DesignElement>) => {
-    updateActiveSlide(slide => ({
-      ...slide,
-      elements: slide.elements.map(el => (el.id === elementId ? { ...el, ...updates } : el)),
-    }));
-  }, [updateActiveSlide]);
+  const updateElement = useCallback(
+    (elementId: string, updates: Partial<DesignElement>) => {
+      updateActiveSlide((slide) => ({
+        ...slide,
+        elements: slide.elements.map((el) =>
+          el.id === elementId ? { ...el, ...updates } : el,
+        ),
+      }));
+    },
+    [updateActiveSlide],
+  );
+
+  // When a master symbol instance is edited, propagate visual property changes
+  // to all linked instances (same symbolId) across the active slide.
+  const propagateSymbolUpdate = useCallback(
+    (masterId: string) => {
+      if (!activeSlide) return;
+      const master = activeSlide.elements.find((el) => el.id === masterId);
+      if (!master || !master.symbolId) return;
+      const propagation = computeSymbolPropagation(master);
+      updateActiveSlide((slide) => ({
+        ...slide,
+        elements: slide.elements.map((el) => {
+          if (el.symbolId === master.symbolId && el.id !== masterId) {
+            return { ...el, ...propagation };
+          }
+          return el;
+        }),
+      }));
+    },
+    [activeSlide, updateActiveSlide],
+  );
 
   // Update multiple selected elements in a single history transaction
-  const updateSelectedElements = useCallback((updater: (el: DesignElement) => Partial<DesignElement>) => {
-    updateActiveSlide(slide => ({
-      ...slide,
-      elements: slide.elements.map(el => {
-        if (project.selectedElementIds.includes(el.id)) {
-          return { ...el, ...updater(el) };
-        }
-        return el;
-      }),
-    }));
-  }, [project.selectedElementIds, updateActiveSlide]);
+  const updateSelectedElements = useCallback(
+    (updater: (el: DesignElement) => Partial<DesignElement>) => {
+      updateActiveSlide((slide) => ({
+        ...slide,
+        elements: slide.elements.map((el) => {
+          if (project.selectedElementIds.includes(el.id)) {
+            return { ...el, ...updater(el) };
+          }
+          return el;
+        }),
+      }));
+    },
+    [project.selectedElementIds, updateActiveSlide],
+  );
 
   // Live update without pushing to history (used while dragging, rotating, resizing)
-  const updateElementLive = useCallback((elementId: string, updates: Partial<DesignElement>) => {
-    setProject(prev => {
-      const newSlides = prev.slides.map(s => {
-        if (s.id !== prev.activeSlideId) return s;
-        return {
-          ...s,
-          elements: s.elements.map(el => (el.id === elementId ? { ...el, ...updates } : el)),
-        };
+  const updateElementLive = useCallback(
+    (elementId: string, updates: Partial<DesignElement>) => {
+      setProject((prev) => {
+        const newSlides = prev.slides.map((s) => {
+          if (s.id !== prev.activeSlideId) return s;
+          return {
+            ...s,
+            elements: s.elements.map((el) =>
+              el.id === elementId ? { ...el, ...updates } : el,
+            ),
+          };
+        });
+        return { ...prev, slides: newSlides };
       });
-      return { ...prev, slides: newSlides };
-    });
-  }, []);
+    },
+    [],
+  );
 
   // Move multiple selected elements simultaneously during drag
-  const moveSelectedElementsLive = useCallback((deltaX: number, deltaY: number, basePositions: Map<string, { x: number; y: number }>) => {
-    setProject(prev => {
-      const newSlides = prev.slides.map(s => {
-        if (s.id !== prev.activeSlideId) return s;
-        return {
-          ...s,
-          elements: s.elements.map(el => {
-            const base = basePositions.get(el.id);
-            if (base) {
-              return { ...el, x: base.x + deltaX, y: base.y + deltaY };
-            }
-            return el;
-          }),
-        };
+  const moveSelectedElementsLive = useCallback(
+    (
+      deltaX: number,
+      deltaY: number,
+      basePositions: Map<string, { x: number; y: number }>,
+    ) => {
+      setProject((prev) => {
+        const newSlides = prev.slides.map((s) => {
+          if (s.id !== prev.activeSlideId) return s;
+          return {
+            ...s,
+            elements: s.elements.map((el) => {
+              const base = basePositions.get(el.id);
+              if (base) {
+                return { ...el, x: base.x + deltaX, y: base.y + deltaY };
+              }
+              return el;
+            }),
+          };
+        });
+        return { ...prev, slides: newSlides };
       });
-      return { ...prev, slides: newSlides };
-    });
-  }, []);
+    },
+    [],
+  );
 
   // Explicit history snapshot commit when mouse interaction finishes
   const commitHistory = useCallback(() => {
@@ -196,76 +330,97 @@ export function useDesignStore() {
 
   const deleteSelectedElements = useCallback(() => {
     if (project.selectedElementIds.length === 0) return;
-    updateActiveSlide(slide => ({
+    updateActiveSlide((slide) => ({
       ...slide,
       elements: slide.elements.filter(
-        el => !project.selectedElementIds.includes(el.id) || el.locked
+        (el) => !project.selectedElementIds.includes(el.id) || el.locked,
       ),
     }));
-    setProject(prev => ({
+    setProject((prev) => ({
       ...prev,
-      selectedElementIds: prev.selectedElementIds.filter(id => {
-        const found = activeSlide?.elements.find(el => el.id === id);
+      selectedElementIds: prev.selectedElementIds.filter((id) => {
+        const found = activeSlide?.elements.find((el) => el.id === id);
         return found?.locked;
       }),
     }));
   }, [project.selectedElementIds, activeSlide, updateActiveSlide]);
 
-  const deleteElementById = useCallback((elementId: string) => {
-    updateActiveSlide(slide => ({
-      ...slide,
-      elements: slide.elements.filter(el => el.id !== elementId || el.locked),
-    }));
-    setProject(prev => ({
-      ...prev,
-      selectedElementIds: prev.selectedElementIds.filter(id => id !== elementId),
-    }));
-  }, [updateActiveSlide]);
-
-  const toggleLockElement = useCallback((elementId: string) => {
-    updateActiveSlide(slide => {
-      const isMulti = project.selectedElementIds.includes(elementId) && project.selectedElementIds.length > 1;
-      const targetEl = slide.elements.find(el => el.id === elementId);
-      const targetState = targetEl ? !targetEl.locked : true;
-
-      return {
+  const deleteElementById = useCallback(
+    (elementId: string) => {
+      updateActiveSlide((slide) => ({
         ...slide,
-        elements: slide.elements.map(el => {
-          if (isMulti) {
-            return project.selectedElementIds.includes(el.id) ? { ...el, locked: targetState } : el;
-          }
-          return el.id === elementId ? { ...el, locked: !el.locked } : el;
-        }),
-      };
-    });
-  }, [project.selectedElementIds, updateActiveSlide]);
+        elements: slide.elements.filter(
+          (el) => el.id !== elementId || el.locked,
+        ),
+      }));
+      setProject((prev) => ({
+        ...prev,
+        selectedElementIds: prev.selectedElementIds.filter(
+          (id) => id !== elementId,
+        ),
+      }));
+    },
+    [updateActiveSlide],
+  );
 
-  const toggleHideElement = useCallback((elementId: string) => {
-    updateActiveSlide(slide => {
-      const isMulti = project.selectedElementIds.includes(elementId) && project.selectedElementIds.length > 1;
-      const targetEl = slide.elements.find(el => el.id === elementId);
-      const targetState = targetEl ? !targetEl.hidden : true;
+  const toggleLockElement = useCallback(
+    (elementId: string) => {
+      updateActiveSlide((slide) => {
+        const isMulti =
+          project.selectedElementIds.includes(elementId) &&
+          project.selectedElementIds.length > 1;
+        const targetEl = slide.elements.find((el) => el.id === elementId);
+        const targetState = targetEl ? !targetEl.locked : true;
 
-      return {
-        ...slide,
-        elements: slide.elements.map(el => {
-          if (isMulti) {
-            return project.selectedElementIds.includes(el.id) ? { ...el, hidden: targetState } : el;
-          }
-          return el.id === elementId ? { ...el, hidden: !el.hidden } : el;
-        }),
-      };
-    });
-  }, [project.selectedElementIds, updateActiveSlide]);
+        return {
+          ...slide,
+          elements: slide.elements.map((el) => {
+            if (isMulti) {
+              return project.selectedElementIds.includes(el.id)
+                ? { ...el, locked: targetState }
+                : el;
+            }
+            return el.id === elementId ? { ...el, locked: !el.locked } : el;
+          }),
+        };
+      });
+    },
+    [project.selectedElementIds, updateActiveSlide],
+  );
+
+  const toggleHideElement = useCallback(
+    (elementId: string) => {
+      updateActiveSlide((slide) => {
+        const isMulti =
+          project.selectedElementIds.includes(elementId) &&
+          project.selectedElementIds.length > 1;
+        const targetEl = slide.elements.find((el) => el.id === elementId);
+        const targetState = targetEl ? !targetEl.hidden : true;
+
+        return {
+          ...slide,
+          elements: slide.elements.map((el) => {
+            if (isMulti) {
+              return project.selectedElementIds.includes(el.id)
+                ? { ...el, hidden: targetState }
+                : el;
+            }
+            return el.id === elementId ? { ...el, hidden: !el.hidden } : el;
+          }),
+        };
+      });
+    },
+    [project.selectedElementIds, updateActiveSlide],
+  );
 
   const duplicateSelectedElements = useCallback(() => {
     if (project.selectedElementIds.length === 0 || !activeSlide) return;
     const duplicated: DesignElement[] = [];
     const newSelectedIds: string[] = [];
 
-    activeSlide.elements.forEach(el => {
+    activeSlide.elements.forEach((el) => {
       if (project.selectedElementIds.includes(el.id)) {
-        const newId = `el_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+        const newId = genElementId();
         const clone: DesignElement = {
           ...JSON.parse(JSON.stringify(el)),
           id: newId,
@@ -279,17 +434,19 @@ export function useDesignStore() {
       }
     });
 
-    updateActiveSlide(slide => ({
+    updateActiveSlide((slide) => ({
       ...slide,
       elements: [...slide.elements, ...duplicated],
     }));
-    setProject(prev => ({ ...prev, selectedElementIds: newSelectedIds }));
+    setProject((prev) => ({ ...prev, selectedElementIds: newSelectedIds }));
   }, [activeSlide, project.selectedElementIds, updateActiveSlide]);
 
   // Copy elements to clipboard (supports cross-slide paste)
   const copySelectedElements = useCallback(() => {
     if (project.selectedElementIds.length === 0 || !activeSlide) return;
-    const targets = activeSlide.elements.filter(el => project.selectedElementIds.includes(el.id));
+    const targets = activeSlide.elements.filter((el) =>
+      project.selectedElementIds.includes(el.id),
+    );
     clipboardRef.current = JSON.parse(JSON.stringify(targets));
   }, [activeSlide, project.selectedElementIds]);
 
@@ -300,7 +457,7 @@ export function useDesignStore() {
     const newSelectedIds: string[] = [];
 
     clipboardRef.current.forEach((el, idx) => {
-      const newId = `el_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      const newId = genElementId();
       const clone: DesignElement = {
         ...JSON.parse(JSON.stringify(el)),
         id: newId,
@@ -313,22 +470,26 @@ export function useDesignStore() {
     });
 
     // Offset clipboard items so repeated pastes cascade down
-    clipboardRef.current = clipboardRef.current.map(el => ({ ...el, x: el.x + 20, y: el.y + 20 }));
+    clipboardRef.current = clipboardRef.current.map((el) => ({
+      ...el,
+      x: el.x + 20,
+      y: el.y + 20,
+    }));
 
     addElements(newElements);
-    setProject(prev => ({ ...prev, selectedElementIds: newSelectedIds }));
+    setProject((prev) => ({ ...prev, selectedElementIds: newSelectedIds }));
   }, [activeSlide, addElements]);
 
   // Group selected elements into a single cohesive group
   const groupSelectedElements = useCallback(() => {
     if (project.selectedElementIds.length < 2 || !activeSlide) return;
-    const newGroupId = `grp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-    updateActiveSlide(slide => ({
+    const newGroupId = genGroupId();
+    updateActiveSlide((slide) => ({
       ...slide,
-      elements: slide.elements.map(el =>
+      elements: slide.elements.map((el) =>
         project.selectedElementIds.includes(el.id)
           ? { ...el, groupId: newGroupId }
-          : el
+          : el,
       ),
     }));
   }, [activeSlide, project.selectedElementIds, updateActiveSlide]);
@@ -336,32 +497,37 @@ export function useDesignStore() {
   // Ungroup selected elements
   const ungroupSelectedElements = useCallback(() => {
     if (project.selectedElementIds.length === 0 || !activeSlide) return;
-    updateActiveSlide(slide => ({
+    updateActiveSlide((slide) => ({
       ...slide,
-      elements: slide.elements.map(el =>
+      elements: slide.elements.map((el) =>
         project.selectedElementIds.includes(el.id)
           ? { ...el, groupId: undefined }
-          : el
+          : el,
       ),
     }));
   }, [activeSlide, project.selectedElementIds, updateActiveSlide]);
 
-  const nudgeSelectedElements = useCallback((deltaX: number, deltaY: number) => {
-    if (project.selectedElementIds.length === 0) return;
-    updateActiveSlide(slide => ({
-      ...slide,
-      elements: slide.elements.map(el =>
-        project.selectedElementIds.includes(el.id)
-          ? { ...el, x: el.x + deltaX, y: el.y + deltaY }
-          : el
-      ),
-    }));
-  }, [project.selectedElementIds, updateActiveSlide]);
+  const nudgeSelectedElements = useCallback(
+    (deltaX: number, deltaY: number) => {
+      if (project.selectedElementIds.length === 0) return;
+      updateActiveSlide((slide) => ({
+        ...slide,
+        elements: slide.elements.map((el) =>
+          project.selectedElementIds.includes(el.id)
+            ? { ...el, x: el.x + deltaX, y: el.y + deltaY }
+            : el,
+        ),
+      }));
+    },
+    [project.selectedElementIds, updateActiveSlide],
+  );
 
   const alignSelectedElement = useCallback(
-    (alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
+    (alignment: "left" | "center" | "right" | "top" | "middle" | "bottom") => {
       if (project.selectedElementIds.length === 0 || !activeSlide) return;
-      const selected = activeSlide.elements.filter(el => project.selectedElementIds.includes(el.id));
+      const selected = activeSlide.elements.filter((el) =>
+        project.selectedElementIds.includes(el.id),
+      );
       if (selected.length === 0) return;
 
       if (selected.length === 1) {
@@ -371,22 +537,22 @@ export function useDesignStore() {
         let newY = targetEl.y;
 
         switch (alignment) {
-          case 'left':
+          case "left":
             newX = 0;
             break;
-          case 'center':
+          case "center":
             newX = Math.round((activeSlide.width - targetEl.width) / 2);
             break;
-          case 'right':
+          case "right":
             newX = activeSlide.width - targetEl.width;
             break;
-          case 'top':
+          case "top":
             newY = 0;
             break;
-          case 'middle':
+          case "middle":
             newY = Math.round((activeSlide.height - targetEl.height) / 2);
             break;
-          case 'bottom':
+          case "bottom":
             newY = activeSlide.height - targetEl.height;
             break;
         }
@@ -394,37 +560,37 @@ export function useDesignStore() {
         updateElement(targetEl.id, { x: newX, y: newY });
       } else {
         // Multi-element: align relative to selection bounding box
-        const minX = Math.min(...selected.map(el => el.x));
-        const maxX = Math.max(...selected.map(el => el.x + el.width));
-        const minY = Math.min(...selected.map(el => el.y));
-        const maxY = Math.max(...selected.map(el => el.y + el.height));
+        const minX = Math.min(...selected.map((el) => el.x));
+        const maxX = Math.max(...selected.map((el) => el.x + el.width));
+        const minY = Math.min(...selected.map((el) => el.y));
+        const maxY = Math.max(...selected.map((el) => el.y + el.height));
         const midX = (minX + maxX) / 2;
         const midY = (minY + maxY) / 2;
 
-        updateActiveSlide(slide => ({
+        updateActiveSlide((slide) => ({
           ...slide,
-          elements: slide.elements.map(el => {
+          elements: slide.elements.map((el) => {
             if (!project.selectedElementIds.includes(el.id)) return el;
             let newX = el.x;
             let newY = el.y;
 
             switch (alignment) {
-              case 'left':
+              case "left":
                 newX = minX;
                 break;
-              case 'center':
+              case "center":
                 newX = Math.round(midX - el.width / 2);
                 break;
-              case 'right':
+              case "right":
                 newX = maxX - el.width;
                 break;
-              case 'top':
+              case "top":
                 newY = minY;
                 break;
-              case 'middle':
+              case "middle":
                 newY = Math.round(midY - el.height / 2);
                 break;
-              case 'bottom':
+              case "bottom":
                 newY = maxY - el.height;
                 break;
             }
@@ -434,302 +600,433 @@ export function useDesignStore() {
         }));
       }
     },
-    [activeSlide, project.selectedElementIds, updateActiveSlide, updateElement]
+    [activeSlide, project.selectedElementIds, updateActiveSlide, updateElement],
   );
+
+  // Align selected elements to both horizontal center AND vertical middle in a
+  // single history transaction — prevents the double undo-entry that occurs when
+  // callers invoke alignSelectedElement('center') followed immediately by
+  // alignSelectedElement('middle').
+  const alignSelectedElementXY = useCallback(() => {
+    if (project.selectedElementIds.length === 0 || !activeSlide) return;
+    const selected = activeSlide.elements.filter((el) =>
+      project.selectedElementIds.includes(el.id),
+    );
+    if (selected.length === 0) return;
+
+    updateActiveSlide((slide) => ({
+      ...slide,
+      elements: slide.elements.map((el) => {
+        if (!project.selectedElementIds.includes(el.id)) return el;
+        return {
+          ...el,
+          x: Math.round((activeSlide.width - el.width) / 2),
+          y: Math.round((activeSlide.height - el.height) / 2),
+        };
+      }),
+    }));
+  }, [activeSlide, project.selectedElementIds, updateActiveSlide]);
 
   // Select / Deselect all selectable elements
   const selectAllElements = useCallback(() => {
     if (!activeSlide) return;
     const selectableIds = activeSlide.elements
-      .filter(el => !el.locked && !el.hidden)
-      .map(el => el.id);
-    setProject(prev => ({ ...prev, selectedElementIds: selectableIds }));
+      .filter((el) => !el.locked && !el.hidden)
+      .map((el) => el.id);
+    setProject((prev) => ({ ...prev, selectedElementIds: selectableIds }));
   }, [activeSlide]);
 
   const deselectAllElements = useCallback(() => {
-    setProject(prev => ({ ...prev, selectedElementIds: [] }));
+    setProject((prev) => ({ ...prev, selectedElementIds: [] }));
   }, []);
 
   // Distribute spacing evenly horizontally or vertically (for 3+ elements)
-  const distributeSelectedElements = useCallback((direction: 'horizontal' | 'vertical') => {
-    if (project.selectedElementIds.length < 3 || !activeSlide) return;
-    const selected = activeSlide.elements
-      .filter(el => project.selectedElementIds.includes(el.id));
+  const distributeSelectedElements = useCallback(
+    (direction: "horizontal" | "vertical") => {
+      if (project.selectedElementIds.length < 3 || !activeSlide) return;
+      const selected = activeSlide.elements.filter((el) =>
+        project.selectedElementIds.includes(el.id),
+      );
 
-    if (selected.length < 3) return;
+      if (selected.length < 3) return;
 
-    if (direction === 'horizontal') {
-      selected.sort((a, b) => a.x - b.x);
-      const minX = selected[0].x;
-      const lastEl = selected[selected.length - 1];
-      const maxX = lastEl.x + lastEl.width;
-      const totalWidths = selected.reduce((sum, el) => sum + el.width, 0);
-      const totalSpacing = maxX - minX - totalWidths;
-      const gap = totalSpacing / (selected.length - 1);
+      if (direction === "horizontal") {
+        selected.sort((a, b) => a.x - b.x);
+        const minX = selected[0].x;
+        const lastEl = selected[selected.length - 1];
+        const maxX = lastEl.x + lastEl.width;
+        const totalWidths = selected.reduce((sum, el) => sum + el.width, 0);
+        const totalSpacing = maxX - minX - totalWidths;
+        const gap = totalSpacing / (selected.length - 1);
 
-      let currentX = minX;
-      updateActiveSlide(slide => {
-        const posMap = new Map<string, number>();
-        selected.forEach(el => {
-          posMap.set(el.id, Math.round(currentX));
-          currentX += el.width + gap;
-        });
-
-        return {
-          ...slide,
-          elements: slide.elements.map(el => {
-            if (posMap.has(el.id)) {
-              return { ...el, x: posMap.get(el.id)! };
-            }
-            return el;
-          }),
-        };
-      });
-    } else {
-      selected.sort((a, b) => a.y - b.y);
-      const minY = selected[0].y;
-      const lastEl = selected[selected.length - 1];
-      const maxY = lastEl.y + lastEl.height;
-      const totalHeights = selected.reduce((sum, el) => sum + el.height, 0);
-      const totalSpacing = maxY - minY - totalHeights;
-      const gap = totalSpacing / (selected.length - 1);
-
-      let currentY = minY;
-      updateActiveSlide(slide => {
-        const posMap = new Map<string, number>();
-        selected.forEach(el => {
-          posMap.set(el.id, Math.round(currentY));
-          currentY += el.height + gap;
-        });
-
-        return {
-          ...slide,
-          elements: slide.elements.map(el => {
-            if (posMap.has(el.id)) {
-              return { ...el, y: posMap.get(el.id)! };
-            }
-            return el;
-          }),
-        };
-      });
-    }
-  }, [activeSlide, project.selectedElementIds, updateActiveSlide]);
-
-  // Smart Tidy Up: automatically arranges 2+ selected elements into an evenly-spaced row, column, or grid
-  const tidyUpSelectedElements = useCallback((gap: number = 24) => {
-    if (project.selectedElementIds.length < 2 || !activeSlide) return;
-    const selected = activeSlide.elements.filter(el => project.selectedElementIds.includes(el.id));
-    if (selected.length < 2) return;
-
-    const count = selected.length;
-    const minX = Math.min(...selected.map(e => e.x));
-    const minY = Math.min(...selected.map(e => e.y));
-    const maxX = Math.max(...selected.map(e => e.x + e.width));
-    const maxY = Math.max(...selected.map(e => e.y + e.height));
-    const spanX = maxX - minX;
-    const spanY = maxY - minY;
-
-    updateActiveSlide(slide => {
-      const updates = new Map<string, { x: number; y: number }>();
-
-      // Check if grid (e.g. 4, 6, 8, 9 items with both spanX and spanY large)
-      const isGrid = count >= 4 && spanX > 250 && spanY > 200;
-
-      if (isGrid) {
-        const cols = count === 4 ? 2 : count === 6 ? 3 : Math.ceil(Math.sqrt(count));
-        const sorted = [...selected].sort((a, b) => {
-          const rowDiff = Math.round(a.y / 80) - Math.round(b.y / 80);
-          return rowDiff !== 0 ? rowDiff : a.x - b.x;
-        });
-
-        const maxW = Math.max(...selected.map(e => e.width));
-        const maxH = Math.max(...selected.map(e => e.height));
-
-        sorted.forEach((el, idx) => {
-          const col = idx % cols;
-          const row = Math.floor(idx / cols);
-          updates.set(el.id, {
-            x: Math.round(minX + col * (maxW + gap)),
-            y: Math.round(minY + row * (maxH + gap)),
+        let currentX = minX;
+        updateActiveSlide((slide) => {
+          const posMap = new Map<string, number>();
+          selected.forEach((el) => {
+            posMap.set(el.id, Math.round(currentX));
+            currentX += el.width + gap;
           });
-        });
-      } else if (spanX >= spanY) {
-        // Horizontal row
-        const sorted = [...selected].sort((a, b) => a.x - b.x);
-        let currX = minX;
-        const avgY = Math.round(selected.reduce((sum, e) => sum + e.y, 0) / count);
-        sorted.forEach(el => {
-          updates.set(el.id, { x: Math.round(currX), y: avgY });
-          currX += el.width + gap;
+
+          return {
+            ...slide,
+            elements: slide.elements.map((el) => {
+              if (posMap.has(el.id)) {
+                return { ...el, x: posMap.get(el.id)! };
+              }
+              return el;
+            }),
+          };
         });
       } else {
-        // Vertical column
-        const sorted = [...selected].sort((a, b) => a.y - b.y);
-        let currY = minY;
-        const avgX = Math.round(selected.reduce((sum, e) => sum + e.x, 0) / count);
-        sorted.forEach(el => {
-          updates.set(el.id, { x: avgX, y: Math.round(currY) });
-          currY += el.height + gap;
+        selected.sort((a, b) => a.y - b.y);
+        const minY = selected[0].y;
+        const lastEl = selected[selected.length - 1];
+        const maxY = lastEl.y + lastEl.height;
+        const totalHeights = selected.reduce((sum, el) => sum + el.height, 0);
+        const totalSpacing = maxY - minY - totalHeights;
+        const gap = totalSpacing / (selected.length - 1);
+
+        let currentY = minY;
+        updateActiveSlide((slide) => {
+          const posMap = new Map<string, number>();
+          selected.forEach((el) => {
+            posMap.set(el.id, Math.round(currentY));
+            currentY += el.height + gap;
+          });
+
+          return {
+            ...slide,
+            elements: slide.elements.map((el) => {
+              if (posMap.has(el.id)) {
+                return { ...el, y: posMap.get(el.id)! };
+              }
+              return el;
+            }),
+          };
         });
       }
+    },
+    [activeSlide, project.selectedElementIds, updateActiveSlide],
+  );
 
-      return {
-        ...slide,
-        elements: slide.elements.map(el => {
-          if (updates.has(el.id)) {
-            const pos = updates.get(el.id)!;
-            return { ...el, x: pos.x, y: pos.y };
-          }
-          return el;
-        }),
-      };
-    });
-  }, [activeSlide, project.selectedElementIds, updateActiveSlide]);
+  // Smart Tidy Up: automatically arranges 2+ selected elements into an evenly-spaced row, column, or grid
+  const tidyUpSelectedElements = useCallback(
+    (gap: number = 24) => {
+      if (project.selectedElementIds.length < 2 || !activeSlide) return;
+      const selected = activeSlide.elements.filter((el) =>
+        project.selectedElementIds.includes(el.id),
+      );
+      if (selected.length < 2) return;
 
-  const reorderSelectedElement = useCallback((direction: 'front' | 'back' | 'up' | 'down', elementId?: string) => {
-    const targetId = elementId || (project.selectedElementIds.length > 0 ? project.selectedElementIds[0] : null);
-    if (!targetId) return;
+      const count = selected.length;
+      const minX = Math.min(...selected.map((e) => e.x));
+      const minY = Math.min(...selected.map((e) => e.y));
+      const maxX = Math.max(...selected.map((e) => e.x + e.width));
+      const maxY = Math.max(...selected.map((e) => e.y + e.height));
+      const spanX = maxX - minX;
+      const spanY = maxY - minY;
 
-    updateActiveSlide(slide => {
-      const elements = [...slide.elements];
-      const index = elements.findIndex(el => el.id === targetId);
-      if (index === -1) return slide;
+      updateActiveSlide((slide) => {
+        const updates = new Map<string, { x: number; y: number }>();
 
-      const [removed] = elements.splice(index, 1);
-      if (direction === 'front') {
-        elements.push(removed);
-      } else if (direction === 'back') {
-        elements.unshift(removed);
-      } else if (direction === 'up') {
-        elements.splice(Math.min(elements.length, index + 1), 0, removed);
-      } else if (direction === 'down') {
-        elements.splice(Math.max(0, index - 1), 0, removed);
-      }
+        // Check if grid (e.g. 4, 6, 8, 9 items with both spanX and spanY large)
+        const isGrid = count >= 4 && spanX > 250 && spanY > 200;
 
-      // Reassign sequential zIndexes
-      elements.forEach((el, idx) => {
-        el.zIndex = idx + 1;
+        if (isGrid) {
+          const cols =
+            count === 4 ? 2 : count === 6 ? 3 : Math.ceil(Math.sqrt(count));
+          const sorted = [...selected].sort((a, b) => {
+            const rowDiff = Math.round(a.y / 80) - Math.round(b.y / 80);
+            return rowDiff !== 0 ? rowDiff : a.x - b.x;
+          });
+
+          const maxW = Math.max(...selected.map((e) => e.width));
+          const maxH = Math.max(...selected.map((e) => e.height));
+
+          sorted.forEach((el, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            updates.set(el.id, {
+              x: Math.round(minX + col * (maxW + gap)),
+              y: Math.round(minY + row * (maxH + gap)),
+            });
+          });
+        } else if (spanX >= spanY) {
+          // Horizontal row
+          const sorted = [...selected].sort((a, b) => a.x - b.x);
+          let currX = minX;
+          const avgY = Math.round(
+            selected.reduce((sum, e) => sum + e.y, 0) / count,
+          );
+          sorted.forEach((el) => {
+            updates.set(el.id, { x: Math.round(currX), y: avgY });
+            currX += el.width + gap;
+          });
+        } else {
+          // Vertical column
+          const sorted = [...selected].sort((a, b) => a.y - b.y);
+          let currY = minY;
+          const avgX = Math.round(
+            selected.reduce((sum, e) => sum + e.x, 0) / count,
+          );
+          sorted.forEach((el) => {
+            updates.set(el.id, { x: avgX, y: Math.round(currY) });
+            currY += el.height + gap;
+          });
+        }
+
+        return {
+          ...slide,
+          elements: slide.elements.map((el) => {
+            if (updates.has(el.id)) {
+              const pos = updates.get(el.id)!;
+              return { ...el, x: pos.x, y: pos.y };
+            }
+            return el;
+          }),
+        };
       });
+    },
+    [activeSlide, project.selectedElementIds, updateActiveSlide],
+  );
 
-      return { ...slide, elements };
-    });
-  }, [project.selectedElementIds, updateActiveSlide]);
+  const reorderSelectedElement = useCallback(
+    (direction: "front" | "back" | "up" | "down", elementId?: string) => {
+      const targetId =
+        elementId ||
+        (project.selectedElementIds.length > 0
+          ? project.selectedElementIds[0]
+          : null);
+      if (!targetId) return;
+
+      updateActiveSlide((slide) => {
+        const elements = [...slide.elements];
+        const index = elements.findIndex((el) => el.id === targetId);
+        if (index === -1) return slide;
+
+        const [removed] = elements.splice(index, 1);
+        if (direction === "front") {
+          elements.push(removed);
+        } else if (direction === "back") {
+          elements.unshift(removed);
+        } else if (direction === "up") {
+          elements.splice(Math.min(elements.length, index + 1), 0, removed);
+        } else if (direction === "down") {
+          elements.splice(Math.max(0, index - 1), 0, removed);
+        }
+
+        // Reassign sequential zIndexes
+        elements.forEach((el, idx) => {
+          el.zIndex = idx + 1;
+        });
+
+        return { ...slide, elements };
+      });
+    },
+    [project.selectedElementIds, updateActiveSlide],
+  );
 
   // Slide Management
-  const addSlide = useCallback((presetName?: string) => {
-    const preset = PRESET_SIZES.find(p => p.name === presetName) || PRESET_SIZES[0];
-    const newSlide: Slide = {
-      id: `slide_${Date.now()}_${project.slides.length + 1}`,
-      title: `Slide ${project.slides.length + 1}`,
-      background: project.mode === 'slide' ? '#0f172a' : '#ffffff',
-      elements: [],
-      width: preset.width,
-      height: preset.height,
-      presetName: preset.name,
-    };
-
-    setProject(prev => {
-      pushHistory(prev.slides);
-      return {
-        ...prev,
-        slides: [...prev.slides, newSlide],
-        activeSlideId: newSlide.id,
-        selectedElementIds: [],
+  const addSlide = useCallback(
+    (presetName?: string) => {
+      const preset =
+        PRESET_SIZES.find((p) => p.name === presetName) || PRESET_SIZES[0];
+      const newSlide: Slide = {
+        id: genSlideId(),
+        title: `Slide ${project.slides.length + 1}`,
+        background: project.mode === "slide" ? "#0f172a" : "#ffffff",
+        elements: [],
+        width: preset.width,
+        height: preset.height,
+        presetName: preset.name,
       };
-    });
-  }, [project.mode, project.slides.length, pushHistory]);
 
-  const duplicateSlide = useCallback((slideId: string) => {
-    const target = project.slides.find(s => s.id === slideId);
-    if (!target) return;
+      setProject((prev) => {
+        pushHistory(prev.slides);
+        return {
+          ...prev,
+          slides: [...prev.slides, newSlide],
+          activeSlideId: newSlide.id,
+          selectedElementIds: [],
+        };
+      });
+    },
+    [project.mode, project.slides.length, pushHistory],
+  );
 
-    const clone: Slide = {
-      ...JSON.parse(JSON.stringify(target)),
-      id: `slide_${Date.now()}_copy`,
-      title: `${target.title} (Salinan)`,
-      elements: target.elements.map(el => ({
-        ...el,
-        id: `el_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      })),
-    };
+  const duplicateSlide = useCallback(
+    (slideId: string) => {
+      const target = project.slides.find((s) => s.id === slideId);
+      if (!target) return;
 
-    setProject(prev => {
-      pushHistory(prev.slides);
-      const index = prev.slides.findIndex(s => s.id === slideId);
-      const newSlides = [...prev.slides];
-      newSlides.splice(index + 1, 0, clone);
-      return {
-        ...prev,
-        slides: newSlides,
-        activeSlideId: clone.id,
-        selectedElementIds: [],
+      const clone: Slide = {
+        ...JSON.parse(JSON.stringify(target)),
+        id: genSlideId(),
+        title: `${target.title} (Salinan)`,
+        elements: target.elements.map((el) => ({
+          ...el,
+          id: genElementId(),
+        })),
       };
-    });
-  }, [project.slides, pushHistory]);
 
-  const deleteSlide = useCallback((slideId: string) => {
-    if (project.slides.length <= 1) return; // Keep at least one slide
+      setProject((prev) => {
+        pushHistory(prev.slides);
+        const index = prev.slides.findIndex((s) => s.id === slideId);
+        const newSlides = [...prev.slides];
+        newSlides.splice(index + 1, 0, clone);
+        return {
+          ...prev,
+          slides: newSlides,
+          activeSlideId: clone.id,
+          selectedElementIds: [],
+        };
+      });
+    },
+    [project.slides, pushHistory],
+  );
 
-    setProject(prev => {
-      pushHistory(prev.slides);
-      const filtered = prev.slides.filter(s => s.id !== slideId);
-      const nextActiveId = prev.activeSlideId === slideId ? filtered[0].id : prev.activeSlideId;
-      return {
-        ...prev,
-        slides: filtered,
-        activeSlideId: nextActiveId,
-        selectedElementIds: [],
-      };
-    });
-  }, [project.slides.length, pushHistory]);
+  const deleteSlide = useCallback(
+    (slideId: string) => {
+      if (project.slides.length <= 1) return; // Keep at least one slide
 
-  const reorderSlide = useCallback((slideId: string, direction: 'left' | 'right' | 'start' | 'end') => {
-    setProject(prev => {
-      const index = prev.slides.findIndex(s => s.id === slideId);
-      if (index === -1) return prev;
+      setProject((prev) => {
+        pushHistory(prev.slides);
+        const filtered = prev.slides.filter((s) => s.id !== slideId);
+        const nextActiveId =
+          prev.activeSlideId === slideId ? filtered[0].id : prev.activeSlideId;
+        return {
+          ...prev,
+          slides: filtered,
+          activeSlideId: nextActiveId,
+          selectedElementIds: [],
+        };
+      });
+    },
+    [project.slides.length, pushHistory],
+  );
 
-      let targetIndex = index;
-      if (direction === 'left') targetIndex = index - 1;
-      else if (direction === 'right') targetIndex = index + 1;
-      else if (direction === 'start') targetIndex = 0;
-      else if (direction === 'end') targetIndex = prev.slides.length - 1;
+  /** Delete many slides in ONE history entry; always keeps at least one slide. */
+  const deleteSlides = useCallback(
+    (slideIds: string[]) => {
+      if (slideIds.length === 0) return;
+      setProject((prev) => {
+        const ids = new Set(slideIds);
+        let filtered = prev.slides.filter((s) => !ids.has(s.id));
+        if (filtered.length === prev.slides.length) return prev;
+        // Never leave the deck empty: keep the first slide that was selected.
+        if (filtered.length === 0) filtered = [prev.slides[0]];
+        pushHistory(prev.slides);
+        const nextActiveId = filtered.some((s) => s.id === prev.activeSlideId)
+          ? prev.activeSlideId
+          : filtered[0].id;
+        return {
+          ...prev,
+          slides: filtered,
+          activeSlideId: nextActiveId,
+          selectedElementIds: [],
+        };
+      });
+    },
+    [pushHistory],
+  );
 
-      if (targetIndex < 0 || targetIndex >= prev.slides.length || targetIndex === index) return prev;
+  /** Duplicate many slides in ONE history entry, each copy placed after its source. */
+  const duplicateSlides = useCallback(
+    (slideIds: string[]) => {
+      if (slideIds.length === 0) return;
+      setProject((prev) => {
+        const ids = new Set(slideIds);
+        const next: Slide[] = [];
+        let lastCloneId = prev.activeSlideId;
+        for (const s of prev.slides) {
+          next.push(s);
+          if (ids.has(s.id)) {
+            const clone: Slide = {
+              ...JSON.parse(JSON.stringify(s)),
+              id: genSlideId(),
+              title: `${s.title} (Salinan)`,
+              elements: s.elements.map((el) => ({ ...el, id: genElementId() })),
+            };
+            lastCloneId = clone.id;
+            next.push(clone);
+          }
+        }
+        if (next.length === prev.slides.length) return prev;
+        pushHistory(prev.slides);
+        return {
+          ...prev,
+          slides: next,
+          activeSlideId: lastCloneId,
+          selectedElementIds: [],
+        };
+      });
+    },
+    [pushHistory],
+  );
 
-      pushHistory(prev.slides);
-      const newSlides = [...prev.slides];
-      const [moved] = newSlides.splice(index, 1);
-      newSlides.splice(targetIndex, 0, moved);
+  const reorderSlide = useCallback(
+    (slideId: string, direction: "left" | "right" | "start" | "end") => {
+      setProject((prev) => {
+        const index = prev.slides.findIndex((s) => s.id === slideId);
+        if (index === -1) return prev;
 
-      return {
-        ...prev,
-        slides: newSlides,
-        activeSlideId: moved.id,
-      };
-    });
-  }, [pushHistory]);
+        let targetIndex = index;
+        if (direction === "left") targetIndex = index - 1;
+        else if (direction === "right") targetIndex = index + 1;
+        else if (direction === "start") targetIndex = 0;
+        else if (direction === "end") targetIndex = prev.slides.length - 1;
 
-  const moveSlideToIndex = useCallback((slideId: string, targetIndex: number) => {
-    setProject(prev => {
-      const index = prev.slides.findIndex(s => s.id === slideId);
-      if (index === -1) return prev;
-      if (targetIndex < 0 || targetIndex >= prev.slides.length || targetIndex === index) return prev;
+        if (
+          targetIndex < 0 ||
+          targetIndex >= prev.slides.length ||
+          targetIndex === index
+        )
+          return prev;
 
-      pushHistory(prev.slides);
-      const newSlides = [...prev.slides];
-      const [moved] = newSlides.splice(index, 1);
-      newSlides.splice(targetIndex, 0, moved);
+        pushHistory(prev.slides);
+        const newSlides = [...prev.slides];
+        const [moved] = newSlides.splice(index, 1);
+        newSlides.splice(targetIndex, 0, moved);
 
-      return {
-        ...prev,
-        slides: newSlides,
-        activeSlideId: moved.id,
-      };
-    });
-  }, [pushHistory]);
+        return {
+          ...prev,
+          slides: newSlides,
+          activeSlideId: moved.id,
+        };
+      });
+    },
+    [pushHistory],
+  );
+
+  const moveSlideToIndex = useCallback(
+    (slideId: string, targetIndex: number) => {
+      setProject((prev) => {
+        const index = prev.slides.findIndex((s) => s.id === slideId);
+        if (index === -1) return prev;
+        if (
+          targetIndex < 0 ||
+          targetIndex >= prev.slides.length ||
+          targetIndex === index
+        )
+          return prev;
+
+        pushHistory(prev.slides);
+        const newSlides = [...prev.slides];
+        const [moved] = newSlides.splice(index, 1);
+        newSlides.splice(targetIndex, 0, moved);
+
+        return {
+          ...prev,
+          slides: newSlides,
+          activeSlideId: moved.id,
+        };
+      });
+    },
+    [pushHistory],
+  );
 
   const reverseSlidesOrder = useCallback(() => {
-    setProject(prev => {
+    setProject((prev) => {
       if (prev.slides.length <= 1) return prev;
       pushHistory(prev.slides);
       return {
@@ -740,56 +1037,62 @@ export function useDesignStore() {
   }, [pushHistory]);
 
   // Load a complete template
-  const loadTemplate = useCallback((template: typeof TEMPLATES[0]) => {
-    pushHistory(project.slides);
-    setProject(prev => ({
-      ...prev,
-      mode: template.category,
-      slides: JSON.parse(JSON.stringify(template.slides)),
-      activeSlideId: template.slides[0].id,
-      selectedElementIds: [],
-    }));
-  }, [project.slides, pushHistory]);
+  const loadTemplate = useCallback(
+    (template: (typeof TEMPLATES)[0]) => {
+      pushHistory(project.slides);
+      setProject((prev) => ({
+        ...prev,
+        mode: template.category,
+        slides: JSON.parse(JSON.stringify(template.slides)),
+        activeSlideId: template.slides[0].id,
+        selectedElementIds: [],
+      }));
+    },
+    [project.slides, pushHistory],
+  );
 
   // Append template slides to the current project without losing existing work
-  const appendTemplateSlides = useCallback((template: typeof TEMPLATES[0]) => {
-    pushHistory(project.slides);
+  const appendTemplateSlides = useCallback(
+    (template: (typeof TEMPLATES)[0]) => {
+      pushHistory(project.slides);
 
-    // Deep clone template slides and assign brand new unique IDs to slides and elements
-    const newSlides: Slide[] = template.slides.map((s, sIndex) => {
-      const newSlideId = `slide_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${sIndex}`;
-      return {
-        ...JSON.parse(JSON.stringify(s)),
-        id: newSlideId,
-        title: `${s.title} (${template.name})`,
-        elements: s.elements.map(el => ({
-          ...JSON.parse(JSON.stringify(el)),
-          id: `el_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        })),
-      };
-    });
+      // Deep clone template slides and assign brand new unique IDs to slides and elements
+      const newSlides: Slide[] = template.slides.map((s, sIndex) => {
+        const newSlideId = genSlideId();
+        return {
+          ...JSON.parse(JSON.stringify(s)),
+          id: newSlideId,
+          title: `${s.title} (${template.name})`,
+          elements: s.elements.map((el) => ({
+            ...JSON.parse(JSON.stringify(el)),
+            id: genElementId(),
+          })),
+        };
+      });
 
-    setProject(prev => {
-      const combined = [...prev.slides, ...newSlides];
-      return {
-        ...prev,
-        slides: combined,
-        activeSlideId: newSlides[0]?.id || prev.activeSlideId,
-        selectedElementIds: [],
-      };
-    });
-  }, [project.slides, pushHistory]);
+      setProject((prev) => {
+        const combined = [...prev.slides, ...newSlides];
+        return {
+          ...prev,
+          slides: combined,
+          activeSlideId: newSlides[0]?.id || prev.activeSlideId,
+          selectedElementIds: [],
+        };
+      });
+    },
+    [project.slides, pushHistory],
+  );
 
   // Save project as JSON file
   const saveProjectToFile = useCallback(() => {
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
-      JSON.stringify(project, null, 2)
+      JSON.stringify(project, null, 2),
     )}`;
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', jsonString);
+    const downloadAnchor = document.createElement("a");
+    downloadAnchor.setAttribute("href", jsonString);
     downloadAnchor.setAttribute(
-      'download',
-      `${project.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.designflow.json`
+      "download",
+      `${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.designflow.json`,
     );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
@@ -797,26 +1100,34 @@ export function useDesignStore() {
   }, [project]);
 
   // Load project from parsed JSON
-  const loadProjectData = useCallback((importedProject: DesignProject) => {
-    pushHistory(project.slides);
-    setProject(prev => ({
-      ...importedProject,
-      activeSlideId: importedProject.slides[0]?.id || prev.activeSlideId,
-      scale: prev.scale,
-      panX: prev.panX,
-      panY: prev.panY,
-    }));
-  }, [project.slides, pushHistory]);
+  const loadProjectData = useCallback(
+    (importedProject: DesignProject) => {
+      pushHistory(project.slides);
+      setProject((prev) => ({
+        ...importedProject,
+        activeSlideId: importedProject.slides[0]?.id || prev.activeSlideId,
+        scale: prev.scale,
+        panX: prev.panX,
+        panY: prev.panY,
+      }));
+    },
+    [project.slides, pushHistory],
+  );
 
   // Global Find and Replace across elements and slide meta
   const replaceTextInElements = useCallback(
-    (findText: string, replaceText: string, scope: 'active' | 'all' = 'active', matchCase: boolean = false): number => {
+    (
+      findText: string,
+      replaceText: string,
+      scope: "active" | "all" = "active",
+      matchCase: boolean = false,
+    ): number => {
       if (!findText) return 0;
       pushHistory(project.slides);
 
       let replaceCount = 0;
-      const flags = matchCase ? 'g' : 'gi';
-      const escapedFind = findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const flags = matchCase ? "g" : "gi";
+      const escapedFind = findText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = new RegExp(escapedFind, flags);
 
       const replaceInField = (val?: string): string | undefined => {
@@ -829,8 +1140,9 @@ export function useDesignStore() {
         return val;
       };
 
-      const newSlides = project.slides.map(slide => {
-        if (scope === 'active' && slide.id !== project.activeSlideId) return slide;
+      const newSlides = project.slides.map((slide) => {
+        if (scope === "active" && slide.id !== project.activeSlideId)
+          return slide;
 
         let slideTitle = slide.title;
         let slideNotes = slide.notes;
@@ -838,7 +1150,7 @@ export function useDesignStore() {
         if (slideTitle) slideTitle = replaceInField(slideTitle) || slideTitle;
         if (slideNotes) slideNotes = replaceInField(slideNotes);
 
-        const newElements = slide.elements.map(el => {
+        const newElements = slide.elements.map((el) => {
           let updated = { ...el };
           let changed = false;
 
@@ -853,35 +1165,47 @@ export function useDesignStore() {
             return val;
           };
 
-          if (updated.content) updated.content = replaceInElField(updated.content);
-          if (updated.subTitle) updated.subTitle = replaceInElField(updated.subTitle);
-          if (updated.badgeText) updated.badgeText = replaceInElField(updated.badgeText);
-          if (updated.placeholder) updated.placeholder = replaceInElField(updated.placeholder);
+          if (updated.content)
+            updated.content = replaceInElField(updated.content);
+          if (updated.subTitle)
+            updated.subTitle = replaceInElField(updated.subTitle);
+          if (updated.badgeText)
+            updated.badgeText = replaceInElField(updated.badgeText);
+          if (updated.placeholder)
+            updated.placeholder = replaceInElField(updated.placeholder);
 
           return changed ? updated : el;
         });
 
-        return { ...slide, title: slideTitle, notes: slideNotes, elements: newElements };
+        return {
+          ...slide,
+          title: slideTitle,
+          notes: slideNotes,
+          elements: newElements,
+        };
       });
 
       if (replaceCount > 0) {
-        setProject(prev => ({ ...prev, slides: newSlides }));
+        setProject((prev) => ({ ...prev, slides: newSlides }));
       }
 
       return replaceCount;
     },
-    [project.slides, project.activeSlideId, pushHistory]
+    [project.slides, project.activeSlideId, pushHistory],
   );
 
   // Reset to clean initial default project
   const resetProjectToDefault = useCallback(() => {
     const initialTemplate = TEMPLATES[0];
     localStorage.removeItem(AUTOSAVE_STORAGE_KEY);
+    sessionStorage.removeItem(UNDO_STORAGE_KEY);
+    pastRef.current = [];
+    futureRef.current = [];
     pushHistory(project.slides);
     setProject({
-      id: `proj_${Date.now()}`,
-      title: 'Naskah Presentasi Sidang Skripsi',
-      mode: 'slide',
+      id: genProjectId(),
+      title: "Naskah Presentasi Sidang Skripsi",
+      mode: "slide",
       slides: JSON.parse(JSON.stringify(initialTemplate.slides)),
       activeSlideId: initialTemplate.slides[0].id,
       selectedElementIds: [],
@@ -904,19 +1228,23 @@ export function useDesignStore() {
       textColor: string;
     }) => {
       pushHistory(project.slides);
-      setProject(prev => {
-        const newSlides = prev.slides.map(slide => {
+      setProject((prev) => {
+        const newSlides = prev.slides.map((slide) => {
           if (slide.id !== prev.activeSlideId) return slide;
-          const newElements = slide.elements.map(el => {
+          const newElements = slide.elements.map((el) => {
             const updated = { ...el };
-            if (['button', 'metric-card', 'badge-shape', 'chart'].includes(el.type)) {
+            if (
+              ["button", "metric-card", "badge-shape", "chart"].includes(
+                el.type,
+              )
+            ) {
               updated.fill = theme.primaryAccent;
-            } else if (['card', 'rect'].includes(el.type)) {
+            } else if (["card", "rect"].includes(el.type)) {
               updated.fill = theme.cardFill;
             }
-            if (['heading'].includes(el.type)) {
-              updated.color = '#ffffff';
-            } else if (['text', 'quote'].includes(el.type)) {
+            if (["heading"].includes(el.type)) {
+              updated.color = "#ffffff";
+            } else if (["text", "quote"].includes(el.type)) {
               updated.color = theme.textColor;
             }
             return updated;
@@ -930,7 +1258,7 @@ export function useDesignStore() {
         return { ...prev, slides: newSlides };
       });
     },
-    [project.slides, pushHistory]
+    [project.slides, pushHistory],
   );
 
   // Invert active slide background & element colors (Dark ⇄ Light)
@@ -939,42 +1267,58 @@ export function useDesignStore() {
     pushHistory(project.slides);
 
     const isCurrentlyDark =
-      activeSlide.background.startsWith('#0') ||
-      activeSlide.background.startsWith('#1') ||
-      activeSlide.background.includes('#090d16') ||
-      activeSlide.background.includes('#0f172a');
+      activeSlide.background.startsWith("#0") ||
+      activeSlide.background.startsWith("#1") ||
+      activeSlide.background.includes("#090d16") ||
+      activeSlide.background.includes("#0f172a");
 
-    const newBg = isCurrentlyDark ? '#f8fafc' : '#090d16';
+    const newBg = isCurrentlyDark ? "#f8fafc" : "#090d16";
 
-    const newElements = activeSlide.elements.map(el => {
+    const newElements = activeSlide.elements.map((el) => {
       let updated = { ...el };
 
       if (isCurrentlyDark) {
-        if (!el.color || el.color.startsWith('#f') || el.color.startsWith('#e') || el.color === '#ffffff') {
-          updated.color = '#0f172a';
-        } else if (el.color === '#94a3b8' || el.color === '#cbd5e1') {
-          updated.color = '#475569';
+        if (
+          !el.color ||
+          el.color.startsWith("#f") ||
+          el.color.startsWith("#e") ||
+          el.color === "#ffffff"
+        ) {
+          updated.color = "#0f172a";
+        } else if (el.color === "#94a3b8" || el.color === "#cbd5e1") {
+          updated.color = "#475569";
         }
-        if (el.fill && (el.fill.startsWith('#0') || el.fill.startsWith('#1') || el.fill.startsWith('rgba(30') || el.fill.startsWith('rgba(59'))) {
-          updated.fill = '#ffffff';
-          updated.stroke = '#cbd5e1';
+        if (
+          el.fill &&
+          (el.fill.startsWith("#0") ||
+            el.fill.startsWith("#1") ||
+            el.fill.startsWith("rgba(30") ||
+            el.fill.startsWith("rgba(59"))
+        ) {
+          updated.fill = "#ffffff";
+          updated.stroke = "#cbd5e1";
         }
       } else {
-        if (!el.color || el.color.startsWith('#0') || el.color.startsWith('#1') || el.color === '#0f172a') {
-          updated.color = '#f8fafc';
-        } else if (el.color === '#475569' || el.color === '#64748b') {
-          updated.color = '#94a3b8';
+        if (
+          !el.color ||
+          el.color.startsWith("#0") ||
+          el.color.startsWith("#1") ||
+          el.color === "#0f172a"
+        ) {
+          updated.color = "#f8fafc";
+        } else if (el.color === "#475569" || el.color === "#64748b") {
+          updated.color = "#94a3b8";
         }
-        if (el.fill && (el.fill.startsWith('#f') || el.fill === '#ffffff')) {
-          updated.fill = '#131b2e';
-          updated.stroke = '#1e293b';
+        if (el.fill && (el.fill.startsWith("#f") || el.fill === "#ffffff")) {
+          updated.fill = "#131b2e";
+          updated.stroke = "#1e293b";
         }
       }
 
       return updated;
     });
 
-    updateActiveSlide(slide => ({
+    updateActiveSlide((slide) => ({
       ...slide,
       background: newBg,
       elements: newElements,
@@ -989,12 +1333,15 @@ export function useDesignStore() {
       const targetFrom = fromColor.toLowerCase();
       let changedCount = 0;
 
-      setProject(prev => ({
+      setProject((prev) => ({
         ...prev,
-        slides: prev.slides.map(slide => ({
+        slides: prev.slides.map((slide) => ({
           ...slide,
-          background: slide.background.toLowerCase() === targetFrom ? (changedCount++, toColor) : slide.background,
-          elements: slide.elements.map(el => {
+          background:
+            slide.background.toLowerCase() === targetFrom
+              ? (changedCount++, toColor)
+              : slide.background,
+          elements: slide.elements.map((el) => {
             const updated = { ...el };
             if (el.fill && el.fill.toLowerCase() === targetFrom) {
               updated.fill = toColor;
@@ -1015,19 +1362,19 @@ export function useDesignStore() {
 
       return changedCount;
     },
-    [project.slides, pushHistory]
+    [project.slides, pushHistory],
   );
 
   // Batch Update Transitions across all slides
   const batchUpdateSlideTransitions = useCallback(
-    (transition: Slide['transition']) => {
+    (transition: Slide["transition"]) => {
       pushHistory(project.slides);
-      setProject(prev => ({
+      setProject((prev) => ({
         ...prev,
-        slides: prev.slides.map(s => ({ ...s, transition })),
+        slides: prev.slides.map((s) => ({ ...s, transition })),
       }));
     },
-    [project.slides, pushHistory]
+    [project.slides, pushHistory],
   );
 
   return {
@@ -1043,11 +1390,13 @@ export function useDesignStore() {
     addElement,
     addElements,
     updateElement,
+    propagateSymbolUpdate,
     updateSelectedElements,
     updateElementLive,
     moveSelectedElementsLive,
     commitHistory,
     updateSlideSettings,
+    updateActiveSlideElements,
     deleteSelectedElements,
     deleteElementById,
     toggleLockElement,
@@ -1059,6 +1408,7 @@ export function useDesignStore() {
     ungroupSelectedElements,
     nudgeSelectedElements,
     alignSelectedElement,
+    alignSelectedElementXY,
     distributeSelectedElements,
     tidyUpSelectedElements,
     selectAllElements,
@@ -1067,6 +1417,8 @@ export function useDesignStore() {
     addSlide,
     duplicateSlide,
     deleteSlide,
+    deleteSlides,
+    duplicateSlides,
     reorderSlide,
     moveSlideToIndex,
     reverseSlidesOrder,

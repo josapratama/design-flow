@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   QrCode,
   BarChart3,
@@ -7,10 +7,15 @@ import {
   Plus,
   Trash2,
   Upload,
-} from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
-import { DesignElement } from '../../../types';
-import { explodeNavbar, explodeBottomNav } from '../../../utils/componentExploder';
+} from "lucide-react";
+import * as LucideIcons from "lucide-react";
+import { DesignElement } from "../../../types";
+import {
+  explodeNavbar,
+  explodeBottomNav,
+  explodeCompound,
+  isExplodable,
+} from "../../../utils/componentExploder";
 
 interface SpecialComponentsSectionProps {
   element: DesignElement;
@@ -20,10 +25,15 @@ interface SpecialComponentsSectionProps {
   iconFilter: string;
   setIconFilter: (filter: string) => void;
   filteredIcons: string[];
-  onExplodeElement?: (elementId: string, replacementElements: DesignElement[]) => void;
+  onExplodeElement?: (
+    elementId: string,
+    replacementElements: DesignElement[],
+  ) => void;
 }
 
-export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> = ({
+export const SpecialComponentsSection: React.FC<
+  SpecialComponentsSectionProps
+> = ({
   element,
   handleChange,
   showIconPicker,
@@ -33,27 +43,27 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
   filteredIcons,
   onExplodeElement,
 }) => {
-  const [csvRawInput, setCsvRawInput] = useState('');
+  const [csvRawInput, setCsvRawInput] = useState("");
   const [showCsvImporter, setShowCsvImporter] = useState(false);
 
   const handleApplyChartCsv = (raw: string) => {
     const lines = raw
       .split(/\r?\n/)
-      .map(l => l.trim())
+      .map((l) => l.trim())
       .filter(Boolean);
     const parsed: { label: string; value: number }[] = [];
 
     for (const line of lines) {
-      const parts = line.includes('\t')
-        ? line.split('\t')
-        : line.includes(';')
-        ? line.split(';')
-        : line.includes('|')
-        ? line.split('|')
-        : line.split(',');
+      const parts = line.includes("\t")
+        ? line.split("\t")
+        : line.includes(";")
+          ? line.split(";")
+          : line.includes("|")
+            ? line.split("|")
+            : line.split(",");
       if (parts.length >= 2) {
         const label = parts[0].trim();
-        const num = parseFloat(parts[1].replace(/[^0-9.-]/g, ''));
+        const num = parseFloat(parts[1].replace(/[^0-9.-]/g, ""));
         if (label && !isNaN(num)) {
           parsed.push({ label, value: num });
         }
@@ -61,8 +71,8 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
     }
 
     if (parsed.length > 0) {
-      handleChange('chartData', parsed);
-      setCsvRawInput('');
+      handleChange("chartData", parsed);
+      setCsvRawInput("");
       setShowCsvImporter(false);
     }
   };
@@ -70,37 +80,37 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
   const handleApplyTableCsv = (raw: string) => {
     const lines = raw
       .split(/\r?\n/)
-      .map(l => l.trim())
+      .map((l) => l.trim())
       .filter(Boolean);
     if (lines.length === 0) return;
 
-    const formattedRows = lines.map(line => {
-      const cells = line.includes('\t')
-        ? line.split('\t')
-        : line.includes(';')
-        ? line.split(';')
-        : line.includes('|')
-        ? line.split('|')
-        : line.split(',');
-      return cells.map(c => c.trim()).join(' | ');
+    const formattedRows = lines.map((line) => {
+      const cells = line.includes("\t")
+        ? line.split("\t")
+        : line.includes(";")
+          ? line.split(";")
+          : line.includes("|")
+            ? line.split("|")
+            : line.split(",");
+      return cells.map((c) => c.trim()).join(" | ");
     });
 
-    handleChange('content', formattedRows.join('\n'));
-    setCsvRawInput('');
+    handleChange("content", formattedRows.join("\n"));
+    setCsvRawInput("");
     setShowCsvImporter(false);
   };
 
   const handleCsvFileUpload = (
     e: React.ChangeEvent<HTMLInputElement>,
-    mode: 'chart' | 'table'
+    mode: "chart" | "table",
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = (ev) => {
       const text = ev.target?.result as string;
       if (text) {
-        if (mode === 'chart') handleApplyChartCsv(text);
+        if (mode === "chart") handleApplyChartCsv(text);
         else handleApplyTableCsv(text);
       }
     };
@@ -110,153 +120,156 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
   return (
     <>
       {/* Pengaturan Khusus Grafik Data (Chart) + CSV / Spreadsheet Importer */}
-      {element.type === 'chart' && (() => {
-        const currentData = element.chartData || [
-          { label: 'Q1', value: 45 },
-          { label: 'Q2', value: 78 },
-          { label: 'Q3', value: 55 },
-          { label: 'Q4', value: 92 },
-        ];
-        return (
-          <div className="space-y-2.5 p-3 bg-slate-950/80 border border-indigo-500/30 rounded-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-indigo-400">
-                <BarChart3 className="w-4 h-4" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">
-                  Data & Tipe Grafik
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCsvImporter(!showCsvImporter)}
-                className="px-2 py-0.5 rounded bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[10px] font-semibold flex items-center gap-1 transition-colors"
-              >
-                <FileSpreadsheet className="w-3 h-3" />
-                <span>{showCsvImporter ? 'Tutup CSV' : 'Impor CSV'}</span>
-              </button>
-            </div>
-
-            {/* Chart Type Selector */}
-            <div className="grid grid-cols-3 gap-1">
-              {[
-                { id: 'bar', label: 'Bar' },
-                { id: 'line', label: 'Line' },
-                { id: 'donut', label: 'Donut' },
-              ].map(t => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleChange('chartType', t.id)}
-                  className={`py-1 rounded text-[10px] font-semibold border transition-all ${
-                    (element.chartType || 'bar') === t.id
-                      ? 'bg-indigo-600 border-indigo-500 text-white shadow'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {/* CSV / Excel Paste Importer */}
-            {showCsvImporter && (
-              <div className="p-2.5 rounded-lg bg-slate-900 border border-indigo-500/40 space-y-2 animate-in fade-in duration-100">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-semibold text-indigo-300">
-                    Paste CSV / Excel (Label, Nilai)
+      {element.type === "chart" &&
+        (() => {
+          const currentData = element.chartData || [
+            { label: "Q1", value: 45 },
+            { label: "Q2", value: 78 },
+            { label: "Q3", value: 55 },
+            { label: "Q4", value: 92 },
+          ];
+          return (
+            <div className="space-y-2.5 p-3 bg-slate-950/80 border border-indigo-500/30 rounded-xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-indigo-400">
+                  <BarChart3 className="w-4 h-4" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider">
+                    Data & Tipe Grafik
                   </span>
-                  <label className="text-[10px] text-cyan-400 hover:underline cursor-pointer flex items-center gap-1">
-                    <Upload className="w-3 h-3" />
-                    <span>File .csv</span>
-                    <input
-                      type="file"
-                      accept=".csv,.txt,.tsv"
-                      className="hidden"
-                      onChange={e => handleCsvFileUpload(e, 'chart')}
-                    />
-                  </label>
                 </div>
-                <textarea
-                  rows={3}
-                  value={csvRawInput}
-                  onChange={e => setCsvRawInput(e.target.value)}
-                  placeholder={`Januari, 65\nFebruari, 82\nMaret, 94`}
-                  className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-[11px] font-mono text-slate-200 outline-none focus:border-indigo-500"
-                />
                 <button
                   type="button"
-                  onClick={() => handleApplyChartCsv(csvRawInput)}
-                  className="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition-colors"
+                  onClick={() => setShowCsvImporter(!showCsvImporter)}
+                  className="px-2 py-0.5 rounded bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[10px] font-semibold flex items-center gap-1 transition-colors"
                 >
-                  Terapkan Data CSV ke Grafik
+                  <FileSpreadsheet className="w-3 h-3" />
+                  <span>{showCsvImporter ? "Tutup CSV" : "Impor CSV"}</span>
                 </button>
               </div>
-            )}
 
-            {/* Interactive Data Rows */}
-            <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
-              {currentData.map((row, idx) => (
-                <div key={idx} className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={row.label}
-                    onChange={e => {
-                      const next = currentData.map((r, i) =>
-                        i === idx ? { ...r, label: e.target.value } : r
-                      );
-                      handleChange('chartData', next);
-                    }}
-                    placeholder="Label"
-                    className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-indigo-500"
-                  />
-                  <input
-                    type="number"
-                    value={row.value}
-                    onChange={e => {
-                      const next = currentData.map((r, i) =>
-                        i === idx ? { ...r, value: Number(e.target.value) || 0 } : r
-                      );
-                      handleChange('chartData', next);
-                    }}
-                    className="w-16 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-[11px] font-mono text-indigo-300 outline-none focus:border-indigo-500"
+              {/* Chart Type Selector */}
+              <div className="grid grid-cols-3 gap-1">
+                {[
+                  { id: "bar", label: "Bar" },
+                  { id: "line", label: "Line" },
+                  { id: "donut", label: "Donut" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => handleChange("chartType", t.id)}
+                    className={`py-1 rounded text-[10px] font-semibold border transition-all ${
+                      (element.chartType || "bar") === t.id
+                        ? "bg-indigo-600 border-indigo-500 text-white shadow"
+                        : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* CSV / Excel Paste Importer */}
+              {showCsvImporter && (
+                <div className="p-2.5 rounded-lg bg-slate-900 border border-indigo-500/40 space-y-2 animate-in fade-in duration-100">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-semibold text-indigo-300">
+                      Paste CSV / Excel (Label, Nilai)
+                    </span>
+                    <label className="text-[10px] text-cyan-400 hover:underline cursor-pointer flex items-center gap-1">
+                      <Upload className="w-3 h-3" />
+                      <span>File .csv</span>
+                      <input
+                        type="file"
+                        accept=".csv,.txt,.tsv"
+                        className="hidden"
+                        onChange={(e) => handleCsvFileUpload(e, "chart")}
+                      />
+                    </label>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={csvRawInput}
+                    onChange={(e) => setCsvRawInput(e.target.value)}
+                    placeholder={`Januari, 65\nFebruari, 82\nMaret, 94`}
+                    className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-[11px] font-mono text-slate-200 outline-none focus:border-indigo-500"
                   />
                   <button
                     type="button"
-                    disabled={currentData.length <= 2}
-                    onClick={() => {
-                      handleChange(
-                        'chartData',
-                        currentData.filter((_, i) => i !== idx)
-                      );
-                    }}
-                    className="p-1 text-slate-500 hover:text-rose-400 disabled:opacity-25"
-                    title="Hapus baris"
+                    onClick={() => handleApplyChartCsv(csvRawInput)}
+                    className="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition-colors"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    Terapkan Data CSV ke Grafik
                   </button>
                 </div>
-              ))}
-            </div>
+              )}
 
-            <button
-              type="button"
-              onClick={() =>
-                handleChange('chartData', [
-                  ...currentData,
-                  { label: `Data ${currentData.length + 1}`, value: 50 },
-                ])
-              }
-              className="w-full py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors"
-            >
-              <Plus className="w-3 h-3 text-indigo-400" />
-              <span>Tambah Baris Data</span>
-            </button>
-          </div>
-        );
-      })()}
+              {/* Interactive Data Rows */}
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                {currentData.map((row, idx) => (
+                  <div key={idx} className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={row.label}
+                      onChange={(e) => {
+                        const next = currentData.map((r, i) =>
+                          i === idx ? { ...r, label: e.target.value } : r,
+                        );
+                        handleChange("chartData", next);
+                      }}
+                      placeholder="Label"
+                      className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-indigo-500"
+                    />
+                    <input
+                      type="number"
+                      value={row.value}
+                      onChange={(e) => {
+                        const next = currentData.map((r, i) =>
+                          i === idx
+                            ? { ...r, value: Number(e.target.value) || 0 }
+                            : r,
+                        );
+                        handleChange("chartData", next);
+                      }}
+                      className="w-16 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-[11px] font-mono text-indigo-300 outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      disabled={currentData.length <= 2}
+                      onClick={() => {
+                        handleChange(
+                          "chartData",
+                          currentData.filter((_, i) => i !== idx),
+                        );
+                      }}
+                      className="p-1 text-slate-500 hover:text-rose-400 disabled:opacity-25"
+                      title="Hapus baris"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  handleChange("chartData", [
+                    ...currentData,
+                    { label: `Data ${currentData.length + 1}`, value: 50 },
+                  ])
+                }
+                className="w-full py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors"
+              >
+                <Plus className="w-3 h-3 text-indigo-400" />
+                <span>Tambah Baris Data</span>
+              </button>
+            </div>
+          );
+        })()}
 
       {/* Pengaturan Khusus Tabel Data + CSV / Spreadsheet Importer */}
-      {element.type === 'table' && (
+      {element.type === "table" && (
         <div className="space-y-2.5 p-3 bg-slate-950/80 border border-emerald-500/30 rounded-xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-emerald-400">
@@ -271,7 +284,7 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
               className="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold flex items-center gap-1 transition-colors"
             >
               <FileSpreadsheet className="w-3 h-3" />
-              <span>{showCsvImporter ? 'Tutup CSV' : 'Impor CSV / Excel'}</span>
+              <span>{showCsvImporter ? "Tutup CSV" : "Impor CSV / Excel"}</span>
             </button>
           </div>
 
@@ -288,14 +301,14 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
                     type="file"
                     accept=".csv,.txt,.tsv"
                     className="hidden"
-                    onChange={e => handleCsvFileUpload(e, 'table')}
+                    onChange={(e) => handleCsvFileUpload(e, "table")}
                   />
                 </label>
               </div>
               <textarea
                 rows={4}
                 value={csvRawInput}
-                onChange={e => setCsvRawInput(e.target.value)}
+                onChange={(e) => setCsvRawInput(e.target.value)}
                 placeholder={`Metrik, Target, Realisasi, Status\nAkurasi, 95%, 99.4%, Tercapai\nLatensi, 20ms, 11ms, Optimal`}
                 className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-[11px] font-mono text-slate-200 outline-none focus:border-emerald-500"
               />
@@ -309,13 +322,15 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
             </div>
           )}
           <p className="text-[10px] text-slate-400 leading-relaxed">
-            Pisahkan kolom dengan tanda <code className="text-emerald-300 font-mono">|</code> pada kolom Teks Utama di bawah, atau gunakan fitur Impor CSV di atas.
+            Pisahkan kolom dengan tanda{" "}
+            <code className="text-emerald-300 font-mono">|</code> pada kolom
+            Teks Utama di bawah, atau gunakan fitur Impor CSV di atas.
           </p>
         </div>
       )}
 
       {/* Pengaturan Khusus QR Code Interaktif */}
-      {element.type === 'qr-code' && (
+      {element.type === "qr-code" && (
         <div className="space-y-2.5 p-3 bg-slate-950/70 border border-indigo-500/30 rounded-xl">
           <div className="flex items-center gap-1.5 text-indigo-400">
             <QrCode className="w-4 h-4" />
@@ -324,21 +339,25 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
             </span>
           </div>
           <div>
-            <label className="text-[10px] text-slate-400 block mb-1">Tautan Web / URL Tujuan</label>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Tautan Web / URL Tujuan
+            </label>
             <input
               type="url"
-              value={element.content || ''}
-              onChange={e => handleChange('content', e.target.value)}
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
               placeholder="https://linkedin.com/in/username"
               className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-indigo-300 font-mono outline-none focus:border-indigo-500"
             />
           </div>
           <div>
-            <label className="text-[10px] text-slate-400 block mb-1">Label / Keterangan di Bawah</label>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Label / Keterangan di Bawah
+            </label>
             <input
               type="text"
-              value={element.subTitle || ''}
-              onChange={e => handleChange('subTitle', e.target.value)}
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
               placeholder="Pindai untuk Unduh Materi"
               className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500"
             />
@@ -347,7 +366,7 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
       )}
 
       {/* Pengaturan Khusus Progress Bar */}
-      {element.type === 'progress-bar' && (
+      {element.type === "progress-bar" && (
         <div className="space-y-2.5 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <span className="text-[10px] font-semibold text-teal-400 uppercase tracking-wider block">
             Pengaturan Progress Bar
@@ -355,23 +374,27 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
           <div>
             <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
               <span>Nilai Capaian</span>
-              <span className="font-mono font-bold text-teal-400">{element.content || '75'}%</span>
+              <span className="font-mono font-bold text-teal-400">
+                {element.content || "75"}%
+              </span>
             </div>
             <input
               type="range"
               min="0"
               max="100"
-              value={parseInt(element.content || '75', 10) || 75}
-              onChange={e => handleChange('content', e.target.value)}
+              value={parseInt(element.content || "75", 10) || 75}
+              onChange={(e) => handleChange("content", e.target.value)}
               className="w-full accent-teal-500 cursor-pointer"
             />
           </div>
           <div>
-            <label className="text-[10px] text-slate-500 block mb-1">Judul Indikator</label>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Judul Indikator
+            </label>
             <input
               type="text"
-              value={element.subTitle || ''}
-              onChange={e => handleChange('subTitle', e.target.value)}
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
               placeholder="Contoh: Realisasi Target Evaluasi"
               className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-teal-500"
             />
@@ -379,29 +402,107 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
         </div>
       )}
 
+      {/* Pengaturan Khusus Metric Card */}
+      {element.type === "metric-card" && (
+        <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <span className="text-[10px] font-semibold text-cyan-400 uppercase tracking-wider block">
+            Pengaturan Kartu Metrik
+          </span>
+          {/* Main metric value */}
+          <div>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Nilai Metrik (Angka Utama)
+            </label>
+            <input
+              type="text"
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="Contoh: 99.4%, 1,248, Rp 4.2M"
+              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs font-mono text-cyan-300 outline-none focus:border-cyan-500"
+            />
+          </div>
+          {/* Sub-label */}
+          <div>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Label Metrik
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="Contoh: Akurasi Model, Total Pengguna"
+              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-cyan-500"
+            />
+          </div>
+          {/* Trend badge */}
+          <div>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Teks Tren / Badge
+            </label>
+            <input
+              type="text"
+              value={element.badgeText || ""}
+              onChange={(e) => handleChange("badgeText", e.target.value)}
+              placeholder="Contoh: ↑ 12.8% vs bulan lalu"
+              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-cyan-500"
+            />
+          </div>
+          {/* Trend direction (controls color) */}
+          <div>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Arah Tren (Warna Badge)
+            </label>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { id: "up", label: "↑ Naik", color: "text-emerald-400" },
+                { id: "neutral", label: "→ Stabil", color: "text-slate-400" },
+                { id: "down", label: "↓ Turun", color: "text-rose-400" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleChange("value", opt.id)}
+                  className={`py-1 rounded text-[10px] font-semibold border transition-all ${
+                    (element.value || "up") === opt.id
+                      ? "bg-indigo-600 border-indigo-500 text-white shadow"
+                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                  } ${opt.color}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Pengaturan Khusus Rating Bintang */}
-      {element.type === 'rating' && (
+      {element.type === "rating" && (
         <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider block">
             Pengaturan Rating Bintang
           </span>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[10px] text-slate-500 block mb-1">Nilai Skor</label>
+              <label className="text-[10px] text-slate-500 block mb-1">
+                Nilai Skor
+              </label>
               <input
                 type="text"
-                value={element.content || '4.9'}
-                onChange={e => handleChange('content', e.target.value)}
+                value={element.content || "4.9"}
+                onChange={(e) => handleChange("content", e.target.value)}
                 placeholder="4.9"
                 className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs font-mono text-amber-400 outline-none focus:border-amber-500"
               />
             </div>
             <div>
-              <label className="text-[10px] text-slate-500 block mb-1">Label Ulasan</label>
+              <label className="text-[10px] text-slate-500 block mb-1">
+                Label Ulasan
+              </label>
               <input
                 type="text"
-                value={element.subTitle || '(2.8k Ulasan)'}
-                onChange={e => handleChange('subTitle', e.target.value)}
+                value={element.subTitle || "(2.8k Ulasan)"}
+                onChange={(e) => handleChange("subTitle", e.target.value)}
                 placeholder="(2.8k Ulasan)"
                 className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-amber-500"
               />
@@ -411,28 +512,30 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
       )}
 
       {/* Pengaturan Khusus Alert Banner */}
-      {element.type === 'alert-box' && (
+      {element.type === "alert-box" && (
         <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <span className="text-[10px] font-semibold text-rose-400 uppercase tracking-wider block">
             Pengaturan Alert Banner
           </span>
           <div>
-            <label className="text-[10px] text-slate-500 block mb-1">Tipe / Varian</label>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              Tipe / Varian
+            </label>
             <div className="grid grid-cols-4 gap-1">
               {[
-                { id: 'primary', label: 'Info' },
-                { id: 'success', label: 'Sukses' },
-                { id: 'warning', label: 'Peringatan' },
-                { id: 'danger', label: 'Bahaya' },
-              ].map(v => (
+                { id: "primary", label: "Info" },
+                { id: "success", label: "Sukses" },
+                { id: "warning", label: "Peringatan" },
+                { id: "danger", label: "Bahaya" },
+              ].map((v) => (
                 <button
                   key={v.id}
                   type="button"
-                  onClick={() => handleChange('variant', v.id)}
+                  onClick={() => handleChange("variant", v.id)}
                   className={`py-1 rounded text-[10px] font-medium border transition-all ${
-                    (element.variant || 'warning') === v.id
-                      ? 'bg-indigo-600 border-indigo-500 text-white font-bold shadow'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                    (element.variant || "warning") === v.id
+                      ? "bg-indigo-600 border-indigo-500 text-white font-bold shadow"
+                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
                   }`}
                 >
                   {v.label}
@@ -444,17 +547,19 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
       )}
 
       {/* Pengaturan Khusus Gambar Media */}
-      {element.type === 'image' && (
+      {element.type === "image" && (
         <div className="space-y-2.5 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <span className="text-[10px] font-semibold text-purple-400 uppercase tracking-wider block">
             Pengaturan Media Gambar
           </span>
           <div>
-            <label className="text-[10px] text-slate-500 block mb-1">URL Gambar</label>
+            <label className="text-[10px] text-slate-500 block mb-1">
+              URL Gambar
+            </label>
             <input
               type="url"
-              value={element.imageUrl || ''}
-              onChange={e => handleChange('imageUrl', e.target.value)}
+              value={element.imageUrl || ""}
+              onChange={(e) => handleChange("imageUrl", e.target.value)}
               placeholder="https://images.unsplash.com/..."
               className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-purple-500 font-mono"
             />
@@ -463,18 +568,19 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
       )}
 
       {/* Pengaturan Ikon Lucide Vector */}
-      {element.type === 'icon' && (
+      {element.type === "icon" && (
         <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider">
-              Pilih Ikon Vektor ({element.iconName || element.content || 'Sparkles'})
+              Pilih Ikon Vektor (
+              {element.iconName || element.content || "Sparkles"})
             </span>
             <button
               type="button"
               onClick={() => setShowIconPicker(!showIconPicker)}
               className="text-[10px] text-indigo-400 hover:underline font-semibold"
             >
-              {showIconPicker ? 'Tutup Pustaka' : 'Ganti Ikon'}
+              {showIconPicker ? "Tutup Pustaka" : "Ganti Ikon"}
             </button>
           </div>
 
@@ -484,28 +590,29 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
                 type="text"
                 placeholder="Cari ikon (heart, star, user)..."
                 value={iconFilter}
-                onChange={e => setIconFilter(e.target.value)}
+                onChange={(e) => setIconFilter(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500"
               />
               <div className="grid grid-cols-6 gap-1 max-h-40 overflow-y-auto p-1 bg-slate-950 rounded border border-slate-800/80">
-                {filteredIcons.map(name => {
+                {filteredIcons.map((name) => {
                   const Icon = (LucideIcons as any)[name];
                   if (!Icon) return null;
-                  const isSelected = (element.iconName || element.content) === name;
+                  const isSelected =
+                    (element.iconName || element.content) === name;
                   return (
                     <button
                       key={name}
                       type="button"
                       onClick={() => {
-                        handleChange('iconName', name);
-                        handleChange('content', name);
+                        handleChange("iconName", name);
+                        handleChange("content", name);
                         setShowIconPicker(false);
                       }}
                       title={name}
                       className={`p-1.5 rounded flex items-center justify-center transition-colors ${
                         isSelected
-                          ? 'bg-indigo-600 text-white'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          ? "bg-indigo-600 text-white"
+                          : "text-slate-400 hover:text-white hover:bg-slate-800"
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -519,7 +626,7 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
       )}
 
       {/* Pengaturan Bilah Navigasi (Navbar) */}
-      {element.type === 'navbar' && (
+      {element.type === "navbar" && (
         <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -532,11 +639,13 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
 
           {/* 1. Brand Logo / Name */}
           <div>
-            <label className="text-[10px] text-slate-400 block mb-1">Nama Brand / Logo</label>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Nama Brand / Logo
+            </label>
             <input
               type="text"
-              value={element.subTitle || 'App Branding'}
-              onChange={e => handleChange('subTitle', e.target.value)}
+              value={element.subTitle || "App Branding"}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
               placeholder="Contoh: DesignFlow Studio"
               className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
             />
@@ -545,29 +654,39 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
           {/* 2. Menu Items (Editable list) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] text-slate-400">Daftar Link Menu</label>
-              <span className="text-[9px] text-slate-500">Edit teks tiap item</span>
+              <label className="text-[10px] text-slate-400">
+                Daftar Link Menu
+              </label>
+              <span className="text-[9px] text-slate-500">
+                Edit teks tiap item
+              </span>
             </div>
-            
+
             {(() => {
-              const items = (element.content && element.content.trim() ? element.content : 'Home, Fitur, Harga')
+              const items = (
+                element.content && element.content.trim()
+                  ? element.content
+                  : "Home, Fitur, Harga"
+              )
                 .split(/[,|]/)
-                .map(s => s.trim())
+                .map((s) => s.trim())
                 .filter(Boolean);
 
               const updateItems = (newItems: string[]) => {
-                handleChange('content', newItems.join(', '));
+                handleChange("content", newItems.join(", "));
               };
 
               return (
                 <div className="space-y-1.5">
                   {items.map((item, idx) => (
                     <div key={idx} className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-500 font-mono w-4">{idx + 1}.</span>
+                      <span className="text-[10px] text-slate-500 font-mono w-4">
+                        {idx + 1}.
+                      </span>
                       <input
                         type="text"
                         value={item}
-                        onChange={e => {
+                        onChange={(e) => {
                           const next = [...items];
                           next[idx] = e.target.value;
                           updateItems(next);
@@ -578,7 +697,9 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
                       <button
                         type="button"
                         disabled={items.length <= 1}
-                        onClick={() => updateItems(items.filter((_, i) => i !== idx))}
+                        onClick={() =>
+                          updateItems(items.filter((_, i) => i !== idx))
+                        }
                         className="p-1 text-slate-500 hover:text-rose-400 disabled:opacity-20"
                         title="Hapus Menu"
                       >
@@ -589,7 +710,9 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
 
                   <button
                     type="button"
-                    onClick={() => updateItems([...items, `Menu ${items.length + 1}`])}
+                    onClick={() =>
+                      updateItems([...items, `Menu ${items.length + 1}`])
+                    }
                     className="w-full py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors"
                   >
                     <Plus className="w-3 h-3 text-indigo-400" />
@@ -602,11 +725,13 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
 
           {/* 3. Tombol CTA */}
           <div>
-            <label className="text-[10px] text-slate-400 block mb-1">Teks Tombol Aksi (CTA)</label>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Teks Tombol Aksi (CTA)
+            </label>
             <input
               type="text"
-              value={element.value !== undefined ? element.value : 'Masuk'}
-              onChange={e => handleChange('value', e.target.value)}
+              value={element.value !== undefined ? element.value : "Masuk"}
+              onChange={(e) => handleChange("value", e.target.value)}
               placeholder="Contoh: Masuk / Daftar"
               className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
             />
@@ -627,7 +752,8 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
                 <span>Pecah Jadi Elemen Bebas (Figma Ungroup)</span>
               </button>
               <p className="text-[9px] text-slate-500 mt-1 text-center">
-                Memecah navbar menjadi teks & tombol individual dalam satu Group Figma.
+                Memecah navbar menjadi teks & tombol individual dalam satu Group
+                Figma.
               </p>
             </div>
           )}
@@ -635,7 +761,7 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
       )}
 
       {/* Pengaturan Navigasi Bawah (Bottom Nav) */}
-      {element.type === 'bottom-nav' && (
+      {element.type === "bottom-nav" && (
         <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -648,26 +774,34 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
 
           {/* Menu Items (Editable list) */}
           <div className="space-y-1.5">
-            <label className="text-[10px] text-slate-400 block">Daftar Tab Menu</label>
+            <label className="text-[10px] text-slate-400 block">
+              Daftar Tab Menu
+            </label>
             {(() => {
-              const items = (element.content && element.content.trim() ? element.content : 'Beranda, Eksplor, Dompet, Profil')
+              const items = (
+                element.content && element.content.trim()
+                  ? element.content
+                  : "Beranda, Eksplor, Dompet, Profil"
+              )
                 .split(/[,|]/)
-                .map(s => s.trim())
+                .map((s) => s.trim())
                 .filter(Boolean);
 
               const updateItems = (newItems: string[]) => {
-                handleChange('content', newItems.join(', '));
+                handleChange("content", newItems.join(", "));
               };
 
               return (
                 <div className="space-y-1.5">
                   {items.map((item, idx) => (
                     <div key={idx} className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-500 font-mono w-4">{idx + 1}.</span>
+                      <span className="text-[10px] text-slate-500 font-mono w-4">
+                        {idx + 1}.
+                      </span>
                       <input
                         type="text"
                         value={item}
-                        onChange={e => {
+                        onChange={(e) => {
                           const next = [...items];
                           next[idx] = e.target.value;
                           updateItems(next);
@@ -678,7 +812,9 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
                       <button
                         type="button"
                         disabled={items.length <= 1}
-                        onClick={() => updateItems(items.filter((_, i) => i !== idx))}
+                        onClick={() =>
+                          updateItems(items.filter((_, i) => i !== idx))
+                        }
                         className="p-1 text-slate-500 hover:text-rose-400 disabled:opacity-20"
                         title="Hapus Tab"
                       >
@@ -689,7 +825,9 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
 
                   <button
                     type="button"
-                    onClick={() => updateItems([...items, `Tab ${items.length + 1}`])}
+                    onClick={() =>
+                      updateItems([...items, `Tab ${items.length + 1}`])
+                    }
                     className="w-full py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors"
                   >
                     <Plus className="w-3 h-3 text-indigo-400" />
@@ -715,10 +853,32 @@ export const SpecialComponentsSection: React.FC<SpecialComponentsSectionProps> =
                 <span>Pecah Jadi Elemen Bebas (Figma Ungroup)</span>
               </button>
               <p className="text-[9px] text-slate-500 mt-1 text-center">
-                Memecah bottom-nav menjadi teks individual dalam satu Group Figma.
+                Memecah bottom-nav menjadi teks individual dalam satu Group
+                Figma.
               </p>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Generic Figma-style explode for other compound UI-Kit components */}
+      {onExplodeElement && isExplodable(element.type) && (
+        <div className="space-y-1 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <button
+            type="button"
+            onClick={() => {
+              const replacements = explodeCompound(element);
+              if (replacements) onExplodeElement(element.id, replacements);
+            }}
+            className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-600/20 via-purple-600/20 to-pink-600/20 hover:from-indigo-600/30 hover:via-purple-600/30 hover:to-pink-600/30 border border-indigo-500/40 text-indigo-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-sm"
+          >
+            <span>⚡</span>
+            <span>Pecah Jadi Elemen Bebas (Figma Ungroup)</span>
+          </button>
+          <p className="text-[9px] text-slate-500 text-center">
+            Setiap teks, tombol, dan latar menjadi elemen terpisah dalam satu
+            Group sehingga bisa diedit dan digeser sendiri-sendiri.
+          </p>
         </div>
       )}
     </>

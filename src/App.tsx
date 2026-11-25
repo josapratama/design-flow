@@ -1,34 +1,48 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useDesignStore } from './state/useDesignStore';
-import { Navbar } from './components/Navbar';
-import { SidebarPalette } from './components/SidebarPalette';
-import { CanvasViewport } from './components/CanvasViewport';
-import { PropertyInspector } from './components/PropertyInspector';
-import { SlideStrip } from './components/SlideStrip';
-import { CodeEditorDrawer } from './components/CodeEditorDrawer';
-import { PresenterModal } from './components/PresenterModal';
-import { ExportModal } from './components/ExportModal';
-import { TemplatesModal } from './components/TemplatesModal';
-import { Toolbar } from './components/Toolbar';
-import { QuickCommandPalette } from './components/QuickCommandPalette';
-import { ContextMenu } from './components/ContextMenu';
-import { ShortcutsModal } from './components/ShortcutsModal';
-import { FindReplaceModal } from './components/FindReplaceModal';
-import { SlideSorterModal } from './components/SlideSorterModal';
-import { DeckStatsModal } from './components/DeckStatsModal';
-import { VersionHistoryModal } from './components/VersionHistoryModal';
-import { DesignElement } from './types';
-import { preloadCoreFonts } from './utils/fontLoader';
-import { AudienceScreen } from './components/AudienceScreen';
-import { copyArtboardToClipboard } from './engine/canvas-exporter';
-import { renderElementJSX } from './engine/tailwind-exporter';
-import { copyElementStyle, pasteElementStyle, hasCopiedStyle } from './utils/styleClipboard';
-import { Layers, Sliders, X } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import React, { useState, useRef, useEffect, Suspense } from "react";
+import { useDesignStore } from "./state/useDesignStore";
+import { Navbar } from "./components/Navbar";
+import { SidebarPalette } from "./components/SidebarPalette";
+import { CanvasViewport } from "./components/CanvasViewport";
+import { PropertyInspector } from "./components/PropertyInspector";
+import { SlideStrip } from "./components/SlideStrip";
+import { getSharedProject } from "./utils/apiClient";
+import { CodeEditorDrawer } from "./components/CodeEditorDrawer";
+import { PresenterModal } from "./components/PresenterModal";
+const ExportModal = React.lazy(() =>
+  import("./components/ExportModal").then((m) => ({ default: m.ExportModal })),
+);
+import { TemplatesModal } from "./components/TemplatesModal";
+import { Toolbar } from "./components/Toolbar";
+import { QuickCommandPalette } from "./components/QuickCommandPalette";
+import { ContextMenu } from "./components/ContextMenu";
+import { ShortcutsModal } from "./components/ShortcutsModal";
+import { FindReplaceModal } from "./components/FindReplaceModal";
+import { SlideSorterModal } from "./components/SlideSorterModal";
+import { DeckStatsModal } from "./components/DeckStatsModal";
+import { VersionHistoryModal } from "./components/VersionHistoryModal";
+import { DesignElement } from "./types";
+import { preloadCoreFonts } from "./utils/fontLoader";
+import { AudienceScreen } from "./components/AudienceScreen";
+import { renderElementJSX } from "./engine/tailwind-exporter";
+import {
+  copyElementStyle,
+  pasteElementStyle,
+  hasCopiedStyle,
+} from "./utils/styleClipboard";
+import { Layers, Sliders, X } from "lucide-react";
+import confetti from "canvas-confetti";
+import { CloudSyncModal } from "./components/CloudSyncModal";
+import { TemplateMarketplaceModal } from "./components/TemplateMarketplaceModal";
+import { applyAutoLayout, AutoLayoutConfig } from "./utils/autoLayout";
+import { useCollaboration } from "./hooks/useCollaboration";
+import { CollabCursors } from "./components/CollabCursors";
 
 export default function App() {
   // If URL has ?mode=audience, render clean secondary projector screen
-  if (typeof window !== 'undefined' && window.location.search.includes('mode=audience')) {
+  if (
+    typeof window !== "undefined" &&
+    window.location.search.includes("mode=audience")
+  ) {
     return <AudienceScreen />;
   }
 
@@ -60,14 +74,18 @@ export default function App() {
     ungroupSelectedElements,
     nudgeSelectedElements,
     alignSelectedElement,
+    alignSelectedElementXY,
     distributeSelectedElements,
     tidyUpSelectedElements,
     selectAllElements,
     deselectAllElements,
+    propagateSymbolUpdate,
     reorderSelectedElement,
     addSlide,
     duplicateSlide,
     deleteSlide,
+    deleteSlides,
+    duplicateSlides,
     reorderSlide,
     moveSlideToIndex,
     reverseSlidesOrder,
@@ -82,6 +100,7 @@ export default function App() {
     resetProjectToDefault,
     applyThemeToActiveSlide,
     invertActiveSlideTheme,
+    updateActiveSlideElements,
   } = useDesignStore();
 
   const [isCodeDrawerOpen, setIsCodeDrawerOpen] = useState(false);
@@ -94,7 +113,20 @@ export default function App() {
   const [isSlideSorterOpen, setIsSlideSorterOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
+  const [isCloudSyncOpen, setIsCloudSyncOpen] = useState(false);
+  const [isMarketplaceOpen, setIsMarketplaceOpen] = useState(false);
   const [showSafeMargin, setShowSafeMargin] = useState(false);
+
+  // Collaboration — connect to the active project's collab room.
+  // cloudProjectId is set when the user saves/loads from cloud.
+  const [cloudProjectId, setCloudProjectId] = useState<string | null>(null);
+  const {
+    cursors: collabCursors,
+    peerCount,
+    isConnected: isCollabConnected,
+    sendCursor,
+    sendCursorLeave,
+  } = useCollaboration(cloudProjectId);
   const [isZenMode, setIsZenMode] = useState(false);
   const [isMobileLeftOpen, setIsMobileLeftOpen] = useState(false);
   const [isMobileRightOpen, setIsMobileRightOpen] = useState(false);
@@ -113,25 +145,32 @@ export default function App() {
     preloadCoreFonts();
   }, []);
 
-  const selectedElement = selectedElements.length > 0 ? selectedElements[0] : null;
+  const selectedElement =
+    selectedElements.length > 0 ? selectedElements[0] : null;
 
   // Group-aware element selection helper
   const handleSelectElementWithGroup = React.useCallback(
     (elementId: string, multi: boolean) => {
       if (!elementId) {
-        setProject(prev => ({ ...prev, selectedElementIds: [] }));
+        setProject((prev) => ({ ...prev, selectedElementIds: [] }));
         return;
       }
-      const targetEl = activeSlide.elements.find(el => el.id === elementId);
+      const targetEl = activeSlide.elements.find((el) => el.id === elementId);
       const groupMemberIds = targetEl?.groupId
-        ? activeSlide.elements.filter(el => el.groupId === targetEl.groupId).map(el => el.id)
+        ? activeSlide.elements
+            .filter((el) => el.groupId === targetEl.groupId)
+            .map((el) => el.id)
         : [elementId];
 
-      setProject(prev => {
+      setProject((prev) => {
         if (multi) {
-          const alreadySelected = groupMemberIds.every(id => prev.selectedElementIds.includes(id));
+          const alreadySelected = groupMemberIds.every((id) =>
+            prev.selectedElementIds.includes(id),
+          );
           const newIds = alreadySelected
-            ? prev.selectedElementIds.filter(id => !groupMemberIds.includes(id))
+            ? prev.selectedElementIds.filter(
+                (id) => !groupMemberIds.includes(id),
+              )
             : [...new Set([...prev.selectedElementIds, ...groupMemberIds])];
           return { ...prev, selectedElementIds: newIds };
         } else {
@@ -139,29 +178,38 @@ export default function App() {
         }
       });
     },
-    [activeSlide]
+    [activeSlide],
   );
 
   // Zoom To Fit calculation
   const handleZoomToFit = React.useCallback(() => {
-    const mainEl = document.querySelector('main');
+    const mainEl = document.querySelector("main");
     if (!mainEl || !activeSlide) return;
     const padding = 120;
     const availW = mainEl.clientWidth - padding;
     const availH = mainEl.clientHeight - padding;
-    const fitScale = Math.min(availW / activeSlide.width, availH / activeSlide.height, 1.2);
+    const fitScale = Math.min(
+      availW / activeSlide.width,
+      availH / activeSlide.height,
+      1.2,
+    );
     const roundedScale = Math.max(0.15, Number(fitScale.toFixed(2)));
-    const panX = Math.round((mainEl.clientWidth - activeSlide.width * roundedScale) / 2);
-    const panY = Math.round((mainEl.clientHeight - activeSlide.height * roundedScale) / 2);
-    setProject(prev => ({ ...prev, scale: roundedScale, panX, panY }));
+    const panX = Math.round(
+      (mainEl.clientWidth - activeSlide.width * roundedScale) / 2,
+    );
+    const panY = Math.round(
+      (mainEl.clientHeight - activeSlide.height * roundedScale) / 2,
+    );
+    setProject((prev) => ({ ...prev, scale: roundedScale, panX, panY }));
   }, [activeSlide, setProject]);
 
   // Zoom to selected elements (Figma Shift+2 behavior)
   const handleZoomToSelection = React.useCallback(() => {
-    const mainEl = document.querySelector('main');
-    if (!mainEl || !activeSlide || project.selectedElementIds.length === 0) return;
-    const selectedElements = activeSlide.elements.filter(el =>
-      project.selectedElementIds.includes(el.id)
+    const mainEl = document.querySelector("main");
+    if (!mainEl || !activeSlide || project.selectedElementIds.length === 0)
+      return;
+    const selectedElements = activeSlide.elements.filter((el) =>
+      project.selectedElementIds.includes(el.id),
     );
     if (selectedElements.length === 0) return;
 
@@ -170,7 +218,7 @@ export default function App() {
     let maxX = -Infinity;
     let maxY = -Infinity;
 
-    selectedElements.forEach(el => {
+    selectedElements.forEach((el) => {
       minX = Math.min(minX, el.x);
       minY = Math.min(minY, el.y);
       maxX = Math.max(maxX, el.x + el.width);
@@ -192,12 +240,14 @@ export default function App() {
     const panX = Math.round(mainEl.clientWidth / 2 - centerX * roundedScale);
     const panY = Math.round(mainEl.clientHeight / 2 - centerY * roundedScale);
 
-    setProject(prev => ({ ...prev, scale: roundedScale, panX, panY }));
+    setProject((prev) => ({ ...prev, scale: roundedScale, panX, panY }));
   }, [activeSlide, project.selectedElementIds, setProject]);
 
   // Copy active artboard PNG to clipboard (Ctrl+Shift+C)
   const handleCopyArtboardToClipboard = React.useCallback(async () => {
     if (!artboardRef.current) return;
+    // Lazy-load the export engine (html-to-image, jsPDF) only when needed.
+    const { copyArtboardToClipboard } = await import("./engine/canvas-exporter");
     const success = await copyArtboardToClipboard(artboardRef.current);
     if (success) {
       confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
@@ -210,99 +260,156 @@ export default function App() {
       const target = e.target as HTMLElement;
       if (
         target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
           target.isContentEditable)
       ) {
         return;
       }
 
       // 0. Quick Command Bar: Ctrl+K / Cmd+K
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setIsCommandPaletteOpen(prev => !prev);
+        setIsCommandPaletteOpen((prev) => !prev);
         return;
       }
 
       // 0.1 Zoom to Fit: Ctrl+0 / Cmd+0
-      if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+      if ((e.ctrlKey || e.metaKey) && e.key === "0") {
         e.preventDefault();
         handleZoomToFit();
         return;
       }
 
+      // 0.12 Zoom to Fit alias: Shift+1 (Figma convention)
+      if (
+        e.shiftKey &&
+        (e.key === "1" || e.key === "!") &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
+        e.preventDefault();
+        handleZoomToFit();
+        return;
+      }
+
+      // 0.13 Zoom to 100%: Shift+0 (Figma convention)
+      if (
+        e.shiftKey &&
+        (e.key === "0" || e.key === ")") &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
+        e.preventDefault();
+        setProject((prev) => ({
+          ...prev,
+          scale: 1,
+          panX: Math.round(
+            (document.querySelector("main")?.clientWidth || 800) / 2 -
+              (prev.slides.find((s) => s.id === prev.activeSlideId)?.width ||
+                1920) /
+                2,
+          ),
+          panY: Math.round(
+            (document.querySelector("main")?.clientHeight || 600) / 2 -
+              (prev.slides.find((s) => s.id === prev.activeSlideId)?.height ||
+                1080) /
+                2,
+          ),
+        }));
+        return;
+      }
+
       // 0.15 Zoom to Selection: Shift+2
-      if (e.shiftKey && (e.key === '2' || e.key === '@') && !e.ctrlKey && !e.metaKey) {
+      if (
+        e.shiftKey &&
+        (e.key === "2" || e.key === "@") &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
         e.preventDefault();
         handleZoomToSelection();
         return;
       }
 
       // 0.2 Select All: Ctrl+A / Cmd+A
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
         e.preventDefault();
         selectAllElements();
         return;
       }
 
       // 0.3 Deselect All: Escape
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         deselectAllElements();
         return;
       }
 
       // 0.4 Toggle Rulers: Shift+R
-      if (e.shiftKey && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
+      if (
+        e.shiftKey &&
+        e.key.toLowerCase() === "r" &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
         e.preventDefault();
-        setProject(prev => ({ ...prev, showRulers: prev.showRulers === false ? true : false }));
+        setProject((prev) => ({
+          ...prev,
+          showRulers: prev.showRulers === false ? true : false,
+        }));
         return;
       }
 
       // 0.5 Shortcuts Help Modal: ? or Ctrl+/
-      if (e.key === '?' || ((e.ctrlKey || e.metaKey) && e.key === '/')) {
+      if (e.key === "?" || ((e.ctrlKey || e.metaKey) && e.key === "/")) {
         e.preventDefault();
-        setIsShortcutsOpen(prev => !prev);
+        setIsShortcutsOpen((prev) => !prev);
         return;
       }
 
       // 0.6 Presenter Slideshow: F5
-      if (e.key === 'F5') {
+      if (e.key === "F5") {
         e.preventDefault();
         setIsPresenterOpen(true);
         return;
       }
 
       // 0.7 Export Dialog: Ctrl+E / Cmd+E
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "e") {
         e.preventDefault();
         setIsExportOpen(true);
         return;
       }
 
       // 0.8 Find & Replace Dialog: Ctrl+H / Cmd+H
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h") {
         e.preventDefault();
         setIsFindReplaceOpen(true);
         return;
       }
 
       // 0.9 Zen / Focus Canvas Mode: Shift+F
-      if (e.shiftKey && e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) {
+      if (
+        e.shiftKey &&
+        e.key.toLowerCase() === "f" &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
         e.preventDefault();
-        setIsZenMode(prev => !prev);
+        setIsZenMode((prev) => !prev);
         return;
       }
 
       // 0.95 Slide Sorter Grid View: Alt+S
-      if (e.altKey && e.key.toLowerCase() === 's') {
+      if (e.altKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        setIsSlideSorterOpen(prev => !prev);
+        setIsSlideSorterOpen((prev) => !prev);
         return;
       }
 
       // 1. Delete / Backspace
-      if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (e.key === "Delete" || e.key === "Backspace") {
         if (project.selectedElementIds.length > 0) {
           e.preventDefault();
           deleteSelectedElements();
@@ -310,78 +417,115 @@ export default function App() {
       }
 
       // 2. Undo: Ctrl+Z / Cmd+Z
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "z" &&
+        !e.shiftKey
+      ) {
         e.preventDefault();
         undo();
       }
 
       // 3. Redo: Ctrl+Y or Ctrl+Shift+Z
       if (
-        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') ||
-        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z')
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z")
       ) {
         e.preventDefault();
         redo();
       }
 
       // 4. Duplicate Slide: Ctrl+Shift+D / Cmd+Shift+D
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "d"
+      ) {
         e.preventDefault();
         if (activeSlide) duplicateSlide(activeSlide.id);
         return;
       }
 
       // 4.1 Duplicate Element: Ctrl+D / Cmd+D (without Shift)
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'd') {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "d"
+      ) {
         e.preventDefault();
         duplicateSelectedElements();
       }
 
       // 5. Copy: Ctrl+C / Cmd+C
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !e.shiftKey) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "c" &&
+        !e.shiftKey
+      ) {
         if (project.selectedElementIds.length > 0) {
           copySelectedElements();
         }
       }
 
       // 5.1 Copy Artboard PNG to Clipboard: Ctrl+Shift+C / Cmd+Shift+C
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "c"
+      ) {
         e.preventDefault();
         handleCopyArtboardToClipboard();
         return;
       }
 
       // 6. Paste: Ctrl+V / Cmd+V
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
         e.preventDefault();
         pasteElements();
       }
 
       // 6.1 Group: Ctrl+G (without Shift)
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g' && !e.shiftKey) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "g" &&
+        !e.shiftKey
+      ) {
         e.preventDefault();
         groupSelectedElements();
       }
 
       // 6.2 Ungroup: Ctrl+Shift+G
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g' && e.shiftKey) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "g" &&
+        e.shiftKey
+      ) {
         e.preventDefault();
         ungroupSelectedElements();
       }
 
       // 6.3 Safe Margins Toggle: Shift+M
-      if (e.shiftKey && e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey) {
+      if (
+        e.shiftKey &&
+        e.key.toLowerCase() === "m" &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
         e.preventDefault();
-        setShowSafeMargin(prev => !prev);
+        setShowSafeMargin((prev) => !prev);
       }
 
       // 6.4 Reorder Slide Position: Ctrl+Shift+Up / Ctrl+Shift+Down
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        (e.key === "ArrowUp" || e.key === "ArrowDown")
+      ) {
         e.preventDefault();
-        if (e.key === 'ArrowUp') {
-          reorderSlide(project.activeSlideId, 'left');
+        if (e.key === "ArrowUp") {
+          reorderSlide(project.activeSlideId, "left");
         } else {
-          reorderSlide(project.activeSlideId, 'right');
+          reorderSlide(project.activeSlideId, "right");
         }
         return;
       }
@@ -389,34 +533,36 @@ export default function App() {
       // 7. Arrow Key Nudge (when elements selected) or Slide Navigation (when canvas idle)
       if (project.selectedElementIds.length > 0) {
         const step = e.shiftKey ? 10 : 1;
-        if (e.key === 'ArrowLeft') {
+        if (e.key === "ArrowLeft") {
           e.preventDefault();
           nudgeSelectedElements(-step, 0);
-        } else if (e.key === 'ArrowRight') {
+        } else if (e.key === "ArrowRight") {
           e.preventDefault();
           nudgeSelectedElements(step, 0);
-        } else if (e.key === 'ArrowUp') {
+        } else if (e.key === "ArrowUp") {
           e.preventDefault();
           nudgeSelectedElements(0, -step);
-        } else if (e.key === 'ArrowDown') {
+        } else if (e.key === "ArrowDown") {
           e.preventDefault();
           nudgeSelectedElements(0, step);
         }
       } else {
-        const currentIdx = project.slides.findIndex(s => s.id === project.activeSlideId);
-        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        const currentIdx = project.slides.findIndex(
+          (s) => s.id === project.activeSlideId,
+        );
+        if (e.key === "ArrowLeft" || e.key === "PageUp") {
           if (currentIdx > 0) {
             e.preventDefault();
-            setProject(prev => ({
+            setProject((prev) => ({
               ...prev,
               activeSlideId: prev.slides[currentIdx - 1].id,
               selectedElementIds: [],
             }));
           }
-        } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        } else if (e.key === "ArrowRight" || e.key === "PageDown") {
           if (currentIdx < project.slides.length - 1) {
             e.preventDefault();
-            setProject(prev => ({
+            setProject((prev) => ({
               ...prev,
               activeSlideId: prev.slides[currentIdx + 1].id,
               selectedElementIds: [],
@@ -426,8 +572,8 @@ export default function App() {
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     project.selectedElementIds,
     deleteSelectedElements,
@@ -447,52 +593,99 @@ export default function App() {
   useEffect(() => {
     // 1. Handle postMessage from external parent or window opener (GuidePath)
     const handleBridgeMessage = (event: MessageEvent) => {
-      if (event.data && event.data.type === 'LOAD_DESIGNFLOW_PROJECT' && event.data.project) {
+      if (
+        event.data &&
+        event.data.type === "LOAD_DESIGNFLOW_PROJECT" &&
+        event.data.project
+      ) {
         try {
           loadProjectData(event.data.project);
-          setBridgeNotice('🎓 Proyek Sidang dari GuidePath berhasil dimuat ke kanvas!');
+          setBridgeNotice(
+            "🎓 Proyek Sidang dari GuidePath berhasil dimuat ke kanvas!",
+          );
           confetti({ particleCount: 60, spread: 70, origin: { y: 0.15 } });
         } catch (err) {
-          console.warn('Gagal memuat proyek dari bridge:', err);
+          console.warn("Gagal memuat proyek dari bridge:", err);
         }
       }
     };
-    window.addEventListener('message', handleBridgeMessage);
+    window.addEventListener("message", handleBridgeMessage);
 
     // Notify window.opener if opened directly in popup
     if (window.opener) {
       try {
-        window.opener.postMessage({ type: 'DESIGNFLOW_READY' }, '*');
+        window.opener.postMessage({ type: "DESIGNFLOW_READY" }, "*");
       } catch {}
     }
 
     // 2. Handle URL Hash bridge (#import_base64=...)
-    if (typeof window !== 'undefined' && window.location.hash) {
+    if (typeof window !== "undefined" && window.location.hash) {
       const hash = window.location.hash;
-      if (hash.includes('import_base64=')) {
+      if (hash.includes("import_base64=")) {
         try {
-          const rawB64 = hash.split('import_base64=')[1];
+          const rawB64 = hash.split("import_base64=")[1];
           if (rawB64) {
             const jsonStr = decodeURIComponent(escape(atob(rawB64)));
             const parsed = JSON.parse(jsonStr);
             if (parsed && parsed.slides && Array.isArray(parsed.slides)) {
               loadProjectData(parsed);
-              setBridgeNotice('🎓 Proyek Sidang dari GuidePath berhasil dimuat!');
+              setBridgeNotice(
+                "🎓 Proyek Sidang dari GuidePath berhasil dimuat!",
+              );
               confetti({ particleCount: 70, spread: 80, origin: { y: 0.15 } });
               // Clean URL hash so user refresh won't overwrite current state
-              window.history.replaceState(null, '', window.location.pathname);
+              window.history.replaceState(null, "", window.location.pathname);
             }
           }
         } catch (err) {
-          console.warn('Gagal mendekode import_base64:', err);
+          console.warn("Gagal mendekode import_base64:", err);
         }
       }
     }
 
     return () => {
-      window.removeEventListener('message', handleBridgeMessage);
+      window.removeEventListener("message", handleBridgeMessage);
     };
   }, [loadProjectData]);
+
+  // Handle ?shareId= query param — load a shared cloud project on first visit
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const shareId = params.get("shareId");
+    if (!shareId) return;
+
+    // Remove param immediately so refresh doesn't re-load
+    const cleanUrl =
+      window.location.pathname +
+      (params.toString().replace(`shareId=${shareId}`, "").replace(/^&/, "")
+        ? `?${params.toString().replace(`shareId=${shareId}`, "").replace(/^&/, "")}`
+        : "");
+    window.history.replaceState(null, "", cleanUrl);
+
+    getSharedProject(shareId)
+        .then((data: any) => {
+          if (data?.slides && Array.isArray(data.slides)) {
+            loadProjectData(data as any);
+            setBridgeNotice(
+              `🔗 Proyek bersama "${data.title ?? "Shared"}" berhasil dimuat!`,
+            );
+            confetti({ particleCount: 60, spread: 70, origin: { y: 0.15 } });
+          }
+        })
+        .catch((err: any) => {
+          const isNetwork =
+            err?.message === "Failed to fetch" ||
+            err?.message?.includes("ERR_CONNECTION_REFUSED");
+          if (!isNetwork) {
+            // Only show notice for non-network errors (e.g. 404 not found)
+            setBridgeNotice(
+              "⚠️ Link berbagi tidak valid atau proyek tidak ditemukan.",
+            );
+          }
+          // If server is simply offline, we stay silent — no distracting banner
+        });
+  }, []); // run once on mount
 
   // Auto-dismiss bridge notification after 5 seconds
   useEffect(() => {
@@ -525,8 +718,8 @@ export default function App() {
         canUndo={canUndo}
         canRedo={canRedo}
         isCodeOpen={isCodeDrawerOpen}
-        onTitleChange={title => setProject(prev => ({ ...prev, title }))}
-        onModeChange={mode => setProject(prev => ({ ...prev, mode }))}
+        onTitleChange={(title) => setProject((prev) => ({ ...prev, title }))}
+        onModeChange={(mode) => setProject((prev) => ({ ...prev, mode }))}
         onUndo={undo}
         onRedo={redo}
         onToggleCode={() => setIsCodeDrawerOpen(!isCodeDrawerOpen)}
@@ -537,16 +730,18 @@ export default function App() {
         onOpenFindReplace={() => setIsFindReplaceOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
         onOpenVersionHistory={() => setIsVersionHistoryOpen(true)}
+        onOpenCloudSync={() => setIsCloudSyncOpen(true)}
+        onOpenMarketplace={() => setIsMarketplaceOpen(true)}
         onResetProject={resetProjectToDefault}
         onSaveProject={saveProjectToFile}
         onLoadProject={loadProjectData}
         lastSaved={lastSaved}
         onToggleMobileLeft={() => {
-          setIsMobileLeftOpen(prev => !prev);
+          setIsMobileLeftOpen((prev) => !prev);
           setIsMobileRightOpen(false);
         }}
         onToggleMobileRight={() => {
-          setIsMobileRightOpen(prev => !prev);
+          setIsMobileRightOpen((prev) => !prev);
           setIsMobileLeftOpen(false);
         }}
         isMobileLeftOpen={isMobileLeftOpen}
@@ -571,8 +766,8 @@ export default function App() {
           <div
             className={`${
               isMobileLeftOpen
-                ? 'fixed inset-y-0 left-0 z-40 shadow-2xl flex animate-in slide-in-from-left duration-200'
-                : 'hidden lg:flex'
+                ? "fixed inset-y-0 left-0 z-40 shadow-2xl flex animate-in slide-in-from-left duration-200"
+                : "hidden lg:flex"
             } shrink-0 relative`}
           >
             <SidebarPalette
@@ -584,11 +779,11 @@ export default function App() {
               onToggleHide={toggleHideElement}
               onDeleteElement={deleteElementById}
               onReorderElement={reorderSelectedElement}
-              onAddElement={el => {
+              onAddElement={(el) => {
                 addElement(el);
                 if (window.innerWidth < 1024) setIsMobileLeftOpen(false);
               }}
-              onAddElements={els => {
+              onAddElements={(els) => {
                 addElements(els);
                 if (window.innerWidth < 1024) setIsMobileLeftOpen(false);
               }}
@@ -611,13 +806,13 @@ export default function App() {
           <div className="absolute top-3 left-3 z-30 flex items-center gap-1.5 lg:hidden">
             <button
               onClick={() => {
-                setIsMobileLeftOpen(prev => !prev);
+                setIsMobileLeftOpen((prev) => !prev);
                 setIsMobileRightOpen(false);
               }}
               className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1.5 shadow-xl backdrop-blur-xl transition-all ${
                 isMobileLeftOpen
-                  ? 'bg-indigo-600 text-white border-indigo-400'
-                  : 'bg-slate-900/85 text-slate-300 border-slate-800 hover:text-white'
+                  ? "bg-indigo-600 text-white border-indigo-400"
+                  : "bg-slate-900/85 text-slate-300 border-slate-800 hover:text-white"
               }`}
             >
               <Layers className="w-3.5 h-3.5 text-indigo-400" />
@@ -625,13 +820,13 @@ export default function App() {
             </button>
             <button
               onClick={() => {
-                setIsMobileRightOpen(prev => !prev);
+                setIsMobileRightOpen((prev) => !prev);
                 setIsMobileLeftOpen(false);
               }}
               className={`px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1.5 shadow-xl backdrop-blur-xl transition-all ${
                 isMobileRightOpen
-                  ? 'bg-indigo-600 text-white border-indigo-400'
-                  : 'bg-slate-900/85 text-slate-300 border-slate-800 hover:text-white'
+                  ? "bg-indigo-600 text-white border-indigo-400"
+                  : "bg-slate-900/85 text-slate-300 border-slate-800 hover:text-white"
               }`}
             >
               <Sliders className="w-3.5 h-3.5 text-cyan-400" />
@@ -652,21 +847,27 @@ export default function App() {
             selectedElementIds={project.selectedElementIds}
             selectedElements={selectedElements}
             artboardRef={artboardRef}
-            onPanChange={(panX, panY) => setProject(prev => ({ ...prev, panX, panY }))}
-            onScaleChange={scale => setProject(prev => ({ ...prev, scale }))}
+            onPanChange={(panX, panY) =>
+              setProject((prev) => ({ ...prev, panX, panY }))
+            }
+            onScaleChange={(scale) =>
+              setProject((prev) => ({ ...prev, scale }))
+            }
             onSelectElement={handleSelectElementWithGroup}
-            onSelectMultipleElements={ids => {
-              setProject(prev => ({ ...prev, selectedElementIds: ids }));
+            onSelectMultipleElements={(ids) => {
+              setProject((prev) => ({ ...prev, selectedElementIds: ids }));
             }}
             onUpdateElement={updateElement}
             onUpdateElementLive={updateElementLive}
             onMoveSelectedLive={moveSelectedElementsLive}
+            onCursorMove={sendCursor}
+            onCursorLeave={sendCursorLeave}
             onCommitHistory={commitHistory}
             onDuplicateSelected={duplicateSelectedElements}
             onContextMenuElement={(e, el) => {
               setContextMenu({ x: e.clientX, y: e.clientY, element: el });
             }}
-            onContextMenuCanvas={e => {
+            onContextMenuCanvas={(e) => {
               setContextMenu({ x: e.clientX, y: e.clientY, element: null });
             }}
           />
@@ -687,21 +888,34 @@ export default function App() {
             onUndo={undo}
             onRedo={redo}
             onZoomIn={() =>
-              setProject(prev => ({ ...prev, scale: Math.min(3.0, Number((prev.scale + 0.1).toFixed(2))) }))
+              setProject((prev) => ({
+                ...prev,
+                scale: Math.min(3.0, Number((prev.scale + 0.1).toFixed(2))),
+              }))
             }
             onZoomOut={() =>
-              setProject(prev => ({ ...prev, scale: Math.max(0.15, Number((prev.scale - 0.1).toFixed(2))) }))
+              setProject((prev) => ({
+                ...prev,
+                scale: Math.max(0.15, Number((prev.scale - 0.1).toFixed(2))),
+              }))
             }
             onResetZoom={handleZoomToFit}
             onZoomToSelection={handleZoomToSelection}
-            onSetScale={scale => setProject(prev => ({ ...prev, scale }))}
-            onToggleGrid={() => setProject(prev => ({ ...prev, showGrid: !prev.showGrid }))}
-            onToggleSnapToGrid={() => setProject(prev => ({ ...prev, snapToGrid: !prev.snapToGrid }))}
-            onToggleRulers={() =>
-              setProject(prev => ({ ...prev, showRulers: prev.showRulers === false ? true : false }))
+            onSetScale={(scale) => setProject((prev) => ({ ...prev, scale }))}
+            onToggleGrid={() =>
+              setProject((prev) => ({ ...prev, showGrid: !prev.showGrid }))
             }
-            onToggleSafeMargin={() => setShowSafeMargin(prev => !prev)}
-            onToggleZenMode={() => setIsZenMode(prev => !prev)}
+            onToggleSnapToGrid={() =>
+              setProject((prev) => ({ ...prev, snapToGrid: !prev.snapToGrid }))
+            }
+            onToggleRulers={() =>
+              setProject((prev) => ({
+                ...prev,
+                showRulers: prev.showRulers === false ? true : false,
+              }))
+            }
+            onToggleSafeMargin={() => setShowSafeMargin((prev) => !prev)}
+            onToggleZenMode={() => setIsZenMode((prev) => !prev)}
             onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
             onGroup={groupSelectedElements}
             onUngroup={ungroupSelectedElements}
@@ -709,6 +923,25 @@ export default function App() {
             onDeleteSelected={deleteSelectedElements}
             onDuplicateSelected={duplicateSelectedElements}
           />
+
+          {/* Real-time Collaboration Cursors */}
+          <CollabCursors
+            cursors={collabCursors}
+            scale={project.scale}
+            panX={project.panX}
+            panY={project.panY}
+          />
+
+          {/* Collaboration Peer Count Badge */}
+          {isCollabConnected && peerCount > 1 && (
+            <div
+              data-export-ignore="true"
+              className="absolute top-3 right-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold shadow-lg backdrop-blur-sm pointer-events-none"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>{peerCount} kolaborator aktif</span>
+            </div>
+          )}
         </main>
 
         {/* Right Property Inspector with Visual Icon Picker & Style Controls */}
@@ -716,8 +949,8 @@ export default function App() {
           <div
             className={`${
               isMobileRightOpen
-                ? 'fixed inset-y-0 right-0 z-40 shadow-2xl flex animate-in slide-in-from-right duration-200'
-                : 'hidden lg:flex'
+                ? "fixed inset-y-0 right-0 z-40 shadow-2xl flex animate-in slide-in-from-right duration-200"
+                : "hidden lg:flex"
             } shrink-0 relative`}
           >
             <PropertyInspector
@@ -731,16 +964,41 @@ export default function App() {
               onDuplicate={duplicateSelectedElements}
               onReorder={reorderSelectedElement}
               onAlignElement={alignSelectedElement}
+              onAlignElementXY={alignSelectedElementXY}
               onDistributeElements={distributeSelectedElements}
               onTidyUpElements={tidyUpSelectedElements}
               onBatchUpdateElements={updateSelectedElements}
               onApplySlideTheme={applyThemeToActiveSlide}
               onInvertSlideTheme={invertActiveSlideTheme}
+              onApplyAutoLayout={(config: AutoLayoutConfig) => {
+                if (selectedElements.length < 2) return;
+                const updated = applyAutoLayout(selectedElements, config);
+                updated.forEach((el) =>
+                  updateElement(el.id, { x: el.x, y: el.y }),
+                );
+                commitHistory();
+              }}
               onToggleLock={toggleLockElement}
               onToggleHide={toggleHideElement}
               onGroup={groupSelectedElements}
               onUngroup={ungroupSelectedElements}
+              onMakeSymbol={() => {
+                if (!selectedElement) return;
+                const { genGroupId } = window as any;
+                // Use crypto.randomUUID if available, else fallback
+                const symbolId =
+                  typeof crypto !== "undefined" && crypto.randomUUID
+                    ? `sym_${crypto.randomUUID().slice(0, 8)}`
+                    : `sym_${Date.now().toString(36)}`;
+                updateElement(selectedElement.id, { symbolId, isMaster: true });
+              }}
+              onPropagateSymbol={() => {
+                if (selectedElement?.symbolId) {
+                  propagateSymbolUpdate(selectedElement.id);
+                }
+              }}
               onReplaceColorInProject={replaceColorInProject}
+              onUpdateSlideElements={updateActiveSlideElements}
             />
             {isMobileRightOpen && (
               <button
@@ -759,26 +1017,34 @@ export default function App() {
           isOpen={isCodeDrawerOpen}
           project={project}
           onClose={() => setIsCodeDrawerOpen(false)}
-          onApplyCode={updates => {
-            setProject(prev => ({ ...prev, ...updates }));
+          onApplyCode={(updates) => {
+            setProject((prev) => ({ ...prev, ...updates }));
           }}
         />
       </div>
 
       {/* Bottom Slide Strip for Presentation Mode with Mini Visual Thumbnails */}
-      {project.mode === 'slide' && (
+      {project.mode === "slide" && (
         <SlideStrip
           slides={project.slides}
           activeSlideId={project.activeSlideId}
-          onSelectSlide={slideId =>
-            setProject(prev => ({ ...prev, activeSlideId: slideId, selectedElementIds: [] }))
+          onSelectSlide={(slideId) =>
+            setProject((prev) => ({
+              ...prev,
+              activeSlideId: slideId,
+              selectedElementIds: [],
+            }))
           }
           onAddSlide={addSlide}
           onDuplicateSlide={duplicateSlide}
           onDeleteSlide={deleteSlide}
+          onDeleteMultipleSlides={deleteSlides}
+          onDuplicateMultipleSlides={duplicateSlides}
           onReorderSlide={reorderSlide}
           onMoveSlideToIndex={moveSlideToIndex}
-          onUpdateSlideTitle={(slideId, title) => updateSlideSettings(slideId, { title })}
+          onUpdateSlideTitle={(slideId, title) =>
+            updateSlideSettings(slideId, { title })
+          }
           onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
         />
       )}
@@ -802,6 +1068,11 @@ export default function App() {
         onOpenCodeEditor={() => setIsCodeDrawerOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
         onSaveProject={saveProjectToFile}
+        elements={activeSlide.elements}
+        onSelectElement={(id) => {
+          handleSelectElementWithGroup(id, false);
+          setIsCommandPaletteOpen(false);
+        }}
       />
 
       {/* Floating Right-Click Context Menu */}
@@ -825,14 +1096,16 @@ export default function App() {
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onAddSlide={addSlide}
           onDuplicateSlide={() => duplicateSlide(project.activeSlideId)}
-          onToggleSafeMargin={() => setShowSafeMargin(prev => !prev)}
+          onToggleSafeMargin={() => setShowSafeMargin((prev) => !prev)}
           onAlign={alignSelectedElement}
           onDistribute={distributeSelectedElements}
-          onFlip={dir => {
+          onFlip={(dir) => {
             if (selectedElement) {
               updateElement(selectedElement.id, {
-                [dir === 'horizontal' ? 'flipX' : 'flipY']:
-                  dir === 'horizontal' ? !selectedElement.flipX : !selectedElement.flipY,
+                [dir === "horizontal" ? "flipX" : "flipY"]:
+                  dir === "horizontal"
+                    ? !selectedElement.flipX
+                    : !selectedElement.flipY,
               });
             }
           }}
@@ -871,19 +1144,25 @@ export default function App() {
         <PresenterModal
           slides={project.slides}
           projectTitle={project.title}
-          initialSlideIndex={project.slides.findIndex(s => s.id === project.activeSlideId)}
-          onUpdateSlideNotes={(slideId, notes) => updateSlideSettings(slideId, { notes })}
+          initialSlideIndex={project.slides.findIndex(
+            (s) => s.id === project.activeSlideId,
+          )}
+          onUpdateSlideNotes={(slideId, notes) =>
+            updateSlideSettings(slideId, { notes })
+          }
           onClose={() => setIsPresenterOpen(false)}
         />
       )}
 
       {isExportOpen && (
+        <Suspense fallback={null}>
         <ExportModal
           project={project}
           activeSlide={activeSlide}
           artboardRef={artboardRef}
           onClose={() => setIsExportOpen(false)}
         />
+        </Suspense>
       )}
 
       {isTemplatesOpen && (
@@ -908,7 +1187,13 @@ export default function App() {
         activeSlideId={project.activeSlideId}
         onClose={() => setIsFindReplaceOpen(false)}
         onReplaceAll={replaceTextInElements}
-        onSelectSlide={slideId => setProject(prev => ({ ...prev, activeSlideId: slideId, selectedElementIds: [] }))}
+        onSelectSlide={(slideId) =>
+          setProject((prev) => ({
+            ...prev,
+            activeSlideId: slideId,
+            selectedElementIds: [],
+          }))
+        }
       />
 
       {/* Visual Slide Sorter / Light Table Modal (Alt+S) */}
@@ -917,15 +1202,21 @@ export default function App() {
         slides={project.slides}
         activeSlideId={project.activeSlideId}
         onClose={() => setIsSlideSorterOpen(false)}
-        onSelectSlide={slideId =>
-          setProject(prev => ({ ...prev, activeSlideId: slideId, selectedElementIds: [] }))
+        onSelectSlide={(slideId) =>
+          setProject((prev) => ({
+            ...prev,
+            activeSlideId: slideId,
+            selectedElementIds: [],
+          }))
         }
         onAddSlide={addSlide}
         onDuplicateSlide={duplicateSlide}
         onDeleteSlide={deleteSlide}
         onReorderSlide={reorderSlide}
         onMoveSlideToIndex={moveSlideToIndex}
-        onUpdateSlideTitle={(slideId, title) => updateSlideSettings(slideId, { title })}
+        onUpdateSlideTitle={(slideId, title) =>
+          updateSlideSettings(slideId, { title })
+        }
         onReverseSlides={reverseSlidesOrder}
         onBatchUpdateTransitions={batchUpdateSlideTransitions}
       />
@@ -935,8 +1226,12 @@ export default function App() {
         isOpen={isStatsOpen}
         project={project}
         onClose={() => setIsStatsOpen(false)}
-        onSelectSlide={slideId =>
-          setProject(prev => ({ ...prev, activeSlideId: slideId, selectedElementIds: [] }))
+        onSelectSlide={(slideId) =>
+          setProject((prev) => ({
+            ...prev,
+            activeSlideId: slideId,
+            selectedElementIds: [],
+          }))
         }
       />
 
@@ -944,8 +1239,8 @@ export default function App() {
       {isVersionHistoryOpen && (
         <VersionHistoryModal
           project={project}
-          onRestoreVersion={restoredSlides => {
-            setProject(prev => ({
+          onRestoreVersion={(restoredSlides) => {
+            setProject((prev) => ({
               ...prev,
               slides: restoredSlides,
               activeSlideId: restoredSlides[0]?.id || prev.activeSlideId,
@@ -953,6 +1248,37 @@ export default function App() {
             }));
           }}
           onClose={() => setIsVersionHistoryOpen(false)}
+        />
+      )}
+
+      {/* Cloud Sync Modal */}
+      {isCloudSyncOpen && (
+        <CloudSyncModal
+          isOpen={isCloudSyncOpen}
+          onClose={() => setIsCloudSyncOpen(false)}
+          currentProject={project}
+          onLoadProject={loadProjectData}
+          onCloudProjectIdChange={setCloudProjectId}
+          showToast={(msg) => setBridgeNotice(msg)}
+        />
+      )}
+
+      {/* Template Marketplace Modal */}
+      {isMarketplaceOpen && (
+        <TemplateMarketplaceModal
+          isOpen={isMarketplaceOpen}
+          onClose={() => setIsMarketplaceOpen(false)}
+          currentProject={project}
+          onUseTemplate={(slides, mode) => {
+            setProject((prev) => ({
+              ...prev,
+              mode,
+              slides,
+              activeSlideId: slides[0]?.id ?? prev.activeSlideId,
+              selectedElementIds: [],
+            }));
+          }}
+          showToast={(msg) => setBridgeNotice(msg)}
         />
       )}
     </div>

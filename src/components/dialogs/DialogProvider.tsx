@@ -1,7 +1,15 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode, useRef } from 'react';
-import { AlertTriangle, CheckCircle2, Info, HelpCircle, X } from 'lucide-react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  ReactNode,
+  useRef,
+} from "react";
+import { AlertTriangle, CheckCircle2, Info, HelpCircle, X } from "lucide-react";
 
-export type DialogVariant = 'danger' | 'warning' | 'info' | 'success';
+export type DialogVariant = "danger" | "warning" | "info" | "success";
 
 export interface DialogOptions {
   title?: string;
@@ -19,7 +27,18 @@ interface DialogContextValue {
 
 const DialogContext = createContext<DialogContextValue | null>(null);
 
-export const DialogProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+// Allows non-React code (store callbacks, utility functions) to trigger toasts
+// without needing access to the React context. Set by DialogProvider on mount.
+let _globalShowToast: ((msg: string, duration?: number) => void) | null = null;
+
+export function showGlobalToast(msg: string, duration?: number): void {
+  if (_globalShowToast) _globalShowToast(msg, duration);
+  else console.info("[Toast]", msg);
+}
+
+export const DialogProvider: React.FC<{ children: ReactNode }> = ({
+  children,
+}) => {
   const [activeDialog, setActiveDialog] = useState<{
     isOpen: boolean;
     isConfirm: boolean;
@@ -42,37 +61,52 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }, duration);
   }, []);
 
-  const confirm = useCallback((options: DialogOptions | string): Promise<boolean> => {
-    return new Promise(resolve => {
-      const opts = typeof options === 'string' ? { message: options } : options;
-      setActiveDialog({
-        isOpen: true,
-        isConfirm: true,
-        title: opts.title || 'Konfirmasi',
-        message: opts.message,
-        confirmText: opts.confirmText || 'Ya, Lanjutkan',
-        cancelText: opts.cancelText || 'Batal',
-        variant: opts.variant || 'warning',
-        resolve,
-      });
-    });
-  }, []);
+  useEffect(() => {
+    _globalShowToast = showToast;
+    return () => {
+      _globalShowToast = null;
+    };
+  }, [showToast]);
 
-  const alert = useCallback((options: DialogOptions | string): Promise<void> => {
-    return new Promise(resolve => {
-      const opts = typeof options === 'string' ? { message: options } : options;
-      setActiveDialog({
-        isOpen: true,
-        isConfirm: false,
-        title: opts.title || 'Pemberitahuan',
-        message: opts.message,
-        confirmText: opts.confirmText || 'Mengerti',
-        cancelText: '',
-        variant: opts.variant || 'info',
-        resolve,
+  const confirm = useCallback(
+    (options: DialogOptions | string): Promise<boolean> => {
+      return new Promise((resolve) => {
+        const opts =
+          typeof options === "string" ? { message: options } : options;
+        setActiveDialog({
+          isOpen: true,
+          isConfirm: true,
+          title: opts.title || "Konfirmasi",
+          message: opts.message,
+          confirmText: opts.confirmText || "Ya, Lanjutkan",
+          cancelText: opts.cancelText || "Batal",
+          variant: opts.variant || "warning",
+          resolve,
+        });
       });
-    });
-  }, []);
+    },
+    [],
+  );
+
+  const alert = useCallback(
+    (options: DialogOptions | string): Promise<void> => {
+      return new Promise((resolve) => {
+        const opts =
+          typeof options === "string" ? { message: options } : options;
+        setActiveDialog({
+          isOpen: true,
+          isConfirm: false,
+          title: opts.title || "Pemberitahuan",
+          message: opts.message,
+          confirmText: opts.confirmText || "Mengerti",
+          cancelText: "",
+          variant: opts.variant || "info",
+          resolve,
+        });
+      });
+    },
+    [],
+  );
 
   const handleClose = (result: boolean) => {
     if (activeDialog) {
@@ -90,31 +124,33 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="dialog-title"
+          aria-describedby="dialog-desc"
           className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 md:p-8 animate-in fade-in duration-200 select-none overflow-y-auto"
-          onClick={() => handleClose(false)}
+          onClick={() => handleClose(activeDialog.isConfirm ? false : true)}
         >
           <div
-            onClick={e => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col gap-5 animate-in zoom-in-95 duration-150 my-auto relative max-h-[calc(100vh-4rem)] overflow-y-auto"
           >
             {/* Header Icon + Title */}
             <div className="flex items-start gap-3.5">
               <div
                 className={`p-3 rounded-2xl shrink-0 ${
-                  activeDialog.variant === 'danger'
-                    ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                    : activeDialog.variant === 'warning'
-                    ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                    : activeDialog.variant === 'success'
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30'
+                  activeDialog.variant === "danger"
+                    ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                    : activeDialog.variant === "warning"
+                      ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                      : activeDialog.variant === "success"
+                        ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                        : "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30"
                 }`}
               >
-                {activeDialog.variant === 'danger' ? (
+                {activeDialog.variant === "danger" ? (
                   <AlertTriangle className="w-6 h-6" />
-                ) : activeDialog.variant === 'warning' ? (
+                ) : activeDialog.variant === "warning" ? (
                   <AlertTriangle className="w-6 h-6" />
-                ) : activeDialog.variant === 'success' ? (
+                ) : activeDialog.variant === "success" ? (
                   <CheckCircle2 className="w-6 h-6" />
                 ) : activeDialog.isConfirm ? (
                   <HelpCircle className="w-6 h-6" />
@@ -124,8 +160,16 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({ children }) 
               </div>
 
               <div className="flex-1 min-w-0 pt-0.5">
-                <h3 className="text-base font-bold text-white leading-snug">{activeDialog.title}</h3>
-                <p className="text-xs text-slate-300 mt-1.5 leading-relaxed whitespace-pre-wrap font-sans">
+                <h3
+                  id="dialog-title"
+                  className="text-base font-bold text-white leading-snug"
+                >
+                  {activeDialog.title}
+                </h3>
+                <p
+                  id="dialog-desc"
+                  className="text-xs text-slate-300 mt-1.5 leading-relaxed whitespace-pre-wrap font-sans"
+                >
                   {activeDialog.message}
                 </p>
               </div>
@@ -155,13 +199,13 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({ children }) 
                 autoFocus
                 onClick={() => handleClose(true)}
                 className={`px-5 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-lg ${
-                  activeDialog.variant === 'danger'
-                    ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-600/30'
-                    : activeDialog.variant === 'warning'
-                    ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-600/30'
-                    : activeDialog.variant === 'success'
-                    ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30'
-                    : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30'
+                  activeDialog.variant === "danger"
+                    ? "bg-rose-600 hover:bg-rose-500 shadow-rose-600/30"
+                    : activeDialog.variant === "warning"
+                      ? "bg-amber-600 hover:bg-amber-500 shadow-amber-600/30"
+                      : activeDialog.variant === "success"
+                        ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30"
+                        : "bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30"
                 }`}
               >
                 {activeDialog.confirmText}
@@ -185,7 +229,7 @@ export const DialogProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 export function useDialog() {
   const context = useContext(DialogContext);
   if (!context) {
-    throw new Error('useDialog must be used within a DialogProvider');
+    throw new Error("useDialog must be used within a DialogProvider");
   }
   return context;
 }

@@ -1,59 +1,69 @@
-import { DesignElement, DesignMode, ElementType, PRESET_SIZES, Slide } from '../types';
+import {
+  DesignElement,
+  DesignMode,
+  ElementType,
+  PRESET_SIZES,
+  Slide,
+} from "../types";
+import { genElementId, genSlideId, ensureId } from "../utils/id";
 
 const ALL_ELEMENT_TYPES: ElementType[] = [
-  'rect',
-  'circle',
-  'triangle',
-  'star',
-  'hexagon',
-  'heart',
-  'diamond',
-  'speech-bubble',
-  'arrow',
-  'line',
-  'card',
-  'badge-shape',
-  'heading',
-  'text',
-  'quote',
-  'button',
-  'input',
-  'navbar',
-  'bottom-nav',
-  'avatar',
-  'metric-card',
-  'toggle',
-  'table',
-  'chart',
-  'rating',
-  'breadcrumb',
-  'alert-box',
-  'accordion-item',
-  'progress-bar',
-  'pricing-card',
-  'timeline-item',
-  'chat-bubble',
-  'code-snippet',
-  'testimonial-card',
-  'icon',
-  'image',
-  'qr-code',
+  "rect",
+  "circle",
+  "triangle",
+  "star",
+  "hexagon",
+  "heart",
+  "diamond",
+  "speech-bubble",
+  "arrow",
+  "line",
+  "card",
+  "badge-shape",
+  "heading",
+  "text",
+  "quote",
+  "button",
+  "input",
+  "navbar",
+  "bottom-nav",
+  "avatar",
+  "metric-card",
+  "toggle",
+  "table",
+  "chart",
+  "rating",
+  "breadcrumb",
+  "alert-box",
+  "accordion-item",
+  "progress-bar",
+  "pricing-card",
+  "timeline-item",
+  "chat-bubble",
+  "code-snippet",
+  "testimonial-card",
+  "icon",
+  "image",
+  "qr-code",
 ];
 
 const ELEMENT_REGEX = new RegExp(
-  `^(${ALL_ELEMENT_TYPES.join('|')})\\s+([a-zA-Z0-9_-]+)\\s*\\{`
+  `^(${ALL_ELEMENT_TYPES.join("|")})\\s+([a-zA-Z0-9_-]+)\\s*\\{`,
 );
 
 /**
  * Parses DesignFlow DSL back into structured Slides and Elements.
  */
-export function parseDesignDSL(dsl: string, currentMode: DesignMode = 'slide'): {
+export function parseDesignDSL(
+  dsl: string,
+  currentMode: DesignMode = "slide",
+): {
   title: string;
   mode: DesignMode;
   slides: Slide[];
 } {
-  const lines = dsl.split('\n');
-  let title = 'Untitled Project';
+  const lines = dsl.split("\n");
+  let title = "Untitled Project";
   let mode: DesignMode = currentMode;
   const slides: Slide[] = [];
 
@@ -64,11 +74,11 @@ export function parseDesignDSL(dsl: string, currentMode: DesignMode = 'slide'): 
     const rawLine = lines[i];
     const line = rawLine.trim();
 
-    if (!line || line.startsWith('//') || line.startsWith('#')) {
+    if (!line || line.startsWith("//") || line.startsWith("#")) {
       continue;
     }
 
-    if (line.startsWith('@design')) {
+    if (line.startsWith("@design")) {
       const titleMatch = line.match(/title="([^"]+)"/);
       if (titleMatch) title = unescapeString(titleMatch[1]);
 
@@ -79,11 +89,12 @@ export function parseDesignDSL(dsl: string, currentMode: DesignMode = 'slide'): 
 
     const artboardMatch = line.match(/^(?:artboard|slide)\s+"([^"]+)"\s*\{/);
     if (artboardMatch) {
-      const defaultPreset = PRESET_SIZES.find(p => p.mode === mode) || PRESET_SIZES[0];
+      const defaultPreset =
+        PRESET_SIZES.find((p) => p.mode === mode) || PRESET_SIZES[0];
       currentSlide = {
-        id: `slide_${Date.now()}_${slides.length + 1}`,
+        id: genSlideId(),
         title: unescapeString(artboardMatch[1]),
-        background: mode === 'slide' ? '#0f172a' : '#ffffff',
+        background: mode === "slide" ? "#0f172a" : "#ffffff",
         elements: [],
         width: defaultPreset.width,
         height: defaultPreset.height,
@@ -98,19 +109,33 @@ export function parseDesignDSL(dsl: string, currentMode: DesignMode = 'slide'): 
       const type = elementMatch[1] as ElementType;
       const rawName = elementMatch[2];
       currentElement = {
-        id: `el_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        id: genElementId(),
         type,
         name: rawName,
         x: 100,
         y: 100,
-        width: type === 'button' ? 180 : type === 'heading' ? 600 : type === 'qr-code' ? 180 : 200,
-        height: type === 'button' ? 48 : type === 'heading' ? 64 : type === 'qr-code' ? 180 : 100,
+        width:
+          type === "button"
+            ? 180
+            : type === "heading"
+              ? 600
+              : type === "qr-code"
+                ? 180
+                : 200,
+        height:
+          type === "button"
+            ? 48
+            : type === "heading"
+              ? 64
+              : type === "qr-code"
+                ? 180
+                : 100,
         zIndex: currentSlide.elements.length + 1,
       };
       continue;
     }
 
-    if (line === '}') {
+    if (line === "}") {
       if (currentElement && currentSlide) {
         currentSlide.elements.push(currentElement as DesignElement);
         currentElement = null;
@@ -128,11 +153,12 @@ export function parseDesignDSL(dsl: string, currentMode: DesignMode = 'slide'): 
   }
 
   if (slides.length === 0) {
-    const defaultPreset = PRESET_SIZES.find(p => p.mode === mode) || PRESET_SIZES[0];
+    const defaultPreset =
+      PRESET_SIZES.find((p) => p.mode === mode) || PRESET_SIZES[0];
     slides.push({
-      id: `slide_${Date.now()}_1`,
-      title: 'Slide 1',
-      background: mode === 'slide' ? '#0f172a' : '#ffffff',
+      id: genSlideId(),
+      title: "Slide 1",
+      background: mode === "slide" ? "#0f172a" : "#ffffff",
       elements: [],
       width: defaultPreset.width,
       height: defaultPreset.height,
@@ -144,6 +170,12 @@ export function parseDesignDSL(dsl: string, currentMode: DesignMode = 'slide'): 
 }
 
 function parseSlideProperty(line: string, slide: Slide) {
+  const idMatch = line.match(/^id:\s*"([^"]*)"/);
+  if (idMatch) {
+    slide.id = ensureId("slide", idMatch[1]);
+    return;
+  }
+
   const sizeMatch = line.match(/size:\s*\[(\d+),\s*(\d+)\]/);
   if (sizeMatch) {
     slide.width = parseInt(sizeMatch[1], 10);
@@ -195,6 +227,12 @@ function parseSlideProperty(line: string, slide: Slide) {
 }
 
 function parseElementProperty(line: string, el: Partial<DesignElement>) {
+  const idMatch = line.match(/^id:\s*"([^"]*)"/);
+  if (idMatch) {
+    el.id = ensureId("el", idMatch[1]);
+    return;
+  }
+
   const chartDataMatch = line.match(/chartData:\s*(\[.+\])/);
   if (chartDataMatch) {
     try {
@@ -230,47 +268,47 @@ function parseElementProperty(line: string, el: Partial<DesignElement>) {
     return;
   }
 
-  if (line.startsWith('locked:')) {
-    el.locked = line.includes('true');
+  if (line.startsWith("locked:")) {
+    el.locked = line.includes("true");
     return;
   }
-  if (line.startsWith('hidden:')) {
-    el.hidden = line.includes('true');
+  if (line.startsWith("hidden:")) {
+    el.hidden = line.includes("true");
     return;
   }
-  if (line.startsWith('flipX:')) {
-    el.flipX = line.includes('true');
+  if (line.startsWith("flipX:")) {
+    el.flipX = line.includes("true");
     return;
   }
-  if (line.startsWith('flipY:')) {
-    el.flipY = line.includes('true');
+  if (line.startsWith("flipY:")) {
+    el.flipY = line.includes("true");
     return;
   }
 
   const strProps: (keyof DesignElement)[] = [
-    'content',
-    'color',
-    'fill',
-    'stroke',
-    'variant',
-    'placeholder',
-    'value',
-    'iconName',
-    'subTitle',
-    'badgeText',
-    'shadow',
-    'strokeDash',
-    'fontWeight',
-    'fontStyle',
-    'textDecoration',
-    'textTransform',
-    'textAlign',
-    'imageUrl',
-    'groupId',
-    'fontFamily',
-    'chartType',
-    'linkToSlideId',
-    'animation',
+    "content",
+    "color",
+    "fill",
+    "stroke",
+    "variant",
+    "placeholder",
+    "value",
+    "iconName",
+    "subTitle",
+    "badgeText",
+    "shadow",
+    "strokeDash",
+    "fontWeight",
+    "fontStyle",
+    "textDecoration",
+    "textTransform",
+    "textAlign",
+    "imageUrl",
+    "groupId",
+    "fontFamily",
+    "chartType",
+    "linkToSlideId",
+    "animation",
   ];
 
   for (const prop of strProps) {
@@ -282,16 +320,16 @@ function parseElementProperty(line: string, el: Partial<DesignElement>) {
   }
 
   const numProps: (keyof DesignElement)[] = [
-    'zIndex',
-    'rotation',
-    'opacity',
-    'fontSize',
-    'strokeWidth',
-    'borderRadius',
-    'letterSpacing',
-    'lineHeight',
-    'animationDuration',
-    'animationDelay',
+    "zIndex",
+    "rotation",
+    "opacity",
+    "fontSize",
+    "strokeWidth",
+    "borderRadius",
+    "letterSpacing",
+    "lineHeight",
+    "animationDuration",
+    "animationDelay",
   ];
 
   for (const prop of numProps) {
@@ -304,5 +342,5 @@ function parseElementProperty(line: string, el: Partial<DesignElement>) {
 }
 
 function unescapeString(str: string): string {
-  return str.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+  return str.replace(/\\n/g, "\n").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
 }

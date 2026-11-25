@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Slide } from '../types';
-import { getSlideBackground } from '../utils/slideStyle';
-import { ElementRenderer } from './ElementRenderer';
+import React, { useState } from "react";
+import { Slide } from "../types";
+import { getSlideBackground } from "../utils/slideStyle";
+import { ElementRenderer } from "./ElementRenderer";
 import {
   Plus,
   Copy,
@@ -14,7 +14,13 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
-} from 'lucide-react';
+} from "lucide-react";
+
+// Thumbnail viewport bounds (in CSS px) used to cull elements that are clipped
+// out of the small SlideStrip thumbnail. Keep in sync with the thumbnail
+// container's h-12 (height) and the w-36 card (width upper bound).
+const THUMB_VIEW_H = 48;
+const THUMB_VIEW_W = 144;
 
 interface SlideStripProps {
   slides: Slide[];
@@ -23,10 +29,15 @@ interface SlideStripProps {
   onAddSlide: () => void;
   onDuplicateSlide: (slideId: string) => void;
   onDeleteSlide: (slideId: string) => void;
-  onReorderSlide: (slideId: string, direction: 'left' | 'right' | 'start' | 'end') => void;
+  onReorderSlide: (
+    slideId: string,
+    direction: "left" | "right" | "start" | "end",
+  ) => void;
   onMoveSlideToIndex?: (slideId: string, targetIndex: number) => void;
   onUpdateSlideTitle?: (slideId: string, newTitle: string) => void;
   onOpenSlideSorter?: () => void;
+  onDeleteMultipleSlides?: (slideIds: string[]) => void;
+  onDuplicateMultipleSlides?: (slideIds: string[]) => void;
 }
 
 export const SlideStrip: React.FC<SlideStripProps> = ({
@@ -40,14 +51,17 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   onMoveSlideToIndex,
   onUpdateSlideTitle,
   onOpenSlideSorter,
+  onDeleteMultipleSlides,
+  onDuplicateMultipleSlides,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
-  const [tempTitle, setTempTitle] = useState('');
+  const [tempTitle, setTempTitle] = useState("");
   const [draggedSlideId, setDraggedSlideId] = useState<string | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [selectedSlideIds, setSelectedSlideIds] = useState<string[]>([]);
 
-  const activeIndex = slides.findIndex(s => s.id === activeSlideId);
+  const activeIndex = slides.findIndex((s) => s.id === activeSlideId);
   const activeSlide = slides[activeIndex] || slides[0];
 
   // If collapsed, show a sleek mini status bar
@@ -61,7 +75,9 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg flex items-center gap-1 text-xs transition-colors"
           >
             <ChevronUp className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="font-semibold text-slate-300 hidden sm:inline">Slide</span>
+            <span className="font-semibold text-slate-300 hidden sm:inline">
+              Slide
+            </span>
           </button>
           <span className="text-[11px] font-mono text-indigo-400 font-semibold px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/20">
             {activeIndex + 1} / {slides.length}
@@ -84,7 +100,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
           </button>
           <button
             onClick={() => {
-              if (activeIndex < slides.length - 1) onSelectSlide(slides[activeIndex + 1].id);
+              if (activeIndex < slides.length - 1)
+                onSelectSlide(slides[activeIndex + 1].id);
             }}
             disabled={activeIndex === slides.length - 1}
             title="Slide Selanjutnya"
@@ -116,24 +133,69 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   }
 
   return (
-    <div className="h-28 bg-slate-950/90 border-t border-slate-800/80 px-3 sm:px-4 py-2 flex items-center gap-2.5 overflow-x-auto select-none shrink-0 z-10 backdrop-blur-md relative group/strip transition-all">
+    <div className="h-32 bg-slate-950/90 border-t border-slate-800/80 px-3 sm:px-4 py-2 flex items-center gap-2.5 overflow-x-auto select-none shrink-0 z-10 backdrop-blur-md relative group/strip transition-all">
+      {selectedSlideIds.length > 0 && (
+        <div className="absolute bottom-full left-0 right-0 mb-1 mx-2 p-2 bg-cyan-950 border border-cyan-500/50 rounded-xl flex items-center justify-between gap-2 text-xs shadow-lg z-20">
+          <span className="text-cyan-300 font-semibold">
+            {selectedSlideIds.length} slide dipilih
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => {
+                if (onDuplicateMultipleSlides) {
+                  onDuplicateMultipleSlides(selectedSlideIds);
+                } else {
+                  selectedSlideIds.forEach((id) => onDuplicateSlide(id));
+                }
+                setSelectedSlideIds([]);
+              }}
+              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors"
+            >
+              Duplikat
+            </button>
+            <button
+              onClick={() => {
+                if (onDeleteMultipleSlides) {
+                  onDeleteMultipleSlides(selectedSlideIds);
+                } else {
+                  selectedSlideIds.forEach((id) => onDeleteSlide(id));
+                }
+                setSelectedSlideIds([]);
+              }}
+              className="px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-300 font-medium transition-colors"
+            >
+              Hapus
+            </button>
+            <button
+              onClick={() => setSelectedSlideIds([])}
+              className="p-1 rounded hover:bg-slate-800 text-slate-400"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
       {slides.map((slide, index) => {
         const isActive = slide.id === activeSlideId;
-        const scaleFactor = 120 / (slide.width || 1920);
+        const slideW = slide.width || 1920;
+        const slideH = slide.height || 1080;
+        const thumbW = 124;
+        const thumbH = Math.max(54, Math.min(76, Math.round(thumbW * (slideH / slideW))));
+        const scaleFactor = thumbW / slideW;
 
         return (
           <div
             key={slide.id}
             draggable={!editingSlideId}
-            onDragStart={e => {
-              e.dataTransfer.setData('text/plain', slide.id);
+            onDragStart={(e) => {
+              e.dataTransfer.setData("text/plain", slide.id);
               setDraggedSlideId(slide.id);
             }}
             onDragEnd={() => {
               setDraggedSlideId(null);
               setDragOverIndex(null);
             }}
-            onDragOver={e => {
+            onDragOver={(e) => {
               e.preventDefault();
               if (dragOverIndex !== index) {
                 setDragOverIndex(index);
@@ -144,28 +206,45 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 setDragOverIndex(null);
               }
             }}
-            onDrop={e => {
+            onDrop={(e) => {
               e.preventDefault();
-              const sourceId = e.dataTransfer.getData('text/plain') || draggedSlideId;
+              const sourceId =
+                e.dataTransfer.getData("text/plain") || draggedSlideId;
               if (sourceId && onMoveSlideToIndex && sourceId !== slide.id) {
                 onMoveSlideToIndex(sourceId, index);
               }
               setDraggedSlideId(null);
               setDragOverIndex(null);
             }}
-            onClick={() => onSelectSlide(slide.id)}
-            className={`group relative h-24 w-36 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
+            onClick={(e) => {
+              if (e.shiftKey) {
+                setSelectedSlideIds((prev) => {
+                  const isAlreadySelected = prev.includes(slide.id);
+                  return isAlreadySelected
+                    ? prev.filter((id) => id !== slide.id)
+                    : [...prev, slide.id];
+                });
+              } else {
+                setSelectedSlideIds([]);
+                onSelectSlide(slide.id);
+              }
+            }}
+            className={`group relative h-28 w-36 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
               dragOverIndex === index && draggedSlideId !== slide.id
-                ? 'border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40'
-                : isActive
-                ? 'border-indigo-500 bg-slate-900 shadow-lg shadow-indigo-600/20 ring-1 ring-indigo-500/50'
-                : 'border-slate-800/90 bg-slate-900/60 hover:border-slate-700'
+                ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
+                : selectedSlideIds.includes(slide.id)
+                  ? "border-cyan-400 ring-2 ring-cyan-400/50 bg-slate-900"
+                  : isActive
+                    ? "border-indigo-500 bg-slate-900 shadow-lg shadow-indigo-600/20 ring-1 ring-indigo-500/50"
+                    : "border-slate-800/90 bg-slate-900/60 hover:border-slate-700"
             }`}
           >
             {/* Slide Header: Index + Editable Title */}
             <div className="flex items-center justify-between z-10 w-full gap-1">
               <div className="flex items-center gap-1 min-w-0">
-                <span className={`text-[9px] font-bold px-1 py-0.2 rounded font-mono ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                <span
+                  className={`text-[9px] font-bold px-1 py-0.2 rounded font-mono ${isActive ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-400"}`}
+                >
                   {index + 1}
                 </span>
                 {editingSlideId === slide.id ? (
@@ -173,30 +252,30 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     autoFocus
                     type="text"
                     value={tempTitle}
-                    onChange={e => setTempTitle(e.target.value)}
+                    onChange={(e) => setTempTitle(e.target.value)}
                     onBlur={() => {
                       if (tempTitle.trim() && onUpdateSlideTitle) {
                         onUpdateSlideTitle(slide.id, tempTitle.trim());
                       }
                       setEditingSlideId(null);
                     }}
-                    onKeyDown={e => {
+                    onKeyDown={(e) => {
                       e.stopPropagation();
-                      if (e.key === 'Enter') {
+                      if (e.key === "Enter") {
                         if (tempTitle.trim() && onUpdateSlideTitle) {
                           onUpdateSlideTitle(slide.id, tempTitle.trim());
                         }
                         setEditingSlideId(null);
-                      } else if (e.key === 'Escape') {
+                      } else if (e.key === "Escape") {
                         setEditingSlideId(null);
                       }
                     }}
-                    onClick={e => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
                     className="text-[10px] font-semibold bg-slate-800 border border-indigo-500 rounded px-1 text-white outline-none w-20"
                   />
                 ) : (
                   <span
-                    onDoubleClick={e => {
+                    onDoubleClick={(e) => {
                       e.stopPropagation();
                       setEditingSlideId(slide.id);
                       setTempTitle(slide.title);
@@ -210,13 +289,19 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               </div>
 
               <div className="flex items-center gap-0.5 shrink-0">
-                {slide.transition && slide.transition !== 'none' && (
-                  <span title={`Efek Transisi: ${slide.transition}`} className="text-indigo-400 p-0.5 text-[9px] font-bold">
+                {slide.transition && slide.transition !== "none" && (
+                  <span
+                    title={`Efek Transisi: ${slide.transition}`}
+                    className="text-indigo-400 p-0.5 text-[9px] font-bold"
+                  >
                     ✦
                   </span>
                 )}
                 {slide.notes && slide.notes.trim() ? (
-                  <span title="Terdapat Catatan Pembicara" className="text-amber-400 p-0.5 shrink-0">
+                  <span
+                    title="Terdapat Catatan Pembicara"
+                    className="text-amber-400 p-0.5 shrink-0"
+                  >
                     <FileText className="w-2.5 h-2.5" />
                   </span>
                 ) : null}
@@ -225,37 +310,50 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
 
             {/* Scaled Mini Visual Canvas Thumbnail */}
             <div
-              className="relative w-full h-12 rounded-md overflow-hidden border border-slate-800/80 my-0.5 pointer-events-none select-none shrink-0"
-              style={{ background: getSlideBackground(slide) }}
+              className="relative w-full rounded-md overflow-hidden border border-slate-800/80 my-0.5 pointer-events-none select-none shrink-0 flex items-center justify-center shadow-inner"
+              style={{
+                background: getSlideBackground(slide),
+                height: `${thumbH}px`,
+              }}
             >
               <div
                 className="absolute origin-top-left pointer-events-none select-none"
                 style={{
-                  width: `${slide.width}px`,
-                  height: `${slide.height}px`,
+                  width: `${slideW}px`,
+                  height: `${slideH}px`,
                   transform: `scale(${scaleFactor})`,
-                  transformOrigin: 'top left',
+                  transformOrigin: "top left",
                 }}
               >
-                {slide.elements.map(el => {
+                {slide.elements.map((el) => {
                   if (el.hidden) return null;
+                  // Only cull elements that are completely outside the slide boundary
+                  if (
+                    el.x + el.width <= 0 ||
+                    el.x >= slideW ||
+                    el.y + el.height <= 0 ||
+                    el.y >= slideH
+                  ) {
+                    return null;
+                  }
                   return (
                     <div
                       key={el.id}
                       style={{
-                        position: 'absolute',
+                        position: "absolute",
                         left: `${el.x}px`,
                         top: `${el.y}px`,
                         width: `${el.width}px`,
                         height: `${el.height}px`,
                         zIndex: el.zIndex,
-                        transform: [
-                          el.rotation ? `rotate(${el.rotation}deg)` : '',
-                          el.flipX ? 'scaleX(-1)' : '',
-                          el.flipY ? 'scaleY(-1)' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ') || undefined,
+                        transform:
+                          [
+                            el.rotation ? `rotate(${el.rotation}deg)` : "",
+                            el.flipX ? "scaleX(-1)" : "",
+                            el.flipY ? "scaleY(-1)" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ") || undefined,
                         opacity: el.opacity !== undefined ? el.opacity : 1,
                       }}
                     >
@@ -268,7 +366,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
 
             {/* Micro Details */}
             <div className="flex items-center justify-between text-[8px] text-slate-500 font-mono z-10 pointer-events-none">
-              <span>{slide.presetName || '16:9'}</span>
+              <span>{slide.presetName || "16:9"}</span>
               <span>{slide.elements.length} el</span>
             </div>
 
@@ -276,9 +374,9 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             <div className="absolute top-5 right-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-950/95 border border-slate-800 shadow-xl backdrop-blur-md transition-all z-20">
               {index > 0 && (
                 <button
-                  onClick={e => {
+                  onClick={(e) => {
                     e.stopPropagation();
-                    onReorderSlide(slide.id, 'left');
+                    onReorderSlide(slide.id, "left");
                   }}
                   title="Geser ke Kiri"
                   className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
@@ -287,7 +385,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 </button>
               )}
               <button
-                onClick={e => {
+                onClick={(e) => {
                   e.stopPropagation();
                   onDuplicateSlide(slide.id);
                 }}
@@ -298,7 +396,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               </button>
               {slides.length > 1 && (
                 <button
-                  onClick={e => {
+                  onClick={(e) => {
                     e.stopPropagation();
                     onDeleteSlide(slide.id);
                   }}
@@ -310,9 +408,9 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               )}
               {index < slides.length - 1 && (
                 <button
-                  onClick={e => {
+                  onClick={(e) => {
                     e.stopPropagation();
-                    onReorderSlide(slide.id, 'right');
+                    onReorderSlide(slide.id, "right");
                   }}
                   title="Geser ke Kanan"
                   className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
@@ -329,7 +427,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
       <button
         onClick={onAddSlide}
         title="Tambah Slide Baru (+)"
-        className="h-24 w-20 rounded-xl border-2 border-dashed border-slate-800 hover:border-indigo-500/80 hover:bg-slate-900/60 text-slate-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1 transition-all shrink-0"
+        className="h-28 w-20 rounded-xl border-2 border-dashed border-slate-800 hover:border-indigo-500/80 hover:bg-slate-900/60 text-slate-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1 transition-all shrink-0"
       >
         <Plus className="w-4 h-4 text-indigo-400" />
         <span className="text-[10px] font-semibold">Slide</span>
@@ -340,7 +438,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         <button
           onClick={onOpenSlideSorter}
           title="Buka Kisi Slide (Alt+S)"
-          className="h-24 w-20 rounded-xl border border-slate-800/80 hover:border-indigo-500/80 bg-slate-900/40 hover:bg-slate-900 text-slate-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1 transition-all shrink-0"
+          className="h-28 w-20 rounded-xl border border-slate-800/80 hover:border-indigo-500/80 bg-slate-900/40 hover:bg-slate-900 text-slate-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1 transition-all shrink-0"
         >
           <LayoutGrid className="w-4 h-4 text-indigo-400" />
           <span className="text-[10px] font-semibold">Kisi</span>
@@ -351,7 +449,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
       <button
         onClick={() => setIsCollapsed(true)}
         title="Kecilkan Bilah Slide (Lebihkan Area Kanvas)"
-        className="h-24 w-12 rounded-xl border border-slate-800/80 hover:border-slate-700 bg-slate-900/40 hover:bg-slate-900 text-slate-500 hover:text-white flex flex-col items-center justify-center gap-1 transition-all shrink-0"
+        className="h-28 w-12 rounded-xl border border-slate-800/80 hover:border-slate-700 bg-slate-900/40 hover:bg-slate-900 text-slate-500 hover:text-white flex flex-col items-center justify-center gap-1 transition-all shrink-0"
       >
         <ChevronDown className="w-4 h-4 text-slate-400" />
         <span className="text-[9px] font-mono">Tutup</span>
