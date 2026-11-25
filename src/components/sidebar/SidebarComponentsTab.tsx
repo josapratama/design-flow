@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { Search } from "lucide-react";
+import { useTranslation } from "../../i18n/PolyglotContext";
 import { DesignElement } from "../../types";
 import { createBaseElement } from "./sidebarUtils";
 import {
@@ -16,6 +17,7 @@ interface SidebarComponentsTabProps {
 export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
   onAddElement,
 }) => {
+  const { t } = useTranslation();
   const [cat, setCat] = useState<Category>("all");
   const [q, setQ] = useState("");
   const add = (el: DesignElement) => onAddElement(el);
@@ -42,10 +44,10 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-          Komponen &amp; Blok
+          {t("sidebar.componentsTitle")}
         </span>
         <span className="text-[9px] text-indigo-400 font-mono font-bold">
-          {filtered.length} komponen
+          {filtered.length} {t("sidebar.componentsCount")}
         </span>
       </div>
 
@@ -54,7 +56,7 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
         <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
         <input
           type="text"
-          placeholder="Cari komponen, kategori..."
+          placeholder={t("sidebar.searchComponentsPlaceholder")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
@@ -108,7 +110,7 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
         ))}
         {filtered.length === 0 && (
           <div className="col-span-3 py-8 text-center text-slate-500 text-xs">
-            Tidak ada hasil untuk "<span className="text-slate-300">{q}</span>"
+            {t("sidebar.noResultsFor")} "<span className="text-slate-300">{q}</span>"
           </div>
         )}
       </div>

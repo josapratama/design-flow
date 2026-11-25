@@ -179,5 +179,38 @@
     "light": "ライトモード",
     "switchToLight": "ライトモードに切り替え",
     "switchToDark": "ダークモードに切り替え"
+  },
+  "sidebar": {
+    "componentsTitle": "コンポーネント＆ブロック",
+    "componentsCount": "個のコンポーネント",
+    "searchComponentsPlaceholder": "コンポーネントやカテゴリを検索...",
+    "noResultsFor": "検索結果がありません:",
+    "searchElementsPlaceholder": "100以上の要素から検索...",
+    "tabText": "テキスト",
+    "tabShapes": "図形",
+    "tabLines": "ライン",
+    "tabBadges": "バッジ",
+    "tabBlocks": "AIブロック ✨",
+    "showingElements": "表示中",
+    "clickToAdd": "クリックして追加",
+    "noElementsMatch": "該当する要素が見つかりませんでした:"
+  },
+  "inspector": {
+    "slideSettings": "スライド・キャンバス設定",
+    "slideTitle": "スライド名 / タイトル",
+    "presetArtboard": "アートボードのプリセットサイズ",
+    "width": "幅 (W)",
+    "height": "高さ (H)",
+    "backgroundColor": "背景色 (Background)",
+    "modernGradients": "モダングラデーション",
+    "harmonicThemes": "ハーモニックカラーテーマ (1クリック)",
+    "autoTheming": "自動テーマ設定",
+    "invertTheme": "スライドテーマ反転 (ダーク ⇄ ライト)",
+    "magicContrast": "マジック・コントラスト調整",
+    "wallpaper": "背景壁紙 HD",
+    "uploadWallpaper": "デバイスから壁紙をアップロード",
+    "speakerNotes": "スピーカーノート",
+    "slideTransition": "スライド切り替え効果",
+    "replaceColor": "プロジェクト全体の色を一括置換"
   }
 }

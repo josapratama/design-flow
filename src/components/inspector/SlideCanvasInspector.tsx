@@ -1,5 +1,6 @@
 import React from "react";
 import { Monitor } from "lucide-react";
+import { useTranslation } from "../../i18n/PolyglotContext";
 import { Slide, DesignElement } from "../../types";
 import {
   SlideDimensionsSection,
@@ -32,12 +33,14 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   onReplaceColorInProject,
   showToast,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <aside className="w-72 h-full bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 select-none z-10">
       <div className="p-3 border-b border-slate-800 flex items-center gap-2 bg-slate-950/40">
         <Monitor className="w-4 h-4 text-indigo-400" />
         <span className="text-xs font-bold text-slate-100">
-          Pengaturan Slide / Kanvas
+          {t("inspector.slideSettings")}
         </span>
       </div>
 

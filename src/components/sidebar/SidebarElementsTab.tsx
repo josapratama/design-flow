@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
+import { useTranslation } from '../../i18n/PolyglotContext';
 import { DesignElement } from '../../types';
 import { createBaseElement } from './sidebarUtils';
 import { SidebarSmartBlocksTab } from './SidebarSmartBlocksTab';
@@ -14,6 +15,7 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
   onAddElement,
   onAddElements,
 }) => {
+  const { t } = useTranslation();
   const [section, setSection] = useState<'all' | 'text' | 'shapes' | 'lines' | 'badges' | 'blocks'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -43,7 +45,7 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Cari dari 100+ elemen..."
+          placeholder={t("sidebar.searchElementsPlaceholder")}
           className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl pl-8 pr-3 py-1.5 text-[11px] text-slate-200 placeholder-slate-500 outline-none transition-colors"
         />
         {searchQuery && (
@@ -59,12 +61,12 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
       {/* Sub-navigation Category Filter Pills */}
       <div className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none text-[10px]">
         {[
-          { id: 'all', label: 'Semua (100)' },
-          { id: 'text', label: 'Teks (25)' },
-          { id: 'shapes', label: 'Bentuk (35)' },
-          { id: 'lines', label: 'Garis (20)' },
-          { id: 'badges', label: 'Badge (20)' },
-          { id: 'blocks', label: 'Blok AI ✨' },
+          { id: 'all', label: `${t('common.all')} (100)` },
+          { id: 'text', label: `${t('sidebar.tabText')} (25)` },
+          { id: 'shapes', label: `${t('sidebar.tabShapes')} (35)` },
+          { id: 'lines', label: `${t('sidebar.tabLines')} (20)` },
+          { id: 'badges', label: `${t('sidebar.tabBadges')} (20)` },
+          { id: 'blocks', label: t('sidebar.tabBlocks') },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -87,8 +89,8 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
         /* ── ELEMENTS GRID LIST ── */
         <div className="space-y-1.5">
           <div className="text-[10px] text-slate-500 px-1 flex items-center justify-between">
-            <span>Menampilkan {filteredItems.length} elemen</span>
-            <span className="text-[9px] font-mono text-indigo-400">Klik untuk menambahkan</span>
+            <span>{t("sidebar.showingElements")} {filteredItems.length} {t("sidebar.componentsCount")}</span>
+            <span className="text-[9px] font-mono text-indigo-400">{t("sidebar.clickToAdd")}</span>
           </div>
 
           <div className="grid grid-cols-1 gap-1.5 max-h-[calc(100vh-270px)] overflow-y-auto pr-0.5">
@@ -127,7 +129,7 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
 
           {filteredItems.length === 0 && (
             <div className="py-8 text-center text-slate-500 text-xs">
-              Tidak ada elemen yang cocok dengan kata kunci "{searchQuery}".
+              {t("sidebar.noElementsMatch")} "{searchQuery}".
             </div>
           )}
         </div>

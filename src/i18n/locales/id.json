@@ -179,5 +179,38 @@
     "light": "Mode Terang",
     "switchToLight": "Beralih ke Mode Terang",
     "switchToDark": "Beralih ke Mode Gelap"
+  },
+  "sidebar": {
+    "componentsTitle": "Komponen & Blok",
+    "componentsCount": "komponen",
+    "searchComponentsPlaceholder": "Cari komponen, kategori...",
+    "noResultsFor": "Tidak ada hasil untuk",
+    "searchElementsPlaceholder": "Cari dari 100+ elemen...",
+    "tabText": "Teks",
+    "tabShapes": "Bentuk",
+    "tabLines": "Garis",
+    "tabBadges": "Badge",
+    "tabBlocks": "Blok AI ✨",
+    "showingElements": "Menampilkan",
+    "clickToAdd": "Klik untuk menambahkan",
+    "noElementsMatch": "Tidak ada elemen yang cocok dengan kata kunci"
+  },
+  "inspector": {
+    "slideSettings": "Pengaturan Slide / Kanvas",
+    "slideTitle": "Nama / Judul Slide",
+    "presetArtboard": "Ukuran Preset Artboard",
+    "width": "Lebar (W)",
+    "height": "Tinggi (H)",
+    "backgroundColor": "Warna Latar (Background)",
+    "modernGradients": "Gradasi Modern",
+    "harmonicThemes": "Tema Palet Harmonis (1-Klik)",
+    "autoTheming": "Auto-Theming",
+    "invertTheme": "Invert Tema Slide (Gelap ⇄ Terang)",
+    "magicContrast": "Magic Contrast Harmonizer",
+    "wallpaper": "Gambar Latar / Wallpaper HD",
+    "uploadWallpaper": "Unggah Wallpaper dari Perangkat",
+    "speakerNotes": "Catatan Pembicara",
+    "slideTransition": "Transisi Slide Saat Presentasi",
+    "replaceColor": "Ganti Warna Serentak Seluruh Proyek"
   }
 }
