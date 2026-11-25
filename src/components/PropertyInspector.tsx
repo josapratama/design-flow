@@ -74,6 +74,20 @@ interface PropertyInspectorProps {
     slideId: string,
     elements: import("../types").DesignElement[],
   ) => void;
+  project?: import("../types").DesignProject;
+  onUpdateSlideNumberSettings?: (
+    settings: Partial<
+      Pick<
+        import("../types").DesignProject,
+        | "showSlideNumbers"
+        | "slideNumberFormat"
+        | "slideNumberPosition"
+        | "skipCoverSlideNumber"
+      >
+    >,
+  ) => void;
+  onApplyFontPairingToActiveSlide?: (headingFont: string, bodyFont: string) => void;
+  onApplyFontPairingToAllSlides?: (headingFont: string, bodyFont: string) => void;
 }
 
 export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
@@ -81,6 +95,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   activeSlide,
   slides = [],
   selectedCount = 0,
+  project,
+  onUpdateSlideNumberSettings,
+  onApplyFontPairingToActiveSlide,
+  onApplyFontPairingToAllSlides,
   onUpdateElement,
   onUpdateSlide,
   onDelete,
@@ -325,6 +343,20 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     "Minus",
     "X",
     "RefreshCw",
+    "Lightbulb",
+    "Brain",
+    "Trophy",
+    "Gem",
+    "CheckCheck",
+    "FileCheck",
+    "CircleDot",
+    "HeartHandshake",
+    "Scale",
+    "GraduationCap",
+    "BookOpen",
+    "Microscope",
+    "Atom",
+    "Wand2",
   ];
 
   const filteredIcons = popularIconNames.filter((name) =>
@@ -415,6 +447,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   if (!element) {
     return (
       <SlideCanvasInspector
+        project={project}
         activeSlide={activeSlide}
         slides={slides}
         onUpdateSlide={onUpdateSlide}
@@ -422,6 +455,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         onApplyThemeToAllSlides={onApplyThemeToAllSlides}
         onApplyFontToActiveSlide={onApplyFontToActiveSlide}
         onApplyFontToAllSlides={onApplyFontToAllSlides}
+        onApplyFontPairingToActiveSlide={onApplyFontPairingToActiveSlide}
+        onApplyFontPairingToAllSlides={onApplyFontPairingToAllSlides}
+        onUpdateSlideNumberSettings={onUpdateSlideNumberSettings}
         onAutoFixActiveSlide={onAutoFixActiveSlide}
         onAutoFixAllSlides={onAutoFixAllSlides}
         onInvertSlideTheme={onInvertSlideTheme}

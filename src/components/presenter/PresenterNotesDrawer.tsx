@@ -31,6 +31,7 @@ interface PresenterNotesDrawerProps {
   onUpdateSlideNotes?: (slideId: string, notes: string) => void;
   goToNext: () => void;
   presenterTheme?: 'dark' | 'light';
+  slideSecondsElapsed?: number;
 }
 
 export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
@@ -52,9 +53,18 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
   onUpdateSlideNotes,
   goToNext,
   presenterTheme = 'dark',
+  slideSecondsElapsed = 0,
 }) => {
   const { t } = useTranslation();
   if (!showNotes) return null;
+
+  const noteWords = (currentSlide.notes || '').trim().split(/\s+/).filter(Boolean).length;
+  const targetSlideSeconds = Math.max(30, Math.round((noteWords / 130) * 60) + (noteWords > 0 ? 10 : 30));
+  const currentSlideSec = slideSecondsElapsed ?? 0;
+  const slideProgressPercent = Math.min(100, Math.round((currentSlideSec / targetSlideSeconds) * 100));
+  const isOvertime = currentSlideSec > targetSlideSeconds;
+  const isWarning = !isOvertime && currentSlideSec >= targetSlideSeconds * 0.8;
+  const overtimeDelta = currentSlideSec - targetSlideSeconds;
 
   return (
     <>
@@ -98,6 +108,39 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+          </div>
+
+          {/* Per-Slide Pacing Target Bar */}
+          <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5 shadow-xs">
+            <div className="flex items-center justify-between text-[10.5px]">
+              <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${
+                  isOvertime ? 'bg-rose-500 animate-ping' : isWarning ? 'bg-amber-400' : 'bg-emerald-400'
+                }`} />
+                Target Slide Ini: ~{targetSlideSeconds}s ({noteWords} kata)
+              </span>
+              <span className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                isOvertime
+                  ? 'bg-rose-950/80 text-rose-300 border border-rose-800'
+                  : isWarning
+                  ? 'bg-amber-950/80 text-amber-300 border border-amber-800'
+                  : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
+              }`}>
+                {isOvertime
+                  ? `+${overtimeDelta}s Lewat`
+                  : isWarning
+                  ? 'Hampir Batas'
+                  : `${currentSlideSec}s / ${targetSlideSeconds}s`}
+              </span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ease-out rounded-full ${
+                  isOvertime ? 'bg-rose-500' : isWarning ? 'bg-amber-400' : 'bg-emerald-500'
+                }`}
+                style={{ width: `${slideProgressPercent}%` }}
+              />
             </div>
           </div>
 

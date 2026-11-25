@@ -77,6 +77,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   // so Backspace / Alt+← can return to where the user came from.
   const protoHistoryRef = useRef<number[]>([]);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const [slideSecondsElapsed, setSlideSecondsElapsed] = useState(0);
   const [targetMinutes, setTargetMinutes] = useState<number>(0);
   const [isTimerRunning, setIsTimerRunning] = useState(true);
   const [showNotes, setShowNotes] = useState(true);
@@ -444,9 +445,14 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   }, [isAutoPlay, autoPlayInterval, slides.length, currentIndex]);
 
   useEffect(() => {
+    setSlideSecondsElapsed(0);
+  }, [currentIndex]);
+
+  useEffect(() => {
     let interval: any;
     if (isTimerRunning) {
       interval = setInterval(() => {
+        setSlideSecondsElapsed(s => s + 1);
         setSecondsElapsed(sec => {
           const nextSec = sec + 1;
           if (targetMinutes > 0) {
@@ -1026,6 +1032,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           blankMode={blankMode}
           setBlankMode={setBlankMode}
           triggerCelebration={triggerCelebration}
+          slideSecondsElapsed={slideSecondsElapsed}
         />
       ) : (
         <div className="flex-1 flex overflow-hidden min-h-0 relative">
@@ -1407,6 +1414,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             onUpdateSlideNotes={onUpdateSlideNotes}
             goToNext={goToNext}
             presenterTheme={presenterTheme}
+            slideSecondsElapsed={slideSecondsElapsed}
           />
         </div>
       )}

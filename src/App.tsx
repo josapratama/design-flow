@@ -119,6 +119,9 @@ export default function App() {
     applyThemeToAllSlides,
     applyFontToActiveSlide,
     applyFontToAllSlides,
+    updateSlideNumberSettings,
+    applyFontPairingToActiveSlide,
+    applyFontPairingToAllSlides,
     applyLayoutAutoFixToActiveSlide,
     applyLayoutAutoFixToAllSlides,
     harmonizeContrastAllSlides,
@@ -996,6 +999,14 @@ export default function App() {
             onCursorLeave={sendCursorLeave}
             onCommitHistory={commitHistory}
             onDuplicateSelected={duplicateSelectedElements}
+            slideNumberInfo={{
+              current: Math.max(1, project.slides.findIndex((s) => s.id === project.activeSlideId) + 1),
+              total: Math.max(1, project.slides.length),
+              show: project.showSlideNumbers ?? false,
+              format: project.slideNumberFormat ?? "current_total",
+              position: project.slideNumberPosition ?? "bottom-right",
+              skipCover: project.skipCoverSlideNumber ?? true,
+            }}
             onContextMenuElement={(e, el) => {
               setContextMenu({ x: e.clientX, y: e.clientY, element: el });
             }}
@@ -1212,6 +1223,10 @@ export default function App() {
               activeSlide={activeSlide}
               slides={project.slides}
               selectedCount={project.selectedElementIds.length}
+              project={project}
+              onUpdateSlideNumberSettings={updateSlideNumberSettings}
+              onApplyFontPairingToActiveSlide={applyFontPairingToActiveSlide}
+              onApplyFontPairingToAllSlides={applyFontPairingToAllSlides}
               onUpdateElement={updateElement}
               onUpdateSlide={updateSlideSettings}
               onDelete={deleteSelectedElements}

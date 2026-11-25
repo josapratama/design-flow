@@ -39,6 +39,7 @@ interface PresenterPodiumModeProps {
   blankMode: 'none' | 'black' | 'white';
   setBlankMode: React.Dispatch<React.SetStateAction<'none' | 'black' | 'white'>>;
   triggerCelebration: () => void;
+  slideSecondsElapsed?: number;
 }
 
 export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
@@ -65,8 +66,17 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
   blankMode,
   setBlankMode,
   triggerCelebration,
+  slideSecondsElapsed = 0,
 }) => {
   const { t } = useTranslation();
+
+  const noteWords = (currentSlide.notes || '').trim().split(/\s+/).filter(Boolean).length;
+  const targetSlideSeconds = Math.max(30, Math.round((noteWords / 130) * 60) + (noteWords > 0 ? 10 : 30));
+  const currentSlideSec = slideSecondsElapsed ?? 0;
+  const slideProgressPercent = Math.min(100, Math.round((currentSlideSec / targetSlideSeconds) * 100));
+  const isOvertime = currentSlideSec > targetSlideSeconds;
+  const isWarning = !isOvertime && currentSlideSec >= targetSlideSeconds * 0.8;
+  const overtimeDelta = currentSlideSec - targetSlideSeconds;
   return (
     <div className="flex-1 flex flex-col bg-slate-950 text-white overflow-hidden p-4 sm:p-6 animate-in fade-in duration-150">
       {/* Podium Top Bar */}
@@ -222,6 +232,39 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               >
                 <FileDown className="w-3.5 h-3.5 text-indigo-400" />
               </button>
+            </div>
+          </div>
+
+          {/* Per-Slide Pacing Target Bar */}
+          <div className="mt-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/90 space-y-1.5 shadow-xs">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${
+                  isOvertime ? 'bg-rose-500 animate-ping' : isWarning ? 'bg-amber-400' : 'bg-emerald-400'
+                }`} />
+                Target Pacing Slide: ~{targetSlideSeconds}s ({noteWords} kata naskah)
+              </span>
+              <span className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded ${
+                isOvertime
+                  ? 'bg-rose-950/80 text-rose-300 border border-rose-800'
+                  : isWarning
+                  ? 'bg-amber-950/80 text-amber-300 border border-amber-800'
+                  : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
+              }`}>
+                {isOvertime
+                  ? `+${overtimeDelta}s Terlewat`
+                  : isWarning
+                  ? 'Hampir Batas'
+                  : `${currentSlideSec}s / ${targetSlideSeconds}s`}
+              </span>
+            </div>
+            <div className="w-full h-2 bg-slate-800/90 rounded-full overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ease-out rounded-full ${
+                  isOvertime ? 'bg-rose-500' : isWarning ? 'bg-amber-400' : 'bg-emerald-500'
+                }`}
+                style={{ width: `${slideProgressPercent}%` }}
+              />
             </div>
           </div>
 

@@ -620,13 +620,15 @@ export const SpecialComponentsSection: React.FC<
         </div>
       )}
 
-      {/* Pengaturan Ikon Lucide Vector */}
-      {element.type === "icon" && (
+      {/* Pengaturan Ikon Lucide Vector & Elemen dengan Ikon */}
+      {(element.type === "icon" || element.type === "badge-shape" || element.type === "button" || Boolean(element.iconName)) && (
         <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider">
-              Pilih Ikon Vektor (
-              {element.iconName || element.content || "Sparkles"})
+            <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span>Pilih Ikon Vektor</span>
+              <span className="font-mono text-slate-300">
+                ({element.iconName || element.content || "Sparkles"})
+              </span>
             </span>
             <button
               type="button"
@@ -638,15 +640,44 @@ export const SpecialComponentsSection: React.FC<
           </div>
 
           {showIconPicker && (
-            <div className="space-y-2 pt-2 border-t border-slate-800">
+            <div className="space-y-2 pt-2 border-t border-slate-800 animate-in fade-in duration-150">
               <input
                 type="text"
-                placeholder="Cari ikon (heart, star, user)..."
+                placeholder="Cari ikon cepat (chart, user, star, arrow)..."
                 value={iconFilter}
                 onChange={(e) => setIconFilter(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500"
+                className="w-full bg-slate-900 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500 shadow-inner"
               />
-              <div className="grid grid-cols-6 gap-1 max-h-40 overflow-y-auto p-1 bg-slate-950 rounded border border-slate-800/80">
+
+              {/* Quick Category Chips */}
+              <div className="flex items-center gap-1 overflow-x-auto pb-1 text-[9px]">
+                {[
+                  { label: "Semua", query: "" },
+                  { label: "Bisnis", query: "chart" },
+                  { label: "Teknologi", query: "cpu" },
+                  { label: "Navigasi", query: "arrow" },
+                  { label: "Simbol", query: "star" },
+                ].map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => {
+                      soundEffects.playClick();
+                      setIconFilter(chip.query);
+                    }}
+                    className={`px-2 py-0.5 rounded-full shrink-0 border transition-colors ${
+                      (chip.query === "" && iconFilter === "") ||
+                      (chip.query !== "" && iconFilter.toLowerCase().includes(chip.query))
+                        ? "bg-indigo-600 border-indigo-500 text-white font-bold"
+                        : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-6 gap-1 max-h-48 overflow-y-auto p-1.5 bg-slate-950 rounded border border-slate-800/80">
                 {filteredIcons.map((name) => {
                   const Icon = (LucideIcons as any)[name];
                   if (!Icon) return null;
@@ -657,15 +688,18 @@ export const SpecialComponentsSection: React.FC<
                       key={name}
                       type="button"
                       onClick={() => {
+                        soundEffects.playClick();
                         handleChange("iconName", name);
-                        handleChange("content", name);
+                        if (element.type === "icon") {
+                          handleChange("content", name);
+                        }
                         setShowIconPicker(false);
                       }}
                       title={name}
-                      className={`p-1.5 rounded flex items-center justify-center transition-colors ${
+                      className={`p-2 rounded flex items-center justify-center transition-all ${
                         isSelected
-                          ? "bg-indigo-600 text-white"
-                          : "text-slate-400 hover:text-white hover:bg-slate-800"
+                          ? "bg-indigo-600 text-white shadow-md scale-105"
+                          : "text-slate-400 hover:text-white hover:bg-slate-800 hover:scale-105"
                       }`}
                     >
                       <Icon className="w-4 h-4" />

@@ -19,7 +19,7 @@ export const SlideLayoutLinterSection: React.FC<SlideLayoutLinterSectionProps> =
   onAutoFixAllSlides,
   showToast,
 }) => {
-  const currentSlideIssues = useMemo(() => lintSlide(activeSlide), [activeSlide]);
+  const currentSlideIssues = useMemo(() => lintSlide(activeSlide, slides), [activeSlide, slides]);
   const projectSummary = useMemo(
     () => (slides ? lintProject(slides) : { totalIssues: currentSlideIssues.length }),
     [slides, currentSlideIssues]

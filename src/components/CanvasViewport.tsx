@@ -37,6 +37,14 @@ interface CanvasViewportProps {
   onCursorMove?: (x: number, y: number) => void;
   /** Called when the cursor leaves the viewport */
   onCursorLeave?: () => void;
+  slideNumberInfo?: {
+    current: number;
+    total: number;
+    show: boolean;
+    format?: "current_total" | "current";
+    position?: "bottom-right" | "bottom-left" | "top-right" | "bottom-center";
+    skipCover?: boolean;
+  };
 }
 
 export const CanvasViewport: React.FC<CanvasViewportProps> = ({
@@ -65,6 +73,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onContextMenuCanvas,
   onCursorMove,
   onCursorLeave,
+  slideNumberInfo,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -559,6 +568,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           onCommitHistory={onCommitHistory}
           onDuplicateSelected={onDuplicateSelected}
           onContextMenuElement={onContextMenuElement}
+          slideNumberInfo={slideNumberInfo}
         />
 
         {/* User Custom Guidelines (Figma Style) */}

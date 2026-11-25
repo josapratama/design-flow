@@ -30,6 +30,14 @@ interface ArtboardRendererProps {
   onCommitHistory: () => void;
   onDuplicateSelected?: () => void;
   onContextMenuElement?: (e: React.MouseEvent, element: DesignElement) => void;
+  slideNumberInfo?: {
+    current: number;
+    total: number;
+    show: boolean;
+    format?: "current_total" | "current";
+    position?: "bottom-right" | "bottom-left" | "top-right" | "bottom-center";
+    skipCover?: boolean;
+  };
 }
 
 export const ArtboardRenderer = forwardRef<
@@ -52,6 +60,7 @@ export const ArtboardRenderer = forwardRef<
       onCommitHistory,
       onDuplicateSelected,
       onContextMenuElement,
+      slideNumberInfo,
     },
     ref,
   ) => {
@@ -426,6 +435,32 @@ export const ArtboardRenderer = forwardRef<
               </div>
             );
           })()}
+
+        {/* Dynamic Auto Slide Number Badge */}
+        {slideNumberInfo?.show && !(slideNumberInfo.skipCover && slideNumberInfo.current === 1) && (
+          <div
+            data-slide-number="true"
+            className={`absolute pointer-events-none select-none z-40 px-3 py-1 rounded-full text-xs font-semibold tracking-wider backdrop-blur-md shadow-sm border ${
+              slideNumberInfo.position === "bottom-left"
+                ? "bottom-6 left-6"
+                : slideNumberInfo.position === "top-right"
+                ? "top-6 right-6"
+                : slideNumberInfo.position === "bottom-center"
+                ? "bottom-6 left-1/2 -translate-x-1/2"
+                : "bottom-6 right-6"
+            }`}
+            style={{
+              backgroundColor: "rgba(15, 23, 42, 0.5)",
+              borderColor: "rgba(255, 255, 255, 0.15)",
+              color: "rgba(255, 255, 255, 0.9)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {slideNumberInfo.format === "current"
+              ? `${slideNumberInfo.current}`
+              : `${slideNumberInfo.current} / ${slideNumberInfo.total}`}
+          </div>
+        )}
       </div>
     );
   },

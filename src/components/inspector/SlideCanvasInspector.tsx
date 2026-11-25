@@ -1,17 +1,19 @@
 import React from "react";
 import { Monitor } from "lucide-react";
 import { useTranslation } from "../../i18n/PolyglotContext";
-import { Slide, DesignElement } from "../../types";
 import {
   SlideDimensionsSection,
   SlideBackgroundSection,
   SlideNotesAndTransitionSection,
   SlideGlobalColorReplaceSection,
   SlideGlobalFontSection,
+  SlideNumberSection,
   SlideLayoutLinterSection,
 } from "./canvas";
+import { Slide, DesignElement, DesignProject } from "../../types";
 
 interface SlideCanvasInspectorProps {
+  project?: DesignProject;
   activeSlide: Slide;
   slides?: Slide[];
   onUpdateSlide: (slideId: string, updates: Partial<Slide>) => void;
@@ -30,6 +32,19 @@ interface SlideCanvasInspectorProps {
   }) => void;
   onApplyFontToActiveSlide?: (fontFamily: string) => void;
   onApplyFontToAllSlides?: (fontFamily: string) => void;
+  onApplyFontPairingToActiveSlide?: (headingFont: string, bodyFont: string) => void;
+  onApplyFontPairingToAllSlides?: (headingFont: string, bodyFont: string) => void;
+  onUpdateSlideNumberSettings?: (
+    settings: Partial<
+      Pick<
+        DesignProject,
+        | "showSlideNumbers"
+        | "slideNumberFormat"
+        | "slideNumberPosition"
+        | "skipCoverSlideNumber"
+      >
+    >,
+  ) => void;
   onAutoFixActiveSlide?: () => number;
   onAutoFixAllSlides?: () => number;
   onInvertSlideTheme?: () => void;
@@ -39,6 +54,7 @@ interface SlideCanvasInspectorProps {
 }
 
 export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
+  project,
   activeSlide,
   slides,
   onUpdateSlide,
@@ -47,6 +63,9 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   onApplyThemeToAllSlides,
   onApplyFontToActiveSlide,
   onApplyFontToAllSlides,
+  onApplyFontPairingToActiveSlide,
+  onApplyFontPairingToAllSlides,
+  onUpdateSlideNumberSettings,
   onAutoFixActiveSlide,
   onAutoFixAllSlides,
   onInvertSlideTheme,
@@ -117,8 +136,21 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
           slides={slides}
           onApplyFontToActiveSlide={onApplyFontToActiveSlide}
           onApplyFontToAllSlides={onApplyFontToAllSlides}
+          onApplyFontPairingToActiveSlide={onApplyFontPairingToActiveSlide}
+          onApplyFontPairingToAllSlides={onApplyFontPairingToAllSlides}
           showToast={showToast}
         />
+
+        {/* Dynamic Auto Slide Numbering */}
+        {project && (
+          <SlideNumberSection
+            project={project}
+            currentSlideIndex={slides ? slides.findIndex((s) => s.id === activeSlide.id) : 0}
+            totalSlides={slides?.length || 1}
+            onUpdateSlideNumberSettings={onUpdateSlideNumberSettings}
+            showToast={showToast}
+          />
+        )}
 
         {/* Smart Layout Linter & Auto-Fix */}
         <SlideLayoutLinterSection

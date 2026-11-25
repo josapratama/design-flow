@@ -5,7 +5,13 @@ export interface LayoutIssue {
   slideId: string;
   elementId?: string;
   elementName?: string;
-  type: 'OUT_OF_BOUNDS' | 'TEXT_OVERFLOW' | 'COLLISION' | 'NARROW_BADGE' | 'CONTRAST_DEFICIT';
+  type:
+    | 'OUT_OF_BOUNDS'
+    | 'TEXT_OVERFLOW'
+    | 'COLLISION'
+    | 'NARROW_BADGE'
+    | 'CONTRAST_DEFICIT'
+    | 'BROKEN_LINK';
   severity: 'warning' | 'error' | 'info';
   message: string;
   suggestion: string;
@@ -62,11 +68,12 @@ export function estimateTextRequiredHeight(
 /**
  * Scans a slide for layout, typography, overlap, and readability issues
  */
-export function lintSlide(slide: Slide): LayoutIssue[] {
+export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
   const issues: LayoutIssue[] = [];
   const slideW = slide.width || 1920;
   const slideH = slide.height || 1080;
   const slideBgLum = getHexLuminance(slide.background || '#0f172a');
+  const validSlideIds = allSlides && allSlides.length > 0 ? new Set(allSlides.map((s) => s.id)) : null;
 
   const visibleElements = slide.elements.filter((el) => !el.hidden);
 
@@ -138,6 +145,20 @@ export function lintSlide(slide: Slide): LayoutIssue[] {
         });
       }
     }
+
+    // 5. Check Broken Prototyping Slide Link
+    if (el.linkToSlideId && validSlideIds && !validSlideIds.has(el.linkToSlideId)) {
+      issues.push({
+        id: `broken_link_${el.id}`,
+        slideId: slide.id,
+        elementId: el.id,
+        elementName: el.name || el.type,
+        type: 'BROKEN_LINK',
+        severity: 'error',
+        message: `Elemen "${el.name || el.type}" menautkan ke slide yang sudah dihapus atau tidak valid (${el.linkToSlideId}).`,
+        suggestion: 'Perbaiki tautan ke slide aktif terdekat atau bersihkan tautan rusak secara otomatis.',
+      });
+    }
   });
 
   // 5. Check Collisions Between Consecutive Elements
@@ -194,7 +215,7 @@ export function lintProject(slides: Slide[]): {
   let totalIssues = 0;
 
   slides.forEach((s) => {
-    const issues = lintSlide(s);
+    const issues = lintSlide(s, slides);
     if (issues.length > 0) {
       issuesBySlide[s.id] = issues;
       totalIssues += issues.length;
@@ -211,8 +232,9 @@ export function lintProject(slides: Slide[]): {
  * - Widens narrow badge tags and their companion background pills
  * - Shifts colliding elements downward
  * - Fixes low-contrast text colors
+ * - Removes broken prototype slide links
  */
-export function autoFixSlide(slide: Slide): { fixedSlide: Slide; fixCount: number } {
+export function autoFixSlide(slide: Slide, validSlideIds?: Set<string>): { fixedSlide: Slide; fixCount: number } {
   let fixCount = 0;
   const slideW = slide.width || 1920;
   const slideH = slide.height || 1080;
@@ -221,7 +243,7 @@ export function autoFixSlide(slide: Slide): { fixedSlide: Slide; fixCount: numbe
   // Clone elements
   const elements = slide.elements.map((el) => ({ ...el }));
 
-  // Step 1: Fix Out-of-Bounds & Text Overflow & Badges
+  // Step 1: Fix Out-of-Bounds & Text Overflow & Badges & Broken Links
   elements.forEach((el, index) => {
     // 1. Clamp Out of bounds
     let clamped = false;
@@ -290,6 +312,12 @@ export function autoFixSlide(slide: Slide): { fixedSlide: Slide; fixCount: numbe
         fixCount++;
       }
     }
+
+    // 5. Broken Slide Link Fix
+    if (el.linkToSlideId && validSlideIds && !validSlideIds.has(el.linkToSlideId)) {
+      delete (el as any).linkToSlideId;
+      fixCount++;
+    }
   });
 
   // Step 2: Push colliding elements down
@@ -333,8 +361,9 @@ export function autoFixSlide(slide: Slide): { fixedSlide: Slide; fixCount: numbe
  */
 export function autoFixAllSlides(slides: Slide[]): { fixedSlides: Slide[]; totalFixed: number } {
   let totalFixed = 0;
+  const validSlideIds = new Set(slides.map((s) => s.id));
   const fixedSlides = slides.map((slide) => {
-    const { fixedSlide, fixCount } = autoFixSlide(slide);
+    const { fixedSlide, fixCount } = autoFixSlide(slide, validSlideIds);
     totalFixed += fixCount;
     return fixedSlide;
   });

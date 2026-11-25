@@ -303,4 +303,9 @@ export interface DesignProject {
   snapToGrid: boolean;
   gridSize: number;
   showRulers?: boolean;
+  // Dynamic Auto Slide Numbers
+  showSlideNumbers?: boolean;
+  slideNumberFormat?: "current_total" | "current"; // "3 / 13" vs "3"
+  slideNumberPosition?: "bottom-right" | "bottom-left" | "top-right" | "bottom-center";
+  skipCoverSlideNumber?: boolean;
 }

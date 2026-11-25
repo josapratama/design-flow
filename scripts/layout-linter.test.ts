@@ -7,7 +7,10 @@ import {
   estimateTextRequiredHeight,
 } from "../src/utils/layoutLinter";
 import { createCoverSlide, createClosingSlide, PALETTES } from "../src/templates/templateBuilder";
-import { CURATED_GLOBAL_FONTS } from "../src/components/inspector/canvas/SlideGlobalFontSection";
+import {
+  CURATED_GLOBAL_FONTS,
+  CURATED_FONT_PAIRINGS,
+} from "../src/components/inspector/canvas/SlideGlobalFontSection";
 import { Slide, DesignElement } from "../src/types";
 
 describe("Layout Linter & Auto-Fix Engine", () => {
@@ -266,6 +269,50 @@ describe("Template Dynamic Sizing & Collision Prevention", () => {
     // Contact card must be placed below message without collision
     expect(contactCard!.y).toBeGreaterThanOrEqual(msgEl!.y + msgEl!.height);
   });
+
+  it("detects BROKEN_LINK and auto-fix clears the invalid slide link", () => {
+    const slide1: Slide = {
+      id: "slide_active_1",
+      title: "Slide 1",
+      width: 1920,
+      height: 1080,
+      elements: [
+        {
+          id: "btn_action",
+          type: "button",
+          name: "Tombol Menuju Slide Dihapus",
+          x: 100,
+          y: 100,
+          width: 200,
+          height: 60,
+          zIndex: 1,
+          linkToSlideId: "slide_deleted_999", // Invalid link!
+        },
+      ],
+    };
+
+    const validSlides: Slide[] = [
+      slide1,
+      {
+        id: "slide_active_2",
+        title: "Slide 2",
+        width: 1920,
+        height: 1080,
+        elements: [],
+      },
+    ];
+
+    const issues = lintSlide(slide1, validSlides);
+    expect(issues.some((i) => i.type === "BROKEN_LINK")).toBe(true);
+
+    const { fixedSlide, fixCount } = autoFixSlide(
+      slide1,
+      new Set(validSlides.map((s) => s.id)),
+    );
+    expect(fixCount).toBeGreaterThan(0);
+    const fixedBtn = fixedSlide.elements.find((e) => e.id === "btn_action");
+    expect(fixedBtn?.linkToSlideId).toBeUndefined();
+  });
 });
 
 describe("Global Font Switcher Presets", () => {
@@ -276,5 +323,14 @@ describe("Global Font Switcher Presets", () => {
     expect(ids).toContain("serif");
     expect(ids).toContain("mono");
     expect(ids).toContain("poppins");
+  });
+
+  it("CURATED_FONT_PAIRINGS has balanced heading and body typography presets", () => {
+    expect(CURATED_FONT_PAIRINGS.length).toBeGreaterThanOrEqual(5);
+    CURATED_FONT_PAIRINGS.forEach((p) => {
+      expect(p.headingFont).toBeDefined();
+      expect(p.bodyFont).toBeDefined();
+      expect(p.name).toBeDefined();
+    });
   });
 });

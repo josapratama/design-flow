@@ -98,6 +98,10 @@ function getInitialProject(): DesignProject {
     snapToGrid: true,
     gridSize: 20,
     showRulers: true,
+    showSlideNumbers: false,
+    slideNumberFormat: "current_total",
+    slideNumberPosition: "bottom-right",
+    skipCoverSlideNumber: true,
   });
 }
 
@@ -1517,6 +1521,98 @@ export function useDesignStore() {
     [project.slides, pushHistory],
   );
 
+  // Update slide numbering settings (format, position, cover exclusion)
+  const updateSlideNumberSettings = useCallback(
+    (
+      settings: Partial<
+        Pick<
+          DesignProject,
+          | "showSlideNumbers"
+          | "slideNumberFormat"
+          | "slideNumberPosition"
+          | "skipCoverSlideNumber"
+        >
+      >,
+    ) => {
+      setProject((prev) => ({
+        ...prev,
+        ...settings,
+      }));
+    },
+    [],
+  );
+
+  // Apply curated font pairing to all slides
+  const applyFontPairingToAllSlides = useCallback(
+    (headingFont: string, bodyFont: string): number => {
+      pushHistory(project.slides);
+      let count = 0;
+      setProject((prev) => {
+        const newSlides = prev.slides.map((slide) => {
+          const newElements = slide.elements.map((el) => {
+            if (
+              [
+                "heading",
+                "text",
+                "quote",
+                "button",
+                "badge-shape",
+                "metric-card",
+              ].includes(el.type)
+            ) {
+              count++;
+              const isHeading =
+                el.type === "heading" ||
+                (el.fontSize !== undefined && el.fontSize >= 28);
+              return { ...el, fontFamily: isHeading ? headingFont : bodyFont };
+            }
+            return el;
+          });
+          return { ...slide, elements: newElements };
+        });
+        return { ...prev, slides: newSlides };
+      });
+      return count;
+    },
+    [project.slides, pushHistory],
+  );
+
+  // Apply curated font pairing to active slide
+  const applyFontPairingToActiveSlide = useCallback(
+    (headingFont: string, bodyFont: string): number => {
+      pushHistory(project.slides);
+      let count = 0;
+      setProject((prev) => {
+        const newSlides = prev.slides.map((slide) => {
+          if (slide.id !== prev.activeSlideId) return slide;
+          const newElements = slide.elements.map((el) => {
+            if (
+              [
+                "heading",
+                "text",
+                "quote",
+                "button",
+                "badge-shape",
+                "metric-card",
+              ].includes(el.type)
+            ) {
+              count++;
+              const isHeading =
+                el.type === "heading" ||
+                (el.fontSize !== undefined && el.fontSize >= 28);
+              return { ...el, fontFamily: isHeading ? headingFont : bodyFont };
+            }
+            return el;
+          });
+          return { ...slide, elements: newElements };
+        });
+        return { ...prev, slides: newSlides };
+      });
+      return count;
+    },
+    [project.slides, pushHistory],
+  );
+
   // Auto-fix layout issues on the active slide
   const applyLayoutAutoFixToActiveSlide = useCallback((): number => {
     pushHistory(project.slides);
@@ -1524,7 +1620,8 @@ export function useDesignStore() {
     setProject((prev) => {
       const slide = prev.slides.find((s) => s.id === prev.activeSlideId);
       if (!slide) return prev;
-      const { fixedSlide, fixCount } = autoFixSlide(slide);
+      const validSlideIds = new Set(prev.slides.map((s) => s.id));
+      const { fixedSlide, fixCount } = autoFixSlide(slide, validSlideIds);
       count = fixCount;
       const newSlides = prev.slides.map((s) =>
         s.id === prev.activeSlideId ? fixedSlide : s,
@@ -1771,6 +1868,9 @@ export function useDesignStore() {
     applyThemeToAllSlides,
     applyFontToActiveSlide,
     applyFontToAllSlides,
+    updateSlideNumberSettings,
+    applyFontPairingToActiveSlide,
+    applyFontPairingToAllSlides,
     applyLayoutAutoFixToActiveSlide,
     applyLayoutAutoFixToAllSlides,
     harmonizeContrastAllSlides,
