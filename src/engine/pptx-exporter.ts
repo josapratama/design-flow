@@ -30,7 +30,9 @@ export async function exportToPowerPoint(project: DesignProject): Promise<void> 
       if (slideData.background.startsWith('#')) {
         slide.background = { color: slideData.background.replace('#', '') };
       } else {
-        slide.background = { color: '0F172A' };
+        // Extract dominant hex color from gradients (e.g. linear-gradient(135deg, #1e1b4b 0%, #4c1d95 100%))
+        const hexMatch = slideData.background.match(/#[0-9a-fA-F]{6}/);
+        slide.background = { color: hexMatch ? hexMatch[0].replace('#', '') : '0F172A' };
       }
     }
 
