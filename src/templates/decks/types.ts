@@ -9,3 +9,8 @@ export interface TemplateDefinition {
   badge: string;
   slides: Slide[];
 }
+
+export interface MarketplaceItem extends TemplateDefinition {
+  author?: string;
+  downloads?: number;
+}
