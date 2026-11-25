@@ -12,6 +12,7 @@ import {
 } from "../engine/tailwind-exporter";
 import { generateDesignDSL } from "../engine/dsl-generator";
 import { generateStandaloneHtmlPresentation } from "../engine/html-exporter";
+import { exportProjectToMarkdown } from "../utils/markdownSlideParser";
 import {
   Download,
   FileText,
@@ -81,6 +82,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
   const [copiedBriefing, setCopiedBriefing] = useState(false);
+  const [copiedSlidevMarkdown, setCopiedSlidevMarkdown] = useState(false);
   const [copiedSvg, setCopiedSvg] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
@@ -337,6 +339,31 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setCopiedBriefing(true);
     setTimeout(() => setCopiedBriefing(false), 2000);
     confetti({ particleCount: 40, spread: 40, origin: { y: 0.7 } });
+  };
+
+  const generateSlidevMarkdown = (): string => {
+    return exportProjectToMarkdown(project);
+  };
+
+  const handleCopySlidevMarkdown = () => {
+    const text = generateSlidevMarkdown();
+    navigator.clipboard.writeText(text);
+    setCopiedSlidevMarkdown(true);
+    setTimeout(() => setCopiedSlidevMarkdown(false), 2000);
+    confetti({ particleCount: 40, spread: 40, origin: { y: 0.7 } });
+  };
+
+  const handleDownloadSlidevMarkdown = () => {
+    const title = project.title || "Presentasi";
+    const text = generateSlidevMarkdown();
+    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_slidev_deck.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+    confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
   };
 
   const handleDownloadDSL = () => {
@@ -924,6 +951,179 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         return;
       }
 
+      if (pdfLayout === "grid_2" || pdfLayout === "grid_4" || pdfLayout === "grid_6") {
+        const a4Width = 595.28;
+        const a4Height = 841.89;
+        const marginX = 36;
+        const marginY = 32;
+        const contentWidth = a4Width - marginX * 2; // 523.28 pt
+
+        const pdf = new jsPDF({
+          orientation: "portrait",
+          unit: "pt",
+          format: "a4",
+          compress: true,
+        });
+
+        const slidesPerPage = pdfLayout === "grid_2" ? 2 : pdfLayout === "grid_4" ? 4 : 6;
+        const totalPages = Math.ceil(targetSlides.length / slidesPerPage);
+
+        for (let p = 0; p < totalPages; p++) {
+          setExportProgress(`Menyusun Handout Kisi Hal. ${p + 1} dari ${totalPages}...`);
+          if (p > 0) {
+            pdf.addPage("a4", "portrait");
+          }
+
+          // Top Header: Document Title & Handout Type
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(8);
+          pdf.setTextColor(100, 116, 139);
+          pdf.text(
+            `${(project.title || "PRESENTASI").toUpperCase()} — ${
+              pdfLayout === "grid_2" ? "KISI 2-UP" : pdfLayout === "grid_4" ? "KISI 4-UP" : "KISI 6-UP"
+            }`,
+            marginX,
+            marginY + 6,
+          );
+          pdf.text(`HALAMAN ${p + 1} / ${totalPages}`, a4Width - marginX, marginY + 6, { align: "right" });
+
+          // Divider rule
+          pdf.setDrawColor(226, 232, 240);
+          pdf.setLineWidth(0.75);
+          pdf.line(marginX, marginY + 12, a4Width - marginX, marginY + 12);
+
+          const pageSlides = targetSlides.slice(p * slidesPerPage, (p + 1) * slidesPerPage);
+
+          for (let sIdx = 0; sIdx < pageSlides.length; sIdx++) {
+            const curSlide = pageSlides[sIdx];
+            const globalIdx = p * slidesPerPage + sIdx;
+
+            const origIdx = project.slides.findIndex((s) => s.id === curSlide.id);
+            const targetElement = document.getElementById(`export-slide-offscreen-${origIdx}`);
+            let imgData: string | null = null;
+            if (targetElement) {
+              await waitForExportReady(targetElement);
+              imgData = await toJpeg(targetElement, {
+                quality: pdfQuality === "uncompressed" ? 1 : 0.88,
+                pixelRatio: 1.25,
+              });
+            }
+
+            if (pdfLayout === "grid_2") {
+              // 2 Rows Stacked: Slide on left, Notes lines on right
+              const rowY = marginY + 22 + sIdx * 370;
+              const slideW = 270;
+              const slideH = slideW * (curSlide.height / curSlide.width);
+
+              if (imgData) {
+                pdf.addImage(imgData, "JPEG", marginX, rowY, slideW, slideH, undefined, "FAST");
+                pdf.setDrawColor(203, 213, 225);
+                pdf.setLineWidth(0.5);
+                pdf.rect(marginX, rowY, slideW, slideH);
+              }
+
+              // Slide Number & Title below thumbnail
+              pdf.setFont("helvetica", "bold");
+              pdf.setFontSize(10);
+              pdf.setTextColor(15, 23, 42);
+              const titleLines = pdf.splitTextToSize(`${globalIdx + 1}. ${curSlide.title || `Slide ${globalIdx + 1}`}`, slideW);
+              pdf.text(titleLines, marginX, rowY + slideH + 16);
+
+              // Right side: Audience Notes section
+              const notesX = marginX + slideW + 18;
+              const notesW = a4Width - marginX - notesX;
+              pdf.setFont("helvetica", "bold");
+              pdf.setFontSize(8);
+              pdf.setTextColor(79, 70, 229);
+              pdf.text("CATATAN AUDIENS / MEMO", notesX, rowY + 10);
+
+              // Ruled memo lines
+              pdf.setDrawColor(226, 232, 240);
+              pdf.setLineWidth(0.5);
+              for (let l = 0; l < 8; l++) {
+                const lineY = rowY + 28 + l * 20;
+                pdf.line(notesX, lineY, notesX + notesW, lineY);
+              }
+            } else if (pdfLayout === "grid_4") {
+              // 2 Columns x 2 Rows
+              const col = sIdx % 2;
+              const row = Math.floor(sIdx / 2);
+              const colGap = 16;
+              const slideW = (contentWidth - colGap) / 2;
+              const slideH = slideW * (curSlide.height / curSlide.width);
+              const cellX = marginX + col * (slideW + colGap);
+              const cellY = marginY + 24 + row * (slideH + 54);
+
+              if (imgData) {
+                pdf.addImage(imgData, "JPEG", cellX, cellY, slideW, slideH, undefined, "FAST");
+                pdf.setDrawColor(203, 213, 225);
+                pdf.setLineWidth(0.5);
+                pdf.rect(cellX, cellY, slideW, slideH);
+              }
+
+              // Title underneath
+              pdf.setFont("helvetica", "bold");
+              pdf.setFontSize(9);
+              pdf.setTextColor(15, 23, 42);
+              const titleLines = pdf.splitTextToSize(`${globalIdx + 1}. ${curSlide.title || `Slide ${globalIdx + 1}`}`, slideW);
+              pdf.text(titleLines, cellX, cellY + slideH + 14);
+
+              // Light note lines
+              pdf.setDrawColor(226, 232, 240);
+              pdf.setLineWidth(0.5);
+              pdf.line(cellX, cellY + slideH + 30, cellX + slideW, cellY + slideH + 30);
+              pdf.line(cellX, cellY + slideH + 42, cellX + slideW, cellY + slideH + 42);
+            } else if (pdfLayout === "grid_6") {
+              // 2 Columns x 3 Rows
+              const col = sIdx % 2;
+              const row = Math.floor(sIdx / 2);
+              const colGap = 16;
+              const slideW = (contentWidth - colGap) / 2;
+              const slideH = slideW * (curSlide.height / curSlide.width);
+              const cellX = marginX + col * (slideW + colGap);
+              const cellY = marginY + 22 + row * (slideH + 28);
+
+              if (imgData) {
+                pdf.addImage(imgData, "JPEG", cellX, cellY, slideW, slideH, undefined, "FAST");
+                pdf.setDrawColor(203, 213, 225);
+                pdf.setLineWidth(0.5);
+                pdf.rect(cellX, cellY, slideW, slideH);
+              }
+
+              pdf.setFont("helvetica", "bold");
+              pdf.setFontSize(8);
+              pdf.setTextColor(30, 41, 59);
+              const titleLines = pdf.splitTextToSize(`${globalIdx + 1}. ${curSlide.title || `Slide ${globalIdx + 1}`}`, slideW);
+              pdf.text(titleLines, cellX, cellY + slideH + 12);
+            }
+          }
+
+          // Footer
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(8);
+          pdf.setTextColor(148, 163, 184);
+          pdf.text("DesignFlow Multi-Slide Handout Document", marginX, a4Height - marginY + 12);
+          pdf.text(`Halaman ${p + 1} dari ${totalPages}`, a4Width - marginX, a4Height - marginY + 12, { align: "right" });
+
+          // Watermark (if any)
+          if (watermarkText.trim()) {
+            try {
+              (pdf as any).saveGraphicsState?.();
+              pdf.setTextColor(203, 213, 225);
+              pdf.setFontSize(40);
+              pdf.text(watermarkText.trim().toUpperCase(), a4Width / 2, a4Height / 2, { align: "center", angle: 35 });
+              (pdf as any).restoreGraphicsState?.();
+            } catch {}
+          }
+        }
+
+        const fileBase = pdfScope === "active" ? activeSlide.title : project.title;
+        const fileName = `${fileBase.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${pdfLayout}.pdf`;
+        pdf.save(fileName);
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        return;
+      }
+
       // Default: Presentation Layout (Full-bleed 16:9)
       const firstSlide = targetSlides[0];
       const orientation =
@@ -1186,6 +1386,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               project={project}
               copiedOutline={copiedOutline}
               copiedBriefing={copiedBriefing}
+              copiedSlidevMarkdown={copiedSlidevMarkdown}
               onDownloadSpeakerNotes={handleDownloadSpeakerNotes}
               onCopyOutline={handleCopyOutline}
               onPrintHandout={handlePrintHandout}
@@ -1193,7 +1394,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               onDownloadJSON={handleDownloadJSON}
               onDownloadExecutiveBriefing={handleDownloadExecutiveBriefing}
               onCopyExecutiveBriefing={handleCopyExecutiveBriefing}
+              onDownloadSlidevMarkdown={handleDownloadSlidevMarkdown}
+              onCopySlidevMarkdown={handleCopySlidevMarkdown}
               generateOutlineMarkdown={generateOutlineMarkdown}
+              generateSlidevMarkdown={generateSlidevMarkdown}
             />
           )}
 

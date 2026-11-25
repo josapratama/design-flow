@@ -371,6 +371,25 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                         </div>
                       ))}
                     </div>
+
+                    {/* Podium Blank Screen Indicator */}
+                    {blankMode !== 'none' && (
+                      <div
+                        onClick={() => setBlankMode('none')}
+                        className={`absolute inset-0 z-50 flex flex-col items-center justify-center rounded-xl cursor-pointer select-none transition-opacity ${
+                          blankMode === 'black'
+                            ? 'bg-black/95 text-slate-300'
+                            : 'bg-white/95 text-slate-800'
+                        }`}
+                      >
+                        <div className="text-xs font-bold tracking-wider uppercase mb-1">
+                          {blankMode === 'black' ? 'Layar Hitam Aktif (B)' : 'Layar Putih Aktif (W)'}
+                        </div>
+                        <div className="text-[10px] opacity-75 font-mono">
+                          Layar panggung disembunyikan • Klik untuk buka
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

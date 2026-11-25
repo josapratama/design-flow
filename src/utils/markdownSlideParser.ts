@@ -263,3 +263,135 @@ export function parseMarkdownToProject(markdownContent: string): DesignProject {
     gridSize: 20,
   };
 }
+
+/**
+ * Converts a DesignProject back into a structured Markdown / Slidev presentation deck.
+ * Supports:
+ * - YAML Frontmatter (`---` title, totalSlides, theme)
+ * - `---` slide separator between slides
+ * - Heading elements `#` and `##`
+ * - Paragraphs and lists
+ * - Blockquotes `> quote`
+ * - Code fences ```lang ... ```
+ * - Image references `![alt](url)`
+ * - Key metric cards, badges, and buttons
+ * - Speaker notes as `<!-- notes ... -->`
+ */
+export function exportProjectToMarkdown(project: DesignProject): string {
+  const parts: string[] = [];
+
+  // Frontmatter
+  parts.push("---");
+  parts.push(`title: "${(project.title || "Presentasi").replace(/"/g, '\\"')}"`);
+  parts.push(`totalSlides: ${project.slides.length}`);
+  parts.push("theme: default");
+  parts.push("---");
+  parts.push("");
+
+  project.slides.forEach((slide, idx) => {
+    if (idx > 0) {
+      parts.push("---");
+      parts.push("");
+    }
+
+    const elements = [...(slide.elements || [])].sort((a, b) => {
+      if (Math.abs(a.y - b.y) > 15) return a.y - b.y;
+      return a.x - b.x;
+    });
+
+    let hasH1 = false;
+
+    // Slide Title if explicit
+    if (slide.title && !elements.some((e) => e.type === "heading" && (e.fontSize || 32) >= 36)) {
+      parts.push(`# ${slide.title}\n`);
+      hasH1 = true;
+    }
+
+    elements.forEach((el) => {
+      if (el.hidden) return;
+
+      switch (el.type) {
+        case "heading": {
+          const content = (el.content || el.name || "Judul").trim();
+          if (!hasH1 && (el.fontSize || 32) >= 36) {
+            parts.push(`# ${content}\n`);
+            hasH1 = true;
+          } else {
+            parts.push(`## ${content}\n`);
+          }
+          break;
+        }
+
+        case "text": {
+          const text = (el.content || "").trim();
+          if (text) {
+            parts.push(`${text}\n`);
+          }
+          break;
+        }
+
+        case "quote": {
+          const quote = (el.content || "").trim();
+          if (quote) {
+            parts.push(`> ${quote}`);
+            if (el.subTitle) {
+              parts.push(`> — *${el.subTitle.trim()}*`);
+            }
+            parts.push("");
+          }
+          break;
+        }
+
+        case "code-snippet": {
+          const code = el.content || "// kode cuplikan";
+          const rawSub = el.subTitle || "";
+          const langMatch = rawSub.match(/\.(ts|js|py|html|css|json|jsx|tsx|sh)$/i);
+          const lang = langMatch ? langMatch[1] : "typescript";
+          parts.push(`\`\`\`${lang}\n${code}\n\`\`\`\n`);
+          break;
+        }
+
+        case "image": {
+          if (el.imageUrl) {
+            parts.push(`![${el.name || "Gambar"}](${el.imageUrl})\n`);
+          }
+          break;
+        }
+
+        case "metric-card": {
+          const val = el.content || "0";
+          const sub = el.subTitle || el.name || "";
+          const badge = el.badgeText ? ` [${el.badgeText}]` : "";
+          parts.push(`- **${val}** — ${sub}${badge}\n`);
+          break;
+        }
+
+        case "button": {
+          const label = el.content || "Tombol";
+          const link = el.linkToSlideId ? ` (#slide-${el.linkToSlideId})` : "";
+          parts.push(`[${label}]${link}\n`);
+          break;
+        }
+
+        case "badge-shape": {
+          const badge = el.content || el.badgeText || "Badge";
+          parts.push(`\`[ ${badge} ]\`\n`);
+          break;
+        }
+
+        default: {
+          if (el.content && el.content.trim()) {
+            parts.push(`${el.content.trim()}\n`);
+          }
+          break;
+        }
+      }
+    });
+
+    if (slide.notes && slide.notes.trim()) {
+      parts.push(`<!-- notes\n${slide.notes.trim()}\n-->\n`);
+    }
+  });
+
+  return parts.join("\n").trim() + "\n";
+}

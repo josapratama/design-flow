@@ -549,6 +549,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
       if (blankMode !== 'none') {
         setBlankMode('none');
+        channelRef.current?.postMessage({ type: 'BLANK_MODE', mode: 'none' });
         return;
       }
 
@@ -599,9 +600,17 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setCurrentIndex(slides.length - 1);
         soundEffects.playSlideTransition();
       } else if (e.key.toLowerCase() === 'b' || e.key === '.') {
-        setBlankMode(prev => (prev === 'black' ? 'none' : 'black'));
+        setBlankMode(prev => {
+          const next = prev === 'black' ? 'none' : 'black';
+          channelRef.current?.postMessage({ type: 'BLANK_MODE', mode: next });
+          return next;
+        });
       } else if (e.key.toLowerCase() === 'w' || e.key === ',') {
-        setBlankMode(prev => (prev === 'white' ? 'none' : 'white'));
+        setBlankMode(prev => {
+          const next = prev === 'white' ? 'none' : 'white';
+          channelRef.current?.postMessage({ type: 'BLANK_MODE', mode: next });
+          return next;
+        });
       } else if (e.key.toLowerCase() === 'v') {
         handleUpdatePoll({ ...livePoll, isOpen: !livePoll.isOpen });
       } else if (e.key === 'Escape') {
@@ -1071,7 +1080,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             {/* Blank Screen Overlays */}
             {blankMode === 'black' && (
               <div
-                onClick={() => setBlankMode('none')}
+                onClick={() => {
+                  setBlankMode('none');
+                  channelRef.current?.postMessage({ type: 'BLANK_MODE', mode: 'none' });
+                }}
                 className="absolute inset-0 bg-black z-40 flex flex-col items-center justify-center cursor-pointer select-none animate-in fade-in duration-150"
               >
                 <div className="text-slate-400 text-xs font-mono px-4 py-2 rounded-full border border-slate-800/80 bg-slate-950/90 shadow-2xl">
@@ -1082,7 +1094,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
             {blankMode === 'white' && (
               <div
-                onClick={() => setBlankMode('none')}
+                onClick={() => {
+                  setBlankMode('none');
+                  channelRef.current?.postMessage({ type: 'BLANK_MODE', mode: 'none' });
+                }}
                 className="absolute inset-0 bg-white z-40 flex flex-col items-center justify-center cursor-pointer select-none animate-in fade-in duration-150"
               >
                 <div className="text-slate-800 text-xs font-mono px-4 py-2 rounded-full border border-slate-300 bg-white/95 shadow-2xl font-medium">

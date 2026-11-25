@@ -367,4 +367,145 @@ describe("Fitur 5: Executive Briefing Text Exporter", () => {
     expect(linkedElement).toBeDefined();
     expect(agendaSlide.elements.some((el) => el.linkToSlideId === "s3")).toBe(true);
   });
+
+  it("Fitur 1: exportProjectToMarkdown generates clean Slidev/Marp Markdown deck", async () => {
+    const { exportProjectToMarkdown } = await import("../src/utils/markdownSlideParser");
+    const testProject: DesignProject = {
+      id: "md_proj",
+      title: "Slidev Presentation Test",
+      mode: "slide",
+      scale: 1,
+      panX: 0,
+      panY: 0,
+      showGrid: true,
+      snapToGrid: true,
+      gridSize: 20,
+      activeSlideId: "s1",
+      selectedElementIds: [],
+      slides: [
+        {
+          id: "s1",
+          title: "Introduction",
+          width: 1920,
+          height: 1080,
+          notes: "Introduce speaker credentials",
+          elements: [
+            {
+              id: "h1",
+              type: "heading",
+              content: "Welcome to Slidev Deck",
+              fontSize: 48,
+              x: 100,
+              y: 100,
+              width: 800,
+              height: 100,
+              zIndex: 1,
+            },
+            {
+              id: "t1",
+              type: "text",
+              content: "This presentation is exported directly from DesignFlow.",
+              fontSize: 20,
+              x: 100,
+              y: 220,
+              width: 800,
+              height: 60,
+              zIndex: 2,
+            },
+            {
+              id: "q1",
+              type: "quote",
+              content: "Simplicity is prerequisite for reliability.",
+              subTitle: "Edsger W. Dijkstra",
+              x: 100,
+              y: 300,
+              width: 800,
+              height: 100,
+              zIndex: 3,
+            },
+          ],
+        },
+        {
+          id: "s2",
+          title: "Architecture & Code",
+          width: 1920,
+          height: 1080,
+          elements: [
+            {
+              id: "c1",
+              type: "code-snippet",
+              content: "const engine = createEngine();\nengine.start();",
+              subTitle: "snippet.ts",
+              x: 100,
+              y: 100,
+              width: 600,
+              height: 200,
+              zIndex: 1,
+            },
+            {
+              id: "b1",
+              type: "metric-card",
+              content: "99.9%",
+              subTitle: "Uptime SLA",
+              badgeText: "High Availability",
+              x: 100,
+              y: 350,
+              width: 300,
+              height: 150,
+              zIndex: 2,
+            },
+          ],
+        },
+      ],
+    };
+
+    const mdOutput = exportProjectToMarkdown(testProject);
+
+    expect(mdOutput).toContain('---');
+    expect(mdOutput).toContain('title: "Slidev Presentation Test"');
+    expect(mdOutput).toContain('totalSlides: 2');
+    expect(mdOutput).toContain('# Welcome to Slidev Deck');
+    expect(mdOutput).toContain('This presentation is exported directly from DesignFlow.');
+    expect(mdOutput).toContain('> Simplicity is prerequisite for reliability.');
+    expect(mdOutput).toContain('> — *Edsger W. Dijkstra*');
+    expect(mdOutput).toContain('<!-- notes');
+    expect(mdOutput).toContain('Introduce speaker credentials');
+    expect(mdOutput).toContain('```ts');
+    expect(mdOutput).toContain('const engine = createEngine();');
+    expect(mdOutput).toContain('- **99.9%** — Uptime SLA [High Availability]');
+  });
+
+  it("Fitur 2: TEXT_OVERFLOW detector & autoFixSlide repairs text overflow in cards and paragraphs", async () => {
+    const { lintSlide, autoFixSlide } = await import("../src/utils/layoutLinter");
+
+    const overflowingSlide: Slide = {
+      id: "s_overflow",
+      title: "Overflowing Content",
+      width: 1920,
+      height: 1080,
+      background: "#090d16",
+      elements: [
+        {
+          id: "card_overflow",
+          type: "card",
+          content: "Paragraf ini sengaja dibuat sangat panjang untuk menguji deteksi linter layout. Teks ini memiliki banyak kata yang harus melilit beberapa baris sehingga tingginya pasti jauh melampaui batas tinggi kotak elemen yang hanya 30 piksel. Sistem harus mendeteksi isu TEXT_OVERFLOW dan memperluas tingginya secara otomatis.",
+          fontSize: 22,
+          x: 100,
+          y: 200,
+          width: 300,
+          height: 30, // Way too short for ~300 chars of 22px text
+          zIndex: 1,
+        },
+      ],
+    };
+
+    const issues = lintSlide(overflowingSlide);
+    const overflowIssue = issues.find((iss) => iss.type === "TEXT_OVERFLOW");
+    expect(overflowIssue).toBeDefined();
+    expect(overflowIssue?.elementId).toBe("card_overflow");
+
+    const { fixedSlide, fixCount } = autoFixSlide(overflowingSlide);
+    expect(fixCount).toBeGreaterThan(0);
+    expect(fixedSlide.elements[0].height).toBeGreaterThan(100);
+  });
 });

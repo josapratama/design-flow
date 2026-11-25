@@ -45,6 +45,8 @@ interface CanvasViewportProps {
     position?: "bottom-right" | "bottom-left" | "top-right" | "bottom-center";
     skipCover?: boolean;
   };
+  allSlides?: Slide[];
+  onNavigateSlide?: (slideId: string) => void;
 }
 
 export const CanvasViewport: React.FC<CanvasViewportProps> = ({
@@ -74,6 +76,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onCursorMove,
   onCursorLeave,
   slideNumberInfo,
+  allSlides,
+  onNavigateSlide,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
@@ -569,6 +573,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           onDuplicateSelected={onDuplicateSelected}
           onContextMenuElement={onContextMenuElement}
           slideNumberInfo={slideNumberInfo}
+          allSlides={allSlides}
+          onNavigateSlide={onNavigateSlide}
         />
 
         {/* User Custom Guidelines (Figma Style) */}

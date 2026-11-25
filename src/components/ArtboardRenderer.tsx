@@ -38,6 +38,8 @@ interface ArtboardRendererProps {
     position?: "bottom-right" | "bottom-left" | "top-right" | "bottom-center";
     skipCover?: boolean;
   };
+  allSlides?: Slide[];
+  onNavigateSlide?: (slideId: string) => void;
 }
 
 export const ArtboardRenderer = forwardRef<
@@ -61,6 +63,8 @@ export const ArtboardRenderer = forwardRef<
       onDuplicateSelected,
       onContextMenuElement,
       slideNumberInfo,
+      allSlides,
+      onNavigateSlide,
     },
     ref,
   ) => {
@@ -344,16 +348,31 @@ export const ArtboardRenderer = forwardRef<
                 )}
 
                 {/* Visual Prototyping Link Indicator Badge on Canvas */}
-                {element.linkToSlideId && !isEditing && (
-                  <div
-                    data-export-ignore="true"
-                    title={`Tertaut interaktif ke Slide Target`}
-                    className="absolute -top-2.5 -right-2.5 z-30 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-indigo-600/90 border border-indigo-400 text-white shadow-lg text-[9px] font-mono font-bold pointer-events-none select-none backdrop-blur-sm"
-                  >
-                    <span>🔗</span>
-                    <span className="hidden sm:inline">Link</span>
-                  </div>
-                )}
+                {element.linkToSlideId && !isEditing && (() => {
+                  const targetIndex = allSlides ? allSlides.findIndex((s) => s.id === element.linkToSlideId) : -1;
+                  const targetSlide = targetIndex !== -1 && allSlides ? allSlides[targetIndex] : null;
+                  const targetLabel = targetIndex !== -1 ? `Hal. ${targetIndex + 1}` : 'Target';
+                  const titleHint = targetSlide?.title ? `Lompat ke Slide ${targetIndex + 1}: "${targetSlide.title}"` : 'Lompat ke Slide Tertaut';
+
+                  return (
+                    <button
+                      type="button"
+                      data-export-ignore="true"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onNavigateSlide && element.linkToSlideId) {
+                          onNavigateSlide(element.linkToSlideId);
+                          soundEffects.playClick();
+                        }
+                      }}
+                      title={`${titleHint} (Klik untuk lompat)`}
+                      className="absolute -top-3 -right-2 z-30 flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-600 hover:bg-indigo-500 border border-indigo-400 text-white shadow-xl text-[10px] font-mono font-bold cursor-pointer select-none backdrop-blur-sm transition-all hover:scale-105 active:scale-95"
+                    >
+                      <span>🔗</span>
+                      <span>{targetLabel}</span>
+                    </button>
+                  );
+                })()}
 
                 {/* Animation Indicator Badge on Canvas */}
                 {element.animation &&

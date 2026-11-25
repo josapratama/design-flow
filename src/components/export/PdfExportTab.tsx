@@ -3,7 +3,7 @@ import { Download, Loader2, Zap, Sparkles, Printer, Layout, FileText } from 'luc
 import { DesignProject, Slide } from '../../types';
 
 export type PdfQuality = 'balanced' | 'high' | 'uncompressed';
-export type PdfLayout = 'presentation' | 'handout';
+export type PdfLayout = 'presentation' | 'handout' | 'grid_2' | 'grid_4' | 'grid_6';
 
 interface PdfExportTabProps {
   project: DesignProject;
@@ -48,14 +48,22 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
           <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center justify-between">
             <span>📐 Format Tata Letak PDF</span>
             <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">
-              {pdfLayout === 'handout' ? 'A4 Cetak + Catatan Pemateri' : '16:9 Slide Penuh Layar'}
+              {pdfLayout === 'handout'
+                ? 'A4 Cetak + Catatan Pemateri'
+                : pdfLayout === 'grid_2'
+                ? 'A4 Kisi 2-Up + Ruang Catatan Audiens'
+                : pdfLayout === 'grid_4'
+                ? 'A4 Kisi 4-Up (2x2 Slide)'
+                : pdfLayout === 'grid_6'
+                ? 'A4 Kisi 6-Up (Ringkas 2x3)'
+                : '16:9 Slide Penuh Layar'}
             </span>
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
             <button
               type="button"
               onClick={() => onPdfLayoutChange('presentation')}
-              className={`p-2.5 rounded-xl border text-left transition-all ${
+              className={`p-2 rounded-xl border text-left transition-all ${
                 pdfLayout === 'presentation'
                   ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
                   : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
@@ -63,17 +71,17 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <Layout className="w-3.5 h-3.5" />
-                <span>Slide Presentasi Penuh</span>
+                <span>Slide Penuh</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Format 16:9 penuh layar (proyektor)
+                16:9 proyektor
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => onPdfLayoutChange('handout')}
-              className={`p-2.5 rounded-xl border text-left transition-all ${
+              className={`p-2 rounded-xl border text-left transition-all ${
                 pdfLayout === 'handout'
                   ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
                   : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
@@ -81,10 +89,64 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <FileText className="w-3.5 h-3.5" />
-                <span>Handout & Catatan Pembicara</span>
+                <span>Handout 1-Up</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Kertas A4 portrait + ruang memo cetak
+                A4 + Catatan
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPdfLayoutChange('grid_2')}
+              className={`p-2 rounded-xl border text-left transition-all ${
+                pdfLayout === 'grid_2'
+                  ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <Printer className="w-3.5 h-3.5" />
+                <span>Kisi 2-Up</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                2 slide + garis memo
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPdfLayoutChange('grid_4')}
+              className={`p-2 rounded-xl border text-left transition-all ${
+                pdfLayout === 'grid_4'
+                  ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <Layout className="w-3.5 h-3.5" />
+                <span>Kisi 4-Up</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                4 slide (2x2)
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPdfLayoutChange('grid_6')}
+              className={`p-2 rounded-xl border text-left transition-all ${
+                pdfLayout === 'grid_6'
+                  ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <FileText className="w-3.5 h-3.5" />
+                <span>Kisi 6-Up</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                6 slide (2x3)
               </div>
             </button>
           </div>

@@ -93,12 +93,14 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
       });
     }
 
-    // 2. Check Text Overflow in text/heading/quote
-    if (['heading', 'text', 'quote'].includes(el.type) && el.content && el.width > 0 && el.height > 0) {
-      const fontSize = el.fontSize || (el.type === 'heading' ? 36 : 20);
-      const estHeight = estimateTextRequiredHeight(el.content, el.width, fontSize, el.lineHeight || 1.3);
+    // 2. Check Text Overflow in text/heading/quote/card/speech-bubble
+    if (['heading', 'text', 'quote', 'card', 'speech-bubble'].includes(el.type) && el.content && el.width > 0 && el.height > 0) {
+      const fontSize = el.fontSize || (el.type === 'heading' ? 36 : el.type === 'card' ? 18 : 20);
+      const padding = el.type === 'card' || el.type === 'speech-bubble' ? 32 : 12;
+      const effectiveW = Math.max(20, el.width - padding);
+      const estHeight = estimateTextRequiredHeight(el.content, effectiveW, fontSize, el.lineHeight || 1.3) + padding;
 
-      if (estHeight > el.height * 1.25) {
+      if (estHeight > el.height * 1.2) {
         issues.push({
           id: `overflow_${el.id}`,
           slideId: slide.id,
@@ -107,7 +109,7 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
           type: 'TEXT_OVERFLOW',
           severity: 'error',
           message: `Teks "${el.content.slice(0, 25)}..." diperkirakan meluap dari kotaknya (perlu ~${estHeight}px, tersedia ${el.height}px).`,
-          suggestion: 'Tingkatkan tinggi kotak teks atau gunakan auto-fix untuk memperluasnya.',
+          suggestion: 'Tingkatkan tinggi kotak teks atau gunakan auto-fix untuk memperluasnya secara otomatis.',
         });
       }
     }
@@ -311,11 +313,23 @@ export function autoFixSlide(slide: Slide, validSlideIds?: Set<string>): { fixed
     }
 
     // 2. Expand Text Overflow
-    if (['heading', 'text', 'quote'].includes(el.type) && el.content && el.width > 0 && el.height > 0) {
-      const fontSize = el.fontSize || (el.type === 'heading' ? 36 : 20);
-      const estHeight = estimateTextRequiredHeight(el.content, el.width, fontSize, el.lineHeight || 1.3);
+    if (['heading', 'text', 'quote', 'card', 'speech-bubble'].includes(el.type) && el.content && el.width > 0 && el.height > 0) {
+      const fontSize = el.fontSize || (el.type === 'heading' ? 36 : el.type === 'card' ? 18 : 20);
+      const padding = el.type === 'card' || el.type === 'speech-bubble' ? 32 : 12;
+      const effectiveW = Math.max(20, el.width - padding);
+      const estHeight = estimateTextRequiredHeight(el.content, effectiveW, fontSize, el.lineHeight || 1.3) + padding;
       if (estHeight > el.height * 1.15) {
-        el.height = Math.ceil(estHeight + 10);
+        const targetHeight = Math.ceil(estHeight + 8);
+        const maxAvailableHeight = slideH - el.y - 20;
+
+        if (targetHeight <= maxAvailableHeight) {
+          el.height = targetHeight;
+        } else {
+          el.height = Math.max(el.height, maxAvailableHeight);
+          // Scale down fontSize proportionally so text comfortably fits
+          const scaleFactor = Math.max(0.65, maxAvailableHeight / targetHeight);
+          el.fontSize = Math.max(12, Math.round(fontSize * scaleFactor));
+        }
         fixCount++;
       }
     }

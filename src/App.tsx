@@ -1008,6 +1008,14 @@ export default function App() {
               position: project.slideNumberPosition ?? "bottom-right",
               skipCover: project.skipCoverSlideNumber ?? true,
             }}
+            allSlides={project.slides}
+            onNavigateSlide={(slideId) =>
+              setProject((prev) => ({
+                ...prev,
+                activeSlideId: slideId,
+                selectedElementIds: [],
+              }))
+            }
             onContextMenuElement={(e, el) => {
               setContextMenu({ x: e.clientX, y: e.clientY, element: el });
             }}
