@@ -24,6 +24,9 @@ export function generateDesignDSL(project: DesignProject): string {
     if (slide.wallpaperOverlay !== undefined && slide.wallpaperOverlay > 0) {
       lines.push(`  wallpaperOverlay: ${slide.wallpaperOverlay}`);
     }
+    if (slide.wallpaperBlur !== undefined && slide.wallpaperBlur > 0) {
+      lines.push(`  wallpaperBlur: ${slide.wallpaperBlur}`);
+    }
     if (slide.transition && slide.transition !== "none") {
       lines.push(`  transition: "${slide.transition}"`);
     }

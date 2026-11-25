@@ -1,18 +1,19 @@
 import pptxgen from 'pptxgenjs';
-import { DesignProject } from '../types';
+import { DesignProject, Slide } from '../types';
 import { getQrCodePngDataUrl } from '../utils/qrGenerator';
 
 /**
  * Generates and downloads a real, editable Microsoft PowerPoint presentation (.pptx).
  */
-export async function exportToPowerPoint(project: DesignProject): Promise<void> {
+export async function exportToPowerPoint(project: DesignProject, slidesToExport?: Slide[]): Promise<void> {
   const pptx = new pptxgen();
 
   pptx.layout = 'LAYOUT_16x9';
   pptx.title = project.title;
   pptx.author = 'DesignFlow Studio';
 
-  for (const slideData of project.slides) {
+  const slides = slidesToExport && slidesToExport.length > 0 ? slidesToExport : project.slides;
+  for (const slideData of slides) {
     const slide = pptx.addSlide();
 
     // Background color or wallpaper
@@ -295,8 +296,8 @@ export async function exportToPowerPoint(project: DesignProject): Promise<void> 
           const chartData = [
             {
               name: el.content || 'Data',
-              labels: rawData.map(d => d.label),
-              values: rawData.map(d => d.value),
+              labels: rawData.map((d: any) => d.label),
+              values: rawData.map((d: any) => d.value),
             },
           ];
 
@@ -331,13 +332,13 @@ export async function exportToPowerPoint(project: DesignProject): Promise<void> 
           const tableRaw = el.content || defaultTableText;
           const rows = tableRaw
             .split('\n')
-            .map(r => r.trim())
-            .filter(r => r.length > 0)
-            .map(r => r.split('|').map(c => c.trim()));
+            .map((r: string) => r.trim())
+            .filter((r: string) => r.length > 0)
+            .map((r: string) => r.split('|').map((c: string) => c.trim()));
 
           if (rows.length > 0) {
-            const tableData = rows.map((row, rIdx) =>
-              row.map(cell => ({
+            const tableData = rows.map((row: string[], rIdx: number) =>
+              row.map((cell: string) => ({
                 text: cell,
                 options: {
                   bold: rIdx === 0,
@@ -814,7 +815,7 @@ export async function exportToPowerPoint(project: DesignProject): Promise<void> 
           const brand = el.subTitle || 'App Branding';
           const navLinks = (el.content && el.content.trim() ? el.content : 'Home, Fitur, Harga')
             .split(/[,|]/)
-            .map(s => s.trim())
+            .map((s: string) => s.trim())
             .filter(Boolean);
           const cta = el.value !== undefined ? el.value : 'Masuk';
           slide.addText(`⚡ ${brand}`, {
@@ -854,7 +855,7 @@ export async function exportToPowerPoint(project: DesignProject): Promise<void> 
           });
           const tabs = (el.content && el.content.trim() ? el.content : 'Beranda, Eksplor, Dompet, Profil')
             .split(/[,|]/)
-            .map(s => s.trim())
+            .map((s: string) => s.trim())
             .filter(Boolean);
           slide.addText(tabs.join('    •    '), {
             x: posX,

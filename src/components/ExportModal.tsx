@@ -69,6 +69,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [imageScale, setImageScale] = useState<number>(2);
   const [pdfScope, setPdfScope] = useState<"all" | "active" | "custom">("all");
   const [customRange, setCustomRange] = useState<string>(() => `1-${project.slides.length}`);
+  const [pptxScope, setPptxScope] = useState<"all" | "active" | "custom">("all");
+  const [pptxCustomRange, setPptxCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [codeScope, setCodeScope] = useState<"active" | "deck">("active");
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
@@ -361,7 +363,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setIsExporting(true);
     setExportProgress("Menyusun struktur slide dan shape...");
     try {
-      await exportToPowerPoint(project);
+      let targetSlides = project.slides;
+      if (pptxScope === "active") {
+        targetSlides = [activeSlide];
+      } else if (pptxScope === "custom") {
+        const matched = parseSlideRange(pptxCustomRange, project.slides.length);
+        targetSlides = matched.map((i) => project.slides[i]).filter(Boolean);
+        if (targetSlides.length === 0) targetSlides = [activeSlide];
+      }
+      await exportToPowerPoint(project, targetSlides);
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
@@ -734,8 +744,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {activeTab === "pptx" && (
             <PptxExportTab
               project={project}
+              activeSlide={activeSlide}
+              pptxScope={pptxScope}
+              customRange={pptxCustomRange}
               isExporting={isExporting}
               exportProgress={exportProgress}
+              onPptxScopeChange={setPptxScope}
+              onCustomRangeChange={setPptxCustomRange}
               onExport={handleExportPPTX}
             />
           )}

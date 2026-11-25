@@ -283,7 +283,17 @@ ${fontLink}  <style>
       wrapper.style.height = height + 'px';
 
       if (slide.wallpaper) {
-        if (slide.wallpaperOverlay && slide.wallpaperOverlay > 0) {
+        if (slide.wallpaperBlur && slide.wallpaperBlur > 0) {
+          wrapper.style.background = slide.background || '#090d16';
+          const overlayColor = slide.wallpaperOverlay && slide.wallpaperOverlay > 0
+            ? 'rgba(0,0,0,' + slide.wallpaperOverlay + ')'
+            : 'transparent';
+          html += '<div style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;">' +
+            '<div style="position:absolute;inset:0;background:url(\'' + slide.wallpaper + '\') center/cover no-repeat;' +
+            'filter:blur(' + slide.wallpaperBlur + 'px);transform:scale(1.08);"></div>' +
+            (overlayColor !== 'transparent' ? '<div style="position:absolute;inset:0;background:' + overlayColor + ';"></div>' : '') +
+            '</div>';
+        } else if (slide.wallpaperOverlay && slide.wallpaperOverlay > 0) {
           wrapper.style.background = "linear-gradient(rgba(0,0,0," + slide.wallpaperOverlay + "), rgba(0,0,0," + slide.wallpaperOverlay + ")), url('" + slide.wallpaper + "') center / cover no-repeat";
         } else {
           wrapper.style.background = "url('" + slide.wallpaper + "') center / cover no-repeat";

@@ -213,6 +213,12 @@ function parseSlideProperty(line: string, slide: Slide) {
     return;
   }
 
+  const blurMatch = line.match(/wallpaperBlur:\s*([0-9.]+)/);
+  if (blurMatch) {
+    slide.wallpaperBlur = parseFloat(blurMatch[1]);
+    return;
+  }
+
   const transitionMatch = line.match(/transition:\s*"([^"]+)"/);
   if (transitionMatch) {
     slide.transition = transitionMatch[1] as any;

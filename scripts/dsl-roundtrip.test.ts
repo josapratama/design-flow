@@ -65,6 +65,18 @@ test("DSL round-trip preserves project title and mode", () => {
   expect(parsed.mode).toBe("slide");
 });
 
+test("DSL round-trip preserves wallpaperBlur and wallpaperOverlay", () => {
+  const project = makeProject();
+  project.slides[0].wallpaper = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809";
+  project.slides[0].wallpaperOverlay = 0.45;
+  project.slides[0].wallpaperBlur = 12;
+
+  const parsed = parseDesignDSL(generateDesignDSL(project), project.mode);
+  expect(parsed.slides[0].wallpaper).toBe(project.slides[0].wallpaper);
+  expect(parsed.slides[0].wallpaperOverlay).toBe(0.45);
+  expect(parsed.slides[0].wallpaperBlur).toBe(12);
+});
+
 test("DSL round-trip is idempotent (parse -> generate -> parse yields same ids)", () => {
   const project = makeProject();
   const once = parseDesignDSL(generateDesignDSL(project), project.mode);
