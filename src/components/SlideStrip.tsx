@@ -179,9 +179,13 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         const isActive = slide.id === activeSlideId;
         const slideW = slide.width || 1920;
         const slideH = slide.height || 1080;
-        const thumbW = 124;
-        const thumbH = Math.max(54, Math.min(76, Math.round(thumbW * (slideH / slideW))));
-        const scaleFactor = thumbW / slideW;
+        const cardInnerW = 130;
+        const thumbBoxH = 58;
+        const scaleFactor = Math.min(cardInnerW / slideW, thumbBoxH / slideH);
+        const scaledW = Math.round(slideW * scaleFactor);
+        const scaledH = Math.round(slideH * scaleFactor);
+        const offsetX = Math.max(0, Math.round((cardInnerW - scaledW) / 2));
+        const offsetY = Math.max(0, Math.round((thumbBoxH - scaledH) / 2));
 
         return (
           <div
@@ -281,7 +285,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       setTempTitle(slide.title);
                     }}
                     title="Klik ganda untuk mengubah judul"
-                    className="text-[10px] font-medium text-slate-300 truncate max-w-[65px] hover:text-white"
+                    className="text-[10px] font-medium text-slate-300 truncate max-w-[85px] hover:text-white"
                   >
                     {slide.title}
                   </span>
@@ -310,32 +314,36 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
 
             {/* Scaled Mini Visual Canvas Thumbnail */}
             <div
-              className="relative w-full rounded-md overflow-hidden border border-slate-800/80 my-0.5 pointer-events-none select-none shrink-0 flex items-center justify-center shadow-inner"
+              className="relative w-full rounded-md overflow-hidden border border-slate-800/80 my-0.5 pointer-events-none select-none shrink-0 shadow-inner bg-slate-950 df-export-static"
               style={{
-                background: getSlideBackground(slide),
-                height: `${thumbH}px`,
+                height: `${thumbBoxH}px`,
               }}
             >
               <div
-                className="absolute origin-top-left pointer-events-none select-none"
                 style={{
+                  position: "absolute",
+                  left: `${offsetX}px`,
+                  top: `${offsetY}px`,
                   width: `${slideW}px`,
                   height: `${slideH}px`,
                   transform: `scale(${scaleFactor})`,
                   transformOrigin: "top left",
+                  background: getSlideBackground(slide),
                 }}
               >
+                {slide.wallpaperBlur && slide.wallpaperBlur > 0 && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      backdropFilter: `blur(${slide.wallpaperBlur}px)`,
+                      WebkitBackdropFilter: `blur(${slide.wallpaperBlur}px)`,
+                      pointerEvents: "none",
+                    }}
+                  />
+                )}
                 {slide.elements.map((el) => {
                   if (el.hidden) return null;
-                  // Only cull elements that are completely outside the slide boundary
-                  if (
-                    el.x + el.width <= 0 ||
-                    el.x >= slideW ||
-                    el.y + el.height <= 0 ||
-                    el.y >= slideH
-                  ) {
-                    return null;
-                  }
                   return (
                     <div
                       key={el.id}

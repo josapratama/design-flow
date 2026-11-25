@@ -418,7 +418,7 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
 
                 {/* Scaled Visual Thumbnail Preview */}
                 <div
-                  className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-800/80 mb-3 bg-slate-950 pointer-events-none"
+                  className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-800/80 mb-3 bg-slate-950 pointer-events-none df-export-static"
                   style={{
                     background: getSlideBackground(slide),
                   }}
@@ -434,6 +434,17 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                       transformOrigin: 'top left',
                     }}
                   >
+                    {slide.wallpaperBlur && slide.wallpaperBlur > 0 && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          backdropFilter: `blur(${slide.wallpaperBlur}px)`,
+                          WebkitBackdropFilter: `blur(${slide.wallpaperBlur}px)`,
+                          pointerEvents: 'none',
+                        }}
+                      />
+                    )}
                     {slide.elements.map(el => {
                       if (el.hidden) return null;
                       return (
