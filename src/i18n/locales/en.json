@@ -68,7 +68,9 @@
     "findReplace": "Find & Replace Text",
     "keyboardShortcuts": "Keyboard Shortcuts",
     "canvasMode": "Canvas Mode",
-    "renameDocument": "Click to rename document"
+    "renameDocument": "Click to rename document",
+    "preferences": "Preferences",
+    "theme": "Display Theme"
   },
   "sidebar": {
     "componentsTitle": "Components & Blocks",
@@ -83,12 +85,12 @@
     "tabBlocks": "AI Blocks ✨",
     "showingElements": "Showing",
     "clickToAdd": "Click to add",
-    "noElementsMatch": "No elements matched the query"
+    "noElementsMatch": "No elements matched the search query"
   },
   "inspector": {
     "slideSettings": "Slide / Canvas Settings",
     "slideTitle": "Slide Name / Title",
-    "presetArtboard": "Artboard Preset Size",
+    "presetArtboard": "Artboard Size Preset",
     "width": "Width (W)",
     "height": "Height (H)",
     "backgroundColor": "Background Color",
@@ -102,20 +104,8 @@
     "speakerNotes": "Speaker Notes",
     "slideTransition": "Slide Transition Effect",
     "replaceColor": "Replace Color Project-Wide",
-    "autoFitRescale": "Fit & Center Elements",
-    "dimmer": "Photo Dark Dimmer",
-    "blurGlass": "Blur Wallpaper (Glass)",
-    "extractPalette": "Extract Photo Palette",
-    "rescaleWarning": "Changing artboard size does not automatically rescale existing elements.",
-    "rescaleElementsTooltip": "Proportionally rescale and center all elements to current canvas dimensions",
-    "alignElements": "Align Elements",
-    "wallpaperOpacity": "Overlay Dimmer Level",
-    "wallpaperBlurLabel": "Glass Blur Intensity",
-    "removeWallpaper": "Remove Background Wallpaper",
-    "contrastRatio": "WCAG Contrast Ratio",
-    "transitionNone": "No Transition (Default)",
-    "speakerNotesPlaceholder": "Write presentation speaker notes or speech script for this slide...",
-    "notesSaved": "Notes auto-saved"
+    "designAndStyle": "Design & Style",
+    "layoutAndActions": "Layout & Actions"
   },
   "presenter": {
     "live": "Live Presentation",
@@ -155,7 +145,15 @@
     "keyboardShortcuts": "Presenter Keyboard Shortcuts",
     "undoStroke": "Undo Last Stroke (U)",
     "clearCanvas": "Clear All Strokes (C)",
-    "slideNavigator": "Slide Thumbnail Grid (G)"
+    "slideNavigator": "Slide Thumbnail Grid (G)",
+    "theme": "Presenter Screen Theme",
+    "switchToLight": "Switch to Light Mode",
+    "switchToDark": "Switch to Dark Mode",
+    "stageColor": "Stage Backdrop Color",
+    "cinemaDark": "Cinema Dark",
+    "charcoalSlate": "Charcoal Slate",
+    "neutralLight": "Neutral Light",
+    "pureWhite": "Pure White"
   },
   "versionHistory": {
     "title": "Version History & Checkpoints",
@@ -279,45 +277,5 @@
     "duplicateSelected": "Duplicate Selected (Ctrl+D)",
     "deleteSelected": "Delete Selected (Del)",
     "focusSelection": "Focus to Selected (Shift+2)"
-  },
-  "theme": {
-    "toggle": "Toggle Theme",
-    "dark": "Dark Mode",
-    "light": "Light Mode",
-    "switchToLight": "Switch to Light Mode",
-    "switchToDark": "Switch to Dark Mode"
-  },
-  "sidebar": {
-    "componentsTitle": "Components & Blocks",
-    "componentsCount": "components",
-    "searchComponentsPlaceholder": "Search components, categories...",
-    "noResultsFor": "No results for",
-    "searchElementsPlaceholder": "Search 100+ elements...",
-    "tabText": "Text",
-    "tabShapes": "Shapes",
-    "tabLines": "Lines",
-    "tabBadges": "Badges",
-    "tabBlocks": "AI Blocks ✨",
-    "showingElements": "Showing",
-    "clickToAdd": "Click to add",
-    "noElementsMatch": "No elements matched the search query"
-  },
-  "inspector": {
-    "slideSettings": "Slide / Canvas Settings",
-    "slideTitle": "Slide Name / Title",
-    "presetArtboard": "Artboard Size Preset",
-    "width": "Width (W)",
-    "height": "Height (H)",
-    "backgroundColor": "Background Color",
-    "modernGradients": "Modern Gradients",
-    "harmonicThemes": "Harmonic Palette Themes (1-Click)",
-    "autoTheming": "Auto-Theming",
-    "invertTheme": "Invert Slide Theme (Dark ⇄ Light)",
-    "magicContrast": "Magic Contrast Harmonizer",
-    "wallpaper": "Background Wallpaper HD",
-    "uploadWallpaper": "Upload Wallpaper from Device",
-    "speakerNotes": "Speaker Notes",
-    "slideTransition": "Slide Transition Effect",
-    "replaceColor": "Replace Color Project-Wide"
   }
 }

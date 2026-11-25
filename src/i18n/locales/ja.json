@@ -68,7 +68,9 @@
     "findReplace": "テキストの検索と置換",
     "keyboardShortcuts": "キーボードショートカット",
     "canvasMode": "キャンバスモード",
-    "renameDocument": "クリックしてタイトルを変更"
+    "renameDocument": "クリックしてタイトルを変更",
+    "preferences": "設定",
+    "theme": "表示テーマ"
   },
   "sidebar": {
     "componentsTitle": "コンポーネント＆ブロック",
@@ -102,20 +104,8 @@
     "speakerNotes": "スピーカーノート",
     "slideTransition": "スライド切り替え効果",
     "replaceColor": "プロジェクト全体の色を一括置換",
-    "autoFitRescale": "要素のフィット＆センタリング",
-    "dimmer": "写真ダークフィルター",
-    "blurGlass": "壁紙ブラー効果 (Glass)",
-    "extractPalette": "写真からカラーパレット抽出",
-    "rescaleWarning": "アートボードのサイズを変更しても、既存の要素は自動的にスケーリングされません。",
-    "rescaleElementsTooltip": "現在のキャンバスサイズに合わせてすべての要素を均等に拡大縮小・中央揃え",
-    "alignElements": "要素の調和",
-    "wallpaperOpacity": "オーバーレイ暗度",
-    "wallpaperBlurLabel": "すりガラスぼかし強度",
-    "removeWallpaper": "壁紙を削除",
-    "contrastRatio": "WCAGコントラスト比",
-    "transitionNone": "トランジションなし (標準)",
-    "speakerNotesPlaceholder": "このスライドのスピーカーノートや原稿を入力...",
-    "notesSaved": "ノートは自動保存されました"
+    "designAndStyle": "デザインとスタイル",
+    "layoutAndActions": "レイアウトとアクション"
   },
   "presenter": {
     "live": "ライブ発表",
@@ -155,7 +145,15 @@
     "keyboardShortcuts": "プレゼンター用ショートカット",
     "undoStroke": "最後の描画を元に戻す (U)",
     "clearCanvas": "すべての描画を消去 (C)",
-    "slideNavigator": "スライドサムネイル一覧 (G)"
+    "slideNavigator": "スライドサムネイル一覧 (G)",
+    "theme": "発表者テーマ",
+    "switchToLight": "ライトモードに切り替え",
+    "switchToDark": "ダークモードに切り替え",
+    "stageColor": "ステージ背景色",
+    "cinemaDark": "シネマダーク",
+    "charcoalSlate": "チャコールスレート",
+    "neutralLight": "ニュートラルライト",
+    "pureWhite": "ピュアホワイト"
   },
   "versionHistory": {
     "title": "バージョン履歴＆チェックポイント",
@@ -279,45 +277,5 @@
     "duplicateSelected": "選択を複製 (Ctrl+D)",
     "deleteSelected": "選択を削除 (Del)",
     "focusSelection": "選択項目にフォーカス (Shift+2)"
-  },
-  "theme": {
-    "toggle": "テーマ切り替え",
-    "dark": "ダークモード",
-    "light": "ライトモード",
-    "switchToLight": "ライトモードに切り替え",
-    "switchToDark": "ダークモードに切り替え"
-  },
-  "sidebar": {
-    "componentsTitle": "コンポーネント＆ブロック",
-    "componentsCount": "個のコンポーネント",
-    "searchComponentsPlaceholder": "コンポーネントやカテゴリを検索...",
-    "noResultsFor": "検索結果がありません:",
-    "searchElementsPlaceholder": "100以上の要素から検索...",
-    "tabText": "テキスト",
-    "tabShapes": "図形",
-    "tabLines": "ライン",
-    "tabBadges": "バッジ",
-    "tabBlocks": "AIブロック ✨",
-    "showingElements": "表示中",
-    "clickToAdd": "クリックして追加",
-    "noElementsMatch": "該当する要素が見つかりませんでした:"
-  },
-  "inspector": {
-    "slideSettings": "スライド・キャンバス設定",
-    "slideTitle": "スライド名 / タイトル",
-    "presetArtboard": "アートボードのプリセットサイズ",
-    "width": "幅 (W)",
-    "height": "高さ (H)",
-    "backgroundColor": "背景色 (Background)",
-    "modernGradients": "モダングラデーション",
-    "harmonicThemes": "ハーモニックカラーテーマ (1クリック)",
-    "autoTheming": "自動テーマ設定",
-    "invertTheme": "スライドテーマ反転 (ダーク ⇄ ライト)",
-    "magicContrast": "マジック・コントラスト調整",
-    "wallpaper": "背景壁紙 HD",
-    "uploadWallpaper": "デバイスから壁紙をアップロード",
-    "speakerNotes": "スピーカーノート",
-    "slideTransition": "スライド切り替え効果",
-    "replaceColor": "プロジェクト全体の色を一括置換"
   }
 }

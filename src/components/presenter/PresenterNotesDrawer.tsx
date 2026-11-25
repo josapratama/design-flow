@@ -30,6 +30,7 @@ interface PresenterNotesDrawerProps {
   notesTextareaRef: React.RefObject<HTMLTextAreaElement | null>;
   onUpdateSlideNotes?: (slideId: string, notes: string) => void;
   goToNext: () => void;
+  presenterTheme?: 'dark' | 'light';
 }
 
 export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
@@ -50,6 +51,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
   notesTextareaRef,
   onUpdateSlideNotes,
   goToNext,
+  presenterTheme = 'dark',
 }) => {
   const { t } = useTranslation();
   if (!showNotes) return null;
@@ -61,7 +63,11 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
         onClick={() => setShowNotes(false)}
         className="fixed inset-0 bg-black/60 z-30 sm:hidden animate-in fade-in"
       />
-      <aside className="w-80 sm:w-88 border-l border-slate-800/80 bg-slate-900/95 backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between shrink-0 fixed sm:static right-0 top-14 sm:top-0 bottom-0 z-30 sm:z-10 shadow-2xl sm:shadow-none animate-in slide-in-from-right duration-150 h-full overflow-y-auto">
+      <aside className={`w-80 sm:w-88 border-l backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between shrink-0 fixed sm:static right-0 top-14 sm:top-0 bottom-0 z-30 sm:z-10 shadow-2xl sm:shadow-none animate-in slide-in-from-right duration-150 h-full overflow-y-auto ${
+        presenterTheme === 'light'
+          ? 'bg-white/95 border-slate-200 text-slate-900'
+          : 'bg-slate-900/95 border-slate-800/80 text-slate-100'
+      }`}>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -73,7 +79,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                   </span>
                 )}
               </div>
-              <h4 className="text-sm font-bold text-white mt-1 truncate">{currentSlide.title}</h4>
+              <h4 className={`text-sm font-bold mt-1 truncate ${presenterTheme === 'light' ? 'text-slate-900' : 'text-white'}`}>{currentSlide.title}</h4>
             </div>
             <div className="flex items-center gap-1.5">
 
@@ -152,7 +158,11 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
               value={currentSlide.notes || ''}
               onChange={e => onUpdateSlideNotes?.(currentSlide.id, e.target.value)}
               placeholder={t("presenter.notesPlaceholder")}
-              className={`w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl p-3 text-slate-200 outline-none leading-relaxed min-h-[170px] resize-none font-sans ${
+              className={`w-full border focus:border-indigo-500 rounded-xl p-3 outline-none leading-relaxed min-h-[170px] resize-none font-sans transition-colors ${
+                presenterTheme === 'light'
+                  ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
+                  : 'bg-slate-950 border-slate-800 text-slate-200 placeholder-slate-500'
+              } ${
                 notesFontSize === 'sm'
                   ? 'text-xs'
                   : notesFontSize === 'base'

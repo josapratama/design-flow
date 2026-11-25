@@ -635,128 +635,60 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-8 select-none">
-      <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto animate-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-8 select-none">
+      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto animate-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
+        <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/40">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
               <Download className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-100">
-                Ekspor Proyek Desain
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                {t("export.title") || "Ekspor Proyek Desain"}
               </h3>
-              <p className="text-xs text-slate-400">
-                Pilih format ekspor sesuai kebutuhan Anda
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t("export.subtitle") || "Pilih format ekspor sesuai kebutuhan Anda"}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg"
+            className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-800 bg-slate-950/20 px-3 sm:px-5 gap-1 sm:gap-2 pt-2 overflow-x-auto scrollbar-none shrink-0">
-          <button
-            onClick={() => setActiveTab("pptx")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "pptx"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>PowerPoint (.pptx)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("image")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "image"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <Image className="w-4 h-4" />
-            <span>Gambar (PNG / SVG)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("pdf")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "pdf"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Dokumen PDF ({project.slides.length} Halaman)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("code")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "code"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <Code2 className="w-4 h-4" />
-            <span>React & Tailwind</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("notes")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "notes"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>Naskah & Cadangan</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("html")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "html"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <Globe className="w-4 h-4" />
-            <span>HTML Slideshow</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("embed")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "embed"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <Code2 className="w-4 h-4" />
-            <span>Embed & Iframe</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("video")}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === "video"
-                ? "border-indigo-500 text-indigo-400"
-                : "border-transparent text-slate-400 hover:text-white"
-            }`}
-          >
-            <Download className="w-4 h-4" />
-            <span>Video (WebM)</span>
-          </button>
+        <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-950/20 px-3 sm:px-5 gap-1 sm:gap-2 pt-2 overflow-x-auto scrollbar-none shrink-0">
+          {[
+            { id: "pptx", icon: FileText, label: "PowerPoint (.pptx)" },
+            { id: "image", icon: Image, label: "Gambar (PNG / SVG)" },
+            { id: "pdf", icon: FileText, label: `Dokumen PDF (${project.slides.length} Halaman)` },
+            { id: "code", icon: Code2, label: "React & Tailwind" },
+            { id: "notes", icon: BookOpen, label: "Naskah & Cadangan" },
+            { id: "html", icon: Globe, label: "HTML Slideshow" },
+            { id: "embed", icon: Code2, label: "Embed & Iframe" },
+            { id: "video", icon: Download, label: "Video (WebM)" },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? "border-indigo-600 text-indigo-600 dark:border-indigo-500 dark:text-indigo-400 font-bold"
+                    : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Tab Body */}

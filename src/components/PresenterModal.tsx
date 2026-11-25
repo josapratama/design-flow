@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from '../i18n/PolyglotContext';
+import { useTheme } from '../theme/ThemeContext';
 import { Slide } from '../types';
 import { ElementRenderer } from './ElementRenderer';
 import { getSlideBackground } from '../utils/slideStyle';
@@ -41,6 +42,28 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const { theme: appTheme } = useTheme();
+  const [presenterTheme, setPresenterTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      const saved = localStorage.getItem('designflow_presenter_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {}
+    return appTheme;
+  });
+  const [stageColor, setStageColor] = useState<string>(() => {
+    return presenterTheme === 'dark' ? '#070a12' : '#e2e8f0';
+  });
+
+  const togglePresenterTheme = useCallback(() => {
+    setPresenterTheme(prev => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('designflow_presenter_theme', next);
+      } catch {}
+      setStageColor(next === 'dark' ? '#070a12' : '#e2e8f0');
+      return next;
+    });
+  }, []);
   const [currentIndex, setCurrentIndex] = useState(initialSlideIndex);
   // Prototype navigation history: slides visited through linkToSlideId hotspots,
   // so Backspace / Alt+← can return to where the user came from.
@@ -791,9 +814,14 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 df-presenter-stage bg-[#070a12] flex flex-col select-none text-slate-100 ${
+      className={`fixed inset-0 z-50 df-presenter-stage ${
+        presenterTheme === 'dark'
+          ? 'df-presenter-dark text-slate-100'
+          : 'df-presenter-light text-slate-900'
+      } flex flex-col select-none transition-colors duration-200 ${
         isHudHidden ? 'cursor-none' : ''
       }`}
+      style={{ backgroundColor: stageColor }}
     >
       {/* Top Bar */}
       <PresenterTopBar
@@ -847,6 +875,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         isFullscreen={isFullscreen}
         toggleFullscreen={toggleFullscreen}
         onClose={onClose}
+        presenterTheme={presenterTheme}
+        togglePresenterTheme={togglePresenterTheme}
+        stageColor={stageColor}
+        setStageColor={setStageColor}
       />
 
       {/* Floating Audio Narration Recorder */}
@@ -1139,6 +1171,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             notesTextareaRef={notesTextareaRef}
             onUpdateSlideNotes={onUpdateSlideNotes}
             goToNext={goToNext}
+            presenterTheme={presenterTheme}
           />
         </div>
       )}

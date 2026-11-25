@@ -117,7 +117,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   const { confirm, alert } = useDialog();
-  const { t, locale, toggleLocale } = useTranslation();
+  const { t, locale, toggleLocale, setLocale } = useTranslation();
   const { theme, toggleTheme } = useTheme();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -434,42 +434,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span>{t("navbar.export")}</span>
         </button>
 
-        {/* Theme Switcher Button */}
-        <button
-          onClick={toggleTheme}
-          title={
-            theme === "dark"
-              ? t("theme.switchToLight")
-              : t("theme.switchToDark")
-          }
-          className="px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-800 transition-colors shadow-sm cursor-pointer"
-        >
-          {theme === "dark" ? (
-            <Moon className="w-3.5 h-3.5 text-amber-300" />
-          ) : (
-            <Sun className="w-3.5 h-3.5 text-amber-500" />
-          )}
-          <span className="text-[10px] hidden sm:inline font-medium">
-            {theme === "dark" ? t("theme.dark") : t("theme.light")}
-          </span>
-        </button>
-
-        {/* Language Switcher Pill */}
-        <button
-          onClick={toggleLocale}
-          title={
-            locale === "id"
-              ? "Switch language to English"
-              : "Ganti bahasa ke Bahasa Indonesia"
-          }
-          className="px-2 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-800 transition-colors shadow-sm"
-        >
-          <Globe className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="font-mono text-[10px] font-bold uppercase">
-            {locale.toUpperCase()}
-          </span>
-        </button>
-
         {/* 4. Overflow "..." (More Options) Dropdown */}
         <div ref={moreMenuRef} className="relative">
           <button
@@ -485,8 +449,60 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {isMoreMenuOpen && (
-            <div className="absolute top-full right-0 mt-1.5 w-56 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl">
-              <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/80 mb-1">
+            <div className="absolute top-full right-0 mt-1.5 w-60 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl space-y-1">
+              {/* Preferences Section: Theme & Language */}
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/80">
+                {t("navbar.preferences") || "Preferensi"}
+              </div>
+
+              {/* Theme Switcher in Overflow Menu */}
+              <button
+                onClick={toggleTheme}
+                title={
+                  theme === "dark"
+                    ? t("theme.switchToLight")
+                    : t("theme.switchToDark")
+                }
+                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  {theme === "dark" ? (
+                    <Moon className="w-3.5 h-3.5 text-amber-300" />
+                  ) : (
+                    <Sun className="w-3.5 h-3.5 text-amber-500" />
+                  )}
+                  <span>{t("navbar.theme") || "Tema"}</span>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-200 border border-slate-700/60 font-medium">
+                  {theme === "dark" ? t("theme.dark") : t("theme.light")}
+                </span>
+              </button>
+
+              {/* Language Switcher in Overflow Menu */}
+              <div className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:bg-slate-800/60 flex items-center justify-between transition-colors">
+                <div className="flex items-center gap-2">
+                  <Globe className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>{t("navbar.language") || "Bahasa"}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  {(["id", "en", "ja"] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      onClick={() => setLocale(lang)}
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold uppercase transition-all ${
+                        locale === lang
+                          ? "bg-indigo-600 text-white shadow-sm"
+                          : "bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700"
+                      }`}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tools & Extensions Section */}
+              <div className="px-2 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-t border-slate-800/80">
                 {t("navbar.toolsAndExtensions")}
               </div>
 

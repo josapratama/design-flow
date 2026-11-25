@@ -511,24 +511,24 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         <button
           type="button"
           onClick={() => setInspectorTab("design")}
-          className={`py-1.5 text-xs font-semibold rounded-lg border transition-all text-center ${
+          className={`py-1.5 text-xs font-bold rounded-lg border transition-all text-center ${
             inspectorTab === "design"
-              ? "bg-slate-800 border-slate-700 text-white shadow-sm"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60"
+              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/40"
           }`}
         >
-          Desain & Gaya
+          {t("inspector.designAndStyle") || "Desain & Gaya"}
         </button>
         <button
           type="button"
           onClick={() => setInspectorTab("layout")}
-          className={`py-1.5 text-xs font-semibold rounded-lg border transition-all text-center ${
+          className={`py-1.5 text-xs font-bold rounded-lg border transition-all text-center ${
             inspectorTab === "layout"
-              ? "bg-slate-800 border-slate-700 text-white shadow-sm"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60"
+              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/40"
           }`}
         >
-          Tata Letak & Aksi
+          {t("inspector.layoutAndActions") || "Tata Letak & Aksi"}
         </button>
       </div>
 

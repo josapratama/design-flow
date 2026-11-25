@@ -18,6 +18,8 @@ import {
   Minimize2,
   X,
   BarChart3,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 interface PresenterTopBarProps {
@@ -71,6 +73,10 @@ interface PresenterTopBarProps {
   isFullscreen: boolean;
   toggleFullscreen: () => void;
   onClose: () => void;
+  presenterTheme?: 'dark' | 'light';
+  togglePresenterTheme?: () => void;
+  stageColor?: string;
+  setStageColor?: (color: string) => void;
 }
 
 export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
@@ -124,6 +130,10 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
   isFullscreen,
   toggleFullscreen,
   onClose,
+  presenterTheme = 'dark',
+  togglePresenterTheme,
+  stageColor = '#070a12',
+  setStageColor,
 }) => {
   const { t } = useTranslation();
   const isTimeOver = targetMinutes > 0 && secondsElapsed >= targetMinutes * 60;
@@ -131,7 +141,11 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
 
   return (
     <header
-      className={`h-14 border-b border-slate-800/80 px-3 sm:px-6 flex items-center justify-between bg-slate-900/95 backdrop-blur-xl shrink-0 z-30 transition-opacity duration-300 ${
+      className={`h-14 border-b px-3 sm:px-6 flex items-center justify-between backdrop-blur-xl shrink-0 z-30 transition-all duration-300 ${
+        presenterTheme === 'light'
+          ? 'bg-white/95 border-slate-200 text-slate-800'
+          : 'bg-slate-900/95 border-slate-800/80 text-slate-100'
+      } ${
         isHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -489,6 +503,48 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                 </div>
               </div>
 
+              {/* Stage Backdrop Color Palette */}
+              {setStageColor && (
+                <div className="space-y-1.5 px-2 border-t border-slate-800/80 pt-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-slate-400 font-semibold">
+                      {t("presenter.stageColor")}
+                    </span>
+                    <span className="text-[9px] font-mono text-slate-500">
+                      {presenterTheme === "dark" ? t("presenter.switchToDark") : t("presenter.switchToLight")}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[
+                      { color: '#070a12', name: t("presenter.cinemaDark") },
+                      { color: '#0f172a', name: t("presenter.charcoalSlate") },
+                      { color: '#e2e8f0', name: t("presenter.neutralLight") },
+                      { color: '#ffffff', name: t("presenter.pureWhite") },
+                    ].map(sc => (
+                      <button
+                        key={sc.color}
+                        type="button"
+                        onClick={() => {
+                          setStageColor(sc.color);
+                          if (sc.color === '#e2e8f0' || sc.color === '#ffffff') {
+                            if (presenterTheme !== 'light' && togglePresenterTheme) togglePresenterTheme();
+                          } else {
+                            if (presenterTheme !== 'dark' && togglePresenterTheme) togglePresenterTheme();
+                          }
+                        }}
+                        title={sc.name}
+                        className={`h-6 rounded-lg border flex items-center justify-center transition-all ${
+                          stageColor === sc.color
+                            ? 'border-indigo-500 ring-2 ring-indigo-500/50 scale-105 shadow-sm'
+                            : 'border-slate-700/60 opacity-80 hover:opacity-100'
+                        }`}
+                        style={{ backgroundColor: sc.color }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="px-2 pt-1 border-t border-slate-800/80">
                 <button
                   onClick={() => {
@@ -504,6 +560,29 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             </div>
           )}
         </div>
+
+        {/* Presenter Theme Toggle (Dark Cinema vs Light Studio) */}
+        {togglePresenterTheme && (
+          <button
+            onClick={togglePresenterTheme}
+            title={
+              presenterTheme === 'dark'
+                ? t("presenter.switchToLight")
+                : t("presenter.switchToDark")
+            }
+            className={`p-1.5 rounded-xl border transition-colors cursor-pointer ${
+              presenterTheme === 'dark'
+                ? 'bg-slate-950 border-slate-800 text-amber-300 hover:text-white hover:bg-slate-800'
+                : 'bg-white border-slate-200 text-amber-500 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            {presenterTheme === 'dark' ? (
+              <Sun className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Moon className="w-4 h-4 text-indigo-500" />
+            )}
+          </button>
+        )}
 
         {/* Fullscreen Button */}
         <button

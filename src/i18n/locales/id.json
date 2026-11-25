@@ -68,7 +68,9 @@
     "findReplace": "Cari & Ganti Teks",
     "keyboardShortcuts": "Pintasan Keyboard",
     "canvasMode": "Mode Kanvas",
-    "renameDocument": "Klik untuk mengubah nama dokumen"
+    "renameDocument": "Klik untuk mengubah nama dokumen",
+    "preferences": "Preferensi",
+    "theme": "Tema Tampilan"
   },
   "sidebar": {
     "componentsTitle": "Komponen & Blok",
@@ -102,20 +104,8 @@
     "speakerNotes": "Catatan Pembicara",
     "slideTransition": "Transisi Slide Saat Presentasi",
     "replaceColor": "Ganti Warna Serentak Seluruh Proyek",
-    "autoFitRescale": "Sesuaikan & Pusatkan Elemen",
-    "dimmer": "Dimmer Gelap Foto",
-    "blurGlass": "Blur Wallpaper (Glass)",
-    "extractPalette": "Ekstraksi Warna Foto",
-    "rescaleWarning": "Mengubah ukuran artboard tidak otomatis me-rescale elemen yang sudah ada.",
-    "rescaleElementsTooltip": "Skala ulang dan pusatkan semua elemen ke ukuran kanvas saat ini secara proporsional",
-    "alignElements": "Seleraskan Elemen",
-    "wallpaperOpacity": "Tingkat Kegelapan Overlay",
-    "wallpaperBlurLabel": "Intensitas Blur Kaca",
-    "removeWallpaper": "Hapus Gambar Latar",
-    "contrastRatio": "Rasio Kontras WCAG",
-    "transitionNone": "Tanpa Transisi (Default)",
-    "speakerNotesPlaceholder": "Tuliskan naskah atau pengingat pidato untuk slide ini...",
-    "notesSaved": "Catatan otomatis tersimpan"
+    "designAndStyle": "Desain & Gaya",
+    "layoutAndActions": "Tata Letak & Aksi"
   },
   "presenter": {
     "live": "Live Presentasi",
@@ -155,7 +145,15 @@
     "keyboardShortcuts": "Pintasan Keyboard Presenter",
     "undoStroke": "Batalkan Coretan Terakhir (U)",
     "clearCanvas": "Hapus Semua Coretan (C)",
-    "slideNavigator": "Kisi Miniatur Slide (G)"
+    "slideNavigator": "Kisi Miniatur Slide (G)",
+    "theme": "Tema Layar Presenter",
+    "switchToLight": "Ganti ke Mode Terang",
+    "switchToDark": "Ganti ke Mode Gelap",
+    "stageColor": "Warna Panggung",
+    "cinemaDark": "Sinema Gelap",
+    "charcoalSlate": "Arang Slate",
+    "neutralLight": "Abu Netral Terang",
+    "pureWhite": "Putih Bersih"
   },
   "versionHistory": {
     "title": "Riwayat Versi & Checkpoint",
@@ -279,45 +277,5 @@
     "duplicateSelected": "Duplikat Elemen Terpilih (Ctrl+D)",
     "deleteSelected": "Hapus Elemen Terpilih (Del)",
     "focusSelection": "Fokus ke Elemen Terpilih (Shift+2)"
-  },
-  "theme": {
-    "toggle": "Beralih Tema",
-    "dark": "Mode Gelap",
-    "light": "Mode Terang",
-    "switchToLight": "Beralih ke Mode Terang",
-    "switchToDark": "Beralih ke Mode Gelap"
-  },
-  "sidebar": {
-    "componentsTitle": "Komponen & Blok",
-    "componentsCount": "komponen",
-    "searchComponentsPlaceholder": "Cari komponen, kategori...",
-    "noResultsFor": "Tidak ada hasil untuk",
-    "searchElementsPlaceholder": "Cari dari 100+ elemen...",
-    "tabText": "Teks",
-    "tabShapes": "Bentuk",
-    "tabLines": "Garis",
-    "tabBadges": "Badge",
-    "tabBlocks": "Blok AI ✨",
-    "showingElements": "Menampilkan",
-    "clickToAdd": "Klik untuk menambahkan",
-    "noElementsMatch": "Tidak ada elemen yang cocok dengan kata kunci"
-  },
-  "inspector": {
-    "slideSettings": "Pengaturan Slide / Kanvas",
-    "slideTitle": "Nama / Judul Slide",
-    "presetArtboard": "Ukuran Preset Artboard",
-    "width": "Lebar (W)",
-    "height": "Tinggi (H)",
-    "backgroundColor": "Warna Latar (Background)",
-    "modernGradients": "Gradasi Modern",
-    "harmonicThemes": "Tema Palet Harmonis (1-Klik)",
-    "autoTheming": "Auto-Theming",
-    "invertTheme": "Invert Tema Slide (Gelap ⇄ Terang)",
-    "magicContrast": "Magic Contrast Harmonizer",
-    "wallpaper": "Gambar Latar / Wallpaper HD",
-    "uploadWallpaper": "Unggah Wallpaper dari Perangkat",
-    "speakerNotes": "Catatan Pembicara",
-    "slideTransition": "Transisi Slide Saat Presentasi",
-    "replaceColor": "Ganti Warna Serentak Seluruh Proyek"
   }
 }

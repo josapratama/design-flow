@@ -235,15 +235,14 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 onSelectSlide(slide.id);
               }
             }}
-            className={`group relative h-[122px] w-40 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
-              dragOverIndex === index && draggedSlideId !== slide.id
-                ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
-                : selectedSlideIds.includes(slide.id)
-                  ? "border-cyan-400 ring-2 ring-cyan-400/50 bg-slate-900"
-                  : isActive
-                    ? "border-indigo-500 bg-slate-900 shadow-lg shadow-indigo-600/20 ring-1 ring-indigo-500/50"
-                    : "border-slate-800/90 bg-slate-900/60 hover:border-slate-700"
-            }`}
+            className={`group relative h-[122px] w-40 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${dragOverIndex === index && draggedSlideId !== slide.id
+              ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
+              : selectedSlideIds.includes(slide.id)
+                ? "border-cyan-400 ring-2 ring-cyan-400/50 bg-slate-900"
+                : isActive
+                  ? "border-indigo-500 bg-slate-900 shadow-lg shadow-indigo-600/20 ring-1 ring-indigo-500/50"
+                  : "border-slate-800/90 bg-slate-900/60 hover:border-slate-700"
+              }`}
           >
             {/* Slide Header: Index + Editable Title */}
             <div className="flex items-center justify-between z-10 w-full gap-1">
