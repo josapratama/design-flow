@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from '../i18n/PolyglotContext';
 import { Slide } from '../types';
 import { ElementRenderer } from './ElementRenderer';
 import { getSlideBackground } from '../utils/slideStyle';
@@ -39,6 +40,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   onUpdateSlideNotes,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(initialSlideIndex);
   // Prototype navigation history: slides visited through linkToSlideId hotspots,
   // so Backspace / Alt+← can return to where the user came from.
@@ -760,8 +762,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     wordCount === 0
       ? null
       : estimatedSpeechMinutes > 0
-      ? `~${estimatedSpeechMinutes}m ${estimatedSpeechSeconds}d bicara`
-      : `~${estimatedSpeechSeconds} detik bicara`;
+      ? t("presenter.speechEstimateMinutes", { min: estimatedSpeechMinutes, sec: estimatedSpeechSeconds })
+      : t("presenter.speechEstimateSeconds", { sec: estimatedSpeechSeconds });
 
   const effectiveTransition =
     currentSlide.transition && currentSlide.transition !== 'none'
@@ -789,7 +791,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 bg-slate-950 flex flex-col select-none text-slate-100 ${
+      className={`fixed inset-0 z-50 df-presenter-stage bg-[#070a12] flex flex-col select-none text-slate-100 ${
         isHudHidden ? 'cursor-none' : ''
       }`}
     >
@@ -900,7 +902,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             onMouseLeave={handleMouseLeave}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className={`flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-slate-950 relative overflow-hidden ${
+            className={`flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#070a12] relative overflow-hidden ${
               isLaserActive ? 'cursor-none' : 'cursor-default'
             }`}
           >
@@ -920,8 +922,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 onClick={() => setBlankMode('none')}
                 className="absolute inset-0 bg-black z-40 flex flex-col items-center justify-center cursor-pointer select-none animate-in fade-in duration-150"
               >
-                <div className="text-slate-500 text-xs font-mono px-3.5 py-1.5 rounded-full border border-slate-800/80 bg-slate-950/80 shadow-lg">
-                  Mode Layar Hitam (Fokus Audiens) • Tekan <kbd className="text-slate-300 font-bold">B</kbd> atau klik untuk lanjut
+                <div className="text-slate-400 text-xs font-mono px-4 py-2 rounded-full border border-slate-800/80 bg-slate-950/90 shadow-2xl">
+                  {t("presenter.blackScreen")} • {t("presenter.pressKeyOrClick", { key: "B" })}
                 </div>
               </div>
             )}
@@ -931,8 +933,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 onClick={() => setBlankMode('none')}
                 className="absolute inset-0 bg-white z-40 flex flex-col items-center justify-center cursor-pointer select-none animate-in fade-in duration-150"
               >
-                <div className="text-slate-700 text-xs font-mono px-3.5 py-1.5 rounded-full border border-slate-300 bg-white/90 shadow-lg">
-                  Mode Layar Putih (Diskusi / Proyektor) • Tekan <kbd className="text-slate-900 font-bold">W</kbd> atau klik untuk lanjut
+                <div className="text-slate-800 text-xs font-mono px-4 py-2 rounded-full border border-slate-300 bg-white/95 shadow-2xl font-medium">
+                  {t("presenter.whiteScreen")} • {t("presenter.pressKeyOrClick", { key: "W" })}
                 </div>
               </div>
             )}
@@ -949,7 +951,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               <div
                 key={currentIndex}
                 ref={slideContainerRef}
-                className={`absolute top-0 left-0 shadow-2xl rounded-sm overflow-hidden ${transitionClass}`}
+                className={`absolute top-0 left-0 shadow-2xl shadow-black/90 rounded-sm overflow-hidden ${transitionClass}`}
                 style={{
                   width: `${currentSlide.width}px`,
                   height: `${currentSlide.height}px`,
