@@ -606,6 +606,16 @@ export default function App() {
         return;
       }
 
+      // 6.8 Toggle Rulers & Guidelines: Ctrl + ;
+      if ((e.ctrlKey || e.metaKey) && (e.key === ";" || e.key === ":")) {
+        e.preventDefault();
+        setProject((prev) => ({
+          ...prev,
+          showRulers: prev.showRulers === false ? true : false,
+        }));
+        return;
+      }
+
       // 7. Arrow Key Nudge (when elements selected) or Slide Navigation (when canvas idle)
       if (project.selectedElementIds.length > 0) {
         const step = e.shiftKey ? 10 : 1;
@@ -641,6 +651,27 @@ export default function App() {
             setProject((prev) => ({
               ...prev,
               activeSlideId: prev.slides[currentIdx + 1].id,
+              selectedElementIds: [],
+            }));
+          }
+        } else if (e.key === "Home") {
+          if (project.slides.length > 0 && currentIdx !== 0) {
+            e.preventDefault();
+            setProject((prev) => ({
+              ...prev,
+              activeSlideId: prev.slides[0].id,
+              selectedElementIds: [],
+            }));
+          }
+        } else if (e.key === "End") {
+          if (
+            project.slides.length > 0 &&
+            currentIdx !== project.slides.length - 1
+          ) {
+            e.preventDefault();
+            setProject((prev) => ({
+              ...prev,
+              activeSlideId: prev.slides[prev.slides.length - 1].id,
               selectedElementIds: [],
             }));
           }
@@ -1301,6 +1332,9 @@ export default function App() {
         }
         onReverseSlides={reverseSlidesOrder}
         onBatchUpdateTransitions={batchUpdateSlideTransitions}
+        onUpdateSlideTransition={(slideId, transitionIn) =>
+          updateSlideSettings(slideId, { transition: transitionIn, transitionIn })
+        }
       />
 
       {/* Presentation Deck Stats & Pacing Inspector */}

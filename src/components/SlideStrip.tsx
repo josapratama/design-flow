@@ -292,15 +292,20 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               e.preventDefault();
               const sourceId =
                 e.dataTransfer.getData("text/plain") || draggedSlideId;
-              if (sourceId && sourceId !== slide.id) {
-                if (
-                  selectedSlideIds.includes(sourceId) &&
-                  selectedSlideIds.length > 1 &&
-                  onMoveMultipleSlidesToIndex
-                ) {
-                  onMoveMultipleSlidesToIndex(selectedSlideIds, index);
-                } else if (onMoveSlideToIndex) {
-                  onMoveSlideToIndex(sourceId, index);
+              if (sourceId) {
+                if (e.altKey) {
+                  // Alt + Drag: Clone / Duplicate slide to target position
+                  onDuplicateSlide(sourceId);
+                } else if (sourceId !== slide.id) {
+                  if (
+                    selectedSlideIds.includes(sourceId) &&
+                    selectedSlideIds.length > 1 &&
+                    onMoveMultipleSlidesToIndex
+                  ) {
+                    onMoveMultipleSlidesToIndex(selectedSlideIds, index);
+                  } else if (onMoveSlideToIndex) {
+                    onMoveSlideToIndex(sourceId, index);
+                  }
                 }
               }
               setDraggedSlideId(null);

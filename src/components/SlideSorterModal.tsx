@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Slide } from '../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Slide, SlideTransitionIn } from '../types';
 import { ElementRenderer } from './ElementRenderer';
 import { getSlideBackground } from '../utils/slideStyle';
+import { resolveSlideTransitions } from '../utils/slideTransitionUtils';
 import {
   LayoutGrid,
   X,
@@ -15,6 +16,8 @@ import {
   Sparkles,
   Layers,
   ArrowUpDown,
+  Clock,
+  Check,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useDialog } from './dialogs/DialogProvider';
@@ -35,6 +38,7 @@ interface SlideSorterModalProps {
   onUpdateSlideTitle: (slideId: string, title: string) => void;
   onReverseSlides?: () => void;
   onBatchUpdateTransitions?: (transition: Slide['transition']) => void;
+  onUpdateSlideTransition?: (slideId: string, transitionIn: SlideTransitionIn) => void;
 }
 
 export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
@@ -51,6 +55,7 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
   onUpdateSlideTitle,
   onReverseSlides,
   onBatchUpdateTransitions,
+  onUpdateSlideTransition,
 }) => {
   const { confirm } = useDialog();
   const { isDark } = useTheme();
@@ -63,6 +68,30 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
   const [draggedSlideId, setDraggedSlideId] = useState<string | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [density, setDensity] = useState<'large' | 'normal' | 'compact'>('normal');
+  const [transitionPickerSlideId, setTransitionPickerSlideId] = useState<string | null>(null);
+
+  // Presentation Time Estimator: ~1.5 min per slide + ~130 words per minute for notes
+  const presentationStats = useMemo(() => {
+    let totalNotesWords = 0;
+    slides.forEach((s) => {
+      if (s.notes) {
+        totalNotesWords += s.notes.trim().split(/\s+/).filter(Boolean).length;
+      }
+    });
+    const estFromSlidesMin = Math.round(slides.length * 1.5);
+    const estFromNotesMin = totalNotesWords > 0 ? Math.ceil(totalNotesWords / 130) : 0;
+    const estMinutes = Math.max(estFromSlidesMin, estFromNotesMin);
+    return { totalNotesWords, estMinutes };
+  }, [slides]);
+
+  // Close quick transition popover on global outside click
+  useEffect(() => {
+    const handleGlobalClick = () => setTransitionPickerSlideId(null);
+    if (transitionPickerSlideId) {
+      window.addEventListener('click', handleGlobalClick);
+    }
+    return () => window.removeEventListener('click', handleGlobalClick);
+  }, [transitionPickerSlideId]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -158,6 +187,13 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                 </h2>
                 <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 dark:text-indigo-300 font-mono text-[10px] font-bold border border-indigo-500/30 shrink-0">
                   {t('slideSorter.slideCount', { count: slides.length })}
+                </span>
+                <span
+                  title={`Estimasi durasi presentasi: ~${presentationStats.estMinutes} menit (dihitung dari ${slides.length} slide & ${presentationStats.totalNotesWords} kata catatan)`}
+                  className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold border border-emerald-500/30 shrink-0 flex items-center gap-1"
+                >
+                  <Clock className="w-3 h-3 text-emerald-500" />
+                  <span>~{presentationStats.estMinutes} Menit</span>
                 </span>
               </div>
               <p
@@ -547,12 +583,76 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {slide.transition && slide.transition !== 'fade' && (
-                        <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 font-mono text-[9px] uppercase font-semibold">
-                          {slide.transition}
-                        </span>
-                      )}
+                    <div className="flex items-center gap-1.5 shrink-0 relative">
+                      {/* Interactive Transition Badge with Quick Popover */}
+                      {(() => {
+                        const { effectiveIn } = resolveSlideTransitions(slide);
+                        const hasTrans = effectiveIn !== 'none';
+                        const transLabel = hasTrans
+                          ? effectiveIn.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+                          : '';
+                        return (
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTransitionPickerSlideId(
+                                  transitionPickerSlideId === slide.id ? null : slide.id
+                                );
+                              }}
+                              title="Klik untuk ubah efek transisi slide ini"
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all cursor-pointer hover:scale-105 active:scale-95 ${
+                                hasTrans
+                                  ? 'bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 border border-indigo-500/30'
+                                  : 'text-slate-400 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 hover:text-slate-600 dark:hover:text-slate-300'
+                              }`}
+                            >
+                              {hasTrans ? `✦ ${transLabel}` : '○ No Trans'}
+                            </button>
+
+                            {transitionPickerSlideId === slide.id && (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="absolute bottom-full mb-1.5 right-0 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 text-left animate-in zoom-in-95 duration-100 backdrop-blur-md"
+                              >
+                                <div className="text-[9px] font-bold text-slate-500 pb-1 mb-1 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                  <span>Transisi Slide</span>
+                                  <span className="font-mono">#{originalIndex + 1}</span>
+                                </div>
+                                <div className="space-y-0.5 max-h-36 overflow-y-auto pr-0.5">
+                                  {[
+                                    { id: 'none', label: 'Tanpa Efek (Cut)' },
+                                    { id: 'fade', label: 'Fade Lembut' },
+                                    { id: 'slide-left', label: 'Slide Kanan' },
+                                    { id: 'slide-right', label: 'Slide Kiri' },
+                                    { id: 'slide-up', label: 'Slide Atas' },
+                                    { id: 'zoom', label: 'Zoom In' },
+                                    { id: 'flip-cube', label: 'Balik 3D' },
+                                  ].map((opt) => (
+                                    <button
+                                      key={opt.id}
+                                      type="button"
+                                      onClick={() => {
+                                        onUpdateSlideTransition?.(slide.id, opt.id as SlideTransitionIn);
+                                        setTransitionPickerSlideId(null);
+                                      }}
+                                      className={`w-full flex items-center justify-between px-2 py-1 rounded-md text-[10px] font-medium transition-colors ${
+                                        effectiveIn === opt.id
+                                          ? 'bg-indigo-600 text-white font-semibold'
+                                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                      }`}
+                                    >
+                                      <span>{opt.label}</span>
+                                      {effectiveIn === opt.id && <Check className="w-3 h-3 text-white" />}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                       {slide.notes && slide.notes.trim() ? (
                         <span
                           title={t('slideSorter.hasNotesTooltip', { notes: slide.notes.slice(0, 60) })}
