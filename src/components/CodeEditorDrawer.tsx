@@ -216,6 +216,12 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
 
   const lines = code.split('\n');
 
+  const errorLineNumber = React.useMemo(() => {
+    if (!error) return null;
+    const match = error.match(/(?:baris|line)\s*(\d+)/i);
+    return match ? parseInt(match[1], 10) : null;
+  }, [error]);
+
   return (
     <>
       {/* Dimmed backdrop so drawer feels focused and cleanly overlays canvas & bottom strip */}
@@ -418,9 +424,22 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           ref={gutterRef}
           className="w-12 py-4 pr-2 text-right bg-slate-100/80 dark:bg-slate-950/90 text-slate-400 dark:text-slate-600 font-mono select-none overflow-hidden border-r border-slate-200 dark:border-slate-800/80 shrink-0 leading-relaxed pointer-events-none"
         >
-          {lines.map((_, idx) => (
-            <div key={idx} className="text-[11px] leading-5">{idx + 1}</div>
-          ))}
+          {lines.map((_, idx) => {
+            const lineNum = idx + 1;
+            const isError = errorLineNumber === lineNum;
+            return (
+              <div
+                key={idx}
+                className={`text-[11px] leading-5 transition-colors ${
+                  isError
+                    ? "bg-rose-500/25 text-rose-500 font-bold border-r-2 border-rose-500 pr-0.5"
+                    : ""
+                }`}
+              >
+                {lineNum}
+              </div>
+            );
+          })}
         </div>
 
         {/* Textarea */}

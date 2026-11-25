@@ -422,11 +422,90 @@ ${fontLink}  <style>
             '<span>' + escapeHtml(el.subTitle || 'Slider') + '</span><span style="color:#818cf8;font-weight:700;">' + val + '%</span></div>' +
             '<div style="width:100%;height:8px;background:#1e293b;border-radius:9999px;position:relative;">' +
             '<div style="width:' + val + '%;height:100%;background:linear-gradient(90deg,#6366f1,#38bdf8);border-radius:9999px;"></div></div></div>';
+        } else if (el.type === 'segmented-control') {
+          const options = (el.content || 'Bulanan | Tahunan | Seumur Hidup').split('|').map(s => s.trim()).filter(Boolean);
+          const activeOpt = el.value || options[0];
+          const btns = options.map(opt =>
+            '<div style="flex:1;padding:4px 8px;text-align:center;font-size:11px;font-weight:600;border-radius:8px;' +
+            (opt === activeOpt ? 'background:#4f46e5;color:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,0.2);' : 'color:#94a3b8;') +
+            '">' + escapeHtml(opt) + '</div>'
+          ).join('');
+          innerContent = '<div style="display:flex;align-items:center;height:100%;padding:3px;background:rgba(15,23,42,0.6);border-radius:10px;gap:2px;">' + btns + '</div>';
         } else if (el.type === 'credit-card') {
           innerContent = '<div style="height:100%;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#ffffff;">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;"><div style="width:32px;height:22px;background:#f59e0b;border-radius:4px;"></div><span style="font-size:12px;">📶</span></div>' +
             '<div style="font-family:monospace;font-size:14px;letter-spacing:2px;font-weight:700;">' + escapeHtml(el.content || '•••• •••• •••• 5892') + '</div>' +
             '<div style="display:flex;justify-content:space-between;font-size:10px;text-transform:uppercase;"><span style="font-weight:600;">' + escapeHtml(el.subTitle || 'CARDHOLDER') + '</span><span>' + escapeHtml(el.value || '09/29') + '</span></div></div>';
+        } else if (el.type === 'poll-card') {
+          const q = escapeHtml(el.content || 'Pertanyaan Polling');
+          const opts = (el.subTitle || 'Opsi A (60%) | Opsi B (40%)').split('|').map(s => s.trim()).filter(Boolean);
+          const rows = opts.map(o =>
+            '<div style="margin-top:6px;padding:6px 10px;background:#1e293b;border-radius:8px;font-size:11px;color:#e2e8f0;display:flex;justify-content:space-between;">' +
+            '<span>' + escapeHtml(o) + '</span><span style="color:#818cf8;font-weight:700;">✓</span></div>'
+          ).join('');
+          innerContent = '<div style="height:100%;padding:12px;display:flex;flex-direction:column;justify-content:space-between;">' +
+            '<div style="font-size:12px;font-weight:700;color:#ffffff;">📊 ' + q + '</div><div>' + rows + '</div></div>';
+        } else if (el.type === 'kpi-gauge') {
+          const score = escapeHtml(el.content || '94');
+          const title = escapeHtml(el.subTitle || 'Skor Performa');
+          const status = escapeHtml(el.value || 'Sangat Prima');
+          innerContent = '<div style="height:100%;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">' +
+            '<div style="font-size:32px;font-weight:900;color:#38bdf8;font-family:monospace;line-height:1;">' + score + '</div>' +
+            '<div style="font-size:11px;font-weight:700;color:#f1f5f9;margin-top:4px;">' + title + '</div>' +
+            '<div style="font-size:10px;color:#10b981;font-weight:600;margin-top:2px;">● ' + status + '</div></div>';
+        } else if (el.type === 'stepper') {
+          const steps = (el.content || '1. Akun | 2. Verifikasi | 3. Selesai').split('|').map(s => s.trim()).filter(Boolean);
+          const curStep = parseInt(el.value || '2', 10) || 2;
+          const items = steps.map((st, i) => {
+            const isDone = i + 1 < curStep;
+            const isCur = i + 1 === curStep;
+            const bg = isCur ? '#4f46e5' : isDone ? '#10b981' : '#334155';
+            return '<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:' + (isCur ? '#fff' : '#94a3b8') + ';">' +
+              '<div style="width:20px;height:20px;border-radius:9999px;background:' + bg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;">' +
+              (isDone ? '✓' : String(i + 1)) + '</div><span>' + escapeHtml(st) + '</span></div>';
+          }).join('<div style="flex:1;height:2px;background:#334155;margin:0 4px;"></div>');
+          innerContent = '<div style="display:flex;align-items:center;justify-content:space-between;height:100%;padding:0 12px;">' + items + '</div>';
+        } else if (el.type === 'browser-mockup') {
+          const url = escapeHtml(el.subTitle || 'https://designflow.app');
+          const bodyText = escapeHtml(el.content || 'Konten Pratinjau Halaman Web');
+          innerContent = '<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;border-radius:inherit;">' +
+            '<div style="background:#1e293b;padding:6px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #334155;">' +
+            '<div style="display:flex;gap:4px;"><span style="width:8px;height:8px;border-radius:9999px;background:#ef4444;display:inline-block;"></span><span style="width:8px;height:8px;border-radius:9999px;background:#f59e0b;display:inline-block;"></span><span style="width:8px;height:8px;border-radius:9999px;background:#10b981;display:inline-block;"></span></div>' +
+            '<div style="flex:1;background:#0f172a;border-radius:4px;padding:2px 8px;font-size:10px;color:#94a3b8;font-family:monospace;truncate;">' + url + '</div></div>' +
+            '<div style="flex:1;padding:12px;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:12px;">' + bodyText + '</div></div>';
+        } else if (el.type === 'toast-notification') {
+          const title = escapeHtml(el.subTitle || 'Notifikasi');
+          const msg = escapeHtml(el.content || 'Operasi berhasil dilakukan.');
+          innerContent = '<div style="height:100%;padding:8px 12px;display:flex;align-items:center;gap:10px;color:#fff;">' +
+            '<div style="width:28px;height:28px;border-radius:8px;background:rgba(16,185,129,0.2);color:#34d399;display:flex;align-items:center;justify-content:center;font-size:14px;">✓</div>' +
+            '<div style="flex:1;min-width:0;"><div style="font-size:11px;font-weight:700;color:#fff;">' + title + '</div><div style="font-size:10px;color:#94a3b8;truncate;">' + msg + '</div></div></div>';
+        } else if (el.type === 'code-tabs') {
+          const langs = (el.subTitle || 'TypeScript | Python | cURL').split('|').map(s => s.trim()).filter(Boolean);
+          const activeLang = el.value || langs[0] || 'TypeScript';
+          const codeText = el.content || 'const client = new DesignFlowClient();';
+          const tabHeaders = langs.map(l =>
+            '<span style="padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;' +
+            (l === activeLang ? 'background:#4f46e5;color:#fff;' : 'color:#94a3b8;') + '">' + escapeHtml(l) + '</span>'
+          ).join('');
+          innerContent = '<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;border-radius:inherit;font-family:monospace;">' +
+            '<div style="background:#1e293b;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;">' +
+            '<div style="display:flex;gap:4px;">' + tabHeaders + '</div><span style="font-size:10px;color:#818cf8;">Copy</span></div>' +
+            '<pre style="flex:1;margin:0;padding:10px;font-size:11px;color:#c7d2fe;overflow:hidden;white-space:pre;"><code>' + escapeHtml(codeText) + '</code></pre></div>';
+        } else if (el.type === 'radial-progress') {
+          const pct = Math.min(100, Math.max(0, parseInt(el.content || '78', 10) || 78));
+          const label = escapeHtml(el.subTitle || 'Target Tercapai');
+          const strokeW = el.strokeWidth || 8;
+          const radius = 42;
+          const circ = 2 * Math.PI * radius;
+          const offset = circ - (pct / 100) * circ;
+          innerContent = '<div style="height:100%;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
+            '<div style="position:relative;width:68%;height:68%;display:flex;align-items:center;justify-content:center;">' +
+            '<svg viewBox="0 0 100 100" style="width:100%;height:100%;transform:rotate(-90deg);">' +
+            '<circle cx="50" cy="50" r="' + radius + '" fill="none" stroke="' + (el.stroke || '#334155') + '" stroke-width="' + strokeW + '" />' +
+            '<circle cx="50" cy="50" r="' + radius + '" fill="none" stroke="' + (el.color || '#6366f1') + '" stroke-width="' + strokeW + '" stroke-dasharray="' + circ + '" stroke-dashoffset="' + offset + '" stroke-linecap="round" />' +
+            '</svg><div style="position:absolute;font-size:18px;font-weight:900;color:#fff;font-family:monospace;">' + pct + '%</div></div>' +
+            (label ? '<span style="font-size:10px;font-weight:600;color:#cbd5e1;margin-top:4px;">' + label + '</span>' : '') +
+            '</div>';
         } else if (el.type === 'audio-player') {
           innerContent = '<div style="height:100%;padding:6px 14px;display:flex;align-items:center;gap:10px;color:#ffffff;">' +
             '<div style="width:32px;height:32px;border-radius:9999px;background:#6366f1;display:flex;align-items:center;justify-content:center;font-size:12px;">▶</div>' +

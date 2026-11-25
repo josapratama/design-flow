@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import { DesignElement } from "../../../types";
+import { soundEffects } from "../../../utils/audioEffects";
 import {
   explodeNavbar,
   explodeBottomNav,
@@ -1449,6 +1450,89 @@ export const SpecialComponentsSection: React.FC<
               placeholder="Ketik atau paste kode di sini..."
               className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-indigo-200 font-mono"
             />
+          </div>
+        </div>
+      )}
+
+      {/* Pengaturan Khusus Radial Progress Ring */}
+      {element.type === "radial-progress" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider block">
+              Pengaturan Cincin Progres KPI
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                const presets = [25, 40, 50, 68, 75, 84, 92, 98, 100];
+                const rnd = presets[Math.floor(Math.random() * presets.length)];
+                handleChange("content", String(rnd));
+              }}
+              title="Acak persentase progres"
+              className="px-2 py-0.5 rounded text-[10px] bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 flex items-center gap-1 transition-colors"
+            >
+              <span>🎲</span>
+              <span>Acak</span>
+            </button>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[10px] text-slate-400">Persentase Target</label>
+              <span className="text-xs font-mono font-bold text-indigo-400">
+                {element.content || "78"}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={parseInt(element.content || "78", 10) || 78}
+              onChange={(e) => handleChange("content", e.target.value)}
+              className="w-full accent-indigo-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Label Keterangan Metrik
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="Contoh: Target Tahunan, Efisiensi Energi"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Warna Lingkaran Indikator
+            </label>
+            <div className="flex items-center gap-1.5">
+              {[
+                "#6366f1",
+                "#38bdf8",
+                "#10b981",
+                "#f59e0b",
+                "#f43f5e",
+                "#a855f7",
+              ].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => handleChange("color", c)}
+                  className={`w-6 h-6 rounded-full border transition-transform ${
+                    (element.color || "#6366f1") === c
+                      ? "scale-110 border-white ring-2 ring-indigo-500/50"
+                      : "border-transparent opacity-80 hover:opacity-100"
+                  }`}
+                  style={{ backgroundColor: c }}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}

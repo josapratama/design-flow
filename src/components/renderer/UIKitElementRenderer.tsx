@@ -1408,6 +1408,63 @@ async function processPipeline(input: Tensor) {
       );
     }
 
+    case "radial-progress": {
+      const pct = Math.min(100, Math.max(0, parseInt(content || "78", 10) || 78));
+      const strokeW = strokeWidth || 8;
+      const radius = 42;
+      const circumference = 2 * Math.PI * radius;
+      const strokeDashoffset = circumference - (pct / 100) * circumference;
+      const progressColor = color || "#6366f1";
+      const trackColor = stroke || "rgba(51, 65, 85, 0.4)";
+      const label = subTitle || "Target Tercapai";
+
+      return (
+        <div
+          className={`w-full h-full p-3 flex flex-col items-center justify-center border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth ? 1 : 0, borderDashStyle, "#1e293b"),
+          }}
+        >
+          <div className="relative flex items-center justify-center" style={{ width: "70%", height: "70%" }}>
+            <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90 transform">
+              <circle
+                cx="50"
+                cy="50"
+                r={radius}
+                fill="none"
+                stroke={trackColor}
+                strokeWidth={strokeW}
+              />
+              <circle
+                cx="50"
+                cy="50"
+                r={radius}
+                fill="none"
+                stroke={progressColor}
+                strokeWidth={strokeW}
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="round"
+                className="transition-all duration-500 ease-out"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight leading-none">
+                {pct}%
+              </span>
+            </div>
+          </div>
+          {label && (
+            <span className="mt-2 text-[11px] font-semibold text-slate-300 tracking-wide text-center truncate max-w-[90%]">
+              {label}
+            </span>
+          )}
+        </div>
+      );
+    }
+
     default:
       return null;
   }

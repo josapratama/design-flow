@@ -789,6 +789,268 @@ ${innerChart}
       </nav>`;
     }
 
+    case "segmented-control": {
+      const opts = (el.content || "Bulanan | Tahunan | Seumur Hidup")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const activeOpt = el.value || opts[0];
+      return `      {/* Segmented Control: ${el.name} */}
+      <div 
+        className="absolute p-1 flex items-center gap-1 border border-slate-800 backdrop-blur-md rounded-xl select-none"
+        ${toStyleAttr({ ...getFillStyle(el.fill, "rgba(15, 23, 42, 0.7)") })}
+      >
+        ${opts
+          .map(
+            (opt) => `
+        <button className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
+          opt === activeOpt
+            ? "bg-indigo-600 text-white shadow-sm"
+            : "text-slate-400 hover:text-white"
+        }">
+          ${escapeJSX(opt)}
+        </button>`,
+          )
+          .join("")}
+      </div>`;
+    }
+
+    case "credit-card": {
+      return `      {/* Interactive Credit Card: ${el.name} */}
+      <div 
+        className="absolute p-5 flex flex-col justify-between text-white border border-white/10 rounded-2xl shadow-xl select-none overflow-hidden"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)"),
+          borderRadius: `${el.borderRadius || 16}px`,
+        })}
+      >
+        <div className="flex justify-between items-center">
+          <div className="w-9 h-6 rounded bg-amber-400/90 shadow-sm" />
+          <span className="text-sm font-mono opacity-80">📶 Contactless</span>
+        </div>
+        <div className="font-mono text-base tracking-widest font-bold my-2">
+          ${escapeJSX(el.content || "•••• •••• •••• 5892")}
+        </div>
+        <div className="flex justify-between text-[10px] uppercase tracking-wider opacity-90">
+          <span>${escapeJSX(el.subTitle || "CARDHOLDER")}</span>
+          <span>${escapeJSX(el.value || "09/29")}</span>
+        </div>
+      </div>`;
+    }
+
+    case "poll-card": {
+      const q = el.content || "Pertanyaan Polling";
+      const opts = (el.subTitle || "Opsi A (60%) | Opsi B (40%)")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return `      {/* Live Poll Card: ${el.name} */}
+      <div 
+        className="absolute p-4 flex flex-col justify-between border border-slate-800 rounded-2xl select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0f172a"),
+          borderRadius: `${el.borderRadius || 16}px`,
+        })}
+      >
+        <div className="text-sm font-bold text-white flex items-center gap-2">
+          <span>📊</span>
+          <span>${escapeJSX(q)}</span>
+        </div>
+        <div className="space-y-2 mt-2">
+          ${opts
+            .map(
+              (o) => `
+          <div className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 flex justify-between items-center text-xs text-slate-200 font-medium">
+            <span>${escapeJSX(o)}</span>
+            <span className="text-indigo-400 font-bold">✓</span>
+          </div>`,
+            )
+            .join("")}
+        </div>
+      </div>`;
+    }
+
+    case "kpi-gauge": {
+      return `      {/* KPI Speedometer Gauge: ${el.name} */}
+      <div 
+        className="absolute p-4 flex flex-col items-center justify-center text-center border border-slate-800 rounded-2xl select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0f172a"),
+          borderRadius: `${el.borderRadius || 16}px`,
+        })}
+      >
+        <div className="text-3xl font-black font-mono text-cyan-400 leading-none">
+          ${escapeJSX(el.content || "94")}
+        </div>
+        <div className="text-xs font-bold text-slate-100 mt-2">
+          ${escapeJSX(el.subTitle || "Skor Performa")}
+        </div>
+        <div className="text-[10px] font-semibold text-emerald-400 mt-1">
+          ● ${escapeJSX(el.value || "Sangat Prima")}
+        </div>
+      </div>`;
+    }
+
+    case "audio-player": {
+      return `      {/* Audio Player Widget: ${el.name} */}
+      <div 
+        className="absolute px-4 py-2.5 flex items-center gap-3.5 border border-slate-800 rounded-2xl text-white select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0f172a"),
+          borderRadius: `${el.borderRadius || 16}px`,
+        })}
+      >
+        <button className="w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-xs shadow-md">
+          ▶
+        </button>
+        <div className="flex-1 min-w-0">
+          <div className="text-xs font-bold truncate">${escapeJSX(el.subTitle || "Audio Track")}</div>
+          <div className="text-[10px] text-slate-400 font-mono">${escapeJSX(el.value || "02:18 / 05:40")}</div>
+        </div>
+      </div>`;
+    }
+
+    case "stepper": {
+      const steps = (el.content || "1. Akun | 2. Verifikasi | 3. Selesai")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const cur = parseInt(el.value || "2", 10) || 2;
+      return `      {/* Multi-Step Wizard: ${el.name} */}
+      <div 
+        className="absolute px-4 flex items-center justify-between border border-slate-800 rounded-2xl select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0f172a"),
+          borderRadius: `${el.borderRadius || 14}px`,
+        })}
+      >
+        ${steps
+          .map((st, i) => {
+            const isDone = i + 1 < cur;
+            const isCur = i + 1 === cur;
+            return `
+        <div className="flex items-center gap-2 text-xs ${isCur ? "text-white font-bold" : "text-slate-400"}">
+          <div className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+            isCur
+              ? "bg-indigo-600 text-white"
+              : isDone
+                ? "bg-emerald-500 text-white"
+                : "bg-slate-800 text-slate-400"
+          }">
+            ${isDone ? "✓" : i + 1}
+          </div>
+          <span>${escapeJSX(st)}</span>
+        </div>`;
+          })
+          .join(`\n        <div className="flex-1 h-0.5 bg-slate-800 mx-2" />`)}
+      </div>`;
+    }
+
+    case "browser-mockup": {
+      return `      {/* Web Browser Mockup: ${el.name} */}
+      <div 
+        className="absolute flex flex-col border border-slate-800 rounded-2xl overflow-hidden select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0a0f1d"),
+          borderRadius: `${el.borderRadius || 16}px`,
+        })}
+      >
+        <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center gap-2">
+          <div className="flex gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+          </div>
+          <div className="flex-1 bg-slate-950 rounded px-2.5 py-0.5 text-[10px] font-mono text-slate-400 truncate">
+            ${escapeJSX(el.subTitle || "https://designflow.app")}
+          </div>
+        </div>
+        <div className="flex-1 p-4 flex items-center justify-center text-xs text-slate-300">
+          ${escapeJSX(el.content || "Konten Pratinjau Web Mockup")}
+        </div>
+      </div>`;
+    }
+
+    case "toast-notification": {
+      return `      {/* Toast Notification: ${el.name} */}
+      <div 
+        className="absolute px-3.5 py-2.5 flex items-center gap-3 border border-slate-800 rounded-xl select-none shadow-xl"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0f172a"),
+          borderRadius: `${el.borderRadius || 14}px`,
+        })}
+      >
+        <div className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold">
+          ✓
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-xs font-bold text-white">${escapeJSX(el.subTitle || "Notifikasi")}</div>
+          <div className="text-[10px] text-slate-400 truncate">${escapeJSX(el.content || "Operasi berhasil diselesaikan.")}</div>
+        </div>
+      </div>`;
+    }
+
+    case "code-tabs": {
+      const langs = (el.subTitle || "TypeScript | Python | cURL")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const activeLang = el.value || langs[0] || "TypeScript";
+      const codeText = el.content || "const client = new DesignFlowClient();";
+      return `      {/* Multi-Language Code Tabs: ${el.name} */}
+      <div 
+        className="absolute flex flex-col border border-slate-800 rounded-2xl overflow-hidden font-mono select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0a0f1d"),
+          borderRadius: `${el.borderRadius || 16}px`,
+        })}
+      >
+        <div className="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+          <div className="flex gap-1">
+            ${langs
+              .map(
+                (l) => `
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold ${
+              l === activeLang
+                ? "bg-indigo-600 text-white"
+                : "text-slate-400 hover:text-white"
+            }">
+              ${escapeJSX(l)}
+            </span>`,
+              )
+              .join("")}
+          </div>
+          <button className="text-[10px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">
+            Salin
+          </button>
+        </div>
+        <pre className="flex-1 p-3 text-xs text-indigo-200 overflow-hidden leading-relaxed">
+          <code>{\`${escapeJSX(codeText)}\`}</code>
+        </pre>
+      </div>`;
+    }
+
+    case "radial-progress": {
+      const pct = Math.min(100, Math.max(0, parseInt(el.content || "78", 10) || 78));
+      return `      {/* Radial KPI Progress Ring: ${el.name} */}
+      <div 
+        className="absolute p-4 flex flex-col items-center justify-center border border-slate-800 rounded-2xl select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0f172a"),
+          borderRadius: `${el.borderRadius || 16}px`,
+        })}
+      >
+        <div className="relative w-20 h-20 flex items-center justify-center">
+          <svg className="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="${el.stroke || "#334155"}" strokeWidth="${el.strokeWidth || 8}" />
+            <circle cx="50" cy="50" r="42" fill="none" stroke="${el.color || "#6366f1"}" strokeWidth="${el.strokeWidth || 8}" strokeDasharray="264" strokeDashoffset="${264 - (pct / 100) * 264}" strokeLinecap="round" />
+          </svg>
+          <span className="absolute font-mono text-lg font-black text-white">${pct}%</span>
+        </div>
+        ${el.subTitle ? `<span className="mt-2 text-xs font-semibold text-slate-300 text-center truncate max-w-full">${escapeJSX(el.subTitle)}</span>` : ""}
+      </div>`;
+    }
+
     case "rect":
     case "card":
     default: {

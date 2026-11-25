@@ -43,6 +43,7 @@ const UIKIT_TYPES = new Set([
   'browser-mockup',
   'stepper',
   'code-tabs',
+  'radial-progress',
 ]);
 
 export const ElementRenderer: React.FC<ElementRendererProps> = ({ element, isThumbnail = false }) => {

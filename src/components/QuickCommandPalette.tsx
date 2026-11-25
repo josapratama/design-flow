@@ -46,6 +46,7 @@ import {
   Bell,
   Globe,
   ListOrdered,
+  Percent,
 } from "lucide-react";
 import { DesignElement, ElementType } from "../types";
 import { SMART_BLOCKS } from "../templates/smart-blocks";
@@ -614,6 +615,25 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
             content: "const client = new DesignFlowClient({\n  apiKey: process.env.API_KEY,\n  environment: 'production'\n});\nconst res = await client.slides.generate();",
             fill: "#0f172a",
             stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
+    {
+      id: "radial-progress",
+      title: "Cincin Progres Melingkar (Radial KPI)",
+      subtitle: "Circular percentage ring indikator pencapaian target",
+      category: "Komponen Interaktif",
+      icon: <Percent className="w-4 h-4 text-indigo-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("radial-progress", "Cincin Progres", 180, 180, {
+            content: "78",
+            subTitle: "Target Kuartal Q4",
+            color: "#6366f1",
+            fill: "#0f172a",
+            stroke: "#334155",
+            strokeWidth: 8,
             borderRadius: 16,
           }),
         ),

@@ -55,6 +55,7 @@ const ALL_ELEMENT_TYPES: ElementType[] = [
   "browser-mockup",
   "stepper",
   "code-tabs",
+  "radial-progress",
 ];
 
 const ELEMENT_REGEX = new RegExp(

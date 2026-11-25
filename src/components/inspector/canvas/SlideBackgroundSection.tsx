@@ -68,6 +68,22 @@ const GRADIENT_SWATCHES = [
     name: "Slate Modern",
     bg: "linear-gradient(135deg, #0f172a 0%, #334155 100%)",
   },
+  {
+    name: "Mesh Sunset Aura",
+    bg: "radial-gradient(at 0% 0%, #4338ca 0px, transparent 50%), radial-gradient(at 100% 0%, #ec4899 0px, transparent 50%), radial-gradient(at 100% 100%, #f59e0b 0px, transparent 50%), #0f172a",
+  },
+  {
+    name: "Mesh Cosmic Cyber",
+    bg: "radial-gradient(at 20% 20%, #7c3aed 0px, transparent 50%), radial-gradient(at 80% 80%, #06b6d4 0px, transparent 50%), radial-gradient(at 50% 100%, #ec4899 0px, transparent 50%), #030712",
+  },
+  {
+    name: "Mesh Aurora Borealis",
+    bg: "radial-gradient(at 0% 100%, #10b981 0px, transparent 50%), radial-gradient(at 100% 0%, #3b82f6 0px, transparent 50%), radial-gradient(at 50% 50%, #6366f1 0px, transparent 50%), #022c22",
+  },
+  {
+    name: "Mesh Velvet Dusk",
+    bg: "radial-gradient(at 10% 90%, #e11d48 0px, transparent 50%), radial-gradient(at 90% 10%, #6366f1 0px, transparent 50%), #09090b",
+  },
 ];
 
 const HARMONIC_THEMES = [

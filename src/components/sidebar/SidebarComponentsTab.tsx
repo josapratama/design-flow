@@ -77,11 +77,10 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
           <button
             key={c.id}
             onClick={() => setCat(c.id)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all shrink-0 ${
-              cat === c.id
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700/80"
-            }`}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all shrink-0 ${cat === c.id
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700/80"
+              }`}
           >
             <span className="text-[9px]">{c.emoji}</span>
             <span>{c.label}</span>

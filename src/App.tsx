@@ -30,7 +30,22 @@ import {
   pasteElementStyle,
   hasCopiedStyle,
 } from "./utils/styleClipboard";
-import { Layers, Sliders, X } from "lucide-react";
+import {
+  Layers,
+  Sliders,
+  X,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignStartVertical,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignHorizontalDistributeCenter,
+  AlignVerticalDistributeCenter,
+  Group,
+  Trash2,
+} from "lucide-react";
+import { soundEffects } from "./utils/audioEffects";
 import confetti from "canvas-confetti";
 import { CloudSyncModal } from "./components/CloudSyncModal";
 import { applyAutoLayout, AutoLayoutConfig } from "./utils/autoLayout";
@@ -963,6 +978,124 @@ export default function App() {
               setContextMenu({ x: e.clientX, y: e.clientY, element: null });
             }}
           />
+
+          {/* Floating Mini Alignment & Quick Action Bar for Multi-Selection */}
+          {selectedElements.length >= 2 && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-1.5 shadow-2xl flex items-center gap-1 text-slate-300 animate-in fade-in slide-in-from-top-2 duration-150 select-none">
+              <div className="px-2 py-1 text-[11px] font-bold text-indigo-400 border-r border-slate-800 flex items-center gap-1.5 shrink-0">
+                <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
+                <span>{selectedElements.length} Elemen</span>
+              </div>
+
+              {/* Align Buttons */}
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  alignSelectedElement("left");
+                }}
+                title="Rata Kiri"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  alignSelectedElement("center");
+                }}
+                title="Rata Tengah Horizontal"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignCenter className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  alignSelectedElement("right");
+                }}
+                title="Rata Kanan"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignRight className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-4 bg-slate-800 mx-0.5" />
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  alignSelectedElement("top");
+                }}
+                title="Rata Atas"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignStartVertical className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  alignSelectedElement("middle");
+                }}
+                title="Rata Tengah Vertikal"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignCenterVertical className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  alignSelectedElement("bottom");
+                }}
+                title="Rata Bawah"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignEndVertical className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-4 bg-slate-800 mx-0.5" />
+              {/* Distribute Buttons */}
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  distributeSelectedElements("horizontal");
+                }}
+                title="Bagi Jarak Horizontal Rata"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignHorizontalDistributeCenter className="w-3.5 h-3.5 text-cyan-400" />
+              </button>
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  distributeSelectedElements("vertical");
+                }}
+                title="Bagi Jarak Vertikal Rata"
+                className="p-1.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignVerticalDistributeCenter className="w-3.5 h-3.5 text-cyan-400" />
+              </button>
+              <div className="w-px h-4 bg-slate-800 mx-0.5" />
+              {/* Group & Delete */}
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  groupSelectedElements();
+                }}
+                title="Gabungkan Menjadi Grup (Ctrl+G)"
+                className="px-2 py-1 hover:bg-slate-800 hover:text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors text-indigo-300 cursor-pointer"
+              >
+                <Group className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Grup</span>
+              </button>
+              <button
+                onClick={() => {
+                  soundEffects.playClick();
+                  deleteSelectedElements();
+                }}
+                title="Hapus Semua Terpilih (Del)"
+                className="p-1.5 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 rounded-lg transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Floating Canvas Controls Toolbar (Zoom, Grid, Quick Actions) */}
           <Toolbar

@@ -287,6 +287,12 @@ export const ArtboardRenderer = forwardRef<
                     const cur = parseInt(element.value || "2", 10) || 2;
                     const next = cur >= 4 ? "1" : String(cur + 1);
                     onUpdateElement(element.id, { value: next });
+                  } else if (element.type === "radial-progress") {
+                    soundEffects.playClick();
+                    const cur = parseInt(element.content || "78", 10) || 78;
+                    const steps = [25, 50, 75, 90, 100];
+                    const nextIdx = (steps.findIndex((s) => s >= cur) + 1) % steps.length;
+                    onUpdateElement(element.id, { content: String(steps[nextIdx]) });
                   }
                 }}
               >

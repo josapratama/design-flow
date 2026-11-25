@@ -259,6 +259,26 @@ export function getChartComponents(add: AddElementFn, base: BaseElementFn): Comp
           }),
         ),
     },
+    {
+      id: "radial-progress-ring",
+      cat: "chart",
+      name: "Cincin Progres Melingkar",
+      desc: "Circular percentage ring indikator target",
+      icon: Percent,
+      color: "text-indigo-400",
+      action: () =>
+        add(
+          base("radial-progress", "Cincin Progres", 180, 180, {
+            content: "78",
+            subTitle: "Target Kuartal Q4",
+            color: "#6366f1",
+            fill: "#0f172a",
+            stroke: "#334155",
+            strokeWidth: 8,
+            borderRadius: 16,
+          }),
+        ),
+    },
 
   ];
 }

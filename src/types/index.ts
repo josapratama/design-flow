@@ -139,7 +139,8 @@ export type ElementType =
   | "toast-notification"
   | "browser-mockup"
   | "stepper"
-  | "code-tabs";
+  | "code-tabs"
+  | "radial-progress";
 
 export interface DesignElement {
   id: string;
@@ -157,16 +158,16 @@ export interface DesignElement {
 
   // Animation & Entrance Effects
   animation?:
-    | "none"
-    | "fade-in"
-    | "slide-up"
-    | "slide-down"
-    | "slide-left"
-    | "slide-right"
-    | "zoom-in"
-    | "bounce-in"
-    | "pulse-glow"
-    | "flip-in";
+  | "none"
+  | "fade-in"
+  | "slide-up"
+  | "slide-down"
+  | "slide-left"
+  | "slide-right"
+  | "zoom-in"
+  | "bounce-in"
+  | "pulse-glow"
+  | "flip-in";
   animationDuration?: number; // e.g. 0.3, 0.6, 1.0 in seconds
   animationDelay?: number; // e.g. 0, 0.2, 0.5 in seconds
 
@@ -177,16 +178,16 @@ export interface DesignElement {
   strokeDash?: "solid" | "dashed" | "dotted";
   borderRadius?: number;
   shadow?:
-    | "none"
-    | "sm"
-    | "md"
-    | "lg"
-    | "xl"
-    | "2xl"
-    | "glow-indigo"
-    | "glow-cyan"
-    | "glow-emerald"
-    | "glow-rose";
+  | "none"
+  | "sm"
+  | "md"
+  | "lg"
+  | "xl"
+  | "2xl"
+  | "glow-indigo"
+  | "glow-cyan"
+  | "glow-emerald"
+  | "glow-rose";
 
   // Typography
   content?: string;
@@ -203,14 +204,14 @@ export interface DesignElement {
 
   // Component specifics
   variant?:
-    | "primary"
-    | "secondary"
-    | "outline"
-    | "ghost"
-    | "danger"
-    | "success"
-    | "warning"
-    | "info";
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "ghost"
+  | "danger"
+  | "success"
+  | "warning"
+  | "info";
   placeholder?: string;
   value?: string;
   iconName?: string;
