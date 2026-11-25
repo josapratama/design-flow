@@ -36,22 +36,22 @@ export const NotesExportTab: React.FC<NotesExportTabProps> = ({
   return (
     <div className="space-y-4">
       <div className="p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-start gap-3">
-        <Sparkles className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
-        <div className="text-xs text-slate-300 leading-relaxed">
-          <strong className="text-white block mb-0.5">Naskah Pembicara & Cadangan Proyek Lengkap</strong>
+        <Sparkles className="w-5 h-5 text-indigo-500 dark:text-indigo-400 shrink-0 mt-0.5" />
+        <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <strong className="text-slate-900 dark:text-white block mb-0.5">Naskah Pembicara & Cadangan Proyek Lengkap</strong>
           Unduh seluruh catatan narasi presentasi dalam format Markdown atau simpan cadangan kode proyek yang dapat dimuat kembali sewaktu-waktu.
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
         {/* Speaker Notes (.md) */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-3 shadow-2xs">
           <div>
-            <div className="flex items-center gap-2 text-indigo-400 font-bold text-xs mb-1">
+            <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-xs mb-1">
               <BookOpen className="w-4 h-4" />
               <span>Contekan & Outline Pembicara (.md)</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               Kompilasi judul slide, poin teks layar, durasi pacing bicara, dan catatan narasi lengkap untuk panduan presentasi offline.
             </p>
           </div>
@@ -65,17 +65,17 @@ export const NotesExportTab: React.FC<NotesExportTabProps> = ({
             </button>
             <button
               onClick={onCopyOutline}
-              className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-colors"
+              className="px-3 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-colors"
               title="Salin Markdown Outline ke Clipboard"
             >
-              {copiedOutline ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedOutline ? <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedOutline ? 'Tersalin' : 'Salin'}</span>
             </button>
           </div>
           <button
             type="button"
             onClick={onPrintHandout}
-            className="w-full py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
             title="Cetak atau simpan handout naskah presentasi sebagai PDF siap cetak"
           >
             <Printer className="w-3.5 h-3.5" />
@@ -84,13 +84,13 @@ export const NotesExportTab: React.FC<NotesExportTabProps> = ({
         </div>
 
         {/* Declarative DSL (.dflow) */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-3 shadow-2xs">
           <div>
-            <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs mb-1">
+            <div className="flex items-center gap-2 text-cyan-600 dark:text-cyan-400 font-bold text-xs mb-1">
               <FileCode className="w-4 h-4" />
               <span>Kode DSL (.dflow)</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               Sintaks teks deklaratif ringkas yang dapat disinkronkan kembali lewat Code Drawer (<kbd className="font-mono text-[10px]">Alt+C</kbd>).
             </p>
           </div>
@@ -104,13 +104,13 @@ export const NotesExportTab: React.FC<NotesExportTabProps> = ({
         </div>
 
         {/* Full JSON Project (.json) */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-3 shadow-2xs">
           <div>
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs mb-1">
+            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-xs mb-1">
               <HardDrive className="w-4 h-4" />
               <span>Cadangan JSON (.json)</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               Arsip data mentah proyek 100% lengkap untuk dicadangkan ke Google Drive atau perangkat offline.
             </p>
           </div>
@@ -126,21 +126,21 @@ export const NotesExportTab: React.FC<NotesExportTabProps> = ({
 
       {/* Live Markdown Outline Preview Box */}
       <div className="space-y-1.5 pt-2">
-        <div className="flex items-center justify-between text-xs text-slate-400">
-          <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-indigo-400" />
+        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
             <span>Pratinjau Outline Dokumen ({project.slides.length} Slide):</span>
           </span>
           <button
             type="button"
             onClick={onCopyOutline}
-            className="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1"
+            className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium flex items-center gap-1"
           >
-            {copiedOutline ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+            {copiedOutline ? <Check className="w-3 h-3 text-emerald-500 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
             <span>{copiedOutline ? 'Tersalin ke Clipboard' : 'Salin Semua Teks'}</span>
           </button>
         </div>
-        <pre className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-[11px] text-slate-300 max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed select-text">
+        <pre className="p-3 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-[11px] text-slate-800 dark:text-slate-300 max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed select-text">
           {generateOutlineMarkdown()}
         </pre>
       </div>

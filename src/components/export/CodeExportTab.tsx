@@ -32,12 +32,12 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
           onClick={() => onCodeScopeChange('active')}
           className={`p-2.5 rounded-xl border text-left transition-all ${
             codeScope === 'active'
-              ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <div className="font-bold text-xs truncate">Slide Aktif Saja</div>
-          <div className="text-[10px] text-slate-500 truncate">Komponen: {activeSlide.title}</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Komponen: {activeSlide.title}</div>
         </button>
 
         <button
@@ -45,17 +45,17 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
           onClick={() => onCodeScopeChange('deck')}
           className={`p-2.5 rounded-xl border text-left transition-all ${
             codeScope === 'deck'
-              ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <div className="font-bold text-xs">Seluruh Deck Interaktif ({project.slides.length} Slide)</div>
-          <div className="text-[10px] text-slate-500">Navigasi keyboard, state & progress bar</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">Navigasi keyboard, state & progress bar</div>
         </button>
       </div>
 
       <div className="flex items-center justify-between pt-1">
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           Kode komponen React 19 + Tailwind CSS siap pakai:
         </span>
         <div className="flex items-center gap-2">
@@ -69,9 +69,9 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
           </button>
           <button
             onClick={onCopyCode}
-            className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-300 dark:border-transparent"
           >
-            {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Code2 className="w-3.5 h-3.5" />}
+            {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <Code2 className="w-3.5 h-3.5" />}
             <span>{copiedCode ? 'Tersalin ke Clipboard!' : 'Salin Kode'}</span>
           </button>
         </div>

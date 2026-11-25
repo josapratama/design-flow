@@ -413,7 +413,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
-      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner">
+      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner mx-4 sm:mx-6 shrink-0">
         {[
           { id: "slide", label: t("navbar.slideMode"), icon: Presentation },
           { id: "uiux", label: t("navbar.wireframeMode"), icon: Smartphone },
@@ -502,32 +502,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <Download className="w-3.5 h-3.5" />
           <span>{t("navbar.export")}</span>
-        </button>
-
-        {/* Quick Audio FX Sound Toggle Button */}
-        <button
-          onClick={() => {
-            const next = !isSoundEnabled;
-            soundEffects.setSoundEnabled(next);
-            setIsSoundEnabled(next);
-            if (next) soundEffects.playClick();
-          }}
-          title={
-            isSoundEnabled
-              ? "Efek Suara UI Aktif (Klik untuk Senyapkan)"
-              : "Efek Suara UI Senyap (Klik untuk Aktifkan)"
-          }
-          className={`p-1.5 sm:p-2 rounded-xl border transition-colors cursor-pointer ${
-            isSoundEnabled
-              ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20"
-              : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
-          }`}
-        >
-          {isSoundEnabled ? (
-            <Volume2 className="w-4 h-4" />
-          ) : (
-            <VolumeX className="w-4 h-4" />
-          )}
         </button>
 
         {/* 4. Overflow "..." (More Options) Dropdown */}

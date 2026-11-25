@@ -31,7 +31,7 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-400 leading-relaxed">
+      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
         Pilih cakupan dokumen PDF yang ingin Anda cetak:
       </p>
 
@@ -42,12 +42,12 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
           onClick={() => onPdfScopeChange('all')}
           className={`p-2.5 rounded-xl border text-left transition-all ${
             pdfScope === 'all'
-              ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <div className="font-bold text-xs">Semua Slide</div>
-          <div className="text-[10px] text-slate-500">{project.slides.length} halaman</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">{project.slides.length} halaman</div>
         </button>
 
         <button
@@ -55,12 +55,12 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
           onClick={() => onPdfScopeChange('active')}
           className={`p-2.5 rounded-xl border text-left transition-all ${
             pdfScope === 'active'
-              ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <div className="font-bold text-xs truncate">Slide Aktif</div>
-          <div className="text-[10px] text-slate-500 truncate">Halaman ini saja</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Halaman ini saja</div>
         </button>
 
         <button
@@ -68,18 +68,18 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
           onClick={() => onPdfScopeChange('custom')}
           className={`p-2.5 rounded-xl border text-left transition-all ${
             pdfScope === 'custom'
-              ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
-              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <div className="font-bold text-xs truncate">Pilih Rentang</div>
-          <div className="text-[10px] text-slate-500 truncate">Kustom (misal: 1-3)</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Kustom (misal: 1-3)</div>
         </button>
       </div>
 
       {pdfScope === 'custom' && (
-        <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1.5 animate-in fade-in duration-150">
-          <label className="text-[11px] font-medium text-slate-300 block">
+        <div className="p-3 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1.5 animate-in fade-in duration-150">
+          <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block">
             Ketik nomor atau rentang slide (pisahkan dengan koma):
           </label>
           <input
@@ -87,26 +87,26 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             value={customRange}
             onChange={(e) => onCustomRangeChange?.(e.target.value)}
             placeholder={`cth: 1-3, 5 (Maksimal: ${project.slides.length})`}
-            className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono outline-none"
+            className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-mono outline-none"
           />
-          <p className="text-[10px] text-slate-500">
-            Format: <code className="text-indigo-400">1-3, 5</code> akan mengekspor slide 1, 2, 3, dan 5.
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+            Format: <code className="text-indigo-600 dark:text-indigo-400 font-bold">1-3, 5</code> akan mengekspor slide 1, 2, 3, dan 5.
           </p>
         </div>
       )}
 
       {/* Watermark Protection Option */}
       {onWatermarkChange && (
-        <div className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl space-y-2">
+        <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
               <span>🛡️ Watermark / Cap Air Transparan Dokumen</span>
             </span>
             {watermarkText && (
               <button
                 type="button"
                 onClick={() => onWatermarkChange("")}
-                className="text-[10px] text-slate-400 hover:text-rose-400 transition-colors"
+                className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"
               >
                 Hapus Cap
               </button>
@@ -117,16 +117,16 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             value={watermarkText}
             onChange={(e) => onWatermarkChange(e.target.value)}
             placeholder="Contoh: DRAFT, CONFIDENTIAL, RAHASIA (Opsional)"
-            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none transition-colors"
+            className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors"
           />
-          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
             <span>Preset:</span>
             {["DRAFT", "CONFIDENTIAL", "INTERNAL ONLY", "PROPOSAL"].map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => onWatermarkChange(preset)}
-                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono transition-colors text-[9px]"
+                className="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-mono transition-colors text-[9px]"
               >
                 {preset}
               </button>
