@@ -112,6 +112,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     containerCurrentY: number;
   } | null>(null);
 
+  // Stable refs for smooth, non-jittery 60/120fps panning & zooming
+  const panRef = useRef({ x: panX, y: panY });
+  panRef.current.x = panX;
+  panRef.current.y = panY;
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
+
   // Native Non-Passive Wheel & Touch Event Listeners (Prevents passive event error & enables touch pinch-to-zoom)
   useEffect(() => {
     const container = containerRef.current;
@@ -121,19 +128,21 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
         const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
-        const newScale = Math.min(3.0, Math.max(0.15, scale * zoomFactor));
+        const newScale = Math.min(3.0, Math.max(0.15, scaleRef.current * zoomFactor));
         onScaleChange(Number(newScale.toFixed(2)));
       } else {
-        onPanChange(panX - e.deltaX, panY - e.deltaY);
+        panRef.current.x -= e.deltaX;
+        panRef.current.y -= e.deltaY;
+        onPanChange(panRef.current.x, panRef.current.y);
       }
     };
 
     let initialTouchDist = 0;
-    let initialTouchScale = scale;
+    let initialTouchScale = scaleRef.current;
     let initialTouchMidX = 0;
     let initialTouchMidY = 0;
-    let initialTouchPanX = panX;
-    let initialTouchPanY = panY;
+    let initialTouchPanX = panRef.current.x;
+    let initialTouchPanY = panRef.current.y;
 
     const onTouchStartHandler = (e: TouchEvent) => {
       if (e.touches.length === 2) {
@@ -144,11 +153,11 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           t2.clientX - t1.clientX,
           t2.clientY - t1.clientY,
         );
-        initialTouchScale = scale;
+        initialTouchScale = scaleRef.current;
         initialTouchMidX = (t1.clientX + t2.clientX) / 2;
         initialTouchMidY = (t1.clientY + t2.clientY) / 2;
-        initialTouchPanX = panX;
-        initialTouchPanY = panY;
+        initialTouchPanX = panRef.current.x;
+        initialTouchPanY = panRef.current.y;
       }
     };
 
@@ -198,7 +207,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       container.removeEventListener("touchmove", onTouchMoveHandler);
       container.removeEventListener("touchend", onTouchEndHandler);
     };
-  }, [scale, panX, panY, onScaleChange, onPanChange]);
+  }, [onScaleChange, onPanChange]);
 
   // Pointer Down on background (Panning via Middle Click, Spacebar, or Marquee via Left Click)
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -358,11 +367,12 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         />
       )}
 
-      {/* Scaled and Panned Workspace Canvas */}
+      {/* Scaled and Panned Workspace Canvas (hardware-accelerated, zero-jitter transform) */}
       <div
-        className="absolute transition-transform duration-75 origin-top-left"
+        className="absolute origin-top-left"
         style={{
-          transform: `translate(${panX}px, ${panY}px) scale(${scale})`,
+          transform: `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`,
+          willChange: isPanning ? "transform" : "auto",
           width: `${slide.width}px`,
           height: `${slide.height}px`,
         }}
