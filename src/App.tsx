@@ -1420,7 +1420,10 @@ export default function App() {
       {isTemplatesOpen && (
         <TemplatesModal
           initialTab={templateHubTab}
-          onSelectTemplate={loadTemplate}
+          onSelectTemplate={(tmpl) => {
+            loadTemplate(tmpl);
+            setTimeout(() => handleZoomToFit(), 60);
+          }}
           onAppendTemplate={appendTemplateSlides}
           currentSlideCount={project.slides.length}
           currentProject={project}

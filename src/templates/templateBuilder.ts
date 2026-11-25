@@ -277,15 +277,17 @@ export function createCoverSlide(
   ];
 
   if (opts.badgeText) {
+    const badgeTextWidth = Math.max(220, Math.ceil((opts.badgeText.length + 4) * 9.5));
+    const badgeBgWidth = badgeTextWidth + 36;
     elements.push(
-      makeEl(`${id}_badge_bg`, 'rect', 160, 150, 200, 44, {
+      makeEl(`${id}_badge_bg`, 'rect', 160, 150, badgeBgWidth, 42, {
         fill: p.tagBg ?? p.cardBg,
-        borderRadius: 22,
+        borderRadius: 21,
         stroke: p.cardStroke,
-      strokeWidth: p.cardStrokeWidth ?? 1,
+        strokeWidth: p.cardStrokeWidth ?? 1,
         zIndex: 2,
       }),
-      makeEl(`${id}_badge_txt`, 'text', 180, 160, 160, 26, {
+      makeEl(`${id}_badge_txt`, 'text', 178, 156, badgeTextWidth, 30, {
         content: `✦ ${opts.badgeText}`,
         fontSize: 14,
         fontWeight: 'bold',

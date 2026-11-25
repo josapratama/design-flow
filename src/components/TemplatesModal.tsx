@@ -34,7 +34,67 @@ import {
   uploadTemplate,
   isLoggedIn,
 } from '../utils/apiClient';
-import { DesignProject, DesignMode } from '../types';
+import { DesignProject, DesignMode, Slide } from '../types';
+
+const TemplateCardThumbnail: React.FC<{ slide: Slide }> = ({ slide }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.15);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) {
+        setScale(w / (slide.width || 1920));
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [slide.width]);
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 pointer-events-none origin-top-left overflow-hidden">
+      <div
+        style={{
+          width: slide.width || 1920,
+          height: slide.height || 1080,
+          transform: `scale(${scale})`,
+          transformOrigin: '0 0',
+          backgroundColor: slide.background || '#090d16',
+        }}
+        className="relative select-none"
+      >
+        {slide.elements.map(el => {
+          if (el.hidden) return null;
+          return (
+            <div
+              key={el.id}
+              style={{
+                position: 'absolute',
+                left: el.x,
+                top: el.y,
+                width: el.width,
+                height: el.height,
+                transform: [
+                  el.rotation ? `rotate(${el.rotation}deg)` : '',
+                  el.flipX ? 'scaleX(-1)' : '',
+                  el.flipY ? 'scaleY(-1)' : '',
+                ].filter(Boolean).join(' ') || undefined,
+                zIndex: el.zIndex,
+                opacity: el.opacity !== undefined ? el.opacity : 1,
+              }}
+            >
+              <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 interface TemplatesModalProps {
   isOpen?: boolean;
@@ -397,43 +457,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                           className="w-full aspect-video rounded-xl bg-slate-900 overflow-hidden relative border border-slate-200/80 dark:border-slate-800/80 group-hover:border-indigo-500/40 shadow-inner cursor-pointer @container"
                         >
                           {template.slides[0] && (
-                            <div className="absolute inset-0 pointer-events-none origin-top-left overflow-hidden">
-                              <div
-                                style={{
-                                  width: template.slides[0].width || 1920,
-                                  height: template.slides[0].height || 1080,
-                                  transform: `scale(calc(100cqw / ${template.slides[0].width || 1920}))`,
-                                  transformOrigin: '0 0',
-                                  backgroundColor: template.slides[0].background || '#090d16',
-                                }}
-                                className="relative select-none"
-                              >
-                                {template.slides[0].elements.map(el => {
-                                  if (el.hidden) return null;
-                                  return (
-                                    <div
-                                      key={el.id}
-                                      style={{
-                                        position: 'absolute',
-                                        left: el.x,
-                                        top: el.y,
-                                        width: el.width,
-                                        height: el.height,
-                                        transform: [
-                                          el.rotation ? `rotate(${el.rotation}deg)` : '',
-                                          el.flipX ? 'scaleX(-1)' : '',
-                                          el.flipY ? 'scaleY(-1)' : '',
-                                        ].filter(Boolean).join(' ') || undefined,
-                                        zIndex: el.zIndex,
-                                        opacity: el.opacity !== undefined ? el.opacity : 1,
-                                      }}
-                                    >
-                                      <ElementRenderer element={el} isSelected={false} isThumbnail={false} />
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
+                            <TemplateCardThumbnail slide={template.slides[0]} />
                           )}
 
                           {/* Hover Overlay with Preview Icon */}
