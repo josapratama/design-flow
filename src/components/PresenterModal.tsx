@@ -43,16 +43,16 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const { theme: appTheme } = useTheme();
-  const [presenterTheme, setPresenterTheme] = useState<'dark' | 'light'>(() => {
-    try {
-      const saved = localStorage.getItem('designflow_presenter_theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {}
-    return appTheme;
-  });
+  const [presenterTheme, setPresenterTheme] = useState<'dark' | 'light'>(appTheme);
   const [stageColor, setStageColor] = useState<string>(() => {
-    return presenterTheme === 'dark' ? '#070a12' : '#e2e8f0';
+    return appTheme === 'dark' ? '#070a12' : '#e2e8f0';
   });
+
+  // Sync presenter theme with app theme
+  useEffect(() => {
+    setPresenterTheme(appTheme);
+    setStageColor(appTheme === 'dark' ? '#070a12' : '#e2e8f0');
+  }, [appTheme]);
 
   const togglePresenterTheme = useCallback(() => {
     setPresenterTheme(prev => {

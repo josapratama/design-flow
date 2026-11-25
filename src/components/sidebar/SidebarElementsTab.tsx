@@ -100,26 +100,26 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
                 <button
                   key={item.id}
                   onClick={item.action}
-                  className="w-full text-left p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800/90 border border-slate-800/80 hover:border-indigo-500/60 transition-all flex items-center gap-2.5 group active:scale-[0.99]"
+                  className="w-full text-left p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-900/70 hover:dark:bg-slate-800/90 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 transition-all flex items-center gap-2.5 group active:scale-[0.99] shadow-2xs"
                 >
                   <div
                     className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
                     style={{
-                      backgroundColor: `${item.color || '#6366f1'}18`,
+                      backgroundColor: `${item.color || '#6366f1'}20`,
                       color: item.color || '#818cf8',
                     }}
                   >
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-slate-200 text-[11px] truncate group-hover:text-white">
+                    <div className="font-semibold text-slate-800 dark:text-slate-200 text-[11px] truncate group-hover:text-indigo-600 dark:group-hover:text-white">
                       {item.name}
                     </div>
-                    <div className="text-[9px] text-slate-500 truncate group-hover:text-slate-400">
+                    <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate group-hover:text-slate-600 dark:group-hover:text-slate-300">
                       {item.sub}
                     </div>
                   </div>
-                  <span className="text-slate-600 group-hover:text-indigo-400 text-xs transition-colors shrink-0 font-mono">
+                  <span className="text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 text-xs transition-colors shrink-0 font-mono font-bold">
                     +
                   </span>
                 </button>

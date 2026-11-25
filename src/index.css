@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
 @layer base {
   body {
     font-family:
@@ -38,6 +40,29 @@
 /* ==========================================================
    DesignFlow Light & Dark Theme System
    ========================================================== */
+html.dark, html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html.dark body, html[data-theme="dark"] body {
+  background-color: #020617;
+  color: #f8fafc;
+}
+
+/* Dark Theme Inputs & Selects (Crisp Slate Dark, not white) */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not(.df-canvas-inline-editor):not(.df-presenter-light *),
+html.dark select:not(.df-canvas-inline-editor):not(.df-presenter-light *),
+html.dark textarea:not(.df-canvas-inline-editor):not(.df-presenter-light *) {
+  background-color: #020617;
+  border-color: #1e293b;
+  color: #f8fafc;
+}
+html.dark input:focus:not(.df-canvas-inline-editor):not(.df-presenter-light *),
+html.dark select:focus:not(.df-canvas-inline-editor):not(.df-presenter-light *),
+html.dark textarea:focus:not(.df-canvas-inline-editor):not(.df-presenter-light *) {
+  border-color: #6366f1;
+}
+
 html.light {
   color-scheme: light;
 }

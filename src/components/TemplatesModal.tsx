@@ -397,7 +397,21 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                                 className="relative select-none"
                               >
                                 {template.slides[0].elements.map(el => (
-                                  <ElementRenderer key={el.id} element={el} isSelected={false} />
+                                  <div
+                                    key={el.id}
+                                    style={{
+                                      position: 'absolute',
+                                      left: el.x,
+                                      top: el.y,
+                                      width: el.width,
+                                      height: el.height,
+                                      transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+                                      zIndex: el.zIndex,
+                                      opacity: el.opacity !== undefined ? el.opacity : 1,
+                                    }}
+                                  >
+                                    <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+                                  </div>
                                 ))}
                               </div>
                             </div>
@@ -683,7 +697,21 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                       className="relative overflow-hidden"
                     >
                       {activePreviewSlide.elements.map(el => (
-                        <ElementRenderer key={el.id} element={el} isSelected={false} />
+                        <div
+                          key={el.id}
+                          style={{
+                            position: 'absolute',
+                            left: el.x,
+                            top: el.y,
+                            width: el.width,
+                            height: el.height,
+                            transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+                            zIndex: el.zIndex,
+                            opacity: el.opacity !== undefined ? el.opacity : 1,
+                          }}
+                        >
+                          <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+                        </div>
                       ))}
                     </div>
                   </div>
