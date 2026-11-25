@@ -178,57 +178,104 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
         {/* Next Slide Preview thumbnail (Interactive Mini Canvas Preview) */}
         {currentIndex < slides.length - 1 && (() => {
           const nextSlide = slides[currentIndex + 1];
-          const miniScale = Math.min(270 / nextSlide.width, 140 / nextSlide.height);
+          const slideW = nextSlide.width || 1920;
+          const slideH = nextSlide.height || 1080;
+          const targetBoxW = 270;
+          const targetBoxH = 96;
+          const scale = Math.min(targetBoxW / slideW, targetBoxH / slideH);
+          const scaledW = Math.round(slideW * scale);
+          const scaledH = Math.round(slideH * scale);
+
           return (
-            <div className="pt-3 border-t border-slate-800 space-y-1.5 shrink-0">
+            <div className={`pt-3 border-t space-y-1.5 shrink-0 ${
+              presenterTheme === 'light' ? 'border-slate-200' : 'border-slate-800'
+            }`}>
               <div className="flex items-center justify-between text-[10px]">
-                <span className="font-semibold text-slate-500 uppercase tracking-wider">
+                <span className={`font-semibold uppercase tracking-wider ${
+                  presenterTheme === 'light' ? 'text-slate-500' : 'text-slate-400'
+                }`}>
                   {t("presenter.nextSlide")} ({currentIndex + 2}/{slides.length})
                 </span>
-                <span className="text-indigo-400 font-mono text-[9px]">{t("presenter.clickToAdvance")} →</span>
+                <span className="text-indigo-500 dark:text-indigo-400 font-mono text-[9px]">{t("presenter.clickToAdvance")} →</span>
               </div>
               <button
                 onClick={goToNext}
                 title={t("presenter.advanceTooltip")}
-                className="w-full text-left group bg-slate-950/80 hover:bg-slate-950 border border-slate-800 hover:border-indigo-500/70 rounded-xl p-2 transition-all shadow hover:shadow-indigo-500/10"
+                className={`w-full text-left group rounded-xl p-2.5 transition-all border shadow-xs ${
+                  presenterTheme === 'light'
+                    ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 hover:border-indigo-400 text-slate-900 shadow-slate-200/50'
+                    : 'bg-slate-950/80 hover:bg-slate-950 border-slate-800 hover:border-indigo-500/70 text-white shadow-black/40'
+                }`}
               >
                 {/* Visual scaled miniature */}
-                <div className="w-full h-24 bg-slate-950 rounded-lg border border-slate-800/80 overflow-hidden relative mb-2 flex items-center justify-center">
+                <div className={`w-full h-24 rounded-lg border overflow-hidden relative mb-2 flex items-center justify-center ${
+                  presenterTheme === 'light'
+                    ? 'bg-slate-100 border-slate-200'
+                    : 'bg-slate-950 border-slate-800/80'
+                }`}>
                   <div
                     style={{
-                      width: `${nextSlide.width}px`,
-                      height: `${nextSlide.height}px`,
-                      background: getSlideBackground(nextSlide),
-                      transform: `scale(${miniScale})`,
-                      transformOrigin: 'center center',
+                      width: `${scaledW}px`,
+                      height: `${scaledH}px`,
+                      position: 'relative',
+                      overflow: 'hidden',
+                      borderRadius: '4px',
+                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
                     }}
-                    className="relative pointer-events-none select-none"
+                    className="shrink-0"
                   >
-                    {nextSlide.elements.map(el => (
-                      <div
-                        key={el.id}
-                        className="absolute"
-                        style={{
-                          left: `${el.x}px`,
-                          top: `${el.y}px`,
-                          width: `${el.width}px`,
-                          height: `${el.height}px`,
-                          zIndex: el.zIndex,
-                        }}
-                      >
-                        <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
-                      </div>
-                    ))}
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: `${slideW}px`,
+                        height: `${slideH}px`,
+                        background: getSlideBackground(nextSlide),
+                        transform: `scale(${scale})`,
+                        transformOrigin: 'top left',
+                      }}
+                      className="pointer-events-none select-none"
+                    >
+                      {nextSlide.elements.map(el => {
+                        if (el.hidden) return null;
+                        return (
+                          <div
+                            key={el.id}
+                            className="absolute"
+                            style={{
+                              left: `${el.x}px`,
+                              top: `${el.y}px`,
+                              width: `${el.width}px`,
+                              height: `${el.height}px`,
+                              zIndex: el.zIndex,
+                              transform: [
+                                el.rotation ? `rotate(${el.rotation}deg)` : '',
+                                el.flipX ? 'scaleX(-1)' : '',
+                                el.flipY ? 'scaleY(-1)' : '',
+                              ].filter(Boolean).join(' ') || undefined,
+                              opacity: el.opacity !== undefined ? el.opacity : 1,
+                            }}
+                          >
+                            <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="absolute inset-0 bg-transparent group-hover:bg-indigo-500/5 transition-colors" />
+                  <div className="absolute inset-0 bg-transparent group-hover:bg-indigo-500/5 transition-colors pointer-events-none" />
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-300 group-hover:text-white">
-                  <span className="truncate pr-1">{nextSlide.title}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className={`truncate pr-1 ${
+                    presenterTheme === 'light' ? 'text-slate-800 group-hover:text-indigo-600' : 'text-slate-200 group-hover:text-white'
+                  }`}>{nextSlide.title}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 {nextSlide.notes && nextSlide.notes.trim() && (
-                  <p className="text-[10px] text-slate-400 font-mono italic truncate mt-0.5 line-clamp-1 text-slate-500">
+                  <p className={`text-[10px] font-mono italic truncate mt-0.5 line-clamp-1 ${
+                    presenterTheme === 'light' ? 'text-slate-500' : 'text-slate-400'
+                  }`}>
                     "{nextSlide.notes.trim()}"
                   </p>
                 )}

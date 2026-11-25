@@ -264,42 +264,74 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               <span className="text-[10px] text-slate-500 font-mono">16:9 FHD</span>
             </div>
             {/* Scaled Mini Preview */}
-            <div className="w-full aspect-video bg-slate-950 rounded-xl border border-slate-800/80 overflow-hidden relative shadow-inner flex items-center justify-center">
-              <div
-                style={{
-                  width: `${currentSlide.width}px`,
-                  height: `${currentSlide.height}px`,
-                  background: getSlideBackground(currentSlide),
-                  transform: `scale(${Math.min(320 / currentSlide.width, 180 / currentSlide.height)})`,
-                  transformOrigin: 'center center',
-                }}
-                className="relative pointer-events-none select-none"
-              >
-                {currentSlide.elements.map(el => (
+            {(() => {
+              const slideW = currentSlide.width || 1920;
+              const slideH = currentSlide.height || 1080;
+              const targetW = 320;
+              const targetH = 180;
+              const scale = Math.min(targetW / slideW, targetH / slideH);
+              const scaledW = Math.round(slideW * scale);
+              const scaledH = Math.round(slideH * scale);
+
+              return (
+                <div className="w-full aspect-video bg-slate-950 rounded-xl border border-slate-800/80 overflow-hidden relative shadow-inner flex items-center justify-center">
                   <div
-                    key={el.id}
-                    className={`absolute ${el.linkToSlideId && onGoToSlide ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400 pointer-events-auto rounded' : ''}`}
-                    onClick={() => {
-                      if (el.linkToSlideId && onGoToSlide) {
-                        const targetIdx = slides.findIndex(s => s.id === el.linkToSlideId);
-                        if (targetIdx !== -1 && targetIdx !== currentIndex) {
-                          onGoToSlide(targetIdx);
-                        }
-                      }
-                    }}
                     style={{
-                      left: `${el.x}px`,
-                      top: `${el.y}px`,
-                      width: `${el.width}px`,
-                      height: `${el.height}px`,
-                      zIndex: el.zIndex,
+                      width: `${scaledW}px`,
+                      height: `${scaledH}px`,
+                      position: 'relative',
+                      overflow: 'hidden',
+                      borderRadius: '6px',
                     }}
+                    className="shrink-0"
                   >
-                    <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: `${slideW}px`,
+                        height: `${slideH}px`,
+                        background: getSlideBackground(currentSlide),
+                        transform: `scale(${scale})`,
+                        transformOrigin: 'top left',
+                      }}
+                      className="select-none"
+                    >
+                      {currentSlide.elements.map(el => (
+                        <div
+                          key={el.id}
+                          className={`absolute ${el.linkToSlideId && onGoToSlide ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400 pointer-events-auto rounded' : ''}`}
+                          onClick={() => {
+                            if (el.linkToSlideId && onGoToSlide) {
+                              const targetIdx = slides.findIndex(s => s.id === el.linkToSlideId);
+                              if (targetIdx !== -1 && targetIdx !== currentIndex) {
+                                onGoToSlide(targetIdx);
+                              }
+                            }
+                          }}
+                          style={{
+                            left: `${el.x}px`,
+                            top: `${el.y}px`,
+                            width: `${el.width}px`,
+                            height: `${el.height}px`,
+                            zIndex: el.zIndex,
+                            transform: [
+                              el.rotation ? `rotate(${el.rotation}deg)` : '',
+                              el.flipX ? 'scaleX(-1)' : '',
+                              el.flipY ? 'scaleY(-1)' : '',
+                            ].filter(Boolean).join(' ') || undefined,
+                            opacity: el.opacity !== undefined ? el.opacity : 1,
+                          }}
+                        >
+                          <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Next Slide Preview */}
