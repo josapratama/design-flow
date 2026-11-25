@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "../../../i18n/PolyglotContext";
-import { Sparkles, Pipette, Sliders } from "lucide-react";
+import { Sparkles, Sliders } from "lucide-react";
 import { DesignElement, Slide } from "../../../types";
 import { evaluateContrast } from "../../../utils/colorContrast";
 import { getColorName } from "../../../utils/colorNames";
@@ -60,14 +60,6 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
     (element.opacity !== undefined ? element.opacity : 1) * 100,
   );
 
-  const onEyedropperClick = (field: "fill" | "color") => {
-    showToast(
-      t("inspector.eyedropperActiveToast") ||
-        "💡 Arahkan kursor dan klik pada bagian kanvas/layar untuk mengambil warna."
-    );
-    handleEyeDropper(field);
-  };
-
   const isFillTransparent = element.fill === "transparent" || !element.fill;
   const isFillGradient = element.fill && element.fill.includes("gradient");
 
@@ -83,19 +75,9 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
       <div className="grid grid-cols-2 gap-2">
         {/* Kolom 1: Warna Isi (Fill) */}
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              {t("inspector.fillColor") || "Warna Isi (Fill)"}
-            </label>
-            <button
-              type="button"
-              onClick={() => onEyedropperClick("fill")}
-              title="Ambil warna dari layar"
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded transition-colors"
-            >
-              <Pipette className="w-3 h-3" />
-            </button>
-          </div>
+          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block mb-1">
+            {t("inspector.fillColor") || "Warna Isi (Fill)"}
+          </label>
 
           {/* Kotak Kartu Pratinjau Warna Isi */}
           <button
@@ -167,29 +149,19 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
         {/* Kolom 2: Warna Teks */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-1">
-              <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                {t("inspector.textColor") || "Warna Teks"}
-              </label>
-              <span
-                className={`text-[8px] px-1 py-0.2 rounded border font-mono font-bold ${
-                  contrast.level === "AAA" || contrast.level === "AA"
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
-                }`}
-                title={`Kontras WCAG: ${contrast.ratio}:1 (${contrast.label})`}
-              >
-                {contrast.level}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onEyedropperClick("color")}
-              title="Ambil warna dari layar"
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded transition-colors"
+            <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+              {t("inspector.textColor") || "Warna Teks"}
+            </label>
+            <span
+              className={`text-[8px] px-1 py-0.2 rounded border font-mono font-bold ${
+                contrast.level === "AAA" || contrast.level === "AA"
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+              }`}
+              title={`Kontras WCAG: ${contrast.ratio}:1 (${contrast.label})`}
             >
-              <Pipette className="w-3 h-3" />
-            </button>
+              {contrast.level}
+            </span>
           </div>
 
           {/* Kotak Kartu Pratinjau Warna Teks */}
