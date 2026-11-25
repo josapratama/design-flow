@@ -10,6 +10,7 @@ export { renderRichInlineText };
 interface ElementRendererProps {
   element: DesignElement;
   isSelected: boolean;
+  isThumbnail?: boolean;
 }
 
 const MEDIA_TYPES = new Set(['icon', 'avatar', 'image', 'qr-code']);
@@ -34,7 +35,7 @@ const UIKIT_TYPES = new Set([
   'testimonial-card',
 ]);
 
-export const ElementRenderer: React.FC<ElementRendererProps> = ({ element }) => {
+export const ElementRenderer: React.FC<ElementRendererProps> = ({ element, isThumbnail = false }) => {
   if (element.hidden) return null;
 
   const computed = getComputedRendererStyle(element);
@@ -60,7 +61,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = ({ element }) => 
     if (UIKIT_TYPES.has(element.type)) {
       return <UIKitElementRenderer element={element} computed={computed} />;
     }
-    return <ShapeElementRenderer element={element} computed={computed} />;
+    return <ShapeElementRenderer element={element} computed={computed} isThumbnail={isThumbnail} />;
   };
 
   return (

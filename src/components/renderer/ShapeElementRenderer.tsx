@@ -6,9 +6,10 @@ import { ComputedRendererStyle, renderRichInlineText } from './rendererUtils';
 interface ShapeElementRendererProps {
   element: DesignElement;
   computed: ComputedRendererStyle;
+  isThumbnail?: boolean;
 }
 
-export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ element, computed }) => {
+export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ element, computed, isThumbnail = false }) => {
   const {
     type,
     content,
@@ -157,6 +158,42 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
 
     case 'heading':
     case 'text':
+      if (isThumbnail) {
+        return (
+          <div
+            className={`w-full h-full flex flex-col justify-center select-none overflow-hidden ${shadowClass}`}
+            style={{
+              fontFamily: resolvedFontFamily,
+              color: color || '#ffffff',
+              textAlign: textAlign || 'left',
+            }}
+          >
+            <div
+              style={{
+                fontSize: `${Math.max(48, (fontSize || 24) * 2.2)}px`,
+                fontWeight: type === 'heading' ? 900 : 700,
+                lineHeight: 1.15,
+                color: color || '#ffffff',
+                textShadow: '0 2px 10px rgba(0,0,0,0.9)',
+                letterSpacing: '0.5px',
+              }}
+              className="line-clamp-3 select-none"
+            >
+              {content ? renderRichInlineText(content) : type === 'heading' ? 'Judul Teks' : 'Teks Paragraf'}
+            </div>
+            {/* High-visibility thumbnail skeleton accent bar */}
+            <div
+              className="rounded-full mt-1.5 shrink-0"
+              style={{
+                height: `${Math.max(10, (fontSize || 24) * 0.4)}px`,
+                width: type === 'heading' ? '70%' : '85%',
+                backgroundColor: color || (type === 'heading' ? '#818cf8' : '#94a3b8'),
+                opacity: 0.8,
+              }}
+            />
+          </div>
+        );
+      }
       return (
         <div
           className={`w-full h-full flex flex-col justify-center select-none overflow-hidden ${shadowClass}`}
@@ -225,7 +262,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
           <div
             className="w-full"
             style={{
-              height: `${strokeWidth || 2}px`,
+              height: isThumbnail ? `${Math.max(18, (strokeWidth || 2) * 12)}px` : `${strokeWidth || 2}px`,
               backgroundColor: stroke || '#94a3b8',
               borderTop:
                 strokeDash !== 'solid' ? `${strokeWidth || 2}px ${borderDashStyle} ${stroke || '#94a3b8'}` : undefined,
@@ -242,7 +279,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
           className={`w-full h-full p-4 overflow-hidden select-none border transition-all ${glassClass} ${shadowClass}`}
           style={{
             background: fill || '#1e293b',
-            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(255,255,255,0.06)',
+            border: isThumbnail ? `${Math.max(16, (strokeWidth || 1) * 20)}px solid ${stroke || 'rgba(148, 163, 184, 0.45)'}` : stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(255,255,255,0.06)',
             borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
             color: color || '#f8fafc',
             textAlign: textAlign || 'left',

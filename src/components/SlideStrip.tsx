@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "../i18n/PolyglotContext";
 import { Slide } from "../types";
 import { getSlideBackground } from "../utils/slideStyle";
 import { ElementRenderer } from "./ElementRenderer";
@@ -54,6 +55,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   onDeleteMultipleSlides,
   onDuplicateMultipleSlides,
 }) => {
+  const { t } = useTranslation();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [tempTitle, setTempTitle] = useState("");
@@ -71,7 +73,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsCollapsed(false)}
-            title="Tampilkan Bilah Slide Lengkap"
+            title={t("slideStrip.expand")}
             className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg flex items-center gap-1 text-xs transition-colors"
           >
             <ChevronUp className="w-3.5 h-3.5 text-indigo-400" />
@@ -93,7 +95,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               if (activeIndex > 0) onSelectSlide(slides[activeIndex - 1].id);
             }}
             disabled={activeIndex === 0}
-            title="Slide Sebelumnya"
+            title={t("slideStrip.prevSlide")}
             className="p-1 hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white rounded-lg"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -104,7 +106,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 onSelectSlide(slides[activeIndex + 1].id);
             }}
             disabled={activeIndex === slides.length - 1}
-            title="Slide Selanjutnya"
+            title={t("slideStrip.nextSlide")}
             className="p-1 hover:bg-slate-800 disabled:opacity-30 text-slate-400 hover:text-white rounded-lg"
           >
             <ChevronRight className="w-3.5 h-3.5" />
@@ -112,16 +114,16 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
           <div className="h-3 w-[1px] bg-slate-800 mx-1" />
           <button
             onClick={onAddSlide}
-            title="Tambah Slide Baru"
+            title={t("slideStrip.addSlide")}
             className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium flex items-center gap-1"
           >
             <Plus className="w-3 h-3 text-indigo-400" />
-            <span className="hidden sm:inline">Tambah</span>
+            <span className="hidden sm:inline">{t("slideStrip.add")}</span>
           </button>
           {onOpenSlideSorter && (
             <button
               onClick={onOpenSlideSorter}
-              title="Buka Kisi Slide"
+              title={t("slideStrip.openSorter")}
               className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -137,7 +139,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
       {selectedSlideIds.length > 0 && (
         <div className="absolute bottom-full left-0 right-0 mb-1 mx-2 p-2 bg-cyan-950 border border-cyan-500/50 rounded-xl flex items-center justify-between gap-2 text-xs shadow-lg z-20">
           <span className="text-cyan-300 font-semibold">
-            {selectedSlideIds.length} slide dipilih
+            {selectedSlideIds.length} {t("slideStrip.selectedSlides")}
           </span>
           <div className="flex items-center gap-1">
             <button
@@ -151,7 +153,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               }}
               className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition-colors"
             >
-              Duplikat
+              {t("common.duplicate")}
             </button>
             <button
               onClick={() => {
@@ -164,7 +166,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               }}
               className="px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-300 font-medium transition-colors"
             >
-              Hapus
+              {t("common.delete")}
             </button>
             <button
               onClick={() => setSelectedSlideIds([])}
@@ -179,8 +181,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         const isActive = slide.id === activeSlideId;
         const slideW = slide.width || 1920;
         const slideH = slide.height || 1080;
-        const cardInnerW = 130;
-        const thumbBoxH = 58;
+        const cardInnerW = 146;
+        const thumbBoxH = 68;
         const scaleFactor = Math.min(cardInnerW / slideW, thumbBoxH / slideH);
         const scaledW = Math.round(slideW * scaleFactor);
         const scaledH = Math.round(slideH * scaleFactor);
@@ -233,7 +235,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 onSelectSlide(slide.id);
               }
             }}
-            className={`group relative h-28 w-36 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
+            className={`group relative h-[122px] w-40 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
               dragOverIndex === index && draggedSlideId !== slide.id
                 ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
                 : selectedSlideIds.includes(slide.id)
@@ -284,7 +286,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       setEditingSlideId(slide.id);
                       setTempTitle(slide.title);
                     }}
-                    title="Klik ganda untuk mengubah judul"
+                    title={t("slideStrip.renameHint")}
                     className="text-[10px] font-medium text-slate-300 truncate max-w-[85px] hover:text-white"
                   >
                     {slide.title}
@@ -295,7 +297,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               <div className="flex items-center gap-0.5 shrink-0">
                 {slide.transition && slide.transition !== "none" && (
                   <span
-                    title={`Efek Transisi: ${slide.transition}`}
+                    title={`${t("slideStrip.transitionEffect")}: ${slide.transition}`}
                     className="text-indigo-400 p-0.5 text-[9px] font-bold"
                   >
                     ✦
@@ -303,7 +305,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 )}
                 {slide.notes && slide.notes.trim() ? (
                   <span
-                    title="Terdapat Catatan Pembicara"
+                    title={t("slideStrip.hasNotes")}
                     className="text-amber-400 p-0.5 shrink-0"
                   >
                     <FileText className="w-2.5 h-2.5" />
@@ -329,6 +331,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   transform: `scale(${scaleFactor})`,
                   transformOrigin: "top left",
                   background: getSlideBackground(slide),
+                  boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.6)",
                 }}
               >
                 {slide.wallpaperBlur && slide.wallpaperBlur > 0 && (
@@ -365,7 +368,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                         opacity: el.opacity !== undefined ? el.opacity : 1,
                       }}
                     >
-                      <ElementRenderer element={el} isSelected={false} />
+                      <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
                     </div>
                   );
                 })}
@@ -386,7 +389,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     e.stopPropagation();
                     onReorderSlide(slide.id, "left");
                   }}
-                  title="Geser ke Kiri"
+                  title={t("slideStrip.moveLeft")}
                   className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
                 >
                   <ChevronLeft className="w-3 h-3" />
@@ -397,7 +400,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   e.stopPropagation();
                   onDuplicateSlide(slide.id);
                 }}
-                title="Duplikat Slide"
+                title={t("slideStrip.duplicateSlide")}
                 className="p-1 hover:bg-slate-800 text-slate-300 rounded"
               >
                 <Copy className="w-3 h-3" />
@@ -408,7 +411,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     e.stopPropagation();
                     onDeleteSlide(slide.id);
                   }}
-                  title="Hapus Slide"
+                  title={t("slideStrip.deleteSlide")}
                   className="p-1 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded"
                 >
                   <Trash2 className="w-3 h-3" />
@@ -420,7 +423,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     e.stopPropagation();
                     onReorderSlide(slide.id, "right");
                   }}
-                  title="Geser ke Kanan"
+                  title={t("slideStrip.moveRight")}
                   className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
                 >
                   <ChevronRight className="w-3 h-3" />
@@ -435,34 +438,34 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
       <div className="flex items-center gap-1.5 shrink-0 pl-1">
         <button
           onClick={onAddSlide}
-          title="Tambah Slide Baru (+)"
+          title={t("slideStrip.addSlide")}
           className="h-28 w-20 rounded-xl border border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1.5 transition-all group"
         >
           <div className="p-1.5 rounded-lg bg-indigo-500/20 group-hover:scale-110 transition-transform">
             <Plus className="w-4 h-4 text-indigo-300" />
           </div>
-          <span className="text-[10px] font-semibold text-slate-300 group-hover:text-white">Slide Baru</span>
+          <span className="text-[10px] font-semibold text-slate-300 group-hover:text-white">{t("slideStrip.newSlide")}</span>
         </button>
 
         <div className="flex flex-col gap-1.5 h-28 justify-center">
           {onOpenSlideSorter && (
             <button
               onClick={onOpenSlideSorter}
-              title="Buka Kisi Slide (Alt+S)"
+              title={t("slideStrip.openSorter")}
               className="h-[50px] w-12 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-white flex flex-col items-center justify-center gap-0.5 transition-all"
             >
               <LayoutGrid className="w-3.5 h-3.5 text-indigo-400" />
-              <span className="text-[9px] font-medium">Kisi</span>
+              <span className="text-[9px] font-medium">{t("slideStrip.grid")}</span>
             </button>
           )}
 
           <button
             onClick={() => setIsCollapsed(true)}
-            title="Kecilkan Bilah Slide (Lebihkan Area Kanvas)"
+            title={t("slideStrip.collapse")}
             className="h-[50px] w-12 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-500 hover:text-slate-300 flex flex-col items-center justify-center gap-0.5 transition-all"
           >
             <ChevronDown className="w-3.5 h-3.5" />
-            <span className="text-[9px]">Tutup</span>
+            <span className="text-[9px]">{t("common.close")}</span>
           </button>
         </div>
       </div>

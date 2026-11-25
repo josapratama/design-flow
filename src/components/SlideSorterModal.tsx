@@ -467,7 +467,7 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                             opacity: el.opacity !== undefined ? el.opacity : 1,
                           }}
                         >
-                          <ElementRenderer element={el} isSelected={false} />
+                          <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
                         </div>
                       );
                     })}
