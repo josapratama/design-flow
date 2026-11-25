@@ -1,16 +1,20 @@
 import React from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { Download, Loader2, Zap, Sparkles, Printer } from 'lucide-react';
 import { DesignProject, Slide } from '../../types';
+
+export type PdfQuality = 'balanced' | 'high' | 'uncompressed';
 
 interface PdfExportTabProps {
   project: DesignProject;
   activeSlide: Slide;
   pdfScope: 'all' | 'active' | 'custom';
+  pdfQuality?: PdfQuality;
   customRange?: string;
   watermarkText?: string;
   isExporting: boolean;
   exportProgress: string;
   onPdfScopeChange: (scope: 'all' | 'active' | 'custom') => void;
+  onPdfQualityChange?: (quality: PdfQuality) => void;
   onCustomRangeChange?: (range: string) => void;
   onWatermarkChange?: (text: string) => void;
   onExport: () => void;
@@ -20,11 +24,13 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
   project,
   activeSlide,
   pdfScope,
+  pdfQuality = 'balanced',
   customRange = '1',
   watermarkText = '',
   isExporting,
   exportProgress,
   onPdfScopeChange,
+  onPdfQualityChange,
   onCustomRangeChange,
   onWatermarkChange,
   onExport,
@@ -92,6 +98,80 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
           <p className="text-[10px] text-slate-500 dark:text-slate-400">
             Format: <code className="text-indigo-600 dark:text-indigo-400 font-bold">1-3, 5</code> akan mengekspor slide 1, 2, 3, dan 5.
           </p>
+        </div>
+      )}
+
+      {/* PDF Quality & Compression Selector */}
+      {onPdfQualityChange && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
+              <span>⚡ Profil Kompresi & Ukuran File</span>
+            </label>
+            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+              {pdfQuality === 'balanced'
+                ? 'Hemat ~98% (Sekitar 3–5 MB)'
+                : pdfQuality === 'high'
+                ? 'HD Tajam (~8–12 MB)'
+                : 'Ukuran Asli (>50 MB)'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => onPdfQualityChange('balanced')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                pdfQuality === 'balanced'
+                  ? 'bg-emerald-50 dark:bg-emerald-600/20 border-emerald-500 text-emerald-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Seimbang</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                ~3–5 MB (Disarankan)
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPdfQualityChange('high')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                pdfQuality === 'high'
+                  ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>HD Tajam</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                ~8–12 MB (Proyektor)
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPdfQualityChange('uncompressed')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                pdfQuality === 'uncompressed'
+                  ? 'bg-amber-50 dark:bg-amber-600/20 border-amber-500 text-amber-950 dark:text-white shadow-xs font-semibold'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400'
+              }`}
+            >
+              <div className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                <Printer className="w-3.5 h-3.5" />
+                <span>Lossless</span>
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Besar (Percetakan)
+              </div>
+            </button>
+          </div>
         </div>
       )}
 

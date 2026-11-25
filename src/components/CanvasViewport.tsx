@@ -782,16 +782,20 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                         y1={isTerminal || val === 0 ? 8 : 12}
                         x2={0}
                         y2={20}
-                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(148, 163, 184, 0.4)"}
+                        stroke={isTerminal || val === 0 ? "#6366f1" : "rgba(148, 163, 184, 0.55)"}
                         strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
                       />
                       <text
-                        x={2}
+                        x={3}
                         y={10}
-                        fill={isTerminal ? "#6366f1" : val === 0 ? "#6366f1" : "#64748b"}
+                        className={
+                          isTerminal || val === 0
+                            ? "fill-indigo-600 dark:fill-indigo-400 font-bold"
+                            : "fill-slate-600 dark:fill-slate-400 font-normal"
+                        }
                         fontSize={8}
                         fontFamily="monospace"
-                        fontWeight={isTerminal || val === 0 ? "bold" : "normal"}
+                        dominantBaseline="central"
                       >
                         {val}
                       </text>
@@ -820,20 +824,20 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                   />
                   {/* Start bracket tick (0px) */}
                   <line
-                    x1={8}
+                    x1={12}
                     y1={artboardSvgY}
                     x2={20}
                     y2={artboardSvgY}
-                    stroke="#818cf8"
+                    stroke="#6366f1"
                     strokeWidth={1.5}
                   />
                   {/* End bracket tick (height px) */}
                   <line
-                    x1={8}
+                    x1={12}
                     y1={artboardSvgY + artboardSvgH}
                     x2={20}
                     y2={artboardSvgY + artboardSvgH}
-                    stroke="#818cf8"
+                    stroke="#6366f1"
                     strokeWidth={1.5}
                   />
 
@@ -852,21 +856,26 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                   {vTicks.map(({ val, y, isTerminal }) => (
                     <g key={`${val}-${isTerminal ? "term" : "tick"}`} transform={`translate(0, ${y})`}>
                       <line
-                        x1={isTerminal || val === 0 ? 8 : 12}
+                        x1={isTerminal || val === 0 ? 12 : 15}
                         y1={0}
                         x2={20}
                         y2={0}
-                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(148, 163, 184, 0.4)"}
+                        stroke={isTerminal || val === 0 ? "#6366f1" : "rgba(148, 163, 184, 0.55)"}
                         strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
                       />
                       <text
-                        x={2}
-                        y={-2}
-                        fill={isTerminal ? "#6366f1" : val === 0 ? "#6366f1" : "#64748b"}
-                        fontSize={7}
+                        x={3}
+                        y={10.5}
+                        className={
+                          isTerminal || val === 0
+                            ? "fill-indigo-600 dark:fill-indigo-400 font-bold"
+                            : "fill-slate-600 dark:fill-slate-400 font-normal"
+                        }
+                        fontSize={8}
                         fontFamily="monospace"
-                        fontWeight={isTerminal || val === 0 ? "bold" : "normal"}
-                        transform="rotate(-90 2,-2)"
+                        textAnchor="start"
+                        dominantBaseline="central"
+                        transform="rotate(-90)"
                       >
                         {val}
                       </text>

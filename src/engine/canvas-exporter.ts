@@ -166,9 +166,9 @@ export async function exportProjectToPDF(
     const el = artboardElementsMap.get(slide.id);
     if (!el) continue;
 
-    const imgData = await toPng(el, {
-      quality: 0.95,
-      pixelRatio: 1.5,
+    const imgData = await toJpeg(el, {
+      quality: 0.90,
+      pixelRatio: 1.25,
       filter: exportFilter,
     });
     const orientation = slide.width > slide.height ? "landscape" : "portrait";
@@ -178,11 +178,12 @@ export async function exportProjectToPDF(
         orientation,
         unit: "px",
         format: [slide.width, slide.height],
+        compress: true,
       });
     } else {
       pdf.addPage([slide.width, slide.height], orientation);
     }
-    pdf.addImage(imgData, "PNG", 0, 0, slide.width, slide.height);
+    pdf.addImage(imgData, "JPEG", 0, 0, slide.width, slide.height, undefined, "FAST");
   }
 
   if (!pdf) return; // no renderable artboards found

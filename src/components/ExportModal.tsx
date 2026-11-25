@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { exportToVideo } from "../engine/videoExporter";
-import { toPng, toSvg, toCanvas } from "html-to-image";
+import { toPng, toJpeg, toSvg, toCanvas } from "html-to-image";
 import { waitForExportReady } from "../utils/exportReady";
 import jsPDF from "jspdf";
 import JSZip from "jszip";
@@ -41,7 +41,7 @@ import { useDialog } from "./dialogs/DialogProvider";
 import { useTranslation } from "../i18n/PolyglotContext";
 import { PptxExportTab } from "./export/PptxExportTab";
 import { ImageExportTab } from "./export/ImageExportTab";
-import { PdfExportTab } from "./export/PdfExportTab";
+import { PdfExportTab, PdfQuality } from "./export/PdfExportTab";
 import { CodeExportTab } from "./export/CodeExportTab";
 import { NotesExportTab } from "./export/NotesExportTab";
 import { HtmlExportTab } from "./export/HtmlExportTab";
@@ -69,6 +69,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [isExporting, setIsExporting] = useState(false);
   const [imageScale, setImageScale] = useState<number>(2);
   const [pdfScope, setPdfScope] = useState<"all" | "active" | "custom">("all");
+  const [pdfQuality, setPdfQuality] = useState<PdfQuality>("balanced");
   const [customRange, setCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [pptxScope, setPptxScope] = useState<"all" | "active" | "custom">("all");
   const [pptxCustomRange, setPptxCustomRange] = useState<string>(() => `1-${project.slides.length}`);
@@ -637,12 +638,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         orientation,
         unit: "px",
         format: [firstSlide.width, firstSlide.height],
+        compress: true,
       });
 
       for (let i = 0; i < targetSlides.length; i++) {
         const curSlide = targetSlides[i];
         setExportProgress(
-          `Merender Slide ${i + 1} dari ${targetSlides.length} ke PDF...`,
+          `Merender Slide ${i + 1} dari ${targetSlides.length} ke PDF (${
+            pdfQuality === "uncompressed"
+              ? "Lossless PNG"
+              : pdfQuality === "high"
+              ? "HD 0.95"
+              : "Seimbang 0.88"
+          })...`,
         );
         const origIdx = project.slides.findIndex((s) => s.id === curSlide.id);
         const targetElement = document.getElementById(
@@ -650,17 +658,46 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         );
         if (targetElement) {
           await waitForExportReady(targetElement);
-          const imgData = await toPng(targetElement, {
-            quality: 0.95,
-            pixelRatio: 1.5,
-          });
+          let imgData: string;
+          let imgFormat: "JPEG" | "PNG" = "JPEG";
+
+          if (pdfQuality === "uncompressed") {
+            imgData = await toPng(targetElement, {
+              quality: 1,
+              pixelRatio: 1.5,
+            });
+            imgFormat = "PNG";
+          } else if (pdfQuality === "high") {
+            imgData = await toJpeg(targetElement, {
+              quality: 0.95,
+              pixelRatio: 1.5,
+            });
+            imgFormat = "JPEG";
+          } else {
+            // Balanced (default) - crisp and compact: ~3-5 MB for 13 slides!
+            imgData = await toJpeg(targetElement, {
+              quality: 0.88,
+              pixelRatio: 1.25,
+            });
+            imgFormat = "JPEG";
+          }
+
           if (i > 0) {
             pdf.addPage(
               [curSlide.width, curSlide.height],
               curSlide.width > curSlide.height ? "landscape" : "portrait",
             );
           }
-          pdf.addImage(imgData, "PNG", 0, 0, curSlide.width, curSlide.height);
+          pdf.addImage(
+            imgData,
+            imgFormat,
+            0,
+            0,
+            curSlide.width,
+            curSlide.height,
+            undefined,
+            "FAST",
+          );
           if (watermarkText.trim()) {
             try {
               (pdf as any).saveGraphicsState?.();
@@ -817,11 +854,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               project={project}
               activeSlide={activeSlide}
               pdfScope={pdfScope}
+              pdfQuality={pdfQuality}
               customRange={customRange}
               watermarkText={watermarkText}
               isExporting={isExporting}
               exportProgress={exportProgress}
               onPdfScopeChange={setPdfScope}
+              onPdfQualityChange={setPdfQuality}
               onCustomRangeChange={setCustomRange}
               onWatermarkChange={setWatermarkText}
               onExport={handleExportPDF}
