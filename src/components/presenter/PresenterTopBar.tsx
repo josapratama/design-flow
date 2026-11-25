@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../i18n/PolyglotContext';
 import {
   Play,
   Pause,
@@ -124,6 +125,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
   toggleFullscreen,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const isTimeOver = targetMinutes > 0 && secondsElapsed >= targetMinutes * 60;
   const isTimeWarning = targetMinutes > 0 && !isTimeOver && secondsElapsed >= targetMinutes * 60 * 0.8;
 
@@ -200,7 +202,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               setIsLaserActive(!isLaserActive);
               if (!isLaserActive) setIsPenActive(false);
             }}
-            title="Laser Pointer (Tekan 'L')"
+            title={t("presenter.laser")}
             className={`px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border ${
               isLaserActive
                 ? 'bg-rose-500/20 border-rose-500 text-rose-300 shadow-md shadow-rose-500/20'
@@ -208,7 +210,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             }`}
           >
             <CircleDot className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Laser</span>
+            <span className="hidden sm:inline">{t("presenter.laser")}</span>
           </button>
           {isLaserActive && (
             <div className="absolute top-full mt-1.5 left-0 bg-slate-900 border border-slate-800 rounded-xl p-1.5 shadow-xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
@@ -240,7 +242,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               setIsPenActive(!isPenActive);
               if (!isPenActive) setIsLaserActive(false);
             }}
-            title="Anotasi Pena Coretan (Tekan 'P')"
+            title={t("presenter.pen")}
             className={`px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border ${
               isPenActive
                 ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/30'
@@ -248,7 +250,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             }`}
           >
             <Pen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Pena</span>
+            <span className="hidden sm:inline">{t("presenter.pen")}</span>
           </button>
           {isPenActive && (
             <div className="absolute top-full mt-1.5 left-0 bg-slate-900 border border-slate-800 rounded-xl p-1.5 shadow-xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
@@ -272,14 +274,14 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               <div className="h-3 w-[1px] bg-slate-800 mx-0.5" />
               <button
                 onClick={undoPenStroke}
-                title="Batalkan Coretan Terakhir (U)"
+                title={t("presenter.undoStroke")}
                 className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-400 rounded transition-colors"
               >
                 <Undo2 className="w-3 h-3" />
               </button>
               <button
                 onClick={clearPenCanvas}
-                title="Hapus Semua Coretan (C)"
+                title={t("presenter.clearCanvas")}
                 className="p-1 hover:bg-slate-800 text-slate-400 hover:text-rose-400 rounded transition-colors"
               >
                 <Eraser className="w-3 h-3" />
@@ -297,7 +299,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               setIsPenActive(false);
             }
           }}
-          title="Sorot Panggung / Virtual Spotlight Focus (Tekan 'S')"
+          title={t("presenter.spotlight")}
           className={`px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border ${
             isSpotlightActive
               ? 'bg-amber-500/20 border-amber-500 text-amber-300 shadow-md shadow-amber-500/20'
@@ -305,13 +307,13 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           }`}
         >
           <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-          <span className="hidden sm:inline">Spotlight</span>
+          <span className="hidden sm:inline">{t("presenter.spotlight")}</span>
         </button>
 
         {/* Live Poll Button */}
         <button
           onClick={onTogglePoll}
-          title="Live Interactive Poll & Voting Audiens (Tekan 'V')"
+          title={t("presenter.livePoll")}
           className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
             isPollOpen
               ? 'bg-emerald-600 border-emerald-500 text-white shadow-md shadow-emerald-600/30'
@@ -319,37 +321,37 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           }`}
         >
           <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden md:inline">Live Poll</span>
+          <span className="hidden md:inline">{t("presenter.livePoll")}</span>
         </button>
 
         {/* Audience Window (Dual Screen) */}
         <button
           onClick={openAudienceWindow}
-          title="Buka Jendela Layar Audiens untuk Proyektor / Monitor Kedua"
+          title={t("presenter.audienceScreen")}
           className="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-800"
         >
           <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="hidden lg:inline">Layar Audiens</span>
+          <span className="hidden lg:inline">{t("presenter.audienceScreen")}</span>
         </button>
 
         {/* Toggle Speaker Notes */}
         <button
           onClick={() => setShowNotes(!showNotes)}
-          title="Tampilkan / Sembunyikan Catatan Pembicara (N)"
+          title={showNotes ? t("presenter.hideNotes") : t("presenter.showNotes")}
           className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
             showNotes
               ? 'bg-indigo-600/15 border-indigo-500/40 text-indigo-300'
               : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
           }`}
         >
-          <span className="hidden sm:inline">{showNotes ? 'Sembunyikan Catatan' : 'Lihat Catatan'}</span>
+          <span className="hidden sm:inline">{showNotes ? t("presenter.hideNotes") : t("presenter.showNotes")}</span>
           <span className="sm:hidden">Notes</span>
         </button>
 
         {/* Stage Teleprompter / Podium Mode Toggle */}
         <button
           onClick={() => setIsPodiumMode(!isPodiumMode)}
-          title="Mode Teleprompter & Podium Panggung (Teks Catatan Besar)"
+          title={t("presenter.podium")}
           className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
             isPodiumMode
               ? 'bg-indigo-600 border-indigo-500 text-white shadow-md shadow-indigo-600/30'
@@ -357,13 +359,13 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           }`}
         >
           <Tv className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="hidden sm:inline">Podium</span>
+          <span className="hidden sm:inline">{t("presenter.podium")}</span>
         </button>
 
         {/* Audio Narration Recording Button */}
         <button
           onClick={() => setShowAudioRecorder(!showAudioRecorder)}
-          title="Rekam Narasi Suara Presentasi"
+          title={t("presenter.recordAudio")}
           className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
             showAudioRecorder
               ? 'bg-rose-600 border-rose-500 text-white shadow-md shadow-rose-600/30'
@@ -371,14 +373,14 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           }`}
         >
           <Mic className="w-3.5 h-3.5 text-rose-400" />
-          <span className="hidden sm:inline">Rekam</span>
+          <span className="hidden sm:inline">{t("presenter.recordAudio")}</span>
         </button>
 
         {/* Presenter Settings & Secondary Tools Popover */}
         <div ref={optionsMenuRef} className="relative">
           <button
             onClick={() => setShowPresenterOptions(!showPresenterOptions)}
-            title="Pengaturan & Opsi Presentasi"
+            title={t("presenter.options")}
             className={`p-1.5 rounded-xl border transition-colors ${
               showPresenterOptions || isAutoPlay || blankMode !== 'none' || !isSoundMuted
                 ? 'bg-slate-800 text-indigo-300 border-slate-700'
@@ -391,7 +393,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           {showPresenterOptions && (
             <div className="absolute top-full right-0 mt-1.5 w-64 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl space-y-2">
               <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-800/80">
-                Opsi Slideshow
+                {t("presenter.options")}
               </div>
 
               <div className="space-y-1 px-2">
@@ -496,7 +498,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                   className="w-full py-1.5 text-xs text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg flex items-center gap-2 justify-center transition-colors"
                 >
                   <HelpCircle className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Panduan Pintasan Tombol (?)</span>
+                  <span>{t("presenter.keyboardShortcuts")}</span>
                 </button>
               </div>
             </div>
@@ -506,7 +508,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
         {/* Fullscreen Button */}
         <button
           onClick={toggleFullscreen}
-          title="Layar Penuh (F)"
+          title={t("presenter.fullscreen")}
           className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
         >
           {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -515,7 +517,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
         {/* Close Button */}
         <button
           onClick={onClose}
-          title="Keluar Mode Presentasi (Esc)"
+          title={t("presenter.exit")}
           className="p-1.5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-xl transition-colors ml-1"
         >
           <X className="w-4 h-4" />

@@ -137,7 +137,25 @@
     "blackScreen": "Mode Layar Hitam (Fokus Audiens)",
     "whiteScreen": "Mode Layar Putih (Diskusi / Proyektor)",
     "livePoll": "Live Poll & Voting",
-    "recordAudio": "Rekam Narasi"
+    "recordAudio": "Rekam Narasi",
+    "podiumTitle": "Podium & Teleprompter",
+    "speakerNotes": "Catatan Pembicara",
+    "clickToAdvance": "Klik untuk Maju",
+    "autoScroll": "Auto-Scroll",
+    "pause": "Jeda",
+    "downloadMd": "Unduh .md",
+    "downloadNotesTooltip": "Unduh seluruh naskah pembicara sebagai file Markdown (.md)",
+    "closeNotes": "Tutup Catatan",
+    "notesPlaceholder": "Ketik poin penting, panduan berbicara, atau naskah presentasi untuk slide ini...",
+    "speechEstimateMinutes": "~{min}m {sec}d bicara",
+    "speechEstimateSeconds": "~{sec} detik bicara",
+    "pressKeyOrClick": "Tekan {key} atau klik untuk lanjut",
+    "celebrationConfetti": "Tembakkan Selebrasi Confetti",
+    "audienceReactions": "Kirim Reaksi Audiens",
+    "keyboardShortcuts": "Pintasan Keyboard Presenter",
+    "undoStroke": "Batalkan Coretan Terakhir (U)",
+    "clearCanvas": "Hapus Semua Coretan (C)",
+    "slideNavigator": "Kisi Miniatur Slide (G)"
   },
   "versionHistory": {
     "title": "Riwayat Versi & Checkpoint",
@@ -261,5 +279,45 @@
     "duplicateSelected": "Duplikat Elemen Terpilih (Ctrl+D)",
     "deleteSelected": "Hapus Elemen Terpilih (Del)",
     "focusSelection": "Fokus ke Elemen Terpilih (Shift+2)"
+  },
+  "theme": {
+    "toggle": "Beralih Tema",
+    "dark": "Mode Gelap",
+    "light": "Mode Terang",
+    "switchToLight": "Beralih ke Mode Terang",
+    "switchToDark": "Beralih ke Mode Gelap"
+  },
+  "sidebar": {
+    "componentsTitle": "Komponen & Blok",
+    "componentsCount": "komponen",
+    "searchComponentsPlaceholder": "Cari komponen, kategori...",
+    "noResultsFor": "Tidak ada hasil untuk",
+    "searchElementsPlaceholder": "Cari dari 100+ elemen...",
+    "tabText": "Teks",
+    "tabShapes": "Bentuk",
+    "tabLines": "Garis",
+    "tabBadges": "Badge",
+    "tabBlocks": "Blok AI ✨",
+    "showingElements": "Menampilkan",
+    "clickToAdd": "Klik untuk menambahkan",
+    "noElementsMatch": "Tidak ada elemen yang cocok dengan kata kunci"
+  },
+  "inspector": {
+    "slideSettings": "Pengaturan Slide / Kanvas",
+    "slideTitle": "Nama / Judul Slide",
+    "presetArtboard": "Ukuran Preset Artboard",
+    "width": "Lebar (W)",
+    "height": "Tinggi (H)",
+    "backgroundColor": "Warna Latar (Background)",
+    "modernGradients": "Gradasi Modern",
+    "harmonicThemes": "Tema Palet Harmonis (1-Klik)",
+    "autoTheming": "Auto-Theming",
+    "invertTheme": "Invert Tema Slide (Gelap ⇄ Terang)",
+    "magicContrast": "Magic Contrast Harmonizer",
+    "wallpaper": "Gambar Latar / Wallpaper HD",
+    "uploadWallpaper": "Unggah Wallpaper dari Perangkat",
+    "speakerNotes": "Catatan Pembicara",
+    "slideTransition": "Transisi Slide Saat Presentasi",
+    "replaceColor": "Ganti Warna Serentak Seluruh Proyek"
   }
 }

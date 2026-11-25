@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../i18n/PolyglotContext';
 import { Slide } from '../../types';
 import {
   Tv,
@@ -65,6 +66,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
   setBlankMode,
   triggerCelebration,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="flex-1 flex flex-col bg-slate-950 text-white overflow-hidden p-4 sm:p-6 animate-in fade-in duration-150">
       {/* Podium Top Bar */}
@@ -72,7 +74,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
         <div className="flex items-center gap-3">
           <span className="px-3 py-1 bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-bold tracking-wide flex items-center gap-1.5">
             <Tv className="w-3.5 h-3.5 text-indigo-400" />
-            <span>PODIUM & TELEPROMPTER</span>
+            <span>{t("presenter.podiumTitle")}</span>
           </span>
           <h2 className="text-base sm:text-lg font-bold text-slate-100 truncate max-w-md">
             Slide {currentIndex + 1} / {slides.length}: {currentSlide.title}
@@ -105,7 +107,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
             title="Kembali ke Tampilan Standar (Esc)"
             className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
-            <span>Keluar Podium</span>
+            <span>{t("presenter.exit")}</span>
             <kbd className="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded font-mono text-slate-400">Esc</kbd>
           </button>
         </div>
@@ -119,7 +121,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-amber-400" />
               <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-                Naskah & Panduan Berbicara
+                {t("presenter.speakerNotes")}
               </span>
               {speechEstimateBadge && (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
@@ -132,7 +134,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsTeleprompterRunning(!isTeleprompterRunning)}
-                  title={isTeleprompterRunning ? 'Jeda Gulir Otomatis Teleprompter' : 'Mulai Gulir Otomatis Teleprompter'}
+                  title={isTeleprompterRunning ? t("presenter.pause") : t("presenter.autoScroll")}
                   className={`px-2 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                     isTeleprompterRunning
                       ? 'bg-emerald-600 text-white animate-pulse'
@@ -140,7 +142,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                   }`}
                 >
                   {isTeleprompterRunning ? <Pause className="w-3.5 h-3.5 text-white" /> : <Play className="w-3.5 h-3.5 text-emerald-400" />}
-                  <span>{isTeleprompterRunning ? 'Jeda' : 'Auto-Scroll'}</span>
+                  <span>{isTeleprompterRunning ? t("presenter.pause") : t("presenter.autoScroll")}</span>
                 </button>
                 {isTeleprompterRunning && (
                   <button
@@ -221,7 +223,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-300 flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Layar Audiens (Aktif)</span>
+                <span>{t("presenter.audienceScreen")}</span>
               </span>
               <span className="text-[10px] text-slate-500 font-mono">16:9 FHD</span>
             </div>
@@ -257,7 +259,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                       zIndex: el.zIndex,
                     }}
                   >
-                    <ElementRenderer element={el} isSelected={false} />
+                    <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
                   </div>
                 ))}
               </div>
@@ -269,7 +271,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-400 flex items-center gap-1.5">
                 <ChevronRight className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Slide Berikutnya ({currentIndex < slides.length - 1 ? `${currentIndex + 2}/${slides.length}` : 'Selesai'})</span>
+                <span>{t("presenter.nextSlide")} ({currentIndex < slides.length - 1 ? `${currentIndex + 2}/${slides.length}` : '—'})</span>
               </span>
             </div>
             {currentIndex < slides.length - 1 ? (
@@ -285,7 +287,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               </div>
             ) : (
               <div className="py-4 text-center text-xs text-slate-500 font-mono">
-                🏁 Ini adalah slide terakhir
+                {t("presenter.timeReached")}
               </div>
             )}
           </div>
@@ -300,7 +302,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
           className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-25 border border-slate-800 rounded-xl text-sm font-bold text-slate-200 hover:text-white flex items-center gap-2 transition-all shadow"
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>Slide Sebelumnya</span>
+          <span>{t("presenter.prevSlide")}</span>
         </button>
 
         <div className="flex items-center gap-2">
@@ -310,12 +312,12 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               blankMode === 'black' ? 'bg-purple-600 border-purple-500 text-white' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
             }`}
           >
-            Layar Hitam (B)
+            {t("presenter.blackScreen")}
           </button>
           <button
             onClick={triggerCelebration}
             className="p-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-400 hover:text-amber-300 rounded-xl"
-            title="Confetti"
+            title={t("presenter.celebrationConfetti")}
           >
             <PartyPopper className="w-4 h-4" />
           </button>
@@ -326,7 +328,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
           disabled={currentIndex === slides.length - 1}
           className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-25 border border-indigo-500 rounded-xl text-sm font-bold text-white flex items-center gap-2 transition-all shadow-lg shadow-indigo-600/30"
         >
-          <span>Slide Selanjutnya</span>
+          <span>{t("presenter.nextSlide")}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>

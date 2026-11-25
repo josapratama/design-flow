@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../i18n/PolyglotContext';
 import { HelpCircle, X } from 'lucide-react';
 
 interface PresenterShortcutsHudProps {
@@ -10,6 +11,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -27,7 +29,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
               <HelpCircle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Panduan Tombol Pintas Presentasi</h3>
+              <h3 className="text-sm font-bold text-white">{t("presenter.keyboardShortcuts")}</h3>
               <p className="text-[11px] text-slate-400">Pintasan keyboard cepat saat mode slideshow aktif</p>
             </div>
           </div>
@@ -43,11 +45,11 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
             <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">Navigasi Slide</span>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Slide Berikutnya</span>
+              <span>{t("presenter.nextSlide")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">Spasi / →</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Slide Sebelumnya</span>
+              <span>{t("presenter.prevSlide")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">← / Backspace</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
@@ -59,7 +61,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">0-9 + Enter</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Laci Kisi & Cari Slide</span>
+              <span>{t("presenter.slideNavigator")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">G</kbd>
             </div>
           </div>
@@ -67,23 +69,23 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
             <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider">Layar & Interaksi</span>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Laser Pointer</span>
+              <span>{t("presenter.laser")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">L</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Spotlight Sorot Panggung</span>
+              <span>{t("presenter.spotlight")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">S</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Pena Coretan Doodle</span>
+              <span>{t("presenter.pen")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">P</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Undo Coretan</span>
+              <span>{t("presenter.undoStroke")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">U / Ctrl+Z</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Hapus Semua Coretan</span>
+              <span>{t("presenter.clearCanvas")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-amber-300">C</kbd>
             </div>
           </div>
@@ -91,15 +93,15 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
             <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">Fokus Audiens</span>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Layar Hitam (Black)</span>
+              <span>{t("presenter.blackScreen")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-rose-300">B / .</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Layar Putih (White)</span>
+              <span>{t("presenter.whiteScreen")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-rose-300">W / ,</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Layar Penuh (Toggle)</span>
+              <span>{t("presenter.fullscreen")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-rose-300">F / F11</kbd>
             </div>
           </div>
@@ -107,7 +109,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
             <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Presenter & Audio</span>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Panel Catatan Naskah</span>
+              <span>{t("presenter.toggleNotes")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">N</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
@@ -115,7 +117,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">M</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Tutup Panduan / Keluar</span>
+              <span>{t("presenter.exit")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">Esc</kbd>
             </div>
           </div>

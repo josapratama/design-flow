@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, LayoutGrid, PartyPopper, Smile, HelpCircle, BarChart3 } from 'lucide-react';
+import { useTranslation } from '../../i18n/PolyglotContext';
+import { ChevronLeft, ChevronRight, LayoutGrid, PartyPopper, Smile, HelpCircle } from 'lucide-react';
 
 interface PresenterFloatingHudProps {
   isHidden: boolean;
@@ -36,6 +37,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
   isPollOpen,
   onTogglePoll,
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       className={`absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1.5 p-1.5 bg-slate-900/90 border border-slate-800/80 rounded-2xl shadow-2xl backdrop-blur-xl z-30 transition-opacity duration-300 ${
@@ -45,14 +47,14 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
       <button
         onClick={goToPrev}
         disabled={currentIndex === 0}
-        title="Slide Sebelumnya (← / Panah Kiri)"
+        title={t("presenter.prevSlide")}
         className="p-1.5 hover:bg-slate-800 disabled:opacity-25 rounded-xl text-slate-300 hover:text-white transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
       <button
         onClick={() => setShowSlideNavigator(prev => !prev)}
-        title="Buka Kisi Miniatur Slide untuk Melompat Cepat (G)"
+        title={t("presenter.slideNavigator")}
         className={`text-xs font-mono font-medium px-2.5 py-1 rounded-xl transition-colors flex items-center gap-1.5 ${
           showSlideNavigator
             ? 'bg-indigo-600 text-white font-bold shadow'
@@ -67,7 +69,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
       <button
         onClick={goToNext}
         disabled={currentIndex === totalSlides - 1}
-        title="Slide Selanjutnya (Spasi / Panah Kanan)"
+        title={t("presenter.nextSlide")}
         className="p-1.5 hover:bg-slate-800 disabled:opacity-25 rounded-xl text-slate-300 hover:text-white transition-colors"
       >
         <ChevronRight className="w-4 h-4" />
@@ -75,23 +77,12 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
 
       <div className="h-4 w-[1px] bg-slate-800 mx-0.5" />
 
-      {/* Live Poll Toggle Button */}
-      <button
-        onClick={onTogglePoll}
-        title="Live Interactive Poll & Voting Audiens (V)"
-        className={`p-1.5 rounded-xl transition-colors ${
-          isPollOpen
-            ? 'bg-indigo-600 text-white shadow'
-            : 'hover:bg-slate-800 text-emerald-400 hover:text-emerald-300'
-        }`}
-      >
-        <BarChart3 className="w-4 h-4" />
-      </button>
+
 
       {/* Confetti Celebration Button */}
       <button
         onClick={triggerCelebration}
-        title="Tembakkan Selebrasi Confetti"
+        title={t("presenter.celebrationConfetti")}
         className="p-1.5 hover:bg-slate-800 rounded-xl text-amber-400 hover:text-amber-300 transition-colors"
       >
         <PartyPopper className="w-4 h-4" />
@@ -101,7 +92,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
       <div ref={reactionMenuRef} className="relative">
         <button
           onClick={() => setShowReactionMenu(!showReactionMenu)}
-          title="Kirim Reaksi Emotikon Audiens"
+          title={t("presenter.audienceReactions")}
           className={`p-1.5 rounded-xl transition-colors ${
             showReactionMenu ? 'bg-slate-800 text-indigo-300' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
           }`}
@@ -115,7 +106,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
               <button
                 key={emoji}
                 onClick={() => onSendReaction(emoji)}
-                title={`Reaksi ${emoji}`}
+                title={emoji}
                 className="w-7 h-7 flex items-center justify-center text-sm hover:scale-125 transition-transform rounded-xl hover:bg-slate-800"
               >
                 {emoji}
@@ -128,7 +119,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
       {/* Keyboard Shortcuts Helper Modal Button */}
       <button
         onClick={() => setShowHelpOverlay(true)}
-        title="Buka Panduan Pintasan Tombol (? / H)"
+        title={t("presenter.keyboardShortcuts")}
         className="p-1.5 hover:bg-slate-800 rounded-xl text-indigo-400 hover:text-indigo-300 transition-colors"
       >
         <HelpCircle className="w-4 h-4" />

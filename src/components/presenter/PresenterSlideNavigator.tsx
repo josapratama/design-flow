@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../i18n/PolyglotContext';
 import { LayoutGrid, Search, X } from 'lucide-react';
 import { Slide } from '../../types';
 
@@ -21,6 +22,7 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
   setNavSearch,
   goToSlide,
 }) => {
+  const { t } = useTranslation();
   if (!showSlideNavigator) return null;
 
   const filteredNavSlides = slides
@@ -40,9 +42,9 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs px-1">
         <div className="flex items-center gap-1.5 font-bold text-slate-200">
           <LayoutGrid className="w-3.5 h-3.5 text-indigo-400" />
-          <span>Lompat Cepat ke Slide</span>
+          <span>{t("presenter.slideNavigator")}</span>
           <span className="text-[10px] font-mono text-slate-400 font-normal">
-            ({filteredNavSlides.length} dari {slides.length} slide)
+            ({filteredNavSlides.length} / {slides.length})
           </span>
         </div>
         <div className="relative w-full sm:w-64">
@@ -51,7 +53,7 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
             type="text"
             value={navSearch}
             onChange={e => setNavSearch(e.target.value)}
-            placeholder="Cari judul atau catatan..."
+            placeholder={t("common.search")}
             className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-7 py-1 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500 font-medium"
           />
           {navSearch && (

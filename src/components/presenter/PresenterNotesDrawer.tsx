@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../i18n/PolyglotContext';
 import { Slide } from '../../types';
 import {
   Tv,
@@ -50,6 +51,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
   onUpdateSlideNotes,
   goToNext,
 }) => {
+  const { t } = useTranslation();
   if (!showNotes) return null;
 
   return (
@@ -64,37 +66,28 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                  Catatan Pembicara
-                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">{t("presenter.speakerNotes")}</span>
                 {speechEstimateBadge && (
                   <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
                     {speechEstimateBadge}
                   </span>
                 )}
               </div>
-              <h4 className="text-sm font-semibold text-slate-200 mt-1">{currentSlide.title}</h4>
+              <h4 className="text-sm font-bold text-white mt-1 truncate">{currentSlide.title}</h4>
             </div>
             <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setIsPodiumMode(true)}
-                title="Buka Mode Teleprompter & Podium (Layar Naskah Panggung)"
-                className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center gap-1 border border-slate-800 hover:border-indigo-500/40 transition-colors"
-              >
-                <Tv className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="text-[10px] font-mono">Podium</span>
-              </button>
+
               <button
                 onClick={downloadSpeakerNotes}
-                title="Unduh seluruh naskah pembicara sebagai file Markdown (.md)"
+                title={t("presenter.downloadNotesTooltip")}
                 className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center gap-1 border border-slate-800 hover:border-indigo-500/40 transition-colors"
               >
                 <FileDown className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="text-[10px] font-mono">Unduh .md</span>
+                <span className="text-[10px] font-mono">{t("presenter.downloadMd")}</span>
               </button>
               <button
                 onClick={() => setShowNotes(false)}
-                title="Tutup Catatan"
+                title={t("presenter.closeNotes")}
                 className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg lg:hidden"
               >
                 <X className="w-4 h-4" />
@@ -116,7 +109,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                   }`}
                 >
                   {isTeleprompterRunning ? <Pause className="w-3 h-3 text-white" /> : <Play className="w-3 h-3 text-emerald-400" />}
-                  <span>{isTeleprompterRunning ? 'Jeda' : 'Auto-Scroll'}</span>
+                  <span>{isTeleprompterRunning ? t("presenter.pause") : t("presenter.autoScroll")}</span>
                 </button>
                 {isTeleprompterRunning && (
                   <button
@@ -158,7 +151,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
               ref={notesTextareaRef}
               value={currentSlide.notes || ''}
               onChange={e => onUpdateSlideNotes?.(currentSlide.id, e.target.value)}
-              placeholder="Ketik poin penting, panduan berbicara, atau naskah presentasi untuk slide ini..."
+              placeholder={t("presenter.notesPlaceholder")}
               className={`w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl p-3 text-slate-200 outline-none leading-relaxed min-h-[170px] resize-none font-sans ${
                 notesFontSize === 'sm'
                   ? 'text-xs'
@@ -182,7 +175,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 <span className="font-semibold text-slate-500 uppercase tracking-wider">
                   Slide Selanjutnya ({currentIndex + 2}/{slides.length})
                 </span>
-                <span className="text-indigo-400 font-mono text-[9px]">Klik untuk Maju →</span>
+                <span className="text-indigo-400 font-mono text-[9px]">{t("presenter.clickToAdvance")} →</span>
               </div>
               <button
                 onClick={goToNext}
@@ -213,7 +206,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                           zIndex: el.zIndex,
                         }}
                       >
-                        <ElementRenderer element={el} isSelected={false} />
+                        <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
                       </div>
                     ))}
                   </div>
