@@ -134,6 +134,231 @@ const CANVA_GRADIENTS = [
   "linear-gradient(135deg, #0f172a 0%, #334155 100%)",
 ];
 
+export interface CanvaSpectrumPickerProps {
+  value: string;
+  onChange: (hex: string) => void;
+  onClose?: () => void;
+  showToast?: (msg: string) => void;
+  label?: string;
+  allowTransparent?: boolean;
+}
+
+export const CanvaSpectrumPicker: React.FC<CanvaSpectrumPickerProps> = ({
+  value,
+  onChange,
+  onClose,
+  showToast,
+  label,
+  allowTransparent = false,
+}) => {
+  const { t } = useTranslation();
+  const isTransparent = value === "transparent" || !value;
+  const initialHsv = hexToHsv(value?.startsWith("#") ? value : "#6366f1");
+  const [hue, setHue] = useState(initialHsv.h);
+  const [sat, setSat] = useState(initialHsv.s);
+  const [val, setVal] = useState(initialHsv.v);
+  const [hexInput, setHexInput] = useState(
+    value?.startsWith("#") ? value : "#6366f1"
+  );
+  const spectrumRef = useRef<HTMLDivElement>(null);
+  const isDraggingRef = useRef(false);
+
+  useEffect(() => {
+    if (value && value.startsWith("#")) {
+      setHexInput(value);
+      const hsv = hexToHsv(value);
+      setHue(hsv.h);
+      setSat(hsv.s);
+      setVal(hsv.v);
+    }
+  }, [value]);
+
+  const handleSpectrumMove = useCallback(
+    (e: MouseEvent | React.MouseEvent) => {
+      if (!spectrumRef.current) return;
+      const rect = spectrumRef.current.getBoundingClientRect();
+      const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+
+      const newSat = Math.round((x / rect.width) * 100);
+      const newVal = Math.round(100 - (y / rect.height) * 100);
+
+      setSat(newSat);
+      setVal(newVal);
+
+      const newHex = hsvToHex(hue, newSat, newVal);
+      setHexInput(newHex);
+      onChange(newHex);
+    },
+    [hue, onChange]
+  );
+
+  const handleSpectrumMouseDown = (e: React.MouseEvent) => {
+    isDraggingRef.current = true;
+    handleSpectrumMove(e);
+
+    const onMouseMove = (ev: MouseEvent) => {
+      if (isDraggingRef.current) handleSpectrumMove(ev);
+    };
+    const onMouseUp = () => {
+      isDraggingRef.current = false;
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
+
+  const handleHueChange = (newHue: number) => {
+    setHue(newHue);
+    const newHex = hsvToHex(newHue, sat, val);
+    setHexInput(newHex);
+    onChange(newHex);
+  };
+
+  const handleHexSubmit = (text: string) => {
+    let clean = text.trim();
+    if (!clean.startsWith("#")) clean = "#" + clean;
+    setHexInput(clean);
+    if (/^#[0-9A-Fa-f]{6}$/.test(clean) || /^#[0-9A-Fa-f]{3}$/.test(clean)) {
+      onChange(clean);
+      const hsv = hexToHsv(clean);
+      setHue(hsv.h);
+      setSat(hsv.s);
+      setVal(hsv.v);
+    }
+  };
+
+  const handleNativeEyeDropper = async () => {
+    if ("EyeDropper" in window) {
+      try {
+        showToast?.(
+          t("inspector.eyedropperActiveToast") ||
+            "💡 Arahkan kursor dan klik pada bagian kanvas untuk mengambil warna."
+        );
+        const eyeDropper = new (window as any).EyeDropper();
+        const res = await eyeDropper.open();
+        if (res?.sRGBHex) {
+          const sampled = res.sRGBHex;
+          onChange(sampled);
+          setHexInput(sampled);
+          const hsv = hexToHsv(sampled);
+          setHue(hsv.h);
+          setSat(hsv.s);
+          setVal(hsv.v);
+          showToast?.(
+            `${t("inspector.colorSampledToast") || "Warna berhasil diambil"}: ${sampled}`
+          );
+        }
+      } catch {
+        // User cancelled sampling
+      }
+    } else {
+      showToast?.("Pipet warna didukung di browser berbasis Chromium.");
+    }
+  };
+
+  return (
+    <div className="w-full bg-slate-50 dark:bg-slate-950 border border-indigo-200 dark:border-indigo-900/60 rounded-xl p-3 space-y-2.5 shadow-sm select-none animate-in fade-in duration-150">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+          <span>{label || "Spektrum Warna Kustom"}</span>
+        </span>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* 2D Canvas HSV Saturation / Value Box */}
+      <div
+        ref={spectrumRef}
+        onMouseDown={handleSpectrumMouseDown}
+        className="w-full h-28 rounded-lg relative cursor-crosshair overflow-hidden shadow-inner select-none border border-slate-200 dark:border-slate-800"
+        style={{ backgroundColor: `hsl(${hue}, 100%, 50%)` }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-r from-white to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent" />
+        <div
+          className="absolute w-3.5 h-3.5 rounded-full border-2 border-white shadow-md pointer-events-none -translate-x-1/2 -translate-y-1/2 ring-1 ring-black/20"
+          style={{
+            left: `${sat}%`,
+            top: `${100 - val}%`,
+            backgroundColor: hsvToHex(hue, sat, val),
+          }}
+        />
+      </div>
+
+      {/* Rainbow Hue Slider */}
+      <div>
+        <input
+          type="range"
+          min="0"
+          max="360"
+          value={hue}
+          onChange={(e) => handleHueChange(Number(e.target.value))}
+          className="w-full h-2.5 rounded-lg appearance-none cursor-pointer"
+          style={{
+            background:
+              "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)",
+          }}
+        />
+      </div>
+
+      {/* Hex Input & Eyedropper & Transparent Button */}
+      <div className="flex items-center gap-1.5 pt-0.5">
+        <div className="flex-1 flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg px-2 py-1 focus-within:border-indigo-500 shadow-2xs">
+          <span className="text-slate-400 font-mono text-xs">#</span>
+          <input
+            type="text"
+            value={hexInput.replace("#", "")}
+            onChange={(e) => handleHexSubmit(e.target.value)}
+            placeholder="6366F1"
+            maxLength={6}
+            className="w-full bg-transparent font-mono text-xs text-slate-900 dark:text-slate-100 uppercase outline-none"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleNativeEyeDropper}
+          title="Ambil warna dari layar"
+          className="p-1.5 rounded-lg border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition-colors shadow-2xs"
+        >
+          <Pipette className="w-3.5 h-3.5" />
+        </button>
+
+        {allowTransparent && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange("transparent");
+              onClose?.();
+            }}
+            title="Transparan (Tanpa Warna)"
+            className={`px-2 py-1 rounded-lg border text-[10px] font-semibold transition-all flex items-center gap-1 ${
+              isTransparent
+                ? "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400"
+                : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-rose-500"
+            }`}
+          >
+            <Ban className="w-3 h-3" />
+            <span>Transparan</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const CanvaColorPicker: React.FC<CanvaColorPickerProps> = ({
   value,
   onChange,
@@ -334,9 +559,9 @@ export const CanvaColorPicker: React.FC<CanvaColorPickerProps> = ({
         <span className="text-[10px] text-slate-400">▼</span>
       </button>
 
-      {/* Floating Canva-Style Popover Drawer */}
+      {/* In-Flow Canva-Style Drawer (Pas 100% lebar kontainer, tidak akan pernah terpotong) */}
       {isOpen && (
-        <div className={`absolute top-full ${alignRight ? "right-0" : "left-0"} mt-1.5 z-50 w-72 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-3.5 text-slate-800 dark:text-slate-200 animate-in fade-in zoom-in-95 duration-150`}>
+        <div className="mt-2 w-full bg-white dark:bg-slate-900 rounded-xl shadow-md border border-slate-200 dark:border-slate-800 p-3 space-y-3 text-slate-800 dark:text-slate-200 animate-in fade-in duration-150">
           {/* Header with Title and Close Button */}
           <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
             <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">

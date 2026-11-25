@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '../../../i18n/PolyglotContext';
-import { ShieldAlert, Sparkles } from 'lucide-react';
+import { ShieldAlert, Sparkles, Sliders } from 'lucide-react';
 import { DesignElement } from '../../../types';
-import { CanvaColorPicker } from '../../common/CanvaColorPicker';
+import { CanvaSpectrumPicker } from '../../common/CanvaColorPicker';
 
 interface BorderShadowSectionProps {
   element: DesignElement;
@@ -16,6 +16,7 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
   handleEyeDropper,
 }) => {
   const { t } = useTranslation();
+  const [showStrokeSpectrum, setShowStrokeSpectrum] = useState(false);
   const isPureText = ['heading', 'text', 'quote'].includes(element.type);
 
   const currentRadius = element.borderRadius !== undefined ? element.borderRadius : 0;
@@ -104,19 +105,33 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
             <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1 font-medium">
               {t('inspector.strokeColor') || 'Warna Garis'}
             </span>
-            <CanvaColorPicker
-              value={element.stroke && element.stroke.startsWith('#') ? element.stroke : '#6366f1'}
-              onChange={(newColor) => {
-                handleChange('stroke', newColor);
-                if (!element.strokeWidth) handleChange('strokeWidth', 2);
-              }}
-              allowTransparent={false}
-              label={t('inspector.strokeColor') || 'Warna Garis'}
-            />
+            <button
+              type="button"
+              onClick={() => setShowStrokeSpectrum(!showStrokeSpectrum)}
+              title="Klik untuk membuka spektrum warna garis kustom"
+              className={`w-full flex items-center justify-between gap-1.5 p-1.5 rounded-lg border text-left transition-all ${
+                showStrokeSpectrum
+                  ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-white dark:bg-slate-900 shadow-xs'
+                  : 'border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-400 dark:hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 truncate">
+                <div
+                  className="w-5 h-5 rounded-md border border-slate-300 dark:border-slate-700 shadow-2xs shrink-0"
+                  style={{
+                    backgroundColor: element.stroke && element.stroke.startsWith('#') ? element.stroke : '#6366f1',
+                  }}
+                />
+                <span className="text-[11px] font-mono text-slate-800 dark:text-slate-200 truncate">
+                  {element.stroke && element.stroke.startsWith('#') ? element.stroke : '#6366f1'}
+                </span>
+              </div>
+              <Sliders className="w-3 h-3 text-slate-400 shrink-0" />
+            </button>
           </div>
 
           <div>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1 font-medium">
               {t('inspector.strokeStyle') || 'Gaya Garis'}
             </span>
             <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-0.5">
@@ -145,6 +160,20 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Panel Spektrum Warna Garis In-Line (Pas 100% selebar container) */}
+        {showStrokeSpectrum && (
+          <CanvaSpectrumPicker
+            value={element.stroke && element.stroke.startsWith('#') ? element.stroke : '#6366f1'}
+            onChange={(newColor) => {
+              handleChange('stroke', newColor);
+              if (!element.strokeWidth) handleChange('strokeWidth', 2);
+            }}
+            onClose={() => setShowStrokeSpectrum(false)}
+            label={t('inspector.strokeColor') || 'Warna Garis'}
+            allowTransparent={false}
+          />
+        )}
 
         {/* Ketebalan Garis dengan Slider & User Input */}
         <div className="space-y-1.5">
