@@ -871,6 +871,395 @@ export async function exportToPowerPoint(project: DesignProject, slidesToExport?
           break;
         }
 
+        case 'radial-progress': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: el.fill ? { color: cleanHex(el.fill) } : { color: '0F172A' },
+            line: el.stroke ? { color: cleanHex(el.stroke), width: 1 } : { color: '334155', width: 1 },
+            rectRadius: 0.15,
+          });
+          const pct = Math.min(100, Math.max(0, parseInt(el.content || '78', 10) || 78));
+          slide.addText(`${pct}%`, {
+            x: posX,
+            y: posY + h * 0.15,
+            w: w,
+            h: h * 0.45,
+            fontSize: 24,
+            bold: true,
+            color: cleanHex(el.color || '#6366F1'),
+            align: 'center',
+            valign: 'middle',
+          });
+          if (el.subTitle) {
+            slide.addText(el.subTitle, {
+              x: posX + 0.1,
+              y: posY + h * 0.62,
+              w: Math.max(0.5, w - 0.2),
+              h: h * 0.3,
+              fontSize: 10,
+              bold: true,
+              color: 'CBD5E1',
+              align: 'center',
+              valign: 'top',
+            });
+          }
+          break;
+        }
+
+        case 'credit-card': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: el.fill ? { color: cleanHex(el.fill) } : { color: '4F46E5' },
+            line: { color: 'FFFFFF', width: 0.5 },
+            rectRadius: 0.15,
+          });
+          // Gold Chip
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX + 0.2,
+            y: posY + 0.2,
+            w: 0.4,
+            h: 0.28,
+            fill: { color: 'F59E0B' },
+            rectRadius: 0.05,
+          });
+          slide.addText('📶', {
+            x: posX + w - 0.6,
+            y: posY + 0.15,
+            w: 0.4,
+            h: 0.3,
+            fontSize: 12,
+            color: 'FFFFFF',
+            align: 'right',
+          });
+          slide.addText(el.content || '•••• •••• •••• 5892', {
+            x: posX + 0.2,
+            y: posY + h * 0.42,
+            w: w - 0.4,
+            h: 0.4,
+            fontSize: 14,
+            bold: true,
+            color: 'FFFFFF',
+            align: 'left',
+          });
+          slide.addText(`${el.subTitle || 'CARDHOLDER'}        ${el.value || '09/29'}`, {
+            x: posX + 0.2,
+            y: posY + h - 0.45,
+            w: w - 0.4,
+            h: 0.3,
+            fontSize: 9,
+            bold: true,
+            color: 'CBD5E1',
+            align: 'left',
+          });
+          break;
+        }
+
+        case 'kpi-gauge': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: el.fill ? { color: cleanHex(el.fill) } : { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.15,
+          });
+          slide.addText(el.content || '94', {
+            x: posX,
+            y: posY + 0.15,
+            w: w,
+            h: h * 0.45,
+            fontSize: 30,
+            bold: true,
+            color: '38BDF8',
+            align: 'center',
+            valign: 'middle',
+          });
+          slide.addText(el.subTitle || 'Skor Performa', {
+            x: posX,
+            y: posY + h * 0.55,
+            w: w,
+            h: 0.3,
+            fontSize: 11,
+            bold: true,
+            color: 'FFFFFF',
+            align: 'center',
+          });
+          slide.addText(`● ${el.value || 'Sangat Prima'}`, {
+            x: posX,
+            y: posY + h * 0.75,
+            w: w,
+            h: 0.25,
+            fontSize: 9,
+            color: '10B981',
+            align: 'center',
+          });
+          break;
+        }
+
+        case 'poll-card': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: el.fill ? { color: cleanHex(el.fill) } : { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          slide.addText(`📊 ${el.content || 'Pertanyaan Polling'}`, {
+            x: posX + 0.15,
+            y: posY + 0.1,
+            w: w - 0.3,
+            h: 0.35,
+            fontSize: 11,
+            bold: true,
+            color: 'FFFFFF',
+            align: 'left',
+          });
+          const opts = (el.subTitle || 'Opsi A (60%) | Opsi B (40%)').split('|').map((s: string) => s.trim()).filter(Boolean);
+          opts.forEach((opt: string, i: number) => {
+            const barY = posY + 0.45 + i * 0.4;
+            if (barY < posY + h - 0.3) {
+              slide.addShape(pptx.ShapeType.roundRect, {
+                x: posX + 0.15,
+                y: barY,
+                w: w - 0.3,
+                h: 0.32,
+                fill: { color: '1E293B' },
+                line: { color: '334155', width: 0.5 },
+                rectRadius: 0.08,
+              });
+              slide.addText(`${opt}   ✓`, {
+                x: posX + 0.25,
+                y: barY,
+                w: w - 0.5,
+                h: 0.32,
+                fontSize: 9,
+                color: 'E2E8F0',
+                valign: 'middle',
+              });
+            }
+          });
+          break;
+        }
+
+        case 'stepper': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: el.fill ? { color: cleanHex(el.fill) } : { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.1,
+          });
+          const steps = (el.content || '1. Akun | 2. Verifikasi | 3. Selesai').split('|').map((s: string) => s.trim()).filter(Boolean);
+          const stepW = (w - 0.4) / steps.length;
+          steps.forEach((st: string, i: number) => {
+            slide.addText(st, {
+              x: posX + 0.2 + i * stepW,
+              y: posY,
+              w: stepW,
+              h: h,
+              fontSize: 10,
+              bold: true,
+              color: i === 0 ? '6366F1' : 'CBD5E1',
+              align: 'center',
+              valign: 'middle',
+            });
+          });
+          break;
+        }
+
+        case 'browser-mockup': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0A0F1D' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          // Browser Header
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: 0.35,
+            fill: { color: '1E293B' },
+            rectRadius: 0.12,
+          });
+          slide.addText(`● ● ●   ${el.subTitle || 'https://designflow.app'}`, {
+            x: posX + 0.15,
+            y: posY,
+            w: w - 0.3,
+            h: 0.35,
+            fontSize: 9,
+            color: '94A3B8',
+            valign: 'middle',
+          });
+          slide.addText(el.content || 'Pratinjau Halaman Web', {
+            x: posX + 0.2,
+            y: posY + 0.4,
+            w: w - 0.4,
+            h: h - 0.5,
+            fontSize: 12,
+            color: 'CBD5E1',
+            align: 'center',
+            valign: 'middle',
+          });
+          break;
+        }
+
+        case 'toast-notification': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.15,
+          });
+          slide.addText(`✓  ${el.subTitle || 'Notifikasi'}: ${el.content || 'Berhasil'}`, {
+            x: posX + 0.15,
+            y: posY,
+            w: w - 0.3,
+            h: h,
+            fontSize: 10,
+            bold: true,
+            color: '34D399',
+            align: 'left',
+            valign: 'middle',
+          });
+          break;
+        }
+
+        case 'code-tabs': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0A0F1D' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          // Tab Header
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: 0.35,
+            fill: { color: '1E293B' },
+            rectRadius: 0.12,
+          });
+          const langs = (el.subTitle || 'TypeScript | Python | cURL').split('|').map((s: string) => s.trim()).filter(Boolean);
+          slide.addText(langs.join('    '), {
+            x: posX + 0.15,
+            y: posY,
+            w: w - 0.3,
+            h: 0.35,
+            fontSize: 9,
+            bold: true,
+            color: '818CF8',
+            valign: 'middle',
+          });
+          slide.addText(el.content || 'const client = new DesignFlowClient();', {
+            x: posX + 0.2,
+            y: posY + 0.4,
+            w: w - 0.4,
+            h: h - 0.5,
+            fontSize: 10,
+            color: 'C7D2FE',
+            valign: 'top',
+          });
+          break;
+        }
+
+        case 'audio-player': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.15,
+          });
+          slide.addText(`▶  ${el.subTitle || 'Audio Track'}  (${el.value || '02:18 / 05:40'})`, {
+            x: posX + 0.15,
+            y: posY,
+            w: w - 0.3,
+            h: h,
+            fontSize: 11,
+            bold: true,
+            color: '818CF8',
+            align: 'left',
+            valign: 'middle',
+          });
+          break;
+        }
+
+        case 'segmented-control': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          const opts = (el.content || 'Bulanan | Tahunan | Seumur Hidup').split('|').map((s: string) => s.trim()).filter(Boolean);
+          slide.addText(opts.join('   |   '), {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fontSize: 10,
+            bold: true,
+            color: 'E2E8F0',
+            align: 'center',
+            valign: 'middle',
+          });
+          break;
+        }
+
+        case 'avatar-stack': {
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: posX,
+            y: posY,
+            w: w,
+            h: h,
+            fill: { color: '0F172A' },
+            line: { color: '334155', width: 1 },
+            rectRadius: 0.12,
+          });
+          const names = (el.content || 'Alex | Maya | Budi | Sarah').split('|').map((s: string) => s.trim()).filter(Boolean);
+          const title = el.subTitle || 'Tim Desain';
+          slide.addText(`👥 [ ${names.slice(0, 3).join(', ')} ]  ${el.value || '+5'}  •  ${title}`, {
+            x: posX + 0.15,
+            y: posY,
+            w: w - 0.3,
+            h: h,
+            fontSize: 10,
+            bold: true,
+            color: 'CBD5E1',
+            align: 'left',
+            valign: 'middle',
+          });
+          break;
+        }
+
         case 'rect':
         default: {
           slide.addShape(pptx.ShapeType.roundRect, {

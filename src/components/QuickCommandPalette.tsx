@@ -638,6 +638,24 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
           }),
         ),
     },
+    {
+      id: "avatar-stack",
+      title: "Tumpukan Avatar Tim (Avatar Stack)",
+      subtitle: "Profil pengguna lingkaran overlapping dengan badge counter",
+      category: "Komponen Interaktif",
+      icon: <Users className="w-4 h-4 text-cyan-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("avatar-stack", "Tumpukan Avatar", 280, 56, {
+            content: "Alex | Maya | Budi | Sarah",
+            subTitle: "Tim Desain Produk",
+            value: "+5",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
     // Bentuk
     {
       id: "rect",

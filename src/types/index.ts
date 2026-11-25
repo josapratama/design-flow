@@ -140,7 +140,8 @@ export type ElementType =
   | "browser-mockup"
   | "stepper"
   | "code-tabs"
-  | "radial-progress";
+  | "radial-progress"
+  | "avatar-stack";
 
 export interface DesignElement {
   id: string;

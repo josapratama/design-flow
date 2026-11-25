@@ -506,6 +506,20 @@ ${fontLink}  <style>
             '</svg><div style="position:absolute;font-size:18px;font-weight:900;color:#fff;font-family:monospace;">' + pct + '%</div></div>' +
             (label ? '<span style="font-size:10px;font-weight:600;color:#cbd5e1;margin-top:4px;">' + label + '</span>' : '') +
             '</div>';
+        } else if (el.type === 'avatar-stack') {
+          const names = (el.content || 'Alex | Maya | Budi | Sarah').split('|').map(s => s.trim()).filter(Boolean);
+          const extra = escapeHtml(el.value || '+5');
+          const title = escapeHtml(el.subTitle || 'Tim Desain');
+          const cols = ['#6366f1', '#06b6d4', '#ec4899', '#10b981'];
+          const avatars = names.slice(0, 4).map((n, i) =>
+            '<div style="width:28px;height:28px;border-radius:9999px;border:2px solid #0f172a;background:' + cols[i % cols.length] + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:' + (i === 0 ? '0' : '-8px') + ';">' + escapeHtml(n.charAt(0)) + '</div>'
+          ).join('');
+          innerContent = '<div style="height:100%;padding:4px 12px;display:flex;align-items:center;gap:10px;">' +
+            '<div style="display:flex;align-items:center;">' + avatars +
+            (extra ? '<div style="width:28px;height:28px;border-radius:9999px;border:2px solid #0f172a;background:#1e293b;color:#cbd5e1;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;margin-left:-8px;">' + extra + '</div>' : '') +
+            '</div>' +
+            (title ? '<div style="font-size:11px;font-weight:700;color:#fff;">' + title + '</div>' : '') +
+            '</div>';
         } else if (el.type === 'audio-player') {
           innerContent = '<div style="height:100%;padding:6px 14px;display:flex;align-items:center;gap:10px;color:#ffffff;">' +
             '<div style="width:32px;height:32px;border-radius:9999px;background:#6366f1;display:flex;align-items:center;justify-content:center;font-size:12px;">▶</div>' +

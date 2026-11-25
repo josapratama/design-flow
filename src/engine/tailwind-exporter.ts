@@ -1051,6 +1051,35 @@ ${innerChart}
       </div>`;
     }
 
+    case "avatar-stack": {
+      const names = (el.content || "Alex | Maya | Budi | Sarah")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const extra = el.value || "+5";
+      const colors = ["#6366f1", "#06b6d4", "#ec4899", "#10b981"];
+      return `      {/* Avatar Stack Team: ${el.name} */}
+      <div 
+        className="absolute px-4 py-2 flex items-center gap-3 border border-slate-800 rounded-2xl select-none"
+        ${toStyleAttr({
+          ...getFillStyle(el.fill, "#0f172a"),
+          borderRadius: `${el.borderRadius || 14}px`,
+        })}
+      >
+        <div className="flex items-center -space-x-2">
+          ${names.slice(0, 4).map((n, i) => `
+          <div className="w-8 h-8 rounded-full border-2 border-slate-900 flex items-center justify-center text-xs font-bold text-white shadow-sm" style={{ backgroundColor: "${colors[i % colors.length]}" }}>
+            ${escapeJSX(n.charAt(0))}
+          </div>`).join("")}
+          ${extra ? `
+          <div className="w-8 h-8 rounded-full border-2 border-slate-900 bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shadow-sm">
+            ${escapeJSX(extra)}
+          </div>` : ""}
+        </div>
+        ${el.subTitle ? `<div className="text-xs font-bold text-white">${escapeJSX(el.subTitle)}</div>` : ""}
+      </div>`;
+    }
+
     case "rect":
     case "card":
     default: {

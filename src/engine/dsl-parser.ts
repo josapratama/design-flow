@@ -56,6 +56,7 @@ const ALL_ELEMENT_TYPES: ElementType[] = [
   "stepper",
   "code-tabs",
   "radial-progress",
+  "avatar-stack",
 ];
 
 const ELEMENT_REGEX = new RegExp(

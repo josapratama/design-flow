@@ -52,6 +52,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       title: 'Manipulasi & Edit Elemen',
       items: [
         { keys: ['Double-Click Teks'], description: 'Edit teks langsung pada kanvas (WYSIWYG)' },
+        { keys: ['Double-Click Interaktif'], description: 'Putar / ubah nilai komponen seketika (Toggle, Slider, Stepper, Radial KPI, Avatar)' },
         { keys: ['Ctrl', 'C'], description: 'Salin elemen ke clipboard antar-slide' },
         { keys: ['Ctrl', 'V'], description: 'Tempel elemen dari clipboard' },
         { keys: ['Ctrl', 'Alt', 'C'], description: 'Salin gaya visual elemen (Format Painter)' },
@@ -80,6 +81,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         { keys: ['Panah'], description: 'Geser posisi elemen 1 piksel' },
         { keys: ['Shift', 'Panah'], description: 'Geser posisi elemen 10 piksel' },
         { keys: ['Marquee Drag'], description: 'Pilih banyak elemen sekaligus di background' },
+        { keys: ['Multi-Seleksi (2+)'], description: 'Tampilkan Floating Alignment Bar (Rata Kiri/Tengah/Kanan, Distribute, Grup)' },
       ],
     },
     {
@@ -93,6 +95,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         { keys: ['Ctrl', 'Z'], description: 'Urungkan tindakan terakhir (Undo)' },
         { keys: ['Ctrl', 'Y'], description: 'Ulangi tindakan (Redo)' },
         { keys: ['L'], description: 'Nyalakan / Matikan Laser Pointer saat presentasi' },
+        { keys: ['S'], description: 'Nyalakan / Matikan Spotlight Mode (Sorot fokus bundar kursor)' },
         { keys: ['P'], description: 'Nyalakan / Matikan Alat Pena Coretan (Doodle Annotation)' },
         { keys: ['Kuas (2/4/8px)'], description: 'Pilih ketebalan garis kuas pena coretan saat presentasi' },
         { keys: ['U'], description: 'Batalkan coretan pena terakhir (Undo Stroke)' },

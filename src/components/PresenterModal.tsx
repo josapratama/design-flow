@@ -884,6 +884,14 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   const isHudHidden = isControlsIdle && !isLaserActive && !isPenActive && !livePoll.isOpen;
 
+  // Smart Presenter Pacing Calculation
+  const totalTargetSeconds = targetMinutes > 0 ? targetMinutes * 60 : Math.max(1, slides.length) * 90;
+  const currentSlideTargetSec = Math.round(totalTargetSeconds * ((currentIndex + 1) / Math.max(1, slides.length)));
+  const paceDifference = secondsElapsed - currentSlideTargetSec;
+  const paceStatus: 'on_track' | 'warning' | 'behind' =
+    paceDifference > 30 ? 'behind' : paceDifference > 0 ? 'warning' : 'on_track';
+  const pacePercentage = Math.min(100, Math.max(0, (secondsElapsed / totalTargetSeconds) * 100));
+
   return (
     <div
       className={`fixed inset-0 z-50 df-presenter-stage ${
@@ -895,6 +903,23 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       }`}
       style={{ backgroundColor: stageColor }}
     >
+      {/* Smart Presenter Pacing Progress Bar */}
+      <div
+        className="w-full h-1 bg-slate-900/60 relative z-50 overflow-hidden"
+        title={`Pacing: ${paceStatus === 'behind' ? 'Tertinggal (>30 dtk)' : paceStatus === 'warning' ? 'Mendekati batas alokasi slide' : 'Tepat Waktu'}`}
+      >
+        <div
+          className={`h-full transition-all duration-500 ease-out ${
+            paceStatus === 'behind'
+              ? 'bg-rose-500 animate-pulse'
+              : paceStatus === 'warning'
+                ? 'bg-amber-400'
+                : 'bg-emerald-500'
+          }`}
+          style={{ width: `${pacePercentage}%` }}
+        />
+      </div>
+
       {/* Top Bar */}
       <PresenterTopBar
         isHidden={isHudHidden}
@@ -1183,6 +1208,18 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                                 [effectiveEl.id]: {
                                   ...prev[effectiveEl.id],
                                   value: '✓ Pilihan Tercatat • ' + (effectiveEl.value || '1.248 responden'),
+                                },
+                              }));
+                            } else if (effectiveEl.type === 'avatar-stack') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              const extra = effectiveEl.value || '+12';
+                              const nextExtra = extra === '+12' ? '+18' : extra === '+18' ? '+99' : '+12';
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: {
+                                  ...prev[effectiveEl.id],
+                                  value: nextExtra,
                                 },
                               }));
                             }

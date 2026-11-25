@@ -293,6 +293,18 @@ export const ArtboardRenderer = forwardRef<
                     const steps = [25, 50, 75, 90, 100];
                     const nextIdx = (steps.findIndex((s) => s >= cur) + 1) % steps.length;
                     onUpdateElement(element.id, { content: String(steps[nextIdx]) });
+                  } else if (element.type === "avatar-stack") {
+                    soundEffects.playClick();
+                    const presets = [
+                      { content: "Alex | Maya | Budi | Sarah", value: "+5" },
+                      { content: "Budi | Citra | Dani", value: "+2" },
+                      { content: "Yoga | Putri | Reza | Nadia | Dimas", value: "+8" },
+                      { content: "Rian | Dina", value: "+1" },
+                    ];
+                    const curContent = element.content || presets[0].content;
+                    const curIdx = presets.findIndex((p) => p.content === curContent);
+                    const nextPreset = presets[(curIdx + 1) % presets.length];
+                    onUpdateElement(element.id, { content: nextPreset.content, value: nextPreset.value });
                   }
                 }}
               >

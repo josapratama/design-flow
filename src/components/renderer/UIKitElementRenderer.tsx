@@ -1465,6 +1465,59 @@ async function processPipeline(input: Tensor) {
       );
     }
 
+    case "avatar-stack": {
+      const names = (content || "Alex | Maya | Budi | Sarah")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const extraCount = value || "+5";
+      const colors = ["#6366f1", "#06b6d4", "#ec4899", "#10b981", "#f59e0b"];
+
+      return (
+        <div
+          className={`w-full h-full px-3 py-2 flex items-center gap-3 border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#1e293b"),
+          }}
+        >
+          <div className="flex items-center -space-x-2.5 shrink-0">
+            {names.slice(0, 4).map((name, idx) => {
+              const initial = name.charAt(0).toUpperCase() || "U";
+              const bg = colors[idx % colors.length];
+              return (
+                <div
+                  key={idx}
+                  title={name}
+                  className="relative w-8 h-8 rounded-full border-2 border-slate-900 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/10"
+                  style={{ backgroundColor: bg }}
+                >
+                  {initial}
+                  {idx === 0 && (
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-slate-900" />
+                  )}
+                </div>
+              );
+            })}
+            {extraCount && (
+              <div className="w-8 h-8 rounded-full border-2 border-slate-900 bg-slate-800 text-slate-300 flex items-center justify-center text-[10px] font-bold shadow-sm ring-1 ring-white/10">
+                {extraCount}
+              </div>
+            )}
+          </div>
+          {subTitle && (
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs font-bold text-white truncate">{subTitle}</span>
+              <span className="text-[10px] text-slate-400 truncate">
+                {names.length} Kontributor Aktif
+              </span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     default:
       return null;
   }

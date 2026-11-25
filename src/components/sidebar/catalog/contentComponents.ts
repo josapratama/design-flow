@@ -663,6 +663,25 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
           }),
         ),
     },
+    {
+      id: "avatar-stack-team",
+      cat: "social",
+      name: "Tumpukan Avatar Tim",
+      desc: "Overlapping user avatars & counter badge",
+      icon: Users,
+      color: "text-indigo-400",
+      action: () =>
+        add(
+          base("avatar-stack", "Tumpukan Avatar", 280, 56, {
+            content: "Alex | Maya | Budi | Sarah",
+            subTitle: "Tim Desain Produk",
+            value: "+5",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
 
   ];
 }

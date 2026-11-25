@@ -1537,6 +1537,76 @@ export const SpecialComponentsSection: React.FC<
         </div>
       )}
 
+      {/* Pengaturan Khusus Avatar Stack */}
+      {element.type === "avatar-stack" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider block">
+              Pengaturan Tumpukan Avatar Tim
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                const presets = [
+                  "Budi | Citra | Dani | Eka",
+                  "Alex | Maya | Kevin | Sarah",
+                  "Rian | Dina | Fauzan",
+                  "Yoga | Putri | Reza | Nadia | Dimas",
+                ];
+                const rnd = presets[Math.floor(Math.random() * presets.length)];
+                handleChange("content", rnd);
+              }}
+              title="Acak nama anggota tim"
+              className="px-2 py-0.5 rounded text-[10px] bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 flex items-center gap-1 transition-colors"
+            >
+              <span>🎲</span>
+              <span>Acak</span>
+            </button>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Daftar Nama Anggota (Pisahkan dengan tanda pipa "|")
+            </label>
+            <input
+              type="text"
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="Alex | Maya | Budi | Sarah"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1">
+                Badge Tambahan
+              </label>
+              <input
+                type="text"
+                value={element.value || "+5"}
+                onChange={(e) => handleChange("value", e.target.value)}
+                placeholder="+5"
+                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-mono"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1">
+                Judul Kelompok
+              </label>
+              <input
+                type="text"
+                value={element.subTitle || ""}
+                onChange={(e) => handleChange("subTitle", e.target.value)}
+                placeholder="Tim Inti Produk"
+                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Generic Figma-style explode for other compound UI-Kit components */}
       {onExplodeElement && isExplodable(element.type) && (
         <div className="space-y-1 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">

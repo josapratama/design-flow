@@ -44,6 +44,7 @@ const UIKIT_TYPES = new Set([
   'stepper',
   'code-tabs',
   'radial-progress',
+  'avatar-stack',
 ]);
 
 export const ElementRenderer: React.FC<ElementRendererProps> = ({ element, isThumbnail = false }) => {
