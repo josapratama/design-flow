@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "../../../i18n/PolyglotContext";
 import { Palette } from "lucide-react";
 import { Slide } from "../../../types";
+import { CanvaColorPicker } from "../../common/CanvaColorPicker";
 
 interface SlideGlobalColorReplaceSectionProps {
   activeSlide: Slide;
@@ -74,20 +75,14 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
             <span className="text-[9px] text-slate-500 dark:text-slate-400 block mb-1">
               {t("inspector.replaceWith")}
             </span>
-            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1">
-              <input
-                type="color"
-                value={globalColorTo}
-                onChange={(e) => setGlobalColorTo(e.target.value)}
-                className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent shrink-0"
-              />
-              <input
-                type="text"
-                value={globalColorTo}
-                onChange={(e) => setGlobalColorTo(e.target.value)}
-                className="w-full bg-transparent text-[10px] font-mono text-slate-800 dark:text-slate-200 outline-none uppercase"
-              />
-            </div>
+            <CanvaColorPicker
+              value={globalColorTo}
+              onChange={(c) => setGlobalColorTo(c)}
+              documentColors={documentColors}
+              allowTransparent={false}
+              label={t("inspector.replaceWith") || "Warna Baru"}
+              showToast={showToast}
+            />
           </div>
           <button
             type="button"

@@ -1,9 +1,9 @@
 import React from "react";
 import { useTranslation } from "../../../i18n/PolyglotContext";
-import { Pipette, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { DesignElement, Slide } from "../../../types";
 import { evaluateContrast } from "../../../utils/colorContrast";
-import { getColorName } from "../../../utils/colorNames";
+import { CanvaColorPicker } from "../../common/CanvaColorPicker";
 
 interface ColorFillSectionProps {
   element: DesignElement;
@@ -37,14 +37,6 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
     (element.opacity !== undefined ? element.opacity : 1) * 100,
   );
 
-  const onEyedropperClick = (field: "fill" | "color" | "stroke") => {
-    showToast(
-      t("inspector.eyedropperActiveToast") ||
-        "💡 Arahkan kursor dan klik pada bagian kanvas/layar untuk mengambil warna.",
-    );
-    handleEyeDropper(field);
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -56,145 +48,44 @@ export const ColorFillSection: React.FC<ColorFillSectionProps> = ({
       <div className="grid grid-cols-2 gap-2">
         {/* Fill Color */}
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              {t("inspector.fillColor") || "Warna Isi (Fill)"}
-            </label>
-            <button
-              type="button"
-              onClick={() => onEyedropperClick("fill")}
-              title={
-                t("inspector.eyedropperTooltip") ||
-                "Ambil warna dari layar (Pipet Eyedropper)"
-              }
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded transition-colors"
-            >
-              <Pipette className="w-3 h-3" />
-            </button>
-          </div>
-          <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-2 py-1">
-            <input
-              type="color"
-              value={
-                element.fill && element.fill.startsWith("#")
-                  ? element.fill
-                  : "#1e293b"
-              }
-              onChange={(e) => handleChange("fill", e.target.value)}
-              className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent shrink-0"
-            />
-            <span className="text-[11px] font-mono text-slate-800 dark:text-slate-200 truncate">
-              {element.fill
-                ? element.fill.includes("gradient")
-                  ? "Gradasi"
-                  : `${getColorName(element.fill)} (${element.fill})`
-                : "transparent"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-            {[
-              "#4f46e5",
-              "#0284c7",
-              "#059669",
-              "#e11d48",
-              "#d97706",
-              "#1e293b",
-              "transparent",
-            ].map((sw) => (
-              <button
-                key={sw}
-                type="button"
-                onClick={() => handleChange("fill", sw)}
-                title={
-                  sw === "transparent"
-                    ? "Transparan (Tanpa Isi)"
-                    : `Pilih warna ${getColorName(sw)} (${sw})`
-                }
-                className={`w-4 h-4 rounded border transition-all ${
-                  element.fill === sw
-                    ? "border-indigo-500 scale-110 shadow-xs ring-1 ring-indigo-400"
-                    : "border-slate-300 dark:border-slate-700 hover:scale-105"
-                }`}
-                style={{
-                  backgroundColor: sw === "transparent" ? "transparent" : sw,
-                  backgroundImage:
-                    sw === "transparent"
-                      ? "linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%)"
-                      : undefined,
-                  backgroundSize: "6px 6px",
-                }}
-              />
-            ))}
-          </div>
+          <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block mb-1">
+            {t("inspector.fillColor") || "Warna Isi (Fill)"}
+          </label>
+          <CanvaColorPicker
+            value={element.fill || "transparent"}
+            onChange={(c) => handleChange("fill", c)}
+            documentColors={documentColors}
+            allowTransparent={true}
+            label={t("inspector.fillColor") || "Warna Isi (Fill)"}
+            showToast={showToast}
+          />
         </div>
 
         {/* Text Color */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-1">
-              <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                {t("inspector.textColor") || "Warna Teks"}
-              </label>
-              <span
-                className={`text-[8px] px-1 py-0.2 rounded border font-mono font-bold ${
-                  contrast.level === "AAA" || contrast.level === "AA"
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                    : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
-                }`}
-                title={`Kontras WCAG: ${contrast.ratio}:1 (${contrast.label})`}
-              >
-                {contrast.level}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onEyedropperClick("color")}
-              title={
-                t("inspector.eyedropperTooltip") ||
-                "Ambil warna dari layar (Pipet Eyedropper)"
-              }
-              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded transition-colors"
+            <label className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+              {t("inspector.textColor") || "Warna Teks"}
+            </label>
+            <span
+              className={`text-[8px] px-1 py-0.2 rounded border font-mono font-bold ${
+                contrast.level === "AAA" || contrast.level === "AA"
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+              }`}
+              title={`Kontras WCAG: ${contrast.ratio}:1 (${contrast.label})`}
             >
-              <Pipette className="w-3 h-3" />
-            </button>
-          </div>
-          <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-2 py-1">
-            <input
-              type="color"
-              value={element.color || "#ffffff"}
-              onChange={(e) => handleChange("color", e.target.value)}
-              className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent shrink-0"
-            />
-            <span className="text-[11px] font-mono text-slate-800 dark:text-slate-200 truncate">
-              {element.color || "#ffffff"}
+              {contrast.level}
             </span>
           </div>
-
-          <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-            {[
-              "#ffffff",
-              "#f8fafc",
-              "#cbd5e1",
-              "#94a3b8",
-              "#6366f1",
-              "#38bdf8",
-              "#34d399",
-            ].map((sw) => (
-              <button
-                key={sw}
-                type="button"
-                onClick={() => handleChange("color", sw)}
-                title={`Pilih warna teks ${getColorName(sw)} (${sw})`}
-                className={`w-4 h-4 rounded border transition-all ${
-                  element.color === sw
-                    ? "border-indigo-500 scale-110 shadow-xs ring-1 ring-indigo-400"
-                    : "border-slate-300 dark:border-slate-700 hover:scale-105"
-                }`}
-                style={{ backgroundColor: sw }}
-              />
-            ))}
-          </div>
+          <CanvaColorPicker
+            value={element.color || "#ffffff"}
+            onChange={(c) => handleChange("color", c)}
+            documentColors={documentColors}
+            allowTransparent={false}
+            label={t("inspector.textColor") || "Warna Teks"}
+            showToast={showToast}
+          />
         </div>
       </div>
 

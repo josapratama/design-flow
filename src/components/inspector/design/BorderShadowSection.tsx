@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from '../../../i18n/PolyglotContext';
-import { Pipette, ShieldAlert, Sparkles } from 'lucide-react';
+import { ShieldAlert, Sparkles } from 'lucide-react';
 import { DesignElement } from '../../../types';
+import { CanvaColorPicker } from '../../common/CanvaColorPicker';
 
 interface BorderShadowSectionProps {
   element: DesignElement;
@@ -100,42 +101,18 @@ export const BorderShadowSection: React.FC<BorderShadowSectionProps> = ({
         {/* Baris Warna & Gaya Garis */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                {t('inspector.strokeColor') || 'Warna Garis'}
-              </span>
-              <button
-                type="button"
-                onClick={() => handleEyeDropper('stroke')}
-                title={t('inspector.pickColorEyedropper') || 'Ambil warna dari layar'}
-                className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded transition-colors"
-              >
-                <Pipette className="w-3 h-3" />
-              </button>
-            </div>
-            <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus-within:border-indigo-500 rounded-lg px-2 py-1">
-              <input
-                type="color"
-                value={element.stroke && element.stroke.startsWith('#') ? element.stroke : '#6366f1'}
-                onChange={(e) => {
-                  handleChange('stroke', e.target.value);
-                  if (!element.strokeWidth) handleChange('strokeWidth', 2);
-                }}
-                className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent shrink-0"
-              />
-              <input
-                type="text"
-                value={element.stroke || ''}
-                placeholder="#6366F1"
-                maxLength={25}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  handleChange('stroke', val ? val : undefined);
-                  if (val && !element.strokeWidth) handleChange('strokeWidth', 2);
-                }}
-                className="w-full bg-transparent text-[11px] font-mono text-slate-900 dark:text-slate-100 outline-none uppercase placeholder:normal-case placeholder:text-slate-400"
-              />
-            </div>
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1 font-medium">
+              {t('inspector.strokeColor') || 'Warna Garis'}
+            </span>
+            <CanvaColorPicker
+              value={element.stroke && element.stroke.startsWith('#') ? element.stroke : '#6366f1'}
+              onChange={(newColor) => {
+                handleChange('stroke', newColor);
+                if (!element.strokeWidth) handleChange('strokeWidth', 2);
+              }}
+              allowTransparent={false}
+              label={t('inspector.strokeColor') || 'Warna Garis'}
+            />
           </div>
 
           <div>

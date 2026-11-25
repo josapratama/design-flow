@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useTranslation } from "../../../i18n/PolyglotContext";
 import {
   Palette,
@@ -15,6 +15,7 @@ import {
   ExtractedPalette,
 } from "../../../utils/paletteExtractor";
 import { evaluateContrast } from "../../../utils/colorContrast";
+import { CanvaColorPicker } from "../../common/CanvaColorPicker";
 
 interface SlideBackgroundSectionProps {
   activeSlide: Slide;
@@ -138,6 +139,20 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
   const slideBgHex = activeSlide.background.startsWith("#")
     ? activeSlide.background
     : "#0f172a";
+
+  const slideDocumentColors = useMemo(() => {
+    const set = new Set<string>();
+    if (activeSlide.background && activeSlide.background.startsWith("#")) {
+      set.add(activeSlide.background);
+    }
+    activeSlide.elements?.forEach((el) => {
+      if (el.fill && el.fill.startsWith("#") && el.fill !== "transparent") set.add(el.fill);
+      if (el.color && el.color.startsWith("#")) set.add(el.color);
+      if (el.stroke && el.stroke.startsWith("#")) set.add(el.stroke);
+    });
+    return Array.from(set);
+  }, [activeSlide]);
+
   const textTypes = new Set([
     "heading",
     "text",
@@ -200,23 +215,20 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
         <span>{t("inspector.backgroundColor")}</span>
       </span>
 
-      <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1">
-        <input
-          type="color"
-          value={
-            activeSlide.background.startsWith("#")
-              ? activeSlide.background
-              : "#090d16"
-          }
-          onChange={(e) =>
-            onUpdateSlide(activeSlide.id, { background: e.target.value })
-          }
-          className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
-        />
-        <span className="text-xs font-mono text-slate-700 dark:text-slate-300 flex-1 truncate">
-          {activeSlide.background}
-        </span>
-      </div>
+      <CanvaColorPicker
+        value={
+          activeSlide.background.startsWith("#")
+            ? activeSlide.background
+            : "#090d16"
+        }
+        onChange={(newBg) =>
+          onUpdateSlide(activeSlide.id, { background: newBg })
+        }
+        documentColors={slideDocumentColors}
+        allowTransparent={false}
+        label={t("inspector.backgroundColor") || "Warna Latar"}
+        showToast={showToast}
+      />
 
       {/* Quick Palette Swatches */}
       <div className="flex items-center flex-wrap gap-2 pt-1">
