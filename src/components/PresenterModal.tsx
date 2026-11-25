@@ -247,6 +247,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setBlankMode(event.data.mode);
       } else if (event.data?.type === 'REACTION' && event.data.emoji) {
         triggerFloatingReaction(event.data.emoji);
+        soundEffects.playPop();
       }
     };
 
@@ -428,7 +429,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       timer = setInterval(() => {
         setAutoPlayRemaining(prev => {
           if (prev <= 1) {
-            goToNext();
+            if (currentIndex >= slides.length - 1) {
+              goToSlide(0);
+            } else {
+              goToNext();
+            }
             return autoPlayInterval;
           }
           return prev - 1;
@@ -1376,6 +1381,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               setShowHelpOverlay={setShowHelpOverlay}
               isPollOpen={livePoll.isOpen}
               onTogglePoll={() => handleUpdatePoll({ ...livePoll, isOpen: !livePoll.isOpen })}
+              isAutoPlay={isAutoPlay}
+              onToggleAutoPlay={() => setIsAutoPlay(!isAutoPlay)}
+              autoPlayRemaining={autoPlayRemaining}
             />
           </div>
 

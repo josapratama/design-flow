@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
-import { ChevronLeft, ChevronRight, LayoutGrid, PartyPopper, Smile, HelpCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, PartyPopper, Smile, HelpCircle, Play, Pause } from 'lucide-react';
 
 interface PresenterFloatingHudProps {
   isHidden: boolean;
@@ -18,6 +18,9 @@ interface PresenterFloatingHudProps {
   setShowHelpOverlay: (show: boolean) => void;
   isPollOpen: boolean;
   onTogglePoll: () => void;
+  isAutoPlay?: boolean;
+  onToggleAutoPlay?: () => void;
+  autoPlayRemaining?: number;
 }
 
 export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
@@ -36,6 +39,9 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
   setShowHelpOverlay,
   isPollOpen,
   onTogglePoll,
+  isAutoPlay = false,
+  onToggleAutoPlay,
+  autoPlayRemaining = 5,
 }) => {
   const { t } = useTranslation();
   return (
@@ -87,6 +93,28 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
       >
         <PartyPopper className="w-4 h-4" />
       </button>
+
+      {/* Auto-Play Kiosk Button */}
+      {onToggleAutoPlay && (
+        <button
+          onClick={onToggleAutoPlay}
+          title={isAutoPlay ? `Hentikan Putar Otomatis (${autoPlayRemaining}s)` : "Mulai Putar Otomatis (Kiosk Mode)"}
+          className={`flex items-center gap-1 px-2 py-1 rounded-xl text-xs font-semibold transition-colors ${
+            isAutoPlay
+              ? "bg-emerald-600/30 text-emerald-300 border border-emerald-500/50 shadow"
+              : "hover:bg-slate-800 text-slate-400 hover:text-white"
+          }`}
+        >
+          {isAutoPlay ? (
+            <>
+              <Pause className="w-3.5 h-3.5" />
+              <span className="font-mono text-[10px]">{autoPlayRemaining}s</span>
+            </>
+          ) : (
+            <Play className="w-3.5 h-3.5" />
+          )}
+        </button>
+      )}
 
       {/* Audience Reaction Button with Popover */}
       <div ref={reactionMenuRef} className="relative">

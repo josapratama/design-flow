@@ -20,6 +20,12 @@ interface SlideCanvasInspectorProps {
     cardFill: string;
     textColor: string;
   }) => void;
+  onApplyThemeToAllSlides?: (theme: {
+    background: string;
+    primaryAccent: string;
+    cardFill: string;
+    textColor: string;
+  }) => void;
   onInvertSlideTheme?: () => void;
   onReplaceColorInProject?: (fromColor: string, toColor: string) => number;
   showToast: (msg: string) => void;
@@ -31,6 +37,7 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   onUpdateSlide,
   onUpdateSlideElements,
   onApplySlideTheme,
+  onApplyThemeToAllSlides,
   onInvertSlideTheme,
   onReplaceColorInProject,
   showToast,
@@ -85,6 +92,9 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
         {/* Global Color Replace across Project */}
         <SlideGlobalColorReplaceSection
           activeSlide={activeSlide}
+          slides={slides}
+          onApplySlideTheme={onApplySlideTheme}
+          onApplyThemeToAllSlides={onApplyThemeToAllSlides}
           onReplaceColorInProject={onReplaceColorInProject}
           showToast={showToast}
         />

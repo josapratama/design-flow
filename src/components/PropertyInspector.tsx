@@ -46,6 +46,12 @@ interface PropertyInspectorProps {
     cardFill: string;
     textColor: string;
   }) => void;
+  onApplyThemeToAllSlides?: (theme: {
+    background: string;
+    primaryAccent: string;
+    cardFill: string;
+    textColor: string;
+  }) => void;
   onInvertSlideTheme?: () => void;
   onToggleLock?: (elementId: string) => void;
   onToggleHide?: (elementId: string) => void;
@@ -81,6 +87,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   onTidyUpElements,
   onBatchUpdateElements,
   onApplySlideTheme,
+  onApplyThemeToAllSlides,
   onInvertSlideTheme,
   onToggleLock,
   onToggleHide,
@@ -402,6 +409,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         slides={slides}
         onUpdateSlide={onUpdateSlide}
         onApplySlideTheme={onApplySlideTheme}
+        onApplyThemeToAllSlides={onApplyThemeToAllSlides}
         onInvertSlideTheme={onInvertSlideTheme}
         onReplaceColorInProject={onReplaceColorInProject}
         onUpdateSlideElements={onUpdateSlideElements}

@@ -115,6 +115,7 @@ export default function App() {
     batchUpdateSlideTransitions,
     resetProjectToDefault,
     applyThemeToActiveSlide,
+    applyThemeToAllSlides,
     invertActiveSlideTheme,
     updateActiveSlideElements,
   } = useDesignStore();
@@ -1198,6 +1199,7 @@ export default function App() {
               onTidyUpElements={tidyUpSelectedElements}
               onBatchUpdateElements={updateSelectedElements}
               onApplySlideTheme={applyThemeToActiveSlide}
+              onApplyThemeToAllSlides={applyThemeToAllSlides}
               onInvertSlideTheme={invertActiveSlideTheme}
               onApplyAutoLayout={(config: AutoLayoutConfig) => {
                 if (selectedElements.length < 2) return;

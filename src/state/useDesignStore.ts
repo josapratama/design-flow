@@ -1344,6 +1344,54 @@ export function useDesignStore() {
     [project.slides, pushHistory],
   );
 
+  // Apply a unified color theme across ALL slides in the project
+  const applyThemeToAllSlides = useCallback(
+    (theme: {
+      background: string;
+      primaryAccent: string;
+      cardFill: string;
+      textColor: string;
+    }) => {
+      pushHistory(project.slides);
+      setProject((prev) => {
+        const newSlides = prev.slides.map((slide) => {
+          const newElements = slide.elements.map((el) => {
+            const updated = { ...el };
+            if (
+              ["button", "metric-card", "badge-shape", "chart"].includes(
+                el.type,
+              )
+            ) {
+              updated.fill = theme.primaryAccent;
+            } else if (["card", "rect"].includes(el.type)) {
+              updated.fill = theme.cardFill;
+            }
+            if (["heading"].includes(el.type)) {
+              updated.color =
+                theme.textColor.startsWith("#f") ||
+                theme.textColor.startsWith("#a") ||
+                theme.textColor.startsWith("#b") ||
+                theme.textColor.startsWith("#c") ||
+                theme.textColor === "#ffffff"
+                  ? "#ffffff"
+                  : "#0f172a";
+            } else if (["text", "quote"].includes(el.type)) {
+              updated.color = theme.textColor;
+            }
+            return updated;
+          });
+          return {
+            ...slide,
+            background: theme.background,
+            elements: newElements,
+          };
+        });
+        return { ...prev, slides: newSlides };
+      });
+    },
+    [project.slides, pushHistory],
+  );
+
   // Invert active slide background & element colors (Dark ⇄ Light)
   const invertActiveSlideTheme = useCallback(() => {
     if (!activeSlide) return;
@@ -1515,6 +1563,7 @@ export function useDesignStore() {
     batchUpdateSlideTransitions,
     resetProjectToDefault,
     applyThemeToActiveSlide,
+    applyThemeToAllSlides,
     invertActiveSlideTheme,
   };
 }
