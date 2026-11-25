@@ -359,6 +359,41 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
           </div>
         </div>
 
+        {/* Transformasi Huruf (Text Transform) */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+            <span>{t("inspector.textTransform") || "Kapitalisasi"}</span>
+            <span className="font-mono text-[9px] text-indigo-500 dark:text-indigo-400 font-bold uppercase">
+              {element.textTransform || "none"}
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-0.5">
+            {[
+              { id: "none", label: "Aa", desc: t("inspector.textTransformNone") || "Sesuai teks asli" },
+              { id: "uppercase", label: "AA", desc: t("inspector.textTransformUpper") || "UPPERCASE" },
+              { id: "lowercase", label: "aa", desc: t("inspector.textTransformLower") || "lowercase" },
+              { id: "capitalize", label: "Ab", desc: t("inspector.textTransformTitle") || "Capitalize (Title Case)" },
+            ].map((opt) => {
+              const active = (element.textTransform || "none") === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleChange("textTransform", opt.id)}
+                  title={opt.desc}
+                  className={`py-1 rounded text-[11px] font-mono font-bold transition-all ${
+                    active
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Spasi Huruf & Tinggi Baris Slider */}
         <div className="grid grid-cols-2 gap-3 pt-1">
           {/* Letter Spacing */}

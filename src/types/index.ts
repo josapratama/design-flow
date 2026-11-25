@@ -219,6 +219,7 @@ export interface DesignElement {
 
   // Interactive Prototyping Link
   linkToSlideId?: string; // Links to another slide on click during presentation
+  linkUrl?: string; // Links to an external URL (web link) on click
 
   // Chart specifics
   chartType?: "bar" | "line" | "donut";
