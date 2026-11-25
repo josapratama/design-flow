@@ -1,0 +1,9 @@
+{
+  "name": "designflow-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --watch index.ts",
+    "start": "bun run index.ts"
+  }
+}
