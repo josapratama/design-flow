@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from '../i18n/PolyglotContext';
 import { useTheme } from '../theme/ThemeContext';
-import { Slide } from '../types';
+import { Slide, DesignElement } from '../types';
 import { ElementRenderer } from './ElementRenderer';
 import { getSlideBackground } from '../utils/slideStyle';
 import confetti from 'canvas-confetti';
@@ -139,6 +139,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     width: 0,
     height: 0,
   });
+  const [liveInteractiveOverrides, setLiveInteractiveOverrides] = useState<Record<string, Partial<DesignElement>>>({});
 
   const resetIdleTimer = useCallback(() => {
     setIsControlsIdle(false);
@@ -1098,43 +1099,115 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                     .slice()
                     .filter(el => !el.hidden)
                     .sort((a, b) => a.zIndex - b.zIndex)
-                    .map(el => (
-                      <div
-                        key={el.id}
-                        className={`absolute ${
-                          el.linkToSlideId && !isPenActive
-                            ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm'
-                            : ''
-                        }`}
-                        onClick={() => {
-                          if (!isPenActive && el.linkToSlideId) {
-                            const targetIdx = slides.findIndex(s => s.id === el.linkToSlideId);
-                            if (targetIdx !== -1 && targetIdx !== currentIndex) {
-                              protoHistoryRef.current.push(currentIndex);
-                              goToSlide(targetIdx);
+                    .map(el => {
+                      const effectiveEl = { ...el, ...(liveInteractiveOverrides[el.id] || {}) };
+                      const isInteractiveLive = [
+                        'toggle',
+                        'segmented-control',
+                        'code-tabs',
+                        'audio-player',
+                        'poll-card',
+                      ].includes(effectiveEl.type);
+
+                      return (
+                        <div
+                          key={effectiveEl.id}
+                          className={`absolute ${
+                            effectiveEl.linkToSlideId && !isPenActive
+                              ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm'
+                              : isInteractiveLive && !isPenActive
+                                ? 'cursor-pointer hover:ring-1 hover:ring-indigo-400/50 transition-all'
+                                : ''
+                          }`}
+                          onClick={(e) => {
+                            if (isPenActive) return;
+                            if (effectiveEl.linkToSlideId) {
+                              const targetIdx = slides.findIndex(s => s.id === effectiveEl.linkToSlideId);
+                              if (targetIdx !== -1 && targetIdx !== currentIndex) {
+                                protoHistoryRef.current.push(currentIndex);
+                                goToSlide(targetIdx);
+                              }
+                              return;
                             }
-                          }
-                        }}
-                        style={{
-                          left: `${el.x}px`,
-                          top: `${el.y}px`,
-                          width: `${el.width}px`,
-                          height: `${el.height}px`,
-                          zIndex: el.zIndex,
-                          transform:
-                            [
-                              el.rotation ? `rotate(${el.rotation}deg)` : '',
-                              el.flipX ? 'scaleX(-1)' : '',
-                              el.flipY ? 'scaleY(-1)' : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' ') || undefined,
-                          opacity: el.opacity !== undefined ? el.opacity : 1,
-                        }}
-                      >
-                        <ElementRenderer element={el} isSelected={false} />
-                      </div>
-                    ));
+
+                            // Live Prototyping Interactions
+                            if (effectiveEl.type === 'toggle') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              const nextState = effectiveEl.content === 'off' ? 'on' : 'off';
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: { ...prev[effectiveEl.id], content: nextState },
+                              }));
+                            } else if (effectiveEl.type === 'segmented-control') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              const opts = (effectiveEl.content || 'Bulanan | Tahunan | Seumur Hidup')
+                                .split('|')
+                                .map((s: string) => s.trim())
+                                .filter(Boolean);
+                              const curIdx = opts.indexOf(effectiveEl.value || opts[0]);
+                              const nextOpt = opts[(curIdx + 1) % opts.length];
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: { ...prev[effectiveEl.id], value: nextOpt },
+                              }));
+                            } else if (effectiveEl.type === 'code-tabs') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              const langs = (effectiveEl.subTitle || 'TypeScript | Python | cURL')
+                                .split('|')
+                                .map((s: string) => s.trim())
+                                .filter(Boolean);
+                              const curIdx = langs.indexOf(effectiveEl.value || langs[0]);
+                              const nextLang = langs[(curIdx + 1) % langs.length];
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: { ...prev[effectiveEl.id], value: nextLang },
+                              }));
+                            } else if (effectiveEl.type === 'audio-player') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: {
+                                  ...prev[effectiveEl.id],
+                                  value: prev[effectiveEl.id]?.value === 'Playing' ? '02:18 / 05:40' : 'Playing',
+                                },
+                              }));
+                            } else if (effectiveEl.type === 'poll-card') {
+                              e.stopPropagation();
+                              soundEffects.playClick();
+                              setLiveInteractiveOverrides(prev => ({
+                                ...prev,
+                                [effectiveEl.id]: {
+                                  ...prev[effectiveEl.id],
+                                  value: '✓ Pilihan Tercatat • ' + (effectiveEl.value || '1.248 responden'),
+                                },
+                              }));
+                            }
+                          }}
+                          style={{
+                            left: `${effectiveEl.x}px`,
+                            top: `${effectiveEl.y}px`,
+                            width: `${effectiveEl.width}px`,
+                            height: `${effectiveEl.height}px`,
+                            zIndex: effectiveEl.zIndex,
+                            transform:
+                              [
+                                effectiveEl.rotation ? `rotate(${effectiveEl.rotation}deg)` : '',
+                                effectiveEl.flipX ? 'scaleX(-1)' : '',
+                                effectiveEl.flipY ? 'scaleY(-1)' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ') || undefined,
+                            opacity: effectiveEl.opacity !== undefined ? effectiveEl.opacity : 1,
+                          }}
+                        >
+                          <ElementRenderer element={effectiveEl} isSelected={false} />
+                        </div>
+                      );
+                    });
                 })()}
 
                 {/* Live Doodle / Pen Annotation Canvas */}

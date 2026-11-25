@@ -72,7 +72,7 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
       </div>
 
       {/* Category scroll pills */}
-      <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
+      <div className="flex items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {CATEGORIES.map((c) => (
           <button
             key={c.id}

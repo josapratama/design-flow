@@ -54,6 +54,7 @@ const ALL_ELEMENT_TYPES: ElementType[] = [
   "toast-notification",
   "browser-mockup",
   "stepper",
+  "code-tabs",
 ];
 
 const ELEMENT_REGEX = new RegExp(

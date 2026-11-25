@@ -6,6 +6,7 @@ import { SpacingIndicators } from "./SpacingIndicators";
 import { getSlideBackground } from "../utils/slideStyle";
 import { getFontFamilyStyle } from "../utils/fontLoader";
 import { InlineTextEditor } from "./InlineTextEditor";
+import { soundEffects } from "../utils/audioEffects";
 
 interface ArtboardRendererProps {
   slide: Slide;
@@ -250,8 +251,42 @@ export const ArtboardRenderer = forwardRef<
                 }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
-                  if (isTextual && !element.locked) {
+                  if (element.locked) return;
+                  if (isTextual) {
                     setEditingElementId(element.id);
+                  } else if (element.type === "toggle") {
+                    soundEffects.playClick();
+                    onUpdateElement(element.id, {
+                      content: element.content === "off" ? "on" : "off",
+                    });
+                  } else if (element.type === "segmented-control") {
+                    soundEffects.playClick();
+                    const opts = (element.content || "Bulanan | Tahunan | Seumur Hidup")
+                      .split("|")
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    const curIdx = opts.indexOf(element.value || opts[0]);
+                    const nextOpt = opts[(curIdx + 1) % opts.length];
+                    onUpdateElement(element.id, { value: nextOpt });
+                  } else if (element.type === "code-tabs") {
+                    soundEffects.playClick();
+                    const langs = (element.subTitle || "TypeScript | Python | cURL")
+                      .split("|")
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    const curIdx = langs.indexOf(element.value || langs[0]);
+                    const nextLang = langs[(curIdx + 1) % langs.length];
+                    onUpdateElement(element.id, { value: nextLang });
+                  } else if (element.type === "slider") {
+                    soundEffects.playClick();
+                    const cur = parseInt(element.content || "65", 10) || 65;
+                    const next = cur >= 90 ? "25" : cur >= 75 ? "90" : cur >= 50 ? "75" : "50";
+                    onUpdateElement(element.id, { content: next });
+                  } else if (element.type === "stepper") {
+                    soundEffects.playClick();
+                    const cur = parseInt(element.value || "2", 10) || 2;
+                    const next = cur >= 4 ? "1" : String(cur + 1);
+                    onUpdateElement(element.id, { value: next });
                   }
                 }}
               >

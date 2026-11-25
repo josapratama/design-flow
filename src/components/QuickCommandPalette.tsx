@@ -600,6 +600,24 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
           }),
         ),
     },
+    {
+      id: "code-tabs",
+      title: "Blok Kode Multi-Bahasa",
+      subtitle: "Tab bahasa pemrograman dengan tombol salin dan syntax lines",
+      category: "Komponen Interaktif",
+      icon: <Code className="w-4 h-4 text-emerald-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("code-tabs", "Kode Multi-Bahasa", 420, 180, {
+            subTitle: "TypeScript | Python | cURL",
+            value: "TypeScript",
+            content: "const client = new DesignFlowClient({\n  apiKey: process.env.API_KEY,\n  environment: 'production'\n});\nconst res = await client.slides.generate();",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
     // Bentuk
     {
       id: "rect",

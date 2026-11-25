@@ -217,7 +217,13 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
   const lines = code.split('\n');
 
   return (
-    <div className="absolute top-0 bottom-0 right-0 w-full sm:w-[540px] md:w-[600px] max-w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col z-30 select-none animate-in slide-in-from-right duration-200">
+    <>
+      {/* Dimmed backdrop so drawer feels focused and cleanly overlays canvas & bottom strip */}
+      <div
+        className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-40 transition-opacity animate-in fade-in duration-200"
+        onClick={onClose}
+      />
+      <div className="fixed top-0 bottom-0 right-0 w-full sm:w-[560px] md:w-[620px] max-w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col z-50 select-none animate-in slide-in-from-right duration-200">
       {/* Drawer Header */}
       <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/90 dark:bg-slate-950/60 backdrop-blur-md">
         <div className="flex items-center gap-2.5">
@@ -592,5 +598,6 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
         </button>
       </div>
     </div>
+    </>
   );
 };

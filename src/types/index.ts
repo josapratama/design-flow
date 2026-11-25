@@ -138,7 +138,8 @@ export type ElementType =
   | "audio-player"
   | "toast-notification"
   | "browser-mockup"
-  | "stepper";
+  | "stepper"
+  | "code-tabs";
 
 export interface DesignElement {
   id: string;

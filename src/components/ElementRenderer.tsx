@@ -42,6 +42,7 @@ const UIKIT_TYPES = new Set([
   'toast-notification',
   'browser-mockup',
   'stepper',
+  'code-tabs',
 ]);
 
 export const ElementRenderer: React.FC<ElementRendererProps> = ({ element, isThumbnail = false }) => {

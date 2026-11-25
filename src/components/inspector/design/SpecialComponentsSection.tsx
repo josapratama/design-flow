@@ -871,9 +871,18 @@ export const SpecialComponentsSection: React.FC<
               <span>🎚️</span>
               <span>Pengaturan Slider Interaktif</span>
             </span>
-            <span className="text-xs font-mono font-bold text-indigo-400">
-              {element.content || "65"}%
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const randomVal = String(Math.floor(25 + Math.random() * 70));
+                handleChange("content", randomVal);
+              }}
+              title="Acak nilai slider"
+              className="text-[10px] text-indigo-300 hover:text-white px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/30 font-medium flex items-center gap-1"
+            >
+              <span>🎲</span>
+              <span>Acak</span>
+            </button>
           </div>
 
           <div>
@@ -980,6 +989,31 @@ export const SpecialComponentsSection: React.FC<
               <span>💳</span>
               <span>Data Kartu Bank / ATM</span>
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                const names = [
+                  "ALEXANDER PRATAMA",
+                  "SARAH JENKINS",
+                  "DIMAS ANGGARA",
+                  "ELENA ROSTOVA",
+                  "KENJI TAKAHASHI",
+                  "MAYA SUTANTO",
+                ];
+                const randName = names[Math.floor(Math.random() * names.length)];
+                const randDigits = Math.floor(1000 + Math.random() * 9000);
+                const randMonth = String(Math.floor(1 + Math.random() * 12)).padStart(2, "0");
+                const randYear = String(Math.floor(28 + Math.random() * 5));
+                handleChange("subTitle", randName);
+                handleChange("content", `•••• •••• •••• ${randDigits}`);
+                handleChange("value", `${randMonth}/${randYear}`);
+              }}
+              title="Generate data kartu acak yang realistis"
+              className="text-[10px] text-amber-300 hover:text-white px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 font-medium flex items-center gap-1"
+            >
+              <span>🎲</span>
+              <span>Acak Data</span>
+            </button>
           </div>
 
           <div>
@@ -1048,13 +1082,33 @@ export const SpecialComponentsSection: React.FC<
                   label: "Emerald",
                   grad: "linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)",
                 },
+                {
+                  id: "cyberpunk",
+                  label: "Cyberpunk",
+                  grad: "linear-gradient(135deg, #4a044e 0%, #701a75 50%, #06b6d4 100%)",
+                },
+                {
+                  id: "rosegold",
+                  label: "Rose Gold",
+                  grad: "linear-gradient(135deg, #4c0519 0%, #9f1239 50%, #fb7185 100%)",
+                },
+                {
+                  id: "titanium",
+                  label: "Titanium",
+                  grad: "linear-gradient(135deg, #1e293b 0%, #334155 50%, #64748b 100%)",
+                },
+                {
+                  id: "royal",
+                  label: "Royal Blue",
+                  grad: "linear-gradient(135deg, #0f172a 0%, #1d4ed8 50%, #38bdf8 100%)",
+                },
               ].map((theme) => (
                 <button
                   key={theme.id}
                   type="button"
                   onClick={() => handleChange("fill", theme.grad)}
                   style={{ background: theme.grad }}
-                  className="h-8 rounded-lg text-[9px] font-bold text-white shadow-sm border border-white/20 hover:scale-105 transition-all flex items-center justify-center"
+                  className="h-8 rounded-lg text-[9px] font-bold text-white shadow-sm border border-white/20 hover:scale-105 transition-all flex items-center justify-center truncate px-1"
                 >
                   {theme.label}
                 </button>
@@ -1072,9 +1126,20 @@ export const SpecialComponentsSection: React.FC<
               <span>⏱️</span>
               <span>Speedometer / KPI Gauge</span>
             </span>
-            <span className="text-xs font-mono font-bold text-cyan-400">
-              {element.content || "92"}%
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const randScore = Math.floor(78 + Math.random() * 21);
+                const statuses = ["Sangat Prima", "Optimal 99.9%", "Stabil & Aman", "Performa Maksimal"];
+                handleChange("content", String(randScore));
+                handleChange("value", statuses[Math.floor(Math.random() * statuses.length)]);
+              }}
+              title="Acak nilai & status speedometer"
+              className="text-[10px] text-cyan-300 hover:text-white px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/30 font-medium flex items-center gap-1"
+            >
+              <span>🎲</span>
+              <span>Acak</span>
+            </button>
           </div>
 
           <div>
@@ -1130,6 +1195,21 @@ export const SpecialComponentsSection: React.FC<
               <span>📊</span>
               <span>Kartu Polling / Voting</span>
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                const p1 = Math.floor(55 + Math.random() * 25);
+                const p2 = 100 - p1;
+                const total = Math.floor(800 + Math.random() * 3000);
+                handleChange("content", `QRIS & E-Wallet (${p1}%) | Transfer Bank (${p2}%)`);
+                handleChange("value", `${total.toLocaleString("id-ID")} responden`);
+              }}
+              title="Acak persentase suara polling"
+              className="text-[10px] text-indigo-300 hover:text-white px-2 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/30 font-medium flex items-center gap-1"
+            >
+              <span>🎲</span>
+              <span>Acak</span>
+            </button>
           </div>
 
           <div>
@@ -1305,6 +1385,70 @@ export const SpecialComponentsSection: React.FC<
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ CODE TABS MULTI-LANGUAGE ════════════════════ */}
+      {element.type === "code-tabs" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-cyan-400">
+              <span>💻</span>
+              <span>Blok Kode Multi-Bahasa</span>
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Daftar Tab Bahasa (Pisahkan dengan tanda pipa "|")
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="TypeScript | Python | Go | cURL"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Pilih Bahasa Aktif:
+            </label>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {(element.subTitle || "TypeScript | Python | cURL")
+                .split("|")
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => handleChange("value", lang)}
+                    className={`px-2 py-1 rounded text-[11px] font-semibold border transition-all ${
+                      (element.value || "TypeScript") === lang
+                        ? "bg-indigo-600 border-indigo-500 text-white shadow-sm"
+                        : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Source Code
+            </label>
+            <textarea
+              rows={5}
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="Ketik atau paste kode di sini..."
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-indigo-200 font-mono"
+            />
           </div>
         </div>
       )}

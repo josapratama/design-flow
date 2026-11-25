@@ -1028,5 +1028,24 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
           })
         ),
     },
+    {
+      id: "code-tabs-snippet",
+      cat: "cloud",
+      name: "Snippet Kode Multi-Bahasa",
+      desc: "Tab TypeScript, Python, cURL dengan tombol salin",
+      icon: Code2,
+      color: "text-emerald-400",
+      action: () =>
+        add(
+          base("code-tabs", "Kode Multi-Bahasa", 420, 180, {
+            subTitle: "TypeScript | Python | cURL",
+            value: "TypeScript",
+            content: "const client = new DesignFlowClient({\n  apiKey: process.env.API_KEY,\n  environment: 'production'\n});\nconst res = await client.slides.generate();",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          })
+        ),
+    },
   ];
 }

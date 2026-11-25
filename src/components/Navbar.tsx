@@ -207,7 +207,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       />
 
       {/* LEFT SECTION: Brand, File Menu, Title, Undo/Redo */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0 max-w-[36%] xl:max-w-[42%]">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 max-w-[340px] xl:max-w-[420px]">
         {/* Brand Logo & Name */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-600/25 text-white font-black text-xs sm:text-sm tracking-wider">
@@ -372,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Editable Title Input */}
-        <div className="relative min-w-[70px] w-28 sm:w-36 md:w-40 xl:w-44 max-w-[170px] shrink">
+        <div className="relative flex-1 min-w-[100px] max-w-[200px] shrink">
           <input
             type="text"
             value={title}
@@ -413,7 +413,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
-      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner mx-2 xl:mx-3 shrink-0">
+      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner mx-4 xl:mx-8 shrink-0">
         {[
           { id: "slide", label: t("navbar.slideMode"), shortLabel: "Slide", icon: Presentation },
           { id: "uiux", label: t("navbar.wireframeMode"), shortLabel: "UI/UX", icon: Smartphone },
@@ -443,7 +443,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* RIGHT SECTION: Essential Actions & Overflow "..." Menu */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 ml-2 sm:ml-4">
         {/* Mobile Left & Right Panel Toggles (if provided) */}
         {onToggleMobileLeft && (
           <button
