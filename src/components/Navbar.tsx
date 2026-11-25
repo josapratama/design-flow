@@ -207,13 +207,13 @@ export const Navbar: React.FC<NavbarProps> = ({
       />
 
       {/* LEFT SECTION: Brand, File Menu, Title, Undo/Redo */}
-      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 max-w-[36%] xl:max-w-[42%]">
         {/* Brand Logo & Name */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-600/25 text-white font-black text-xs sm:text-sm tracking-wider">
             DF
           </div>
-          <div className="hidden xl:flex flex-col">
+          <div className="hidden 2xl:flex flex-col">
             <div className="flex items-center gap-1.5 leading-none">
               <span className="text-xs font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                 DesignFlow
@@ -372,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Editable Title Input */}
-        <div className="relative shrink-0 w-32 sm:w-36 lg:w-40 xl:w-52 max-w-[210px]">
+        <div className="relative min-w-[70px] w-28 sm:w-36 md:w-40 xl:w-44 max-w-[170px] shrink">
           <input
             type="text"
             value={title}
@@ -385,14 +385,14 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Auto-Save Status Indicator */}
         <div
           title="Seluruh perubahan tersimpan otomatis ke penyimpanan lokal browser"
-          className="hidden xl:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 select-none px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20"
+          className="hidden 2xl:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 select-none px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 shrink-0"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
           <span>Tersimpan</span>
         </div>
 
         {/* Undo / Redo Buttons */}
-        <div className="hidden xl:flex items-center gap-1 border-l border-slate-200 dark:border-slate-800/80 pl-3">
+        <div className="hidden 2xl:flex items-center gap-1 border-l border-slate-200 dark:border-slate-800/80 pl-2.5 shrink-0">
           <button
             onClick={onUndo}
             disabled={!canUndo}
@@ -413,11 +413,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
-      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner mx-2 xl:mx-4 shrink-0">
+      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner mx-2 xl:mx-3 shrink-0">
         {[
-          { id: "slide", label: t("navbar.slideMode"), icon: Presentation },
-          { id: "uiux", label: t("navbar.wireframeMode"), icon: Smartphone },
-          { id: "graphic", label: t("navbar.graphicMode"), icon: Palette },
+          { id: "slide", label: t("navbar.slideMode"), shortLabel: "Slide", icon: Presentation },
+          { id: "uiux", label: t("navbar.wireframeMode"), shortLabel: "UI/UX", icon: Smartphone },
+          { id: "graphic", label: t("navbar.graphicMode"), shortLabel: "Grafis", icon: Palette },
         ].map((item) => {
           const Icon = item.icon;
           const isActive = mode === item.id;
@@ -425,14 +425,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               key={item.id}
               onClick={() => onModeChange(item.id as DesignMode)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                 isActive
                   ? "bg-indigo-600 text-white font-semibold shadow-sm"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/60"
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
-              <span>{item.label}</span>
+              <span className="hidden xl:inline">{item.label}</span>
+              <span className="inline xl:hidden">{item.shortLabel}</span>
             </button>
           );
         })}
