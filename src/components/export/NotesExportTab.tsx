@@ -15,22 +15,28 @@ import { DesignProject } from '../../types';
 interface NotesExportTabProps {
   project: DesignProject;
   copiedOutline: boolean;
+  copiedBriefing?: boolean;
   onDownloadSpeakerNotes: () => void;
   onCopyOutline: () => void;
   onPrintHandout: () => void;
   onDownloadDSL: () => void;
   onDownloadJSON: () => void;
+  onDownloadExecutiveBriefing?: () => void;
+  onCopyExecutiveBriefing?: () => void;
   generateOutlineMarkdown: () => string;
 }
 
 export const NotesExportTab: React.FC<NotesExportTabProps> = ({
   project,
   copiedOutline,
+  copiedBriefing = false,
   onDownloadSpeakerNotes,
   onCopyOutline,
   onPrintHandout,
   onDownloadDSL,
   onDownloadJSON,
+  onDownloadExecutiveBriefing,
+  onCopyExecutiveBriefing,
   generateOutlineMarkdown,
 }) => {
   return (
@@ -43,13 +49,13 @@ export const NotesExportTab: React.FC<NotesExportTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
         {/* Speaker Notes (.md) */}
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-3 shadow-2xs">
           <div>
             <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-xs mb-1">
               <BookOpen className="w-4 h-4" />
-              <span>Contekan & Outline Pembicara (.md)</span>
+              <span>Contekan & Outline (.md)</span>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               Kompilasi judul slide, poin teks layar, durasi pacing bicara, dan catatan narasi lengkap untuk panduan presentasi offline.
@@ -81,6 +87,42 @@ export const NotesExportTab: React.FC<NotesExportTabProps> = ({
             <Printer className="w-3.5 h-3.5" />
             <span>Cetak Lembar Naskah (Print)</span>
           </button>
+        </div>
+
+        {/* Executive Briefing Summary */}
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-3 shadow-2xs">
+          <div>
+            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-xs mb-1">
+              <Sparkles className="w-4 h-4" />
+              <span>Ringkasan Eksekutif (.txt)</span>
+            </div>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              Format notula ringkas siap bagikan ke WhatsApp, Slack, atau notula rapat pimpinan.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {onDownloadExecutiveBriefing && (
+              <button
+                type="button"
+                onClick={onDownloadExecutiveBriefing}
+                className="flex-1 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-md shadow-amber-600/30"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh .txt</span>
+              </button>
+            )}
+            {onCopyExecutiveBriefing && (
+              <button
+                type="button"
+                onClick={onCopyExecutiveBriefing}
+                className="px-3 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1 transition-colors"
+                title="Salin Ringkasan WhatsApp ke Clipboard"
+              >
+                {copiedBriefing ? <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedBriefing ? 'Tersalin' : 'Salin WA'}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Declarative DSL (.dflow) */}

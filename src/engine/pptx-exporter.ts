@@ -7,6 +7,7 @@ export type PptxExportMode = 'high_fidelity' | 'vector';
 export interface PptxExportOptions {
   mode?: PptxExportMode;
   slideImagesMap?: Map<string, string>;
+  watermarkText?: string;
 }
 
 /**
@@ -1484,6 +1485,27 @@ export async function exportToPowerPoint(
         slide.addNotes(slideData.notes.trim());
       } catch (noteErr) {
         console.warn('Gagal menambahkan speaker notes pptx:', noteErr);
+      }
+    }
+
+    // Watermark overlay for Vector mode
+    if (options?.watermarkText && options.watermarkText.trim()) {
+      try {
+        slide.addText(options.watermarkText.trim().toUpperCase(), {
+          x: 0.5,
+          y: 1.5,
+          w: 9.0,
+          h: 2.6,
+          align: 'center',
+          valign: 'middle',
+          rotate: 330,
+          fontSize: 48,
+          bold: true,
+          color: '94A3B8',
+          transparency: 75,
+        });
+      } catch (wmErr) {
+        console.warn('Gagal menambahkan watermark pptx:', wmErr);
       }
     }
   }

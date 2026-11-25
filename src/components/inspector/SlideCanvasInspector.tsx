@@ -33,6 +33,7 @@ interface SlideCanvasInspectorProps {
   onAutoFixActiveSlide?: () => number;
   onAutoFixAllSlides?: () => number;
   onInvertSlideTheme?: () => void;
+  onHarmonizeContrastAllSlides?: () => number;
   onReplaceColorInProject?: (fromColor: string, toColor: string) => number;
   showToast: (msg: string) => void;
 }
@@ -49,6 +50,7 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   onAutoFixActiveSlide,
   onAutoFixAllSlides,
   onInvertSlideTheme,
+  onHarmonizeContrastAllSlides,
   onReplaceColorInProject,
   showToast,
 }) => {
@@ -88,6 +90,7 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
           onUpdateSlideElements={onUpdateSlideElements}
           onApplySlideTheme={onApplySlideTheme}
           onInvertSlideTheme={onInvertSlideTheme}
+          onHarmonizeContrastAllSlides={onHarmonizeContrastAllSlides}
           showToast={showToast}
         />
 

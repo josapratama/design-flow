@@ -121,6 +121,7 @@ export default function App() {
     applyFontToAllSlides,
     applyLayoutAutoFixToActiveSlide,
     applyLayoutAutoFixToAllSlides,
+    harmonizeContrastAllSlides,
     invertActiveSlideTheme,
     updateActiveSlideElements,
   } = useDesignStore();
@@ -1228,6 +1229,7 @@ export default function App() {
               onAutoFixActiveSlide={applyLayoutAutoFixToActiveSlide}
               onAutoFixAllSlides={applyLayoutAutoFixToAllSlides}
               onInvertSlideTheme={invertActiveSlideTheme}
+              onHarmonizeContrastAllSlides={harmonizeContrastAllSlides}
               onApplyAutoLayout={(config: AutoLayoutConfig) => {
                 if (selectedElements.length < 2) return;
                 const updated = applyAutoLayout(selectedElements, config);

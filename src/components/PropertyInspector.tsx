@@ -57,6 +57,7 @@ interface PropertyInspectorProps {
   onAutoFixActiveSlide?: () => number;
   onAutoFixAllSlides?: () => number;
   onInvertSlideTheme?: () => void;
+  onHarmonizeContrastAllSlides?: () => number;
   onToggleLock?: (elementId: string) => void;
   onToggleHide?: (elementId: string) => void;
   onGroup?: () => void;
@@ -97,6 +98,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   onAutoFixActiveSlide,
   onAutoFixAllSlides,
   onInvertSlideTheme,
+  onHarmonizeContrastAllSlides,
   onToggleLock,
   onToggleHide,
   onGroup,
@@ -423,6 +425,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         onAutoFixActiveSlide={onAutoFixActiveSlide}
         onAutoFixAllSlides={onAutoFixAllSlides}
         onInvertSlideTheme={onInvertSlideTheme}
+        onHarmonizeContrastAllSlides={onHarmonizeContrastAllSlides}
         onReplaceColorInProject={onReplaceColorInProject}
         onUpdateSlideElements={onUpdateSlideElements}
         showToast={showToast}

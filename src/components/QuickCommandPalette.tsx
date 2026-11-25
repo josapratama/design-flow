@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   Search,
+  Layers,
   Type,
   MousePointerClick,
   TextCursorInput,
@@ -301,6 +302,28 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
             action: () => onOpenStats(),
           },
         ]
+      : []),
+    ...(elements && onSelectElement
+      ? elements
+          .filter((el) => !el.hidden)
+          .map((el) => {
+            const label =
+              el.content?.trim() ||
+              el.subTitle?.trim() ||
+              el.badgeText?.trim() ||
+              el.name ||
+              el.type;
+            const snippet =
+              label.length > 40 ? label.slice(0, 40) + "..." : label;
+            return {
+              id: `element-${el.id}`,
+              title: `${el.name || el.type}: "${snippet}"`,
+              subtitle: `Pilih layer pada kanvas (${el.type} • x: ${el.x}, y: ${el.y} • ${el.width}×${el.height})`,
+              category: "Layer Slide Aktif",
+              icon: <Layers className="w-4 h-4 text-cyan-400" />,
+              action: () => onSelectElement(el.id),
+            };
+          })
       : []),
     // Tipografi
     {

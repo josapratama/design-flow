@@ -15,6 +15,7 @@ import {
 } from "../utils/id";
 import { computeSymbolPropagation } from "../utils/symbols";
 import { autoFixSlide, autoFixAllSlides } from "../utils/layoutLinter";
+import { evaluateContrast } from "../utils/colorContrast";
 
 const AUTOSAVE_STORAGE_KEY = "designflow_project_state_v1";
 const UNDO_STORAGE_KEY = "designflow_undo_history_v1";
@@ -443,10 +444,52 @@ export function useDesignStore() {
     [project.selectedElementIds, updateActiveSlide],
   );
 
+  const lastDuplicateRef = useRef<{
+    sourceMap: Map<string, { x: number; y: number }>;
+    createdIds: string[];
+    lastOffset: { dx: number; dy: number };
+  } | null>(null);
+
   const duplicateSelectedElements = useCallback(() => {
     if (project.selectedElementIds.length === 0 || !activeSlide) return;
     const duplicated: DesignElement[] = [];
     const newSelectedIds: string[] = [];
+
+    let offset = { dx: 30, dy: 30 };
+    const prev = lastDuplicateRef.current;
+
+    // Check if the current selection consists entirely of the items created in the last duplicate
+    if (
+      prev &&
+      prev.createdIds.length === project.selectedElementIds.length &&
+      prev.createdIds.every((id) => project.selectedElementIds.includes(id))
+    ) {
+      // Find if user moved the items since they were created (Smart Duplication Pattern)
+      let calculatedDx: number | null = null;
+      let calculatedDy: number | null = null;
+
+      for (const id of prev.createdIds) {
+        const curEl = activeSlide.elements.find((e) => e.id === id);
+        const origBase = prev.sourceMap.get(id);
+        if (curEl && origBase) {
+          const dx = curEl.x - origBase.x;
+          const dy = curEl.y - origBase.y;
+          if (dx !== 0 || dy !== 0) {
+            calculatedDx = dx;
+            calculatedDy = dy;
+            break;
+          }
+        }
+      }
+
+      if (calculatedDx !== null && calculatedDy !== null) {
+        offset = { dx: calculatedDx, dy: calculatedDy };
+      } else {
+        offset = prev.lastOffset;
+      }
+    }
+
+    const nextSourceMap = new Map<string, { x: number; y: number }>();
 
     activeSlide.elements.forEach((el) => {
       if (project.selectedElementIds.includes(el.id)) {
@@ -455,16 +498,23 @@ export function useDesignStore() {
           ...JSON.parse(JSON.stringify(el)),
           id: newId,
           name: `${el.name}_copy`,
-          x: el.x + 30,
-          y: el.y + 30,
+          x: el.x + offset.dx,
+          y: el.y + offset.dy,
           zIndex: activeSlide.elements.length + duplicated.length + 1,
           // A copy of a master is an INSTANCE, never a second master.
           ...(el.symbolId ? { isMaster: false } : {}),
         };
         duplicated.push(clone);
         newSelectedIds.push(newId);
+        nextSourceMap.set(newId, { x: el.x, y: el.y });
       }
     });
+
+    lastDuplicateRef.current = {
+      sourceMap: nextSourceMap,
+      createdIds: newSelectedIds,
+      lastOffset: offset,
+    };
 
     updateActiveSlide((slide) => ({
       ...slide,
@@ -1484,6 +1534,56 @@ export function useDesignStore() {
     return count;
   }, [project.slides, pushHistory]);
 
+  // Harmonize color contrast across ALL slides in the project (WCAG AA/AAA compliance)
+  const harmonizeContrastAllSlides = useCallback((): number => {
+    pushHistory(project.slides);
+    let totalFixed = 0;
+    const textTypes = new Set([
+      "heading",
+      "text",
+      "quote",
+      "button",
+      "card",
+      "rect",
+      "badge-shape",
+    ]);
+
+    const updatedSlides = project.slides.map((slide) => {
+      const slideBgHex = slide.background?.startsWith("#")
+        ? slide.background
+        : "#0f172a";
+
+      let slideHasFix = false;
+      const updatedElements = slide.elements.map((el) => {
+        if (el.hidden || !textTypes.has(el.type)) return el;
+        const effectiveBg =
+          el.fill && el.fill.startsWith("#") && el.fill !== "transparent"
+            ? el.fill
+            : slideBgHex;
+        const textColor =
+          el.color && el.color.startsWith("#") ? el.color : "#ffffff";
+        const score = evaluateContrast(textColor, effectiveBg);
+        if (!score.isGood) {
+          totalFixed++;
+          slideHasFix = true;
+          return {
+            ...el,
+            color:
+              score.recommendedColor === "#ffffff" ? "#f8fafc" : "#0f172a",
+          };
+        }
+        return el;
+      });
+
+      return slideHasFix ? { ...slide, elements: updatedElements } : slide;
+    });
+
+    if (totalFixed > 0) {
+      setProject((prev) => ({ ...prev, slides: updatedSlides }));
+    }
+    return totalFixed;
+  }, [project.slides, pushHistory]);
+
   // Auto-fix layout issues across ALL slides in the project
   const applyLayoutAutoFixToAllSlides = useCallback((): number => {
     pushHistory(project.slides);
@@ -1673,6 +1773,7 @@ export function useDesignStore() {
     applyFontToAllSlides,
     applyLayoutAutoFixToActiveSlide,
     applyLayoutAutoFixToAllSlides,
+    harmonizeContrastAllSlides,
     invertActiveSlideTheme,
   };
 }

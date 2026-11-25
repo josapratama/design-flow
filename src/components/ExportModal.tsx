@@ -80,6 +80,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [codeScope, setCodeScope] = useState<"active" | "deck">("active");
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
+  const [copiedBriefing, setCopiedBriefing] = useState(false);
   const [copiedSvg, setCopiedSvg] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
@@ -266,6 +267,78 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
   };
 
+  const generateExecutiveBriefingText = (): string => {
+    const lines: string[] = [
+      `📌 *RINGKASAN EKSEKUTIF & NOTULA PRESENTASI*`,
+      `*Judul*: ${project.title || "Presentasi Studio"}`,
+      `*Jumlah Slide*: ${project.slides.length} Halaman`,
+      `*Tanggal*: ${new Date().toLocaleDateString("id-ID", { dateStyle: "long" })}`,
+      "",
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+      `🎯 *POIN-POIN UTAMA PEMBAHASAN:*`,
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+      "",
+    ];
+
+    project.slides.forEach((s, idx) => {
+      const headingEl = s.elements.find(
+        (el) => !el.hidden && (el.type === "heading" || (el.fontSize && el.fontSize >= 28)),
+      );
+      const title = s.title || headingEl?.content || `Slide ${idx + 1}`;
+      lines.push(`*${idx + 1}. ${title}*`);
+
+      const keyPoints = s.elements
+        .filter(
+          (el) =>
+            !el.hidden &&
+            (el.content || el.subTitle || el.badgeText) &&
+            el.id !== headingEl?.id,
+        )
+        .slice(0, 3)
+        .map((el) => {
+          let text = (el.content || "").trim();
+          if (el.subTitle) text += ` (${el.subTitle.trim()})`;
+          if (el.badgeText) text = `[${el.badgeText.trim()}] ${text}`;
+          return text;
+        })
+        .filter(Boolean);
+
+      if (keyPoints.length > 0) {
+        keyPoints.forEach((pt) => lines.push(`  • ${pt}`));
+      }
+
+      if (s.notes && s.notes.trim()) {
+        lines.push(`  💬 _Catatan: ${s.notes.trim()}_`);
+      }
+      lines.push("");
+    });
+
+    lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+    lines.push(`_Dibuat otomatis oleh DesignFlow Presentation Studio_`);
+    return lines.join("\n");
+  };
+
+  const handleDownloadExecutiveBriefing = () => {
+    const title = project.title || "Presentasi";
+    const text = generateExecutiveBriefingText();
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_ringkasan_eksekutif.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+    confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
+  };
+
+  const handleCopyExecutiveBriefing = () => {
+    const text = generateExecutiveBriefingText();
+    navigator.clipboard.writeText(text);
+    setCopiedBriefing(true);
+    setTimeout(() => setCopiedBriefing(false), 2000);
+    confetti({ particleCount: 40, spread: 40, origin: { y: 0.7 } });
+  };
+
   const handleDownloadDSL = () => {
     const dslText = generateDesignDSL(project);
     const blob = new Blob([dslText], { type: "text/plain;charset=utf-8" });
@@ -432,10 +505,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           );
           if (targetElement) {
             await waitForExportReady(targetElement);
-            const imgData = await toJpeg(targetElement, {
-              quality: 0.95,
-              pixelRatio: 1.5,
-            });
+            let imgData: string;
+            if (watermarkText.trim()) {
+              const canvas = await toCanvas(targetElement, {
+                quality: 0.95,
+                pixelRatio: 1.5,
+              });
+              applyWatermarkToCanvas(canvas, watermarkText);
+              imgData = canvas.toDataURL("image/jpeg", 0.95);
+            } else {
+              imgData = await toJpeg(targetElement, {
+                quality: 0.95,
+                pixelRatio: 1.5,
+              });
+            }
             slideImagesMap.set(curSlide.id, imgData);
           }
         }
@@ -445,6 +528,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       await exportToPowerPoint(project, targetSlides, {
         mode: pptxMode,
         slideImagesMap,
+        watermarkText: watermarkText.trim() || undefined,
       });
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
@@ -1035,11 +1119,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               pptxScope={pptxScope}
               pptxMode={pptxMode}
               customRange={pptxCustomRange}
+              watermarkText={watermarkText}
               isExporting={isExporting}
               exportProgress={exportProgress}
               onPptxScopeChange={setPptxScope}
               onPptxModeChange={setPptxMode}
               onCustomRangeChange={setPptxCustomRange}
+              onWatermarkChange={setWatermarkText}
               onExport={handleExportPPTX}
             />
           )}
@@ -1099,11 +1185,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <NotesExportTab
               project={project}
               copiedOutline={copiedOutline}
+              copiedBriefing={copiedBriefing}
               onDownloadSpeakerNotes={handleDownloadSpeakerNotes}
               onCopyOutline={handleCopyOutline}
               onPrintHandout={handlePrintHandout}
               onDownloadDSL={handleDownloadDSL}
               onDownloadJSON={handleDownloadJSON}
+              onDownloadExecutiveBriefing={handleDownloadExecutiveBriefing}
+              onCopyExecutiveBriefing={handleCopyExecutiveBriefing}
               generateOutlineMarkdown={generateOutlineMarkdown}
             />
           )}

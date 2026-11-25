@@ -29,6 +29,7 @@ interface SlideBackgroundSectionProps {
     textColor: string;
   }) => void;
   onInvertSlideTheme?: () => void;
+  onHarmonizeContrastAllSlides?: () => number;
   showToast: (msg: string) => void;
 }
 
@@ -170,6 +171,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
   onUpdateSlideElements,
   onApplySlideTheme,
   onInvertSlideTheme,
+  onHarmonizeContrastAllSlides,
   showToast,
 }) => {
   const { t } = useTranslation();
@@ -444,18 +446,34 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
                 : `${lowContrastElements.length} Fix`}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={handleMagicHarmonize}
-            className="w-full py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-all"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>
-              {lowContrastElements.length > 0
-                ? t("inspector.fixLowContrast", { count: lowContrastElements.length })
-                : t("inspector.optimizeContrast")}
-            </span>
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={handleMagicHarmonize}
+              className="py-1.5 px-2 rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-[10px] font-semibold flex items-center justify-center gap-1 shadow-xs transition-all"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Slide Ini ({lowContrastElements.length})</span>
+            </button>
+            {onHarmonizeContrastAllSlides && (
+              <button
+                type="button"
+                onClick={() => {
+                  const count = onHarmonizeContrastAllSlides();
+                  if (count > 0) {
+                    showToast(`✓ Berhasil memperbaiki ${count} teks kontras rendah di seluruh dek!`);
+                  } else {
+                    showToast("✓ Seluruh slide di dek sudah memiliki kontras optimal (WCAG)!");
+                  }
+                }}
+                title="Pindai dan perbaiki kontras seluruh slide dalam dokumen sekaligus"
+                className="py-1.5 px-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-indigo-500/40 hover:border-indigo-400 text-indigo-300 hover:text-white text-[10px] font-semibold flex items-center justify-center gap-1 shadow-xs transition-all"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>Semua Slide (Dek)</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
