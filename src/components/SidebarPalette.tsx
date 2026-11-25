@@ -59,9 +59,9 @@ export const SidebarPalette: React.FC<SidebarPaletteProps> = ({
   ] as const;
 
   return (
-    <aside className="w-80 bg-slate-950 border-r border-slate-800 flex flex-col shrink-0 select-none z-20">
+    <aside className="w-80 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0 select-none z-20 transition-colors">
       {/* 3-tab switcher */}
-      <div className="grid grid-cols-3 border-b border-slate-800 bg-slate-900/50 p-1 gap-1">
+      <div className="grid grid-cols-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-1.5 gap-1">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -71,8 +71,8 @@ export const SidebarPalette: React.FC<SidebarPaletteProps> = ({
               title={tab.hint}
               className={`flex flex-col items-center justify-center py-2 px-1 rounded-lg transition-all relative ${
                 isActive
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                  ? "bg-indigo-600 text-white shadow-sm font-bold"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/60"
               }`}
             >
               <tab.icon className="w-4 h-4 mb-1" />

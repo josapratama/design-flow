@@ -436,6 +436,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         const res = await eyeDropper.open();
         if (res?.sRGBHex) {
           handleChange(field, res.sRGBHex);
+          showToast(`${t("inspector.colorSampledToast") || "Warna berhasil diambil"}: ${res.sRGBHex}`);
         }
       } catch {
         // User cancelled sampling

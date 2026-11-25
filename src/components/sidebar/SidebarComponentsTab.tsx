@@ -43,11 +43,11 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-          {t("sidebar.componentsTitle")}
+        <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          {t("sidebar.componentsTitle") || "Komponen & Blok"}
         </span>
-        <span className="text-[9px] text-indigo-400 font-mono font-bold">
-          {filtered.length} {t("sidebar.componentsCount")}
+        <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">
+          {filtered.length} {t("sidebar.componentsCount") || "komponen"}
         </span>
       </div>
 
@@ -56,15 +56,15 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
         <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
         <input
           type="text"
-          placeholder={t("sidebar.searchComponentsPlaceholder")}
+          placeholder={t("sidebar.searchComponentsPlaceholder") || "Cari komponen..."}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
+          className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500 placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
         />
         {q && (
           <button
             onClick={() => setQ("")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white text-sm"
           >
             ×
           </button>
@@ -79,8 +79,8 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
             onClick={() => setCat(c.id)}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold transition-all shrink-0 ${
               cat === c.id
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700/80"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700/80"
             }`}
           >
             <span className="text-[9px]">{c.emoji}</span>
@@ -89,21 +89,21 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
         ))}
       </div>
 
-      {/* Grid 3-column */}
+      {/* Grid 3-column with clean responsive theme styling */}
       <div className="grid grid-cols-3 gap-1.5 pb-2">
         {filtered.map((comp) => (
           <button
             key={comp.id}
             onClick={comp.action}
             title={comp.desc}
-            className="p-2 bg-slate-900/60 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/60 rounded-xl flex flex-col items-center gap-1.5 transition-all text-center group active:scale-95"
+            className="p-2 bg-slate-50 dark:bg-slate-900/60 hover:bg-indigo-50/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 rounded-xl flex flex-col items-center gap-1.5 transition-all text-center group active:scale-95 shadow-2xs"
           >
             <div
-              className={`p-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 group-hover:border-indigo-500/40 group-hover:bg-indigo-950/30 transition-colors ${comp.color}`}
+              className={`p-1.5 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 group-hover:border-indigo-500/40 group-hover:bg-indigo-50 dark:group-hover:bg-indigo-950/30 transition-colors shadow-2xs ${comp.color}`}
             >
               <comp.icon className="w-3.5 h-3.5" />
             </div>
-            <div className="font-semibold text-slate-200 text-[10px] leading-tight truncate w-full">
+            <div className="font-semibold text-slate-700 dark:text-slate-200 text-[10px] leading-tight truncate w-full">
               {comp.name}
             </div>
           </button>
