@@ -2560,4 +2560,663 @@ export const SMART_BLOCKS: SmartBlockDefinition[] = [
       return elements;
     },
   },
+
+  // 19. ARCHITECTURE 4-LAYER STACK
+  {
+    id: 'architecture-layers-stack',
+    name: 'Diagram Arsitektur Sistem 4 Lapisan (Tier Stack)',
+    description: 'Visualisasi lapis arsitektur perangkat lunak: Klien, API Gateway, Microservices, dan Database.',
+    icon: 'Layers',
+    category: 'all',
+    generateElements: (startX = 160, startY = 180) => {
+      const now = Date.now();
+      const elements: DesignElement[] = [];
+      const totalW = 1600;
+
+      // Header Tag
+      elements.push({
+        id: `el_${now}_arch_badge`,
+        type: 'badge-shape',
+        name: 'Badge Arsitektur',
+        x: startX,
+        y: startY,
+        width: 220,
+        height: 32,
+        zIndex: 2,
+        badgeText: 'SYSTEM ARCHITECTURE',
+        color: '#38bdf8',
+        fill: 'rgba(56, 189, 248, 0.1)',
+        stroke: 'rgba(56, 189, 248, 0.3)',
+      });
+
+      // Header Title
+      elements.push({
+        id: `el_${now}_arch_title`,
+        type: 'heading',
+        name: 'Judul Arsitektur',
+        x: startX,
+        y: startY + 45,
+        width: 1200,
+        height: 50,
+        zIndex: 2,
+        content: 'Arsitektur Sistem Terdistribusi & Alur Data',
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: '#f8fafc',
+      });
+
+      const layers = [
+        {
+          num: 'LAYER 1',
+          name: 'Presentation & Client Layer',
+          desc: 'Aplikasi Web React 19, Mobile App Flutter, Progressive Web App (PWA)',
+          fill: 'rgba(99, 102, 241, 0.12)',
+          stroke: 'rgba(99, 102, 241, 0.4)',
+          accent: '#818cf8',
+        },
+        {
+          num: 'LAYER 2',
+          name: 'API Gateway & Security Proxy',
+          desc: 'Kong Gateway, OAuth2 Authentication, SSL Termination, Redis Rate Limiter',
+          fill: 'rgba(14, 165, 233, 0.12)',
+          stroke: 'rgba(14, 165, 233, 0.4)',
+          accent: '#38bdf8',
+        },
+        {
+          num: 'LAYER 3',
+          name: 'Core Microservices & Domain Logic',
+          desc: 'Auth Service, Presentation Engine, Realtime Collab (WebSocket), AI Inference Workers',
+          fill: 'rgba(16, 185, 129, 0.12)',
+          stroke: 'rgba(16, 185, 129, 0.4)',
+          accent: '#34d399',
+        },
+        {
+          num: 'LAYER 4',
+          name: 'Persistence & Cloud Storage Layer',
+          desc: 'PostgreSQL (Multi-AZ Cluster), Redis Cluster (Caching), S3 Object Storage',
+          fill: 'rgba(245, 158, 11, 0.12)',
+          stroke: 'rgba(245, 158, 11, 0.4)',
+          accent: '#fbbf24',
+        },
+      ];
+
+      const layerH = 110;
+      const gap = 18;
+      const startLayerY = startY + 120;
+
+      layers.forEach((l, idx) => {
+        const lY = startLayerY + idx * (layerH + gap);
+
+        // Layer Container
+        elements.push({
+          id: `el_${now}_layer_card_${idx}`,
+          type: 'card',
+          name: `Card ${l.num}`,
+          x: startX,
+          y: lY,
+          width: totalW,
+          height: layerH,
+          zIndex: 2,
+          fill: l.fill,
+          stroke: l.stroke,
+          strokeWidth: 1.5,
+          borderRadius: 16,
+        });
+
+        // Layer Num Badge
+        elements.push({
+          id: `el_${now}_layer_badge_${idx}`,
+          type: 'badge-shape',
+          name: `Badge ${l.num}`,
+          x: startX + 24,
+          y: lY + 20,
+          width: 110,
+          height: 28,
+          zIndex: 3,
+          badgeText: l.num,
+          color: l.accent,
+          fill: 'rgba(0, 0, 0, 0.4)',
+        });
+
+        // Layer Name
+        elements.push({
+          id: `el_${now}_layer_name_${idx}`,
+          type: 'heading',
+          name: `Nama ${l.num}`,
+          x: startX + 150,
+          y: lY + 18,
+          width: 600,
+          height: 32,
+          zIndex: 3,
+          content: l.name,
+          fontSize: 20,
+          fontWeight: 'bold',
+          color: '#ffffff',
+        });
+
+        // Layer Description
+        elements.push({
+          id: `el_${now}_layer_desc_${idx}`,
+          type: 'text',
+          name: `Deskripsi ${l.num}`,
+          x: startX + 150,
+          y: lY + 56,
+          width: totalW - 200,
+          height: 36,
+          zIndex: 3,
+          content: l.desc,
+          fontSize: 14,
+          color: '#cbd5e1',
+        });
+      });
+
+      return elements;
+    },
+  },
+
+  // 20. 4-QUADRANTS PRIORITIZATION MATRIX
+  {
+    id: 'matrix-4-quadrants',
+    name: 'Matriks Prioritas 4 Kuadran (Eisenhower / Impact-Effort)',
+    description: 'Pembagian 4 kuadran keputusan strategis: Do First, Schedule, Delegate, and Eliminate.',
+    icon: 'LayoutGrid',
+    category: 'all',
+    generateElements: (startX = 160, startY = 160) => {
+      const now = Date.now();
+      const elements: DesignElement[] = [];
+
+      // Section Title
+      elements.push({
+        id: `el_${now}_quad_title`,
+        type: 'heading',
+        name: 'Judul Matriks Prioritas',
+        x: startX,
+        y: startY,
+        width: 1000,
+        height: 48,
+        zIndex: 2,
+        content: 'Matriks Keputusan & Prioritas Fitur',
+        fontSize: 34,
+        fontWeight: 'bold',
+        color: '#f8fafc',
+      });
+
+      const cardW = 780;
+      const cardH = 340;
+      const gap = 24;
+      const originY = startY + 70;
+
+      const quadrants = [
+        {
+          tag: 'KUADRAN I • TINGGI DAMPAK, RENDAH BIAYA',
+          title: '🔥 Prioritas Utama (Quick Wins)',
+          points: '• Otomasi ekspor dokumen langsung\n• Peningkatan kecepatan query database\n• Perbaikan antarmuka alur onboarding pengguna',
+          fill: '#042f1a',
+          stroke: '#10b981',
+          accent: '#34d399',
+        },
+        {
+          tag: 'KUADRAN II • TINGGI DAMPAK, TINGGI BIAYA',
+          title: '⭐ Rencana Strategis (Major Projects)',
+          points: '• Integrasi model AI generatif internal\n• Refactoring sistem microservices ke multi-cloud\n• Sertifikasi kepatuhan keamanan ISO 27001',
+          fill: '#1e1b4b',
+          stroke: '#6366f1',
+          accent: '#818cf8',
+        },
+        {
+          tag: 'KUADRAN III • RENDAH DAMPAK, RENDAH BIAYA',
+          title: '⚡ Delegasi / Tuntaskan Cepat (Fill-Ins)',
+          points: '• Penyesuaian tema warna sekunder\n• Pembaruan dokumentasi changelog versi minor\n• Penghapusan dependensi pustaka yang tidak terpakai',
+          fill: '#311405',
+          stroke: '#f59e0b',
+          accent: '#fbbf24',
+        },
+        {
+          tag: 'KUADRAN IV • RENDAH DAMPAK, TINGGI BIAYA',
+          title: '🚫 Abaikan / Eliminasi (Thankless Tasks)',
+          points: '• Membangun kembali sistem penagihan dari nol\n• Menambahkan fitur kompleks yang jarang digunakan\n• Migrasi prematur database non-relasional',
+          fill: '#2a0b12',
+          stroke: '#f43f5e',
+          accent: '#fb7185',
+        },
+      ];
+
+      quadrants.forEach((q, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const qX = startX + col * (cardW + gap);
+        const qY = originY + row * (cardH + gap);
+
+        // Box
+        elements.push({
+          id: `el_${now}_quad_box_${idx}`,
+          type: 'card',
+          name: `Box ${q.title}`,
+          x: qX,
+          y: qY,
+          width: cardW,
+          height: cardH,
+          zIndex: 2,
+          fill: q.fill,
+          stroke: q.stroke,
+          strokeWidth: 1.5,
+          borderRadius: 16,
+        });
+
+        // Tag
+        elements.push({
+          id: `el_${now}_quad_tag_${idx}`,
+          type: 'badge-shape',
+          name: `Tag ${idx}`,
+          x: qX + 24,
+          y: qY + 24,
+          width: 380,
+          height: 28,
+          zIndex: 3,
+          badgeText: q.tag,
+          color: q.accent,
+          fill: 'rgba(0, 0, 0, 0.4)',
+        });
+
+        // Title
+        elements.push({
+          id: `el_${now}_quad_h_${idx}`,
+          type: 'heading',
+          name: `Judul ${idx}`,
+          x: qX + 24,
+          y: qY + 66,
+          width: cardW - 48,
+          height: 36,
+          zIndex: 3,
+          content: q.title,
+          fontSize: 22,
+          fontWeight: 'bold',
+          color: '#ffffff',
+        });
+
+        // Bullet text
+        elements.push({
+          id: `el_${now}_quad_txt_${idx}`,
+          type: 'text',
+          name: `Poin ${idx}`,
+          x: qX + 24,
+          y: qY + 115,
+          width: cardW - 48,
+          height: 200,
+          zIndex: 3,
+          content: q.points,
+          fontSize: 16,
+          lineHeight: 1.8,
+          color: '#e2e8f0',
+        });
+      });
+
+      return elements;
+    },
+  },
+
+  // 21. USER JOURNEY 5-STAGES
+  {
+    id: 'user-journey-5-stages',
+    name: 'Peta Pengalaman Pengguna (Customer Journey Map 5 Tahap)',
+    description: 'Alur tahapan interaksi pelanggan: Kesadaran, Eksplorasi, Keputusan, Retensi, dan Advokasi.',
+    icon: 'Compass',
+    category: 'all',
+    generateElements: (startX = 120, startY = 200) => {
+      const now = Date.now();
+      const elements: DesignElement[] = [];
+
+      // Header Tag
+      elements.push({
+        id: `el_${now}_uj_badge`,
+        type: 'badge-shape',
+        name: 'Badge Customer Journey',
+        x: startX,
+        y: startY,
+        width: 200,
+        height: 32,
+        zIndex: 2,
+        badgeText: 'EXPERIENCE MAP',
+        color: '#a855f7',
+        fill: 'rgba(168, 85, 247, 0.12)',
+        stroke: 'rgba(168, 85, 247, 0.3)',
+      });
+
+      // Header Title
+      elements.push({
+        id: `el_${now}_uj_title`,
+        type: 'heading',
+        name: 'Judul Journey',
+        x: startX,
+        y: startY + 45,
+        width: 1200,
+        height: 50,
+        zIndex: 2,
+        content: 'Pemetaan Perjalanan & Kepuasan Pengguna',
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: '#f8fafc',
+      });
+
+      const stages = [
+        {
+          num: '01',
+          stage: 'Kesadaran (Discovery)',
+          goal: 'Mencari solusi presentasi interaktif di Google & media sosial.',
+          emot: '🔍',
+          sentiment: 'Penuh Harapan (Neutral-Positive)',
+          accent: '#38bdf8',
+        },
+        {
+          num: '02',
+          stage: 'Eksplorasi (Evaluation)',
+          goal: 'Mencoba template gratis dan menguji ekspor format PDF/PPTX.',
+          emot: '💡',
+          sentiment: 'Terkesan Kemudahan UI (Positive)',
+          accent: '#818cf8',
+        },
+        {
+          num: '03',
+          stage: 'Keputusan (Onboarding)',
+          goal: 'Membuat akun, mengundang tim, dan memilih paket langganan Pro.',
+          emot: '🚀',
+          sentiment: 'Sangat Puas & Efisien (High Positive)',
+          accent: '#34d399',
+        },
+        {
+          num: '04',
+          stage: 'Retensi (Daily Active)',
+          goal: 'Menjadikan kanvas alat kerja rutin untuk presentasi sidang & rapat.',
+          emot: '⚡',
+          sentiment: 'Ketergantungan Alur Kerja Tinggi',
+          accent: '#fbbf24',
+        },
+        {
+          num: '05',
+          stage: 'Advokasi (Advocacy)',
+          goal: 'Merekomendasikan DesignFlow ke rekan kampus dan komunitas kerja.',
+          emot: '💖',
+          sentiment: 'Net Promoter Score 94/100',
+          accent: '#f43f5e',
+        },
+      ];
+
+      const stageW = 310;
+      const gap = 22;
+      const startCardY = startY + 120;
+
+      stages.forEach((s, idx) => {
+        const sX = startX + idx * (stageW + gap);
+
+        // Card Container
+        elements.push({
+          id: `el_${now}_uj_card_${idx}`,
+          type: 'card',
+          name: `Card ${s.num}`,
+          x: sX,
+          y: startCardY,
+          width: stageW,
+          height: 480,
+          zIndex: 2,
+          fill: '#0f172a',
+          stroke: '#1e293b',
+          strokeWidth: 1.5,
+          borderRadius: 16,
+        });
+
+        // Top Accent Bar
+        elements.push({
+          id: `el_${now}_uj_bar_${idx}`,
+          type: 'card',
+          name: `Accent Bar ${idx}`,
+          x: sX,
+          y: startCardY,
+          width: stageW,
+          height: 6,
+          zIndex: 3,
+          fill: s.accent,
+          borderRadius: 4,
+        });
+
+        // Emoticon Icon Box
+        elements.push({
+          id: `el_${now}_uj_emot_${idx}`,
+          type: 'heading',
+          name: `Emot ${idx}`,
+          x: sX + 24,
+          y: startCardY + 30,
+          width: 50,
+          height: 45,
+          zIndex: 3,
+          content: s.emot,
+          fontSize: 32,
+        });
+
+        // Number Badge
+        elements.push({
+          id: `el_${now}_uj_badge_${idx}`,
+          type: 'badge-shape',
+          name: `Num ${idx}`,
+          x: sX + stageW - 74,
+          y: startCardY + 30,
+          width: 50,
+          height: 28,
+          zIndex: 3,
+          badgeText: s.num,
+          color: s.accent,
+          fill: 'rgba(255, 255, 255, 0.05)',
+        });
+
+        // Stage Title
+        elements.push({
+          id: `el_${now}_uj_title_${idx}`,
+          type: 'heading',
+          name: `Title ${idx}`,
+          x: sX + 24,
+          y: startCardY + 95,
+          width: stageW - 48,
+          height: 50,
+          zIndex: 3,
+          content: s.stage,
+          fontSize: 18,
+          fontWeight: 'bold',
+          color: '#ffffff',
+        });
+
+        // Goal Text
+        elements.push({
+          id: `el_${now}_uj_goal_${idx}`,
+          type: 'text',
+          name: `Goal ${idx}`,
+          x: sX + 24,
+          y: startCardY + 160,
+          width: stageW - 48,
+          height: 120,
+          zIndex: 3,
+          content: `Tujuan Pengguna:\n${s.goal}`,
+          fontSize: 13,
+          lineHeight: 1.6,
+          color: '#94a3b8',
+        });
+
+        // Sentiment Pill Box
+        elements.push({
+          id: `el_${now}_uj_sent_${idx}`,
+          type: 'card',
+          name: `Sentiment Box ${idx}`,
+          x: sX + 20,
+          y: startCardY + 380,
+          width: stageW - 40,
+          height: 70,
+          zIndex: 3,
+          fill: 'rgba(255, 255, 255, 0.03)',
+          stroke: 'rgba(255, 255, 255, 0.1)',
+          borderRadius: 12,
+        });
+
+        elements.push({
+          id: `el_${now}_uj_sent_txt_${idx}`,
+          type: 'text',
+          name: `Sentiment Text ${idx}`,
+          x: sX + 30,
+          y: startCardY + 392,
+          width: stageW - 60,
+          height: 48,
+          zIndex: 4,
+          content: `Persepsi Emosi:\n${s.sentiment}`,
+          fontSize: 11,
+          lineHeight: 1.5,
+          color: s.accent,
+          fontWeight: 'semibold',
+        });
+      });
+
+      return elements;
+    },
+  },
+
+  // 22. KEY STATISTICS & GROWTH INFOGRAPHIC
+  {
+    id: 'statistics-infographic-growth',
+    name: 'Infografis Statistik Kunci & Metrik Pertumbuhan (3 Kolom)',
+    description: 'Sorotan 3 angka pencapaian besar dengan persentase pertumbuhan, label dampak, dan progress bar visual.',
+    icon: 'TrendingUp',
+    category: 'all',
+    generateElements: (startX = 160, startY = 200) => {
+      const now = Date.now();
+      const elements: DesignElement[] = [];
+
+      // Section Title
+      elements.push({
+        id: `el_${now}_stat_title`,
+        type: 'heading',
+        name: 'Judul Statistik',
+        x: startX,
+        y: startY,
+        width: 1000,
+        height: 48,
+        zIndex: 2,
+        content: 'Dampak Terukur & Pertumbuhan Kinerja',
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: '#f8fafc',
+      });
+
+      const metrics = [
+        {
+          num: '99.4%',
+          badge: '+4.8% YoY',
+          title: 'Akurasi Model Prediksi',
+          desc: 'Tingkat presisi pengenalan data pada dataset validasi dengan 120.000 sampel pengujian.',
+          accent: '#10b981',
+          fill: '#042f1a',
+        },
+        {
+          num: '11.8ms',
+          badge: '2.5x Lebih Cepat',
+          title: 'Latensi Respon API',
+          desc: 'Rata-rata waktu eksekusi inferensi end-to-end dengan optimasi caching memori terdistribusi.',
+          accent: '#06b6d4',
+          fill: '#083344',
+        },
+        {
+          num: '4.9 / 5',
+          badge: 'Dari 1.250 Responden',
+          title: 'Skor Kepuasan Pengguna',
+          desc: 'Indeks kepuasan hasil kuesioner System Usability Scale (SUS) pada pengujian penerimaan pengguna.',
+          accent: '#8b5cf6',
+          fill: '#2e1065',
+        },
+      ];
+
+      const colW = 510;
+      const gap = 35;
+      const originY = startY + 80;
+
+      metrics.forEach((m, idx) => {
+        const cX = startX + idx * (colW + gap);
+
+        // Container Card
+        elements.push({
+          id: `el_${now}_stat_card_${idx}`,
+          type: 'card',
+          name: `Card ${m.title}`,
+          x: cX,
+          y: originY,
+          width: colW,
+          height: 420,
+          zIndex: 2,
+          fill: m.fill,
+          stroke: m.accent,
+          strokeWidth: 1.5,
+          borderRadius: 20,
+        });
+
+        // Top Growth Badge
+        elements.push({
+          id: `el_${now}_stat_badge_${idx}`,
+          type: 'badge-shape',
+          name: `Growth Badge ${idx}`,
+          x: cX + 32,
+          y: originY + 36,
+          width: 180,
+          height: 32,
+          zIndex: 3,
+          badgeText: m.badge,
+          color: m.accent,
+          fill: 'rgba(0, 0, 0, 0.4)',
+        });
+
+        // Giant Stat Number
+        elements.push({
+          id: `el_${now}_stat_num_${idx}`,
+          type: 'heading',
+          name: `Stat Number ${idx}`,
+          x: cX + 32,
+          y: originY + 85,
+          width: colW - 64,
+          height: 80,
+          zIndex: 3,
+          content: m.num,
+          fontSize: 64,
+          fontWeight: 'extrabold',
+          color: '#ffffff',
+        });
+
+        // Stat Label
+        elements.push({
+          id: `el_${now}_stat_lbl_${idx}`,
+          type: 'heading',
+          name: `Stat Label ${idx}`,
+          x: cX + 32,
+          y: originY + 180,
+          width: colW - 64,
+          height: 36,
+          zIndex: 3,
+          content: m.title,
+          fontSize: 22,
+          fontWeight: 'bold',
+          color: '#ffffff',
+        });
+
+        // Stat Description
+        elements.push({
+          id: `el_${now}_stat_desc_${idx}`,
+          type: 'text',
+          name: `Stat Desc ${idx}`,
+          x: cX + 32,
+          y: originY + 230,
+          width: colW - 64,
+          height: 140,
+          zIndex: 3,
+          content: m.desc,
+          fontSize: 15,
+          lineHeight: 1.7,
+          color: '#cbd5e1',
+        });
+      });
+
+      return elements;
+    },
+  },
 ];

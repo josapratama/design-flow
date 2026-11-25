@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Search, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { DesignElement } from '../../types';
 import { SMART_BLOCKS } from '../../templates/smart-blocks';
@@ -16,6 +16,13 @@ export const SidebarSmartBlocksTab: React.FC<SidebarSmartBlocksTabProps> = ({
 }) => {
   const [aiTopic, setAiTopic] = useState('');
   const [isAiGenerating, setIsAiGenerating] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredBlocks = SMART_BLOCKS.filter(b => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return b.name.toLowerCase().includes(q) || b.description.toLowerCase().includes(q);
+  });
 
   const handleGenerateFromTopic = () => {
     if (!aiTopic.trim()) return;
@@ -391,33 +398,65 @@ export const SidebarSmartBlocksTab: React.FC<SidebarSmartBlocksTabProps> = ({
       </div>
 
       <div className="space-y-2 pt-2 border-t border-slate-800">
-        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
-          Pustaka Blok Desain Cepat
-        </span>
-        <div className="space-y-2">
-          {SMART_BLOCKS.map(block => (
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+            Pustaka Blok Desain Cepat
+          </span>
+          <span className="text-[10px] text-slate-500 font-mono">
+            {filteredBlocks.length} dari {SMART_BLOCKS.length}
+          </span>
+        </div>
+
+        {/* Search input for Smart Blocks */}
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Cari blok (arsitektur, prioritas, timeline...)"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-200 outline-none transition-colors"
+          />
+          {searchQuery && (
             <button
-              key={block.id}
-              onClick={() => {
-                const generated = block.generateElements(120, 120);
-                onAddElements(generated);
-                confetti({ particleCount: 30, spread: 45, origin: { y: 0.7 } });
-              }}
-              className="w-full p-2.5 rounded-xl bg-slate-900/50 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 text-left transition-all group"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
             >
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-slate-200 text-xs group-hover:text-white">
-                  {block.name}
-                </span>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-indigo-400 border border-indigo-500/20 font-mono">
-                  Smart Block
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
-                {block.description}
-              </p>
+              <X className="w-3.5 h-3.5" />
             </button>
-          ))}
+          )}
+        </div>
+
+        <div className="space-y-2">
+          {filteredBlocks.length > 0 ? (
+            filteredBlocks.map(block => (
+              <button
+                key={block.id}
+                onClick={() => {
+                  const generated = block.generateElements(120, 120);
+                  onAddElements(generated);
+                  confetti({ particleCount: 30, spread: 45, origin: { y: 0.7 } });
+                }}
+                className="w-full p-2.5 rounded-xl bg-slate-900/50 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 text-left transition-all group"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-200 text-xs group-hover:text-white">
+                    {block.name}
+                  </span>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-indigo-400 border border-indigo-500/20 font-mono">
+                    Smart Block
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                  {block.description}
+                </p>
+              </button>
+            ))
+          ) : (
+            <div className="p-4 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800/60">
+              Tidak ada blok yang cocok dengan kata kunci &quot;{searchQuery}&quot;.
+            </div>
+          )}
         </div>
       </div>
     </div>
