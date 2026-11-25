@@ -146,7 +146,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   }
 
   return (
-    <div className="h-32 bg-slate-950/90 border-t border-slate-800/80 px-3 sm:px-4 py-2 flex items-center gap-2.5 overflow-x-auto select-none shrink-0 z-10 backdrop-blur-md relative group/strip transition-all">
+    <div className="h-32 bg-slate-50/90 dark:bg-slate-950/90 border-t border-slate-200 dark:border-slate-800/80 px-3 sm:px-4 py-2 flex items-center gap-2.5 overflow-x-auto select-none shrink-0 z-10 backdrop-blur-md relative group/strip transition-all">
       {selectedSlideIds.length > 0 && (
         <div className="absolute bottom-full left-0 right-0 mb-1 mx-2 p-2 bg-cyan-950 border border-cyan-500/50 rounded-xl flex items-center justify-between gap-2 text-xs shadow-lg z-20">
           <span className="text-cyan-300 font-semibold">
@@ -203,6 +203,35 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         const offsetX = Math.max(0, Math.round((cardInnerW - scaledW) / 2));
         const offsetY = Math.max(0, Math.round((thumbBoxH - scaledH) / 2));
 
+        // Transition detection & human-readable labels
+        const hasTransition = Boolean(
+          (slide.transitionIn && slide.transitionIn !== "none") ||
+          (slide.transitionOut && slide.transitionOut !== "none") ||
+          (slide.transition && slide.transition !== "none")
+        );
+        const rawTransIn = slide.transitionIn || slide.transition || "none";
+        const rawTransOut = slide.transitionOut || "none";
+        const transInLabel =
+          rawTransIn !== "none"
+            ? rawTransIn
+                .split("-")
+                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" ")
+            : "";
+        const transOutLabel =
+          rawTransOut !== "none"
+            ? rawTransOut
+                .split("-")
+                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" ")
+            : "";
+
+        const transitionTooltip = hasTransition
+          ? `Transisi Aktif: Masuk [${transInLabel || "Aktif"}]${
+              transOutLabel ? `, Keluar [${transOutLabel}]` : ""
+            }`
+          : "Slide ini belum memiliki efek transisi";
+
         return (
           <div
             key={slide.id}
@@ -253,19 +282,19 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               dragOverIndex === index && draggedSlideId !== slide.id
                 ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
                 : isMultiSelected && isActive
-                  ? "border-cyan-400 ring-2 ring-cyan-400/80 bg-slate-900 shadow-lg shadow-cyan-500/20"
+                  ? "border-cyan-500 dark:border-cyan-400 ring-2 ring-cyan-500/80 bg-cyan-50/80 dark:bg-slate-900 shadow-lg shadow-cyan-500/20"
                   : isMultiSelected
-                    ? "border-cyan-400/90 border-dashed ring-1 ring-cyan-400/40 bg-slate-900/90"
+                    ? "border-cyan-500/90 dark:border-cyan-400/90 border-dashed ring-1 ring-cyan-500/40 bg-cyan-50/50 dark:bg-slate-900/90"
                     : isActive
-                      ? "border-indigo-500 bg-slate-900 shadow-lg shadow-indigo-600/20 ring-1 ring-indigo-500/50"
-                      : "border-slate-800/90 bg-slate-900/60 hover:border-slate-700"
+                      ? "border-indigo-500 bg-white dark:bg-slate-900 shadow-lg shadow-indigo-600/15 dark:shadow-indigo-600/20 ring-1 ring-indigo-500/50"
+                      : "border-slate-200 dark:border-slate-800/90 bg-white/80 dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-700"
             }`}
           >
             {/* Multi-Selection Checkmark Badge */}
             {isMultiSelected && (
               <div
                 title="Slide terseleksi"
-                className="absolute top-1.5 right-1.5 z-30 flex items-center justify-center w-4 h-4 rounded-full bg-cyan-400 text-slate-950 font-black text-[9px] shadow-md ring-2 ring-slate-950 animate-in zoom-in-75 duration-100"
+                className="absolute top-1.5 right-1.5 z-30 flex items-center justify-center w-4 h-4 rounded-full bg-cyan-500 text-white font-black text-[9px] shadow-md ring-2 ring-white dark:ring-slate-950 animate-in zoom-in-75 duration-100"
               >
                 ✓
               </div>
@@ -274,7 +303,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             <div className="flex items-center justify-between z-10 w-full gap-1">
               <div className="flex items-center gap-1 min-w-0">
                 <span
-                  className={`text-[9px] font-bold px-1 py-0.2 rounded font-mono ${isActive ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-400"}`}
+                  className={`text-[9px] font-bold px-1 py-0.2 rounded font-mono ${isActive ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-transparent"}`}
                 >
                   {index + 1}
                 </span>
@@ -302,7 +331,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       }
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="text-[10px] font-semibold bg-slate-800 border border-indigo-500 rounded px-1 text-white outline-none w-20"
+                    className="text-[10px] font-semibold bg-white dark:bg-slate-800 border border-indigo-500 rounded px-1 text-slate-900 dark:text-white outline-none w-20"
                   />
                 ) : (
                   <span
@@ -312,26 +341,34 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       setTempTitle(slide.title);
                     }}
                     title={t("slideStrip.renameHint")}
-                    className="text-[10px] font-medium text-slate-300 truncate max-w-[85px] hover:text-white"
+                    className="text-[10px] font-medium text-slate-800 dark:text-slate-300 truncate max-w-[70px] hover:text-indigo-600 dark:hover:text-white"
                   >
                     {slide.title}
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-0.5 shrink-0">
-                {slide.transition && slide.transition !== "none" && (
+              {/* Status Icons: Transition & Notes */}
+              <div className="flex items-center gap-1 shrink-0">
+                {hasTransition ? (
                   <span
-                    title={`${t("slideStrip.transitionEffect")}: ${slide.transition}`}
-                    className="text-indigo-400 p-0.5 text-[9px] font-bold"
+                    title={transitionTooltip}
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[8px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 shrink-0"
                   >
-                    ✦
+                    ✦ {transInLabel || "Aktif"}
+                  </span>
+                ) : (
+                  <span
+                    title="Slide ini belum ada efek transisi"
+                    className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-normal text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800/80 shrink-0"
+                  >
+                    ○ No Trans
                   </span>
                 )}
                 {slide.notes && slide.notes.trim() ? (
                   <span
                     title={t("slideStrip.hasNotes")}
-                    className="text-amber-400 p-0.5 shrink-0"
+                    className="text-amber-500 dark:text-amber-400 p-0.5 shrink-0"
                   >
                     <FileText className="w-2.5 h-2.5" />
                   </span>
@@ -400,14 +437,26 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               </div>
             </div>
 
-            {/* Micro Details */}
-            <div className="flex items-center justify-between text-[8px] text-slate-500 font-mono z-10 pointer-events-none">
+            {/* Micro Details Row: Ratio, Transition Status & Element Count */}
+            <div className="flex items-center justify-between text-[8px] text-slate-500 dark:text-slate-400 font-mono z-10 pointer-events-none">
               <span>{slide.presetName || "16:9"}</span>
+              {hasTransition ? (
+                <span
+                  className="text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-0.5"
+                  title={transitionTooltip}
+                >
+                  ✦ {transInLabel || "Transisi"}
+                </span>
+              ) : (
+                <span className="text-slate-400 dark:text-slate-500 opacity-60">
+                  Tanpa Transisi
+                </span>
+              )}
               <span>{slide.elements.length} el</span>
             </div>
 
-            {/* Contextual Action Overlay on Hover */}
-            <div className="absolute top-5 right-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-950/95 border border-slate-800 shadow-xl backdrop-blur-md transition-all z-20">
+            {/* Contextual Action Overlay on Hover (4 Icon Actions in Light & Dark Mode) */}
+            <div className="df-slide-action-pill absolute top-5 right-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 p-0.5 rounded-lg bg-white/95 dark:bg-slate-950/95 border border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md transition-all z-20">
               {index > 0 && (
                 <button
                   onClick={(e) => {
@@ -415,7 +464,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     onReorderSlide(slide.id, "left");
                   }}
                   title={t("slideStrip.moveLeft")}
-                  className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
+                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded transition-colors"
                 >
                   <ChevronLeft className="w-3 h-3" />
                 </button>
@@ -426,7 +475,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   onDuplicateSlide(slide.id);
                 }}
                 title={t("slideStrip.duplicateSlide")}
-                className="p-1 hover:bg-slate-800 text-slate-300 rounded"
+                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded transition-colors"
               >
                 <Copy className="w-3 h-3" />
               </button>
@@ -437,7 +486,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     onDeleteSlide(slide.id);
                   }}
                   title={t("slideStrip.deleteSlide")}
-                  className="p-1 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded"
+                  className="df-delete-btn p-1 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded transition-colors"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -449,7 +498,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     onReorderSlide(slide.id, "right");
                   }}
                   title={t("slideStrip.moveRight")}
-                  className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
+                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded transition-colors"
                 >
                   <ChevronRight className="w-3 h-3" />
                 </button>

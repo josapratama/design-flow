@@ -185,7 +185,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="h-14 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-4 flex items-center justify-between select-none z-30 shrink-0 relative">
+    <header className="h-16 bg-white dark:bg-slate-950/90 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800/80 px-4 sm:px-6 flex items-center justify-between select-none z-30 shrink-0 relative shadow-xs">
       {/* Hidden file input */}
       <input
         ref={fileInputRef}
@@ -203,18 +203,18 @@ export const Navbar: React.FC<NavbarProps> = ({
       />
 
       {/* LEFT SECTION: Brand, File Menu, Title, Undo/Redo */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         {/* Brand Logo & Name */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-600/25 text-white font-black text-xs sm:text-sm tracking-wider">
             DF
           </div>
           <div className="hidden md:flex flex-col">
             <div className="flex items-center gap-1.5 leading-none">
-              <span className="text-xs font-bold text-slate-100 tracking-tight">
+              <span className="text-xs font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                 DesignFlow
               </span>
-              <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">
+              <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                 PRO
               </span>
             </div>
@@ -225,16 +225,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div ref={fileMenuRef} className="relative shrink-0">
           <button
             onClick={() => setIsFileMenuOpen((prev) => !prev)}
-            className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors ${
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
               isFileMenuOpen
-                ? "bg-slate-800 text-white"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 shadow-2xs"
+                : "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-transparent"
             }`}
             title="Menu Berkas & Proyek"
           >
-            <FolderOpen className="w-3.5 h-3.5 text-indigo-400" />
+            <FolderOpen className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
             <span className="hidden sm:inline">Berkas</span>
-            <ChevronDown className="w-3 h-3 text-slate-500" />
+            <ChevronDown className="w-3 h-3 text-slate-400 dark:text-slate-500" />
           </button>
 
           {isFileMenuOpen && (
@@ -373,7 +373,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="text"
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
-            className="w-full text-xs font-medium text-slate-300 hover:text-white focus:text-white bg-transparent hover:bg-slate-800/40 focus:bg-slate-900 border border-transparent hover:border-slate-800 focus:border-indigo-500/80 rounded-lg px-2 py-1 outline-none truncate transition-all"
+            className="w-full text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white focus:text-slate-950 dark:focus:text-white bg-slate-100/80 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-900 focus:bg-white dark:focus:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 focus:border-indigo-500 rounded-xl px-3 py-1.5 outline-none truncate transition-all shadow-2xs"
             title={t("navbar.renameDocument")}
           />
         </div>
@@ -381,19 +381,19 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Auto-Save Status Indicator */}
         <div
           title="Seluruh perubahan tersimpan otomatis ke penyimpanan lokal browser"
-          className="hidden xl:flex items-center gap-1 text-[11px] font-medium text-emerald-400/90 select-none px-1.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20"
+          className="hidden xl:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 select-none px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20"
         >
-          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
           <span>Tersimpan</span>
         </div>
 
         {/* Undo / Redo Buttons */}
-        <div className="hidden sm:flex items-center gap-0.5 border-l border-slate-800/80 pl-2">
+        <div className="hidden sm:flex items-center gap-1 border-l border-slate-200 dark:border-slate-800/80 pl-3">
           <button
             onClick={onUndo}
             disabled={!canUndo}
             title={t("common.undo")}
-            className="p-1.5 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent text-slate-400 hover:text-white rounded-lg transition-colors"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg transition-colors"
           >
             <Undo2 className="w-3.5 h-3.5" />
           </button>
@@ -401,7 +401,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onRedo}
             disabled={!canRedo}
             title={t("common.redo")}
-            className="p-1.5 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent text-slate-400 hover:text-white rounded-lg transition-colors"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg transition-colors"
           >
             <Redo2 className="w-3.5 h-3.5" />
           </button>
@@ -409,7 +409,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
-      <div className="hidden lg:flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-0.5 gap-0.5 shadow-inner">
+      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner">
         {[
           { id: "slide", label: t("navbar.slideMode"), icon: Presentation },
           { id: "uiux", label: t("navbar.wireframeMode"), icon: Smartphone },
@@ -421,10 +421,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               key={item.id}
               onClick={() => onModeChange(item.id as DesignMode)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                 isActive
                   ? "bg-indigo-600 text-white font-semibold shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/60"
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -435,7 +435,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* RIGHT SECTION: Essential Actions & Overflow "..." Menu */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
         {/* Mobile Left & Right Panel Toggles (if provided) */}
         {onToggleMobileLeft && (
           <button
@@ -443,7 +443,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${
               isMobileLeftOpen
                 ? "bg-indigo-600 border-indigo-500 text-white"
-                : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
             title={t("sidebar.elements")}
           >
@@ -457,7 +457,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${
               isMobileRightOpen
                 ? "bg-indigo-600 border-indigo-500 text-white"
-                : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             }`}
             title={t("sidebar.inspector")}
           >
@@ -468,10 +468,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* 1. Templates Button */}
         <button
           onClick={onOpenTemplates}
-          className="px-2.5 sm:px-3 py-1.5 bg-slate-900 hover:bg-slate-800/80 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-800 transition-colors shadow-sm"
+          className="px-3 sm:px-3.5 py-1.5 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-2 border border-slate-200 dark:border-slate-800 transition-colors shadow-2xs"
           title={t("navbar.templates")}
         >
-          <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+          <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
           <span className="hidden sm:inline">{t("navbar.templates")}</span>
         </button>
 
@@ -480,11 +480,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={onOpenPresenter}
             title={t("navbar.startSlideshow")}
-            className="px-2.5 sm:px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
+            className="px-3 sm:px-3.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span className="hidden sm:inline">{t("navbar.present")}</span>
-            <kbd className="hidden md:inline text-[9px] px-1 py-0.2 bg-emerald-950/80 text-emerald-300 rounded border border-emerald-500/30 font-mono">
+            <kbd className="hidden md:inline text-[9px] px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded border border-emerald-500/30 font-mono font-semibold">
               F5
             </kbd>
           </button>
@@ -494,7 +494,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={onOpenExport}
           title={t("navbar.exportDesign")}
-          className="px-3 sm:px-3.5 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 transition-all active:scale-95"
+          className="px-3.5 sm:px-4 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold rounded-xl text-xs flex items-center gap-2 shadow-md shadow-indigo-600/20 transition-all active:scale-95"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{t("navbar.export")}</span>
@@ -505,7 +505,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={() => setIsMoreMenuOpen((prev) => !prev)}
             title={t("navbar.moreOptions")}
-            className={`p-1.5 rounded-xl border transition-colors ${
+            className={`p-1.5 sm:p-2 rounded-xl border transition-colors ${
               isMoreMenuOpen || isCodeOpen
                 ? "bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700"
                 : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800"

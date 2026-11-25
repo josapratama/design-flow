@@ -76,6 +76,9 @@ html.light body {
 html.light .bg-slate-950:not(.df-presenter-dark):not(.df-presenter-dark *) {
   background-color: #ffffff;
 }
+html.light .bg-slate-950\/95:not(.df-presenter-dark):not(.df-presenter-dark *) {
+  background-color: rgba(255, 255, 255, 0.98);
+}
 html.light .bg-slate-950\/90:not(.df-presenter-dark):not(.df-presenter-dark *) {
   background-color: rgba(255, 255, 255, 0.95);
 }
@@ -154,6 +157,30 @@ html.light .text-slate-500:not(.df-presenter-dark):not(.df-presenter-dark *) {
 }
 html.light .hover\:text-white:hover:not(.df-presenter-dark):not(.df-presenter-dark *) {
   color: #020617;
+}
+
+/* Slide Strip Hover Action Pill in Light & Dark Mode */
+.df-slide-action-pill {
+  background-color: rgba(2, 6, 23, 0.95);
+  border-color: #1e293b;
+  color: #94a3b8;
+}
+html.light .df-slide-action-pill {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+}
+html.light .df-slide-action-pill button {
+  color: #475569 !important;
+}
+html.light .df-slide-action-pill button:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+html.light .df-slide-action-pill button.df-delete-btn:hover {
+  background-color: #ffe4e6 !important;
+  color: #e11d48 !important;
 }
 
 /* Ensure active tabs or non-gradient white text is readable in light mode */
