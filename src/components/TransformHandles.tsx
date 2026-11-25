@@ -248,6 +248,13 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
     let siblings = allElements.filter((s) => !s.hidden);
     let baseCaptured = false;
 
+    // Bounding box of the WHOLE selection. Snapping uses this box so that
+    // dragging several elements aligns the group (not just the primary one).
+    let bx = element.x;
+    let by = element.y;
+    let bw = element.width;
+    let bh = element.height;
+
     const captureBase = () => {
       baseCaptured = true;
       const current = selectedElementsRef.current;
@@ -259,6 +266,16 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       current.forEach((el) => {
         basePositions.set(el.id, { x: el.x, y: el.y });
       });
+      if (current.length > 0) {
+        const minX = Math.min(...current.map((s) => s.x));
+        const minY = Math.min(...current.map((s) => s.y));
+        const maxX = Math.max(...current.map((s) => s.x + s.width));
+        const maxY = Math.max(...current.map((s) => s.y + s.height));
+        bx = minX;
+        by = minY;
+        bw = maxX - minX;
+        bh = maxY - minY;
+      }
     };
 
     if (!isAltDuplicate) captureBase();
@@ -271,10 +288,10 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       const deltaY = (moveEvent.clientY - startY) / scale;
 
       let finalDeltaX = snapToGrid
-        ? Math.round((element.x + deltaX) / gridSize) * gridSize - element.x
+        ? Math.round((bx + deltaX) / gridSize) * gridSize - bx
         : Math.round(deltaX);
       let finalDeltaY = snapToGrid
-        ? Math.round((element.y + deltaY) / gridSize) * gridSize - element.y
+        ? Math.round((by + deltaY) / gridSize) * gridSize - by
         : Math.round(deltaY);
 
       const guides: {
@@ -291,11 +308,11 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       // 1. Magnetic Snapping on X Axis
       // 1a. Artboard Center X
       if (artboardWidth) {
-        const potentialCenterX = element.x + finalDeltaX + element.width / 2;
+        const potentialCenterX = bx + finalDeltaX + bw / 2;
         const artboardMidX = Math.round(artboardWidth / 2);
         if (Math.abs(potentialCenterX - artboardMidX) <= 12) {
           finalDeltaX = Math.round(
-            artboardMidX - element.width / 2 - element.x,
+            artboardMidX - bw / 2 - bx,
           );
           guides.x = artboardMidX;
           guides.labelX = `Tengah Kanvas (${artboardMidX}px)`;
@@ -304,9 +321,9 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
 
       // 1b. Sibling Elements X alignment (Left, Center, Right)
       if (guides.x === undefined) {
-        const curLeft = element.x + finalDeltaX;
-        const curRight = curLeft + element.width;
-        const curMidX = curLeft + element.width / 2;
+        const curLeft = bx + finalDeltaX;
+        const curRight = curLeft + bw;
+        const curMidX = curLeft + bw / 2;
 
         for (const sib of siblings) {
           const sibLeft = sib.x;
@@ -314,31 +331,31 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
           const sibMidX = sib.x + sib.width / 2;
 
           if (Math.abs(curLeft - sibLeft) <= snapThreshold) {
-            finalDeltaX = sibLeft - element.x;
+            finalDeltaX = sibLeft - bx;
             guides.x = sibLeft;
             guides.isElementSnap = true;
             guides.labelX = `Sejajar Kiri (${Math.round(sibLeft)}px)`;
             break;
           } else if (Math.abs(curRight - sibRight) <= snapThreshold) {
-            finalDeltaX = sibRight - element.width - element.x;
+            finalDeltaX = sibRight - bw - bx;
             guides.x = sibRight;
             guides.isElementSnap = true;
             guides.labelX = `Sejajar Kanan (${Math.round(sibRight)}px)`;
             break;
           } else if (Math.abs(curMidX - sibMidX) <= snapThreshold) {
-            finalDeltaX = Math.round(sibMidX - element.width / 2 - element.x);
+            finalDeltaX = Math.round(sibMidX - bw / 2 - bx);
             guides.x = sibMidX;
             guides.isElementSnap = true;
             guides.labelX = `Sejajar Tengah (${Math.round(sibMidX)}px)`;
             break;
           } else if (Math.abs(curLeft - sibRight) <= snapThreshold) {
-            finalDeltaX = sibRight - element.x;
+            finalDeltaX = sibRight - bx;
             guides.x = sibRight;
             guides.isElementSnap = true;
             guides.labelX = `Menempel Kanan (${Math.round(sibRight)}px)`;
             break;
           } else if (Math.abs(curRight - sibLeft) <= snapThreshold) {
-            finalDeltaX = sibLeft - element.width - element.x;
+            finalDeltaX = sibLeft - bw - bx;
             guides.x = sibLeft;
             guides.isElementSnap = true;
             guides.labelX = `Menempel Kiri (${Math.round(sibLeft)}px)`;
@@ -350,11 +367,11 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       // 2. Magnetic Snapping on Y Axis
       // 2a. Artboard Center Y
       if (artboardHeight) {
-        const potentialCenterY = element.y + finalDeltaY + element.height / 2;
+        const potentialCenterY = by + finalDeltaY + bh / 2;
         const artboardMidY = Math.round(artboardHeight / 2);
         if (Math.abs(potentialCenterY - artboardMidY) <= 12) {
           finalDeltaY = Math.round(
-            artboardMidY - element.height / 2 - element.y,
+            artboardMidY - bh / 2 - by,
           );
           guides.y = artboardMidY;
           guides.labelY = `Tengah Kanvas (${artboardMidY}px)`;
@@ -363,9 +380,9 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
 
       // 2b. Sibling Elements Y alignment (Top, Center, Bottom)
       if (guides.y === undefined) {
-        const curTop = element.y + finalDeltaY;
-        const curBottom = curTop + element.height;
-        const curMidY = curTop + element.height / 2;
+        const curTop = by + finalDeltaY;
+        const curBottom = curTop + bh;
+        const curMidY = curTop + bh / 2;
 
         for (const sib of siblings) {
           const sibTop = sib.y;
@@ -373,31 +390,31 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
           const sibMidY = sib.y + sib.height / 2;
 
           if (Math.abs(curTop - sibTop) <= snapThreshold) {
-            finalDeltaY = sibTop - element.y;
+            finalDeltaY = sibTop - by;
             guides.y = sibTop;
             guides.isElementSnap = true;
             guides.labelY = `Sejajar Atas (${Math.round(sibTop)}px)`;
             break;
           } else if (Math.abs(curBottom - sibBottom) <= snapThreshold) {
-            finalDeltaY = sibBottom - element.height - element.y;
+            finalDeltaY = sibBottom - bh - by;
             guides.y = sibBottom;
             guides.isElementSnap = true;
             guides.labelY = `Sejajar Bawah (${Math.round(sibBottom)}px)`;
             break;
           } else if (Math.abs(curMidY - sibMidY) <= snapThreshold) {
-            finalDeltaY = Math.round(sibMidY - element.height / 2 - element.y);
+            finalDeltaY = Math.round(sibMidY - bh / 2 - by);
             guides.y = sibMidY;
             guides.isElementSnap = true;
             guides.labelY = `Sejajar Tengah (${Math.round(sibMidY)}px)`;
             break;
           } else if (Math.abs(curTop - sibBottom) <= snapThreshold) {
-            finalDeltaY = sibBottom - element.y;
+            finalDeltaY = sibBottom - by;
             guides.y = sibBottom;
             guides.isElementSnap = true;
             guides.labelY = `Menempel Bawah (${Math.round(sibBottom)}px)`;
             break;
           } else if (Math.abs(curBottom - sibTop) <= snapThreshold) {
-            finalDeltaY = sibTop - element.height - element.y;
+            finalDeltaY = sibTop - bh - by;
             guides.y = sibTop;
             guides.isElementSnap = true;
             guides.labelY = `Menempel Atas (${Math.round(sibTop)}px)`;

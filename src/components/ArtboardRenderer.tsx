@@ -2,6 +2,7 @@ import React, { forwardRef, useState } from "react";
 import { DesignElement, Slide } from "../types";
 import { ElementRenderer } from "./ElementRenderer";
 import { TransformHandles } from "./TransformHandles";
+import { SpacingIndicators } from "./SpacingIndicators";
 import { getSlideBackground } from "../utils/slideStyle";
 import { getFontFamilyStyle } from "../utils/fontLoader";
 
@@ -295,6 +296,11 @@ export const ArtboardRenderer = forwardRef<
               </div>
             );
           })}
+
+        {/* Figma-style gap badges between selected elements (auto-layout rhythm) */}
+        {selectedElements.length >= 2 && (
+          <SpacingIndicators elements={selectedElements} scale={scale} />
+        )}
 
         {/* Collective Multi-Selection Bounding Box & Dimensions Pill */}
         {selectedElements.length >= 2 &&
