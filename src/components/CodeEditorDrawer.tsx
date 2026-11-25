@@ -217,20 +217,20 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
   const lines = code.split('\n');
 
   return (
-    <div className="absolute top-14 bottom-0 right-0 w-full sm:w-[500px] max-w-full bg-slate-900 border-l border-slate-800 shadow-2xl flex flex-col z-30 select-none animate-in slide-in-from-right duration-200">
+    <div className="absolute top-0 bottom-0 right-0 w-full sm:w-[540px] md:w-[600px] max-w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col z-30 select-none animate-in slide-in-from-right duration-200">
       {/* Drawer Header */}
-      <div className="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-        <div className="flex items-center gap-2">
-          <div className="p-1 rounded bg-indigo-500/10 text-indigo-400">
+      <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/90 dark:bg-slate-950/60 backdrop-blur-md">
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
             <Code className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-slate-100">Declarative Design DSL</h3>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">Declarative Design DSL</h3>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-slate-400">Sinkronisasi 2 arah visual & kode</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">Sinkronisasi 2 arah visual & kode</span>
               {isDirty && !appliedSuccess && (
-                <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.2 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold animate-pulse">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.2 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-semibold animate-pulse">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                   Ada Perubahan
                 </span>
               )}
@@ -238,7 +238,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             onClick={() => {
               setShowFindReplace(prev => !prev);
@@ -247,11 +247,11 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
               }
             }}
             title="Cari & Ganti Teks (Ctrl+F)"
-            className={`p-1 rounded-lg text-xs transition-colors flex items-center gap-1 ${
-              showFindReplace ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/50' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+            className={`p-1.5 rounded-lg text-xs transition-colors flex items-center gap-1 ${
+              showFindReplace ? 'bg-indigo-600/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/40 font-semibold' : 'hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Search className="w-3.5 h-3.5 text-indigo-400" />
+            <Search className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
             <span className="hidden sm:inline text-[10px]">Cari</span>
           </button>
           <input
@@ -264,25 +264,25 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           <button
             onClick={() => fileInputRef.current?.click()}
             title="Buka file .dflow dari perangkat Anda"
-            className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-xs transition-colors flex items-center gap-1"
+            className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs transition-colors flex items-center gap-1"
           >
-            <Upload className="w-3.5 h-3.5 text-indigo-400" />
+            <Upload className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
             <span className="hidden sm:inline text-[10px]">Buka</span>
           </button>
           <button
             onClick={handleDownloadDSL}
             title="Unduh kode DSL sebagai file .dflow"
-            className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-xs transition-colors flex items-center gap-1"
+            className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs transition-colors flex items-center gap-1"
           >
-            <Download className="w-3.5 h-3.5 text-cyan-400" />
+            <Download className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
             <span className="hidden sm:inline text-[10px]">Unduh</span>
           </button>
           <button
             onClick={handleFormatDSL}
             title="Format dan rapikan sintaks kode DSL secara otomatis"
-            className="p-1 hover:bg-slate-800 text-slate-400 hover:text-amber-300 rounded-lg text-xs transition-colors flex items-center gap-1"
+            className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-amber-500 dark:hover:text-amber-300 rounded-lg text-xs transition-colors flex items-center gap-1"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
             <span className="hidden sm:inline text-[10px]">Format</span>
           </button>
           <button
@@ -291,20 +291,20 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
               setError(null);
             }}
             title="Sinkron ulang dari kanvas visual saat ini"
-            className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-xs transition-colors"
+            className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleCopy}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs flex items-center gap-1.5 transition-colors"
+            className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs flex items-center gap-1.5 transition-colors font-medium border border-slate-200 dark:border-transparent"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Tersalin' : 'Salin'}</span>
           </button>
           <button
             onClick={onClose}
-            className="px-2 py-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-xs"
+            className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg text-xs transition-colors"
           >
             ✕
           </button>
@@ -313,7 +313,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
 
       {/* Find and Replace Bar (Ctrl+F) */}
       {showFindReplace && (
-        <div className="bg-slate-950 border-b border-slate-800 p-2.5 flex flex-col gap-1.5 animate-in slide-in-from-top-2 duration-150">
+        <div className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 p-2.5 flex flex-col gap-1.5 animate-in slide-in-from-top-2 duration-150">
           <div className="flex items-center gap-1.5">
             <div className="relative flex-1">
               <input
@@ -331,7 +331,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
                   }
                 }}
                 placeholder="Cari teks di DSL..."
-                className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg pl-2.5 pr-14 py-1 text-xs text-slate-200 outline-none font-mono"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-lg pl-2.5 pr-14 py-1 text-xs text-slate-900 dark:text-slate-200 outline-none font-mono"
               />
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500">
                 {matchCount > 0 ? `${matchCount} cocok` : findText ? '0 cocok' : ''}
@@ -341,7 +341,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
               onClick={handleFindPrev}
               disabled={!findText}
               title="Temukan Sebelumnya (Shift+Enter)"
-              className="p-1 hover:bg-slate-800 disabled:opacity-30 rounded text-slate-400 hover:text-white"
+              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30 rounded text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               <ChevronUp className="w-3.5 h-3.5" />
             </button>
@@ -349,7 +349,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
               onClick={handleFindNext}
               disabled={!findText}
               title="Temukan Berikutnya (Enter)"
-              className="p-1 hover:bg-slate-800 disabled:opacity-30 rounded text-slate-400 hover:text-white"
+              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30 rounded text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
@@ -357,14 +357,14 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
               onClick={() => setCaseSensitive(!caseSensitive)}
               title={caseSensitive ? 'Huruf Besar/Kecil Berpengaruh (Aktif)' : 'Abaikan Huruf Besar/Kecil'}
               className={`px-1.5 py-0.5 rounded text-[10px] font-mono border transition-colors ${
-                caseSensitive ? 'bg-indigo-600/30 border-indigo-500 text-indigo-300 font-bold' : 'bg-slate-900 border-slate-800 text-slate-400'
+                caseSensitive ? 'bg-indigo-600/20 border-indigo-500 text-indigo-700 dark:text-indigo-300 font-bold' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
               }`}
             >
               Aa
             </button>
             <button
               onClick={() => setShowFindReplace(false)}
-              className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
+              className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -383,13 +383,13 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
                 }
               }}
               placeholder="Ganti dengan..."
-              className="flex-1 bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-slate-200 outline-none font-mono"
+              className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-slate-900 dark:text-slate-200 outline-none font-mono"
             />
             <button
               onClick={handleReplaceOne}
               disabled={!findText}
               title="Ganti yang cocok saat ini"
-              className="px-2 py-1 bg-slate-900 hover:bg-slate-800 disabled:opacity-30 border border-slate-800 text-slate-300 rounded text-[11px] font-medium"
+              className="px-2 py-1 bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 disabled:opacity-30 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded text-[11px] font-medium"
             >
               Ganti
             </button>
@@ -397,7 +397,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
               onClick={handleReplaceAll}
               disabled={!findText}
               title="Ganti semua kecocokan"
-              className="px-2 py-1 bg-indigo-600/20 hover:bg-indigo-600/30 disabled:opacity-30 border border-indigo-500/40 text-indigo-300 rounded text-[11px] font-medium"
+              className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-600/20 dark:hover:bg-indigo-600/30 disabled:opacity-30 border border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300 rounded text-[11px] font-medium"
             >
               Semua
             </button>
@@ -406,11 +406,11 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
       )}
 
       {/* Code Editor Body with Line Number Gutter */}
-      <div className="flex-1 relative bg-slate-950 font-mono text-xs flex overflow-hidden">
+      <div className="flex-1 relative bg-slate-50 dark:bg-slate-950 font-mono text-xs flex overflow-hidden">
         {/* Line Numbers Gutter */}
         <div
           ref={gutterRef}
-          className="w-11 py-4 pr-2 text-right bg-slate-950/90 text-slate-600 font-mono select-none overflow-hidden border-r border-slate-800/80 shrink-0 leading-relaxed pointer-events-none"
+          className="w-12 py-4 pr-2 text-right bg-slate-100/80 dark:bg-slate-950/90 text-slate-400 dark:text-slate-600 font-mono select-none overflow-hidden border-r border-slate-200 dark:border-slate-800/80 shrink-0 leading-relaxed pointer-events-none"
         >
           {lines.map((_, idx) => (
             <div key={idx} className="text-[11px] leading-5">{idx + 1}</div>
@@ -513,15 +513,15 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           }}
           placeholder="// Kode DesignFlow DSL..."
           spellCheck={false}
-          className="flex-1 h-full p-4 pl-3 bg-transparent text-emerald-400 placeholder-slate-600 outline-none resize-none leading-5 selection:bg-indigo-600 selection:text-white font-mono overflow-y-auto whitespace-pre"
+          className="flex-1 h-full p-4 pl-3 bg-transparent text-slate-900 dark:text-emerald-400 placeholder-slate-400 dark:placeholder-slate-600 outline-none resize-none leading-5 selection:bg-indigo-500 selection:text-white font-mono overflow-y-auto whitespace-pre"
         />
       </div>
 
       {/* File Upload Success Feedback Banner */}
       {fileSuccessInfo && (
-        <div className="p-2.5 bg-emerald-500/15 border-t border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between px-3.5 animate-in slide-in-from-bottom duration-150">
+        <div className="p-2.5 bg-emerald-500/15 border-t border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs flex items-center justify-between px-3.5 animate-in slide-in-from-bottom duration-150">
           <div className="flex items-center gap-1.5 truncate">
-            <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="truncate">
               <b>{fileSuccessInfo.fileName}</b> ({fileSuccessInfo.slideCount} slide terdeteksi)
             </span>
@@ -540,48 +540,55 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
 
       {/* Error Alert if any */}
       {error && (
-        <div className="p-2.5 bg-rose-500/10 border-t border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+        <div className="p-2.5 bg-rose-500/10 border-t border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span className="truncate">{error}</span>
         </div>
       )}
 
       {/* Drawer Footer Actions & Live Structural Token Inspector */}
-      <div className="p-3 border-t border-slate-800 flex items-center justify-between bg-slate-900">
-        <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
-          <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-indigo-300 font-semibold">
-            {lines.length} baris
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] font-mono overflow-x-auto scrollbar-none py-0.5">
+          <span className="whitespace-nowrap px-2 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-indigo-700 dark:text-indigo-300 font-semibold shadow-2xs">
+            {lines.length.toLocaleString()} baris
           </span>
-          <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">
+          <span className="whitespace-nowrap px-2 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 shadow-2xs">
             {(code.match(/slide\s+"[^"]*"/g) || []).length || project.slides.length} slide
           </span>
-          <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">
+          <span className="whitespace-nowrap px-2 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 shadow-2xs">
             {(new Blob([code]).size / 1024).toFixed(1)} KB
           </span>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+          <span className={`whitespace-nowrap px-2 py-1 rounded-lg text-[10px] font-semibold border shadow-2xs ${
             error
-              ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+              ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400'
               : isDirty
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300'
+                : 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
           }`}>
             {error ? 'Sintaks Error' : isDirty ? 'Belum Diterapkan' : 'Tersinkron'}
           </span>
-          <span className="text-slate-500 hidden sm:inline">• <kbd className="text-indigo-400">Ctrl+Enter</kbd></span>
         </div>
+
         <button
           onClick={handleApply}
           title="Terapkan kode ke visual kanvas (Ctrl+Enter)"
-          className={`px-4 py-1.5 text-white font-semibold rounded-xl text-xs flex items-center gap-2 shadow-lg transition-all active:scale-95 ${
+          className={`shrink-0 px-4 py-2 text-white font-semibold rounded-xl text-xs flex items-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer ${
             appliedSuccess
               ? 'bg-emerald-600 shadow-emerald-600/30'
               : isDirty
-                ? 'bg-amber-600 hover:bg-amber-500 shadow-amber-600/30 ring-2 ring-amber-400/30'
-                : 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-600/30'
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 shadow-amber-500/30 ring-2 ring-amber-400/40'
+                : 'bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 shadow-indigo-600/25'
           }`}
         >
-          {appliedSuccess ? <Check className="w-3.5 h-3.5 text-emerald-200" /> : <RefreshCw className="w-3.5 h-3.5" />}
+          {appliedSuccess ? (
+            <Check className="w-3.5 h-3.5 text-emerald-200" />
+          ) : (
+            <RefreshCw className="w-3.5 h-3.5" />
+          )}
           <span>{appliedSuccess ? 'Tersinkronkan!' : 'Terapkan ke Visual'}</span>
+          <kbd className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20 text-white/90 font-normal">
+            Ctrl+↵
+          </kbd>
         </button>
       </div>
     </div>

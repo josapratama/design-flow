@@ -372,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Editable Title Input */}
-        <div className="relative min-w-0 max-w-[140px] sm:max-w-[200px] md:max-w-[260px]">
+        <div className="relative shrink-0 w-36 sm:w-48 md:w-56">
           <input
             type="text"
             value={title}
