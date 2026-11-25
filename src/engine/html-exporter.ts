@@ -1,40 +1,75 @@
-import { DesignProject, Slide } from '../types';
-import { getQrCodeUrl } from '../utils/qrGenerator';
+import { DesignProject, Slide } from "../types";
+import { getQrCodeUrl } from "../utils/qrGenerator";
+import { getFontFamilyStyle, resolveFontOption } from "../utils/fontLoader";
 
 /**
  * Generates a self-contained, standalone offline HTML presentation file.
  * Requires ZERO external dependencies, works completely offline in any web browser.
  */
-export function generateStandaloneHtmlPresentation(project: DesignProject): string {
-  const title = project.title || 'Presentasi';
-  const enrichedSlides = project.slides.map(s => ({
+export function generateStandaloneHtmlPresentation(
+  project: DesignProject,
+): string {
+  const title = project.title || "Presentasi";
+  const enrichedSlides = project.slides.map((s) => ({
     ...s,
-    elements: s.elements.map(el =>
-      el.type === 'qr-code'
-        ? {
-            ...el,
-            meta: {
-              ...(el.meta || {}),
-              qrDataUri: getQrCodeUrl(el.content || 'https://designflow.app', 300, el.color || '#000000', el.fill || '#ffffff'),
-            },
-          }
-        : el
-    ),
+    elements: s.elements.map((el) => {
+      const base =
+        el.type === "qr-code"
+          ? {
+              ...el,
+              meta: {
+                ...(el.meta || {}),
+                qrDataUri: getQrCodeUrl(
+                  el.content || "https://designflow.app",
+                  300,
+                  el.color || "#000000",
+                  el.fill || "#ffffff",
+                ),
+              },
+            }
+          : el;
+      // Pre-resolve the CSS font-family stack at build time so the exported
+      // slideshow renders the exact same fonts as the canvas. The exported HTML
+      // has no access to the build-time font resolver, so we inline the result.
+      return {
+        ...base,
+        resolvedFontFamily: el.fontFamily
+          ? getFontFamilyStyle(el.fontFamily)
+          : undefined,
+      };
+    }),
   }));
-  const slidesDataJson = JSON.stringify(enrichedSlides);
+  // Escape characters that would prematurely terminate the inline <script> block
+  // (e.g. "</script>" appearing in user text/code-snippet content) as well as
+  // U+2028/U+2029 which are invalid in JavaScript string literals. JS decodes the
+  // \uXXXX sequences back to the original characters at runtime, so the slide data
+  // is preserved exactly while the generated source stays script-safe.
+  const slidesDataJson = JSON.stringify(enrichedSlides)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 
+  // Resolve each element's font (alias or named) to its FontOption so the export
+  // loads the exact same Google Fonts as the canvas — including aliases
+  // (sans/serif/mono) and correctly-cased family names. The raw font id (e.g.
+  // 'inter') is lowercase and rejected by the Google Fonts CSS2 API (HTTP 400);
+  // FontOption.googleFont carries the correctly-cased family name and weights.
   const allGoogleFonts = Array.from(
     new Set(
-      project.slides.flatMap(s =>
-        s.elements
-          .map(el => el.fontFamily)
-          .filter((f): f is string => Boolean(f && !['sans', 'serif', 'mono'].includes(f)))
-      )
-    )
+      project.slides
+        .flatMap((s) =>
+          s.elements.map((el) => resolveFontOption(el.fontFamily)),
+        )
+        .map((f) => f?.googleFont)
+        .filter((spec): spec is string => Boolean(spec)),
+    ),
   );
-  const fontLink = allGoogleFonts.length > 0
-    ? `  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${allGoogleFonts.map(f => `family=${encodeURIComponent(f)}:wght@400;600;700`).join('&')}&display=swap">\n`
-    : '';
+  const fontLink =
+    allGoogleFonts.length > 0
+      ? `  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${allGoogleFonts
+          .map((spec) => `family=${encodeURIComponent(spec)}`)
+          .join("&")}&display=swap">\n`
+      : "";
 
   return `<!DOCTYPE html>
 <html lang="id">
@@ -289,9 +324,7 @@ ${fontLink}  <style>
           'text-align:' + (el.textAlign || 'left'),
           'line-height:' + (el.lineHeight || 1.35),
           el.letterSpacing !== undefined ? 'letter-spacing:' + el.letterSpacing + 'px' : '',
-          el.fontFamily && !['sans', 'serif', 'mono'].includes(el.fontFamily)
-            ? 'font-family:"' + el.fontFamily + '", sans-serif'
-            : (el.fontFamily === 'serif' ? 'font-family:serif' : el.fontFamily === 'mono' ? 'font-family:monospace' : ''),
+          el.resolvedFontFamily ? 'font-family:' + el.resolvedFontFamily : '',
           'white-space: pre-wrap',
           'word-break: break-word',
         ].filter(Boolean).join(';');
@@ -530,11 +563,11 @@ ${fontLink}  <style>
 }
 
 function escapeHtml(str: string): string {
-  if (!str) return '';
+  if (!str) return "";
   return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }

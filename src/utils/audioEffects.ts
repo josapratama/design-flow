@@ -6,23 +6,36 @@ class AudioManager {
   private soundEnabled: boolean = true;
 
   constructor() {
-    // Lazy initialized on first user gesture
+    // Restore persisted sound preference so the user's mute/unmute choice
+    // survives page refreshes.
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("designflow_sound_enabled");
+        if (saved !== null) this.soundEnabled = saved !== "false";
+      } catch {}
+    }
   }
 
   private initContext() {
-    if (!this.ctx && typeof window !== 'undefined') {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!this.ctx && typeof window !== "undefined") {
+      const AudioCtx =
+        window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state === "suspended") {
       this.ctx.resume();
     }
   }
 
   public setSoundEnabled(enabled: boolean) {
     this.soundEnabled = enabled;
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("designflow_sound_enabled", String(enabled));
+      }
+    } catch {}
   }
 
   public isSoundEnabled(): boolean {
@@ -41,12 +54,18 @@ class AudioManager {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
 
-      osc.type = 'sine';
+      osc.type = "sine";
       osc.frequency.setValueAtTime(420, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(840, this.ctx.currentTime + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(
+        840,
+        this.ctx.currentTime + 0.08,
+      );
 
       gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.09);
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        this.ctx.currentTime + 0.09,
+      );
 
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -70,11 +89,14 @@ class AudioManager {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
 
-      osc.type = 'triangle';
+      osc.type = "triangle";
       osc.frequency.setValueAtTime(880, this.ctx.currentTime);
 
       gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0005, this.ctx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(
+        0.0005,
+        this.ctx.currentTime + 0.05,
+      );
 
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -99,7 +121,7 @@ class AudioManager {
       // Tone 1: C5 (523.25 Hz)
       const osc1 = this.ctx.createOscillator();
       const gain1 = this.ctx.createGain();
-      osc1.type = 'sine';
+      osc1.type = "sine";
       osc1.frequency.setValueAtTime(523.25, now);
       gain1.gain.setValueAtTime(0.08, now);
       gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
@@ -111,7 +133,7 @@ class AudioManager {
       // Tone 2: E5 (659.25 Hz)
       const osc2 = this.ctx.createOscillator();
       const gain2 = this.ctx.createGain();
-      osc2.type = 'sine';
+      osc2.type = "sine";
       osc2.frequency.setValueAtTime(659.25, now + 0.2);
       gain2.gain.setValueAtTime(0.09, now + 0.2);
       gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);

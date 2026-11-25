@@ -1,6 +1,17 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Mic, Square, Play, Pause, Download, Volume2, Sparkles, X, RotateCcw } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import React, { useState, useRef, useEffect } from "react";
+import {
+  Mic,
+  Square,
+  Play,
+  Pause,
+  Download,
+  Volume2,
+  Sparkles,
+  X,
+  RotateCcw,
+} from "lucide-react";
+import confetti from "canvas-confetti";
+import { useDialog } from "../dialogs/DialogProvider";
 
 interface PresenterAudioRecorderProps {
   currentSlideIndex: number;
@@ -24,6 +35,8 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [slideTimestamps, setSlideTimestamps] = useState<SlideTimestamp[]>([]);
 
+  const { alert } = useDialog();
+
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<number | null>(null);
@@ -32,7 +45,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
   // Track slide index change during active recording
   useEffect(() => {
     if (isRecording) {
-      setSlideTimestamps(prev => [
+      setSlideTimestamps((prev) => [
         ...prev,
         { slideIndex: currentSlideIndex + 1, timeOffsetSeconds: recordSeconds },
       ]);
@@ -43,7 +56,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
   useEffect(() => {
     if (isRecording) {
       timerIntervalRef.current = window.setInterval(() => {
-        setRecordSeconds(s => s + 1);
+        setRecordSeconds((s) => s + 1);
       }, 1000);
     } else if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
@@ -53,6 +66,18 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
     };
   }, [isRecording]);
 
+  // Revoke the object URL and release the audio element when the recording
+  // changes or the component unmounts, preventing Blob / Audio-element leaks.
+  useEffect(() => {
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      if (audioElementRef.current) {
+        audioElementRef.current.pause();
+        audioElementRef.current = null;
+      }
+    };
+  }, [audioUrl]);
+
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -60,26 +85,35 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
-      mediaRecorder.ondataavailable = e => {
+      mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) {
           audioChunksRef.current.push(e.data);
         }
       };
 
       mediaRecorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const audioBlob = new Blob(audioChunksRef.current, {
+          type: "audio/webm",
+        });
         const url = URL.createObjectURL(audioBlob);
         setAudioUrl(url);
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       };
 
       mediaRecorder.start(250);
       setIsRecording(true);
       setRecordSeconds(0);
-      setSlideTimestamps([{ slideIndex: currentSlideIndex + 1, timeOffsetSeconds: 0 }]);
+      setSlideTimestamps([
+        { slideIndex: currentSlideIndex + 1, timeOffsetSeconds: 0 },
+      ]);
     } catch (err) {
-      alert('Gagal mengakses mikrofon. Pastikan Anda telah memberikan izin mikrofon di browser.');
+      void alert({
+        title: "Mikrofon Tidak Tersedia",
+        message:
+          "Gagal mengakses mikrofon. Pastikan Anda telah memberikan izin mikrofon di browser.",
+        variant: "danger",
+      });
     }
   };
 
@@ -92,7 +126,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
 
   const handleDownloadAudio = () => {
     if (!audioUrl) return;
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = audioUrl;
     a.download = `narasi-presentasi-${new Date().toISOString().slice(0, 10)}.webm`;
     document.body.appendChild(a);
@@ -121,19 +155,25 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
   const formatTime = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   };
 
   return (
     <div className="absolute top-16 right-6 z-50 w-80 bg-slate-900/95 border border-slate-700 rounded-2xl shadow-2xl p-4 backdrop-blur-xl animate-in slide-in-from-top-3 duration-150 text-slate-200 select-none">
       <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
         <div className="flex items-center gap-2">
-          <div className={`p-1.5 rounded-lg ${isRecording ? 'bg-rose-500/20 text-rose-400 animate-pulse' : 'bg-indigo-500/20 text-indigo-400'}`}>
+          <div
+            className={`p-1.5 rounded-lg ${isRecording ? "bg-rose-500/20 text-rose-400 animate-pulse" : "bg-indigo-500/20 text-indigo-400"}`}
+          >
             <Mic className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-white">Perekam Narasi Presentasi</h4>
-            <p className="text-[10px] text-slate-400">Audio sinkron pergantian slide</p>
+            <h4 className="text-xs font-bold text-white">
+              Perekam Narasi Presentasi
+            </h4>
+            <p className="text-[10px] text-slate-400">
+              Audio sinkron pergantian slide
+            </p>
           </div>
         </div>
         <button
@@ -147,7 +187,9 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
       {/* Recording Display & Timer */}
       <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 flex flex-col items-center justify-center gap-2 mb-3">
         <div className="flex items-center gap-2">
-          {isRecording && <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />}
+          {isRecording && (
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+          )}
           <span className="font-mono text-2xl font-bold tracking-wider text-white">
             {formatTime(recordSeconds)}
           </span>
@@ -156,8 +198,8 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
           {isRecording
             ? `Sedang merekam pada Slide ${currentSlideIndex + 1} dari ${totalSlides}...`
             : audioUrl
-            ? 'Rekaman selesai & siap diputar'
-            : 'Tekan tombol rekam untuk mulai latihan bicara'}
+              ? "Rekaman selesai & siap diputar"
+              : "Tekan tombol rekam untuk mulai latihan bicara"}
         </span>
       </div>
 
@@ -189,8 +231,12 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
               onClick={togglePlayback}
               className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all active:scale-95"
             >
-              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              <span>{isPlaying ? 'Jeda' : 'Putar Audio'}</span>
+              {isPlaying ? (
+                <Pause className="w-3.5 h-3.5" />
+              ) : (
+                <Play className="w-3.5 h-3.5" />
+              )}
+              <span>{isPlaying ? "Jeda" : "Putar Audio"}</span>
             </button>
             <button
               onClick={handleDownloadAudio}
@@ -201,6 +247,11 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
             </button>
             <button
               onClick={() => {
+                if (audioElementRef.current) {
+                  audioElementRef.current.pause();
+                  audioElementRef.current = null;
+                }
+                setIsPlaying(false);
                 setAudioUrl(null);
                 setRecordSeconds(0);
                 setSlideTimestamps([]);
@@ -222,9 +273,14 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
           </span>
           <div className="max-h-24 overflow-y-auto space-y-1 pr-1 font-mono text-[10px]">
             {slideTimestamps.map((st, i) => (
-              <div key={i} className="flex items-center justify-between text-slate-400 bg-slate-950/60 px-2 py-0.5 rounded">
+              <div
+                key={i}
+                className="flex items-center justify-between text-slate-400 bg-slate-950/60 px-2 py-0.5 rounded"
+              >
                 <span>Slide #{st.slideIndex}</span>
-                <span className="text-indigo-400">{formatTime(st.timeOffsetSeconds)}</span>
+                <span className="text-indigo-400">
+                  {formatTime(st.timeOffsetSeconds)}
+                </span>
               </div>
             ))}
           </div>

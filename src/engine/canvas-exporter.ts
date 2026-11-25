@@ -1,12 +1,16 @@
-import { toPng, toJpeg, toSvg, toCanvas, toBlob } from 'html-to-image';
-import jsPDF from 'jspdf';
-import { DesignProject } from '../types';
+import { toPng, toJpeg, toSvg, toCanvas, toBlob } from "html-to-image";
+import jsPDF from "jspdf";
+import { DesignProject } from "../types";
 
 const exportFilter = (node: HTMLElement) => {
-  if (node.classList && (node.classList.contains('transform-handles') || node.classList.contains('export-ignore'))) {
+  if (
+    node.classList &&
+    (node.classList.contains("transform-handles") ||
+      node.classList.contains("export-ignore"))
+  ) {
     return false;
   }
-  if (node.getAttribute && node.getAttribute('data-export-ignore') === 'true') {
+  if (node.getAttribute && node.getAttribute("data-export-ignore") === "true") {
     return false;
   }
   return true;
@@ -17,7 +21,7 @@ const exportFilter = (node: HTMLElement) => {
  */
 export async function copyArtboardToClipboard(
   element: HTMLElement,
-  pixelRatio: number = 2
+  pixelRatio: number = 2,
 ): Promise<boolean> {
   try {
     const blob = await toBlob(element, {
@@ -26,12 +30,12 @@ export async function copyArtboardToClipboard(
     });
     if (blob && navigator.clipboard && (navigator.clipboard as any).write) {
       await (navigator.clipboard as any).write([
-        new ClipboardItem({ 'image/png': blob }),
+        new ClipboardItem({ "image/png": blob }),
       ]);
       return true;
     }
   } catch (err) {
-    console.warn('Gagal menyalin gambar artboard ke clipboard:', err);
+    console.warn("Gagal menyalin gambar artboard ke clipboard:", err);
   }
   return false;
 }
@@ -41,9 +45,9 @@ export async function copyArtboardToClipboard(
  */
 export async function exportArtboardToImage(
   element: HTMLElement,
-  format: 'png' | 'jpeg' | 'svg' | 'webp',
-  fileName: string = 'designflow-export',
-  pixelRatio: number = 2
+  format: "png" | "jpeg" | "svg" | "webp",
+  fileName: string = "designflow-export",
+  pixelRatio: number = 2,
 ): Promise<void> {
   let dataUrl: string;
 
@@ -53,18 +57,18 @@ export async function exportArtboardToImage(
     filter: exportFilter,
   };
 
-  if (format === 'png') {
+  if (format === "png") {
     dataUrl = await toPng(element, options);
-  } else if (format === 'jpeg') {
+  } else if (format === "jpeg") {
     dataUrl = await toJpeg(element, options);
-  } else if (format === 'webp') {
+  } else if (format === "webp") {
     const canvas = await toCanvas(element, options);
-    dataUrl = canvas.toDataURL('image/webp', 0.95);
+    dataUrl = canvas.toDataURL("image/webp", 0.95);
   } else {
     dataUrl = await toSvg(element, options);
   }
 
-  const link = document.createElement('a');
+  const link = document.createElement("a");
   link.download = `${fileName}.${format}`;
   link.href = dataUrl;
   link.click();
@@ -75,31 +79,40 @@ export async function exportArtboardToImage(
  */
 export async function exportProjectToPDF(
   project: DesignProject,
-  artboardElementsMap: Map<string, HTMLElement>
+  artboardElementsMap: Map<string, HTMLElement>,
 ): Promise<void> {
   if (project.slides.length === 0) return;
 
-  const firstSlide = project.slides[0];
-  const orientation = firstSlide.width > firstSlide.height ? 'landscape' : 'portrait';
-
-  const pdf = new jsPDF({
-    orientation,
-    unit: 'px',
-    format: [firstSlide.width, firstSlide.height],
-  });
+  // Build the document lazily from the first slide that actually has a rendered
+  // artboard, so a missing first slide never leaves a blank page 0 with mismatched
+  // dimensions, and every page is sized/oriented to its own slide.
+  let pdf: jsPDF | null = null;
 
   for (let i = 0; i < project.slides.length; i++) {
     const slide = project.slides[i];
     const el = artboardElementsMap.get(slide.id);
+    if (!el) continue;
 
-    if (el) {
-      const imgData = await toPng(el, { quality: 0.95, pixelRatio: 1.5, filter: exportFilter });
-      if (i > 0) {
-        pdf.addPage([slide.width, slide.height], slide.width > slide.height ? 'landscape' : 'portrait');
-      }
-      pdf.addImage(imgData, 'PNG', 0, 0, slide.width, slide.height);
+    const imgData = await toPng(el, {
+      quality: 0.95,
+      pixelRatio: 1.5,
+      filter: exportFilter,
+    });
+    const orientation = slide.width > slide.height ? "landscape" : "portrait";
+
+    if (!pdf) {
+      pdf = new jsPDF({
+        orientation,
+        unit: "px",
+        format: [slide.width, slide.height],
+      });
+    } else {
+      pdf.addPage([slide.width, slide.height], orientation);
     }
+    pdf.addImage(imgData, "PNG", 0, 0, slide.width, slide.height);
   }
 
-  pdf.save(`${project.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.pdf`);
+  if (!pdf) return; // no renderable artboards found
+
+  pdf.save(`${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.pdf`);
 }

@@ -1,26 +1,51 @@
-import React, { useState } from 'react';
-import { DesignProject, Slide } from '../types';
-import { exportToPowerPoint } from '../engine/pptx-exporter';
-import { exportArtboardToImage, copyArtboardToClipboard } from '../engine/canvas-exporter';
-import { exportToReactTailwind, exportProjectToReactDeck } from '../engine/tailwind-exporter';
-import { generateDesignDSL } from '../engine/dsl-generator';
-import { generateStandaloneHtmlPresentation } from '../engine/html-exporter';
-import { Download, FileText, Image, Code2, Check, Loader2, Sparkles, X, BookOpen, FileCode, HardDrive, Globe, Copy, Printer, Archive } from 'lucide-react';
-import confetti from 'canvas-confetti';
-import { toPng, toSvg } from 'html-to-image';
-import jsPDF from 'jspdf';
-import JSZip from 'jszip';
-import { ElementRenderer } from './ElementRenderer';
-import { getSlideBackground } from '../utils/slideStyle';
-import { useDialog } from './dialogs/DialogProvider';
-import { useTranslation } from '../i18n/PolyglotContext';
-import { PptxExportTab } from './export/PptxExportTab';
-import { ImageExportTab } from './export/ImageExportTab';
-import { PdfExportTab } from './export/PdfExportTab';
-import { CodeExportTab } from './export/CodeExportTab';
-import { NotesExportTab } from './export/NotesExportTab';
-import { HtmlExportTab } from './export/HtmlExportTab';
-import { EmbedExportTab } from './export/EmbedExportTab';
+import React, { useState } from "react";
+import { DesignProject, Slide } from "../types";
+import { exportToPowerPoint } from "../engine/pptx-exporter";
+import {
+  exportArtboardToImage,
+  copyArtboardToClipboard,
+} from "../engine/canvas-exporter";
+import {
+  exportToReactTailwind,
+  exportProjectToReactDeck,
+} from "../engine/tailwind-exporter";
+import { generateDesignDSL } from "../engine/dsl-generator";
+import { generateStandaloneHtmlPresentation } from "../engine/html-exporter";
+import {
+  Download,
+  FileText,
+  Image,
+  Code2,
+  Check,
+  Loader2,
+  Sparkles,
+  X,
+  BookOpen,
+  FileCode,
+  HardDrive,
+  Globe,
+  Copy,
+  Printer,
+  Archive,
+} from "lucide-react";
+import confetti from "canvas-confetti";
+import { exportToVideo } from "../engine/videoExporter";
+import { toPng, toSvg } from "html-to-image";
+import { waitForExportReady } from "../utils/exportReady";
+import jsPDF from "jspdf";
+import JSZip from "jszip";
+import { ElementRenderer } from "./ElementRenderer";
+import { getSlideBackground } from "../utils/slideStyle";
+import { useDialog } from "./dialogs/DialogProvider";
+import { useTranslation } from "../i18n/PolyglotContext";
+import { PptxExportTab } from "./export/PptxExportTab";
+import { ImageExportTab } from "./export/ImageExportTab";
+import { PdfExportTab } from "./export/PdfExportTab";
+import { CodeExportTab } from "./export/CodeExportTab";
+import { NotesExportTab } from "./export/NotesExportTab";
+import { HtmlExportTab } from "./export/HtmlExportTab";
+import { EmbedExportTab } from "./export/EmbedExportTab";
+import { VideoExportTab } from "./export/VideoExportTab";
 
 interface ExportModalProps {
   project: DesignProject;
@@ -37,29 +62,33 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 }) => {
   const { alert: dialogAlert } = useDialog();
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'pptx' | 'image' | 'pdf' | 'code' | 'notes' | 'html' | 'embed'>('pptx');
+  const [activeTab, setActiveTab] = useState<
+    "pptx" | "image" | "pdf" | "code" | "notes" | "html" | "embed" | "video"
+  >("pptx");
   const [isExporting, setIsExporting] = useState(false);
   const [imageScale, setImageScale] = useState<number>(2);
-  const [pdfScope, setPdfScope] = useState<'all' | 'active'>('all');
-  const [codeScope, setCodeScope] = useState<'active' | 'deck'>('active');
+  const [pdfScope, setPdfScope] = useState<"all" | "active">("all");
+  const [codeScope, setCodeScope] = useState<"active" | "deck">("active");
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
   const [copiedSvg, setCopiedSvg] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
-  const [exportProgress, setExportProgress] = useState<string>('');
+  const [exportProgress, setExportProgress] = useState<string>("");
 
-  const tailwindCode = codeScope === 'deck'
-    ? exportProjectToReactDeck(project)
-    : exportToReactTailwind(activeSlide);
+  const tailwindCode =
+    codeScope === "deck"
+      ? exportProjectToReactDeck(project)
+      : exportToReactTailwind(activeSlide);
 
   const generateOutlineMarkdown = () => {
-    const title = project.title || 'Presentasi';
+    const title = project.title || "Presentasi";
     const totalWords = project.slides.reduce((acc, s) => {
-      const w = (s.notes || '').trim().split(/\s+/).filter(Boolean).length;
+      const w = (s.notes || "").trim().split(/\s+/).filter(Boolean).length;
       return acc + w;
     }, 0);
-    const totalSeconds = Math.ceil((totalWords / 130) * 60) + project.slides.length * 15;
+    const totalSeconds =
+      Math.ceil((totalWords / 130) * 60) + project.slides.length * 15;
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     const durationStr = minutes > 0 ? `${minutes}m ${seconds}d` : `${seconds}d`;
@@ -67,56 +96,65 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     const lines = [
       `# Panduan & Outline Pembicara: ${title}`,
       `> Lembar Contekan Presentasi (Speaker Handout Cheat Sheet)`,
-      '',
+      "",
       `- **Jumlah Slide**: ${project.slides.length} slide`,
       `- **Estimasi Waktu Total**: ~${durationStr} (kecepatan santai ~130 kata/menit)`,
-      `- **Rasio Kanvas**: ${project.slides[0]?.presetName || '16:9'}`,
-      '',
-      '============================================================',
-      '',
+      `- **Rasio Kanvas**: ${project.slides[0]?.presetName || "16:9"}`,
+      "",
+      "============================================================",
+      "",
     ];
 
     project.slides.forEach((s, idx) => {
-      const slideWords = (s.notes || '').trim().split(/\s+/).filter(Boolean).length;
+      const slideWords = (s.notes || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
       const slideSec = Math.ceil((slideWords / 130) * 60) + 15;
 
-      lines.push(`## Slide ${idx + 1}: ${s.title || `Slide ${idx + 1}`} (~${slideSec} detik)`);
-      if (s.transition && s.transition !== 'none') {
+      lines.push(
+        `## Slide ${idx + 1}: ${s.title || `Slide ${idx + 1}`} (~${slideSec} detik)`,
+      );
+      if (s.transition && s.transition !== "none") {
         lines.push(`*Efek Transisi: ${s.transition}*`);
       }
-      lines.push('');
+      lines.push("");
 
       // Extract key textual content from elements on this slide
       const keyPoints = s.elements
-        .filter(el => !el.hidden && (el.content || el.subTitle || el.badgeText))
-        .map(el => {
+        .filter(
+          (el) => !el.hidden && (el.content || el.subTitle || el.badgeText),
+        )
+        .map((el) => {
           const parts: string[] = [];
           if (el.content) parts.push(el.content.trim());
           if (el.subTitle) parts.push(`(${el.subTitle.trim()})`);
           if (el.badgeText) parts.push(`[${el.badgeText.trim()}]`);
-          return parts.join(' ');
+          return parts.join(" ");
         })
         .filter(Boolean);
 
       if (keyPoints.length > 0) {
-        lines.push('### Poin Konten Layar:');
-        keyPoints.forEach(pt => lines.push(`- ${pt}`));
-        lines.push('');
+        lines.push("### Poin Konten Layar:");
+        keyPoints.forEach((pt) => lines.push(`- ${pt}`));
+        lines.push("");
       }
 
-      lines.push('### Catatan Pembicara:');
+      lines.push("### Catatan Pembicara:");
       if (s.notes && s.notes.trim()) {
         lines.push(s.notes.trim());
       } else {
-        lines.push('*(Tidak ada catatan pembicara khusus)*');
+        lines.push("*(Tidak ada catatan pembicara khusus)*");
       }
 
-      lines.push('');
-      lines.push('------------------------------------------------------------');
-      lines.push('');
+      lines.push("");
+      lines.push(
+        "------------------------------------------------------------",
+      );
+      lines.push("");
     });
 
-    return lines.join('\n');
+    return lines.join("\n");
   };
 
   const handleCopyOutline = () => {
@@ -126,8 +164,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   const handlePrintHandout = () => {
-    const title = project.title || 'Naskah Presentasi';
-    const totalWords = project.slides.reduce((acc, s) => acc + (s.notes || '').trim().split(/\s+/).filter(Boolean).length, 0);
+    const title = project.title || "Naskah Presentasi";
+    const totalWords = project.slides.reduce(
+      (acc, s) =>
+        acc + (s.notes || "").trim().split(/\s+/).filter(Boolean).length,
+      0,
+    );
     const estSec = Math.round((totalWords / 130) * 60);
     const estMin = Math.floor(estSec / 60);
 
@@ -162,18 +204,22 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               Handout Pembicara & Naskah Sidang • ${project.slides.length} Slide • Total ~${totalWords} Kata (~${estMin}m ${estSec % 60}d estimasi bicara)
             </div>
           </div>
-          ${project.slides.map((s, idx) => `
+          ${project.slides
+            .map(
+              (s, idx) => `
             <div class="slide-card">
               <div class="slide-header">
                 <span class="slide-title">Slide ${idx + 1}: ${s.title}</span>
-                <span class="badge">${(s.notes || '').trim().split(/\s+/).filter(Boolean).length} kata</span>
+                <span class="badge">${(s.notes || "").trim().split(/\s+/).filter(Boolean).length} kata</span>
               </div>
-              <div class="slide-notes ${!s.notes?.trim() ? 'notes-empty' : ''}">
-                ${s.notes?.trim() ? s.notes.trim() : 'Tidak ada catatan pembicara untuk slide ini.'}
+              <div class="slide-notes ${!s.notes?.trim() ? "notes-empty" : ""}">
+                ${s.notes?.trim() ? s.notes.trim() : "Tidak ada catatan pembicara untuk slide ini."}
               </div>
               <div class="handwritten-area">Catatan Tambahan Saat Presentasi / Tanya Jawab:</div>
             </div>
-          `).join('')}
+          `,
+            )
+            .join("")}
           <script>
             window.onload = function() {
               window.print();
@@ -183,28 +229,28 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       </html>
     `;
 
-    const printWin = window.open('', '_blank', 'width=900,height=800');
+    const printWin = window.open("", "_blank", "width=900,height=800");
     if (printWin) {
       printWin.document.open();
       printWin.document.write(printHtml);
       printWin.document.close();
     } else {
       dialogAlert({
-        title: 'Pop-up Diblokir',
-        message: 'Izinkan pop-up peramban untuk mencetak handout presentasi.',
-        variant: 'warning',
+        title: "Pop-up Diblokir",
+        message: "Izinkan pop-up peramban untuk mencetak handout presentasi.",
+        variant: "warning",
       });
     }
   };
 
   const handleDownloadSpeakerNotes = () => {
-    const title = project.title || 'Presentasi';
+    const title = project.title || "Presentasi";
     const content = generateOutlineMarkdown();
-    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, '_')}_panduan_outline_pembicara.md`;
+    link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_panduan_outline_pembicara.md`;
     link.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
@@ -212,11 +258,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   const handleDownloadDSL = () => {
     const dslText = generateDesignDSL(project);
-    const blob = new Blob([dslText], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([dslText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.dflow`;
+    link.download = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.dflow`;
     link.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
@@ -224,11 +270,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   const handleDownloadJSON = () => {
     const jsonStr = JSON.stringify(project, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const blob = new Blob([jsonStr], {
+      type: "application/json;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.designflow.json`;
+    link.download = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.designflow.json`;
     link.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
@@ -236,12 +284,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   const handleDownloadStandaloneHTML = () => {
     const htmlString = generateStandaloneHtmlPresentation(project);
-    const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+    const blob = new Blob([htmlString], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    const title = project.title || 'Presentasi';
-    link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, '_')}_slideshow.html`;
+    const title = project.title || "Presentasi";
+    link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_slideshow.html`;
     link.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
@@ -249,28 +297,31 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   const handleDownloadWebBundleZip = async () => {
     setIsExporting(true);
-    setExportProgress('Menyusun arsip bundel web (.zip)...');
+    setExportProgress("Menyusun arsip bundel web (.zip)...");
     try {
       const zip = new JSZip();
-      const title = project.title || 'Presentasi';
-      const cleanName = title.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      const title = project.title || "Presentasi";
+      const cleanName = title.toLowerCase().replace(/[^a-z0-9]/g, "_");
 
       // 1. Standalone HTML presentation
       const htmlContent = generateStandaloneHtmlPresentation(project);
-      zip.file('index.html', htmlContent);
+      zip.file("index.html", htmlContent);
 
       // 2. Project JSON Backup
-      zip.file(`${cleanName}.designflow.json`, JSON.stringify(project, null, 2));
+      zip.file(
+        `${cleanName}.designflow.json`,
+        JSON.stringify(project, null, 2),
+      );
 
       // 3. DSL source
       zip.file(`${cleanName}.dflow`, generateDesignDSL(project));
 
       // 4. Speaker Handout
-      zip.file('speaker_handout.md', generateOutlineMarkdown());
+      zip.file("speaker_handout.md", generateOutlineMarkdown());
 
       // 5. Documentation
       zip.file(
-        'README.md',
+        "README.md",
         `# ${title} - Paket Presentasi DesignFlow Studio\n\n` +
           `Paket ini siap dibuka secara offline tanpa instalasi software apa pun.\n\n` +
           `## Berkas yang Disertakan:\n` +
@@ -278,13 +329,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           `- **${cleanName}.designflow.json**: Berkas sumber proyek untuk diimpor kembali ke DesignFlow Studio.\n` +
           `- **${cleanName}.dflow**: Format kode sumber DesignFlow DSL.\n` +
           `- **speaker_handout.md**: Panduan narasi dan catatan naskah pembicara per slide.\n\n` +
-          `Dibuat dengan DesignFlow Studio.`
+          `Dibuat dengan DesignFlow Studio.`,
       );
 
-      setExportProgress('Mengompresi paket zip...');
-      const content = await zip.generateAsync({ type: 'blob' });
+      setExportProgress("Mengompresi paket zip...");
+      const content = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(content);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
       link.download = `${cleanName}_presentation_bundle.zip`;
       link.click();
@@ -293,50 +344,63 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       confetti({ particleCount: 75, spread: 65, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: 'Gagal Membuat ZIP',
-        message: 'Gagal membuat paket ZIP: ' + (err?.message || 'Kesalahan tidak diketahui'),
-        variant: 'danger',
+        title: "Gagal Membuat ZIP",
+        message:
+          "Gagal membuat paket ZIP: " +
+          (err?.message || "Kesalahan tidak diketahui"),
+        variant: "danger",
       });
     } finally {
       setIsExporting(false);
-      setExportProgress('');
+      setExportProgress("");
     }
   };
 
   const handleExportPPTX = async () => {
     setIsExporting(true);
-    setExportProgress('Menyusun struktur slide dan shape...');
+    setExportProgress("Menyusun struktur slide dan shape...");
     try {
       await exportToPowerPoint(project);
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: 'Gagal Ekspor PowerPoint',
-        message: 'Gagal mengekspor ke PowerPoint: ' + (err?.message || 'Kesalahan tidak diketahui'),
-        variant: 'danger',
+        title: "Gagal Ekspor PowerPoint",
+        message:
+          "Gagal mengekspor ke PowerPoint: " +
+          (err?.message || "Kesalahan tidak diketahui"),
+        variant: "danger",
       });
     } finally {
       setIsExporting(false);
-      setExportProgress('');
+      setExportProgress("");
     }
   };
 
-  const handleExportImage = async (format: 'png' | 'jpeg' | 'svg' | 'webp') => {
+  const handleExportImage = async (format: "png" | "jpeg" | "svg" | "webp") => {
     if (!artboardRef.current) return;
     setIsExporting(true);
-    setExportProgress(`Mengambil tangkapan kanvas (${format.toUpperCase()} ${imageScale}x)...`);
+    setExportProgress(
+      `Mengambil tangkapan kanvas (${format.toUpperCase()} ${imageScale}x)...`,
+    );
     try {
-      await exportArtboardToImage(artboardRef.current, format, activeSlide.title.toLowerCase().replace(/\s+/g, '_'), imageScale);
+      await exportArtboardToImage(
+        artboardRef.current,
+        format,
+        activeSlide.title.toLowerCase().replace(/\s+/g, "_"),
+        imageScale,
+      );
       confetti({ particleCount: 60, spread: 50, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: 'Gagal Ekspor Gambar',
-        message: 'Gagal mengekspor gambar: ' + (err?.message || 'Kesalahan tidak diketahui'),
-        variant: 'danger',
+        title: "Gagal Ekspor Gambar",
+        message:
+          "Gagal mengekspor gambar: " +
+          (err?.message || "Kesalahan tidak diketahui"),
+        variant: "danger",
       });
     } finally {
       setIsExporting(false);
-      setExportProgress('');
+      setExportProgress("");
     }
   };
 
@@ -345,53 +409,68 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     setIsExporting(true);
     setExportProgress(`Menyalin kanvas ke clipboard (${imageScale}x)...`);
     try {
-      const success = await copyArtboardToClipboard(artboardRef.current, imageScale);
+      const success = await copyArtboardToClipboard(
+        artboardRef.current,
+        imageScale,
+      );
       if (success) {
         setCopiedImage(true);
         confetti({ particleCount: 35, spread: 50, origin: { y: 0.7 } });
         setTimeout(() => setCopiedImage(false), 2500);
       } else {
         dialogAlert({
-          title: 'Fitur Tidak Didukung',
-          message: 'Browser Anda tidak mendukung penulisan gambar langsung ke clipboard.',
-          variant: 'warning',
+          title: "Fitur Tidak Didukung",
+          message:
+            "Browser Anda tidak mendukung penulisan gambar langsung ke clipboard.",
+          variant: "warning",
         });
       }
     } catch (err: any) {
       dialogAlert({
-        title: 'Gagal Menyalin Gambar',
-        message: 'Gagal menyalin gambar: ' + (err?.message || 'Kesalahan tidak diketahui'),
-        variant: 'danger',
+        title: "Gagal Menyalin Gambar",
+        message:
+          "Gagal menyalin gambar: " +
+          (err?.message || "Kesalahan tidak diketahui"),
+        variant: "danger",
       });
     } finally {
       setIsExporting(false);
-      setExportProgress('');
+      setExportProgress("");
     }
   };
 
   const handleCopySvgCode = async () => {
     if (!artboardRef.current) return;
     setIsExporting(true);
-    setExportProgress('Mengonversi kanvas menjadi markup vektor SVG...');
+    setExportProgress("Mengonversi kanvas menjadi markup vektor SVG...");
     try {
       const dataUrl = await toSvg(artboardRef.current, {
         quality: 1,
         filter: (node: HTMLElement) => {
-          if (node.classList && (node.classList.contains('transform-handles') || node.classList.contains('export-ignore'))) {
+          if (
+            node.classList &&
+            (node.classList.contains("transform-handles") ||
+              node.classList.contains("export-ignore"))
+          ) {
             return false;
           }
-          if (node.getAttribute && node.getAttribute('data-export-ignore') === 'true') {
+          if (
+            node.getAttribute &&
+            node.getAttribute("data-export-ignore") === "true"
+          ) {
             return false;
           }
           return true;
         },
       });
 
-      let svgContent = '';
-      if (dataUrl.includes('base64,')) {
-        svgContent = atob(dataUrl.split('base64,')[1]);
+      let svgContent = "";
+      if (dataUrl.includes("base64,")) {
+        svgContent = atob(dataUrl.split("base64,")[1]);
       } else {
-        svgContent = decodeURIComponent(dataUrl.replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
+        svgContent = decodeURIComponent(
+          dataUrl.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""),
+        );
       }
 
       await navigator.clipboard.writeText(svgContent);
@@ -400,13 +479,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: 'Gagal Menyalin SVG',
-        message: 'Gagal menyalin kode SVG: ' + (err?.message || 'Kesalahan tidak diketahui'),
-        variant: 'danger',
+        title: "Gagal Menyalin SVG",
+        message:
+          "Gagal menyalin kode SVG: " +
+          (err?.message || "Kesalahan tidak diketahui"),
+        variant: "danger",
       });
     } finally {
       setIsExporting(false);
-      setExportProgress('');
+      setExportProgress("");
     }
   };
 
@@ -414,43 +495,59 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleExportPDF = async () => {
     setIsExporting(true);
     try {
-      const targetSlides = pdfScope === 'active' ? [activeSlide] : project.slides;
+      const targetSlides =
+        pdfScope === "active" ? [activeSlide] : project.slides;
       const firstSlide = targetSlides[0];
-      const orientation = firstSlide.width > firstSlide.height ? 'landscape' : 'portrait';
+      const orientation =
+        firstSlide.width > firstSlide.height ? "landscape" : "portrait";
 
       const pdf = new jsPDF({
         orientation,
-        unit: 'px',
+        unit: "px",
         format: [firstSlide.width, firstSlide.height],
       });
 
       for (let i = 0; i < targetSlides.length; i++) {
         const curSlide = targetSlides[i];
-        setExportProgress(`Merender Slide ${i + 1} dari ${targetSlides.length} ke PDF...`);
-        const origIdx = project.slides.findIndex(s => s.id === curSlide.id);
-        const targetElement = document.getElementById(`export-slide-offscreen-${origIdx}`);
+        setExportProgress(
+          `Merender Slide ${i + 1} dari ${targetSlides.length} ke PDF...`,
+        );
+        const origIdx = project.slides.findIndex((s) => s.id === curSlide.id);
+        const targetElement = document.getElementById(
+          `export-slide-offscreen-${origIdx}`,
+        );
         if (targetElement) {
-          const imgData = await toPng(targetElement, { quality: 0.95, pixelRatio: 1.5 });
+          await waitForExportReady(targetElement);
+          const imgData = await toPng(targetElement, {
+            quality: 0.95,
+            pixelRatio: 1.5,
+          });
           if (i > 0) {
-            pdf.addPage([curSlide.width, curSlide.height], curSlide.width > curSlide.height ? 'landscape' : 'portrait');
+            pdf.addPage(
+              [curSlide.width, curSlide.height],
+              curSlide.width > curSlide.height ? "landscape" : "portrait",
+            );
           }
-          pdf.addImage(imgData, 'PNG', 0, 0, curSlide.width, curSlide.height);
+          pdf.addImage(imgData, "PNG", 0, 0, curSlide.width, curSlide.height);
         }
       }
 
-      const fileBase = pdfScope === 'active' ? activeSlide.title : project.title;
-      const fileName = `${fileBase.toLowerCase().replace(/[^a-z0-9]/g, '_')}.pdf`;
+      const fileBase =
+        pdfScope === "active" ? activeSlide.title : project.title;
+      const fileName = `${fileBase.toLowerCase().replace(/[^a-z0-9]/g, "_")}.pdf`;
       pdf.save(fileName);
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: 'Gagal Ekspor PDF',
-        message: 'Gagal mengekspor PDF: ' + (err?.message || 'Kesalahan tidak diketahui'),
-        variant: 'danger',
+        title: "Gagal Ekspor PDF",
+        message:
+          "Gagal mengekspor PDF: " +
+          (err?.message || "Kesalahan tidak diketahui"),
+        variant: "danger",
       });
     } finally {
       setIsExporting(false);
-      setExportProgress('');
+      setExportProgress("");
     }
   };
 
@@ -461,13 +558,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   const handleDownloadCodeFile = () => {
-    const blob = new Blob([tailwindCode], { type: 'text/typescript;charset=utf-8' });
+    const blob = new Blob([tailwindCode], {
+      type: "text/typescript;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    const baseName = codeScope === 'deck'
-      ? `${(project.title || 'presentasi').toLowerCase().replace(/[^a-z0-9]/g, '_')}_deck.tsx`
-      : `${activeSlide.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}_slide.tsx`;
+    const baseName =
+      codeScope === "deck"
+        ? `${(project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_")}_deck.tsx`
+        : `${activeSlide.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_slide.tsx`;
     link.download = baseName;
     link.click();
     URL.revokeObjectURL(url);
@@ -484,8 +584,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <Download className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-100">Ekspor Proyek Desain</h3>
-              <p className="text-xs text-slate-400">Pilih format ekspor sesuai kebutuhan Anda</p>
+              <h3 className="text-base font-bold text-slate-100">
+                Ekspor Proyek Desain
+              </h3>
+              <p className="text-xs text-slate-400">
+                Pilih format ekspor sesuai kebutuhan Anda
+              </p>
             </div>
           </div>
           <button
@@ -499,86 +603,105 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         {/* Navigation Tabs */}
         <div className="flex border-b border-slate-800 bg-slate-950/20 px-3 sm:px-5 gap-1 sm:gap-2 pt-2 overflow-x-auto scrollbar-none shrink-0">
           <button
-            onClick={() => setActiveTab('pptx')}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${activeTab === 'pptx'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-white'
-              }`}
+            onClick={() => setActiveTab("pptx")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "pptx"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
             <FileText className="w-4 h-4" />
             <span>PowerPoint (.pptx)</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('image')}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${activeTab === 'image'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-white'
-              }`}
+            onClick={() => setActiveTab("image")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "image"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
             <Image className="w-4 h-4" />
             <span>Gambar (PNG / SVG)</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('pdf')}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${activeTab === 'pdf'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-white'
-              }`}
+            onClick={() => setActiveTab("pdf")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "pdf"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
             <FileText className="w-4 h-4" />
             <span>Dokumen PDF ({project.slides.length} Halaman)</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('code')}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${activeTab === 'code'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-white'
-              }`}
+            onClick={() => setActiveTab("code")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "code"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
             <Code2 className="w-4 h-4" />
             <span>React & Tailwind</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('notes')}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${activeTab === 'notes'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-white'
-              }`}
+            onClick={() => setActiveTab("notes")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "notes"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
             <BookOpen className="w-4 h-4" />
             <span>Naskah & Cadangan</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('html')}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${activeTab === 'html'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-white'
-              }`}
+            onClick={() => setActiveTab("html")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "html"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
             <Globe className="w-4 h-4" />
             <span>HTML Slideshow</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('embed')}
-            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${activeTab === 'embed'
-              ? 'border-indigo-500 text-indigo-400'
-              : 'border-transparent text-slate-400 hover:text-white'
-              }`}
+            onClick={() => setActiveTab("embed")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "embed"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
           >
             <Code2 className="w-4 h-4" />
             <span>Embed & Iframe</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("video")}
+            className={`pb-3 px-3 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
+              activeTab === "video"
+                ? "border-indigo-500 text-indigo-400"
+                : "border-transparent text-slate-400 hover:text-white"
+            }`}
+          >
+            <Download className="w-4 h-4" />
+            <span>Video (WebM)</span>
           </button>
         </div>
 
         {/* Tab Body */}
         <div className="p-4 sm:p-6 flex-1 min-h-0 overflow-y-auto">
-          {activeTab === 'pptx' && (
+          {activeTab === "pptx" && (
             <PptxExportTab
               project={project}
               isExporting={isExporting}
@@ -587,7 +710,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             />
           )}
 
-          {activeTab === 'image' && (
+          {activeTab === "image" && (
             <ImageExportTab
               activeSlide={activeSlide}
               imageScale={imageScale}
@@ -601,7 +724,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             />
           )}
 
-          {activeTab === 'pdf' && (
+          {activeTab === "pdf" && (
             <PdfExportTab
               project={project}
               activeSlide={activeSlide}
@@ -613,7 +736,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             />
           )}
 
-          {activeTab === 'code' && (
+          {activeTab === "code" && (
             <CodeExportTab
               project={project}
               activeSlide={activeSlide}
@@ -626,7 +749,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             />
           )}
 
-          {activeTab === 'notes' && (
+          {activeTab === "notes" && (
             <NotesExportTab
               project={project}
               copiedOutline={copiedOutline}
@@ -639,7 +762,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             />
           )}
 
-          {activeTab === 'html' && (
+          {activeTab === "html" && (
             <HtmlExportTab
               project={project}
               isExporting={isExporting}
@@ -648,7 +771,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             />
           )}
 
-          {activeTab === 'embed' && (
+          {activeTab === "embed" && (
             <EmbedExportTab
               copiedEmbed={copiedEmbed}
               onCopyEmbed={() => {
@@ -660,11 +783,55 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               }}
             />
           )}
+
+          {activeTab === "video" && (
+            <VideoExportTab
+              project={project}
+              isExporting={isExporting}
+              exportProgress={exportProgress}
+              onExport={async (secondsPerSlide) => {
+                setIsExporting(true);
+                setExportProgress("Menyiapkan perekaman video...");
+                try {
+                  const map = new Map<string, HTMLElement>();
+                  project.slides.forEach((s, idx) => {
+                    const el = document.getElementById(
+                      `export-slide-offscreen-${idx}`,
+                    );
+                    if (el) map.set(s.id, el as HTMLElement);
+                  });
+                  await exportToVideo(project, map, {
+                    secondsPerSlide,
+                    onProgress: (msg) => setExportProgress(msg),
+                  });
+                  confetti({
+                    particleCount: 70,
+                    spread: 60,
+                    origin: { y: 0.7 },
+                  });
+                } catch (err: any) {
+                  dialogAlert({
+                    title: "Gagal Ekspor Video",
+                    message:
+                      "Gagal merekam video: " +
+                      (err?.message ?? "Kesalahan tidak diketahui."),
+                    variant: "danger",
+                  });
+                } finally {
+                  setIsExporting(false);
+                  setExportProgress("");
+                }
+              }}
+            />
+          )}
         </div>
       </div>
 
       {/* Hidden Offscreen Containers for PDF Generation of all slides (Offscreen without opacity-0 to ensure crisp non-blank render) */}
-      <div className="fixed -left-[9999px] -top-[9999px] pointer-events-none" aria-hidden="true">
+      <div
+        className="fixed -left-[9999px] -top-[9999px] pointer-events-none df-export-static"
+        aria-hidden="true"
+      >
         {project.slides.map((s, idx) => (
           <div
             key={s.id}
@@ -673,27 +840,30 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               width: `${s.width}px`,
               height: `${s.height}px`,
               background: getSlideBackground(s),
-              position: 'relative',
-              overflow: 'hidden',
+              position: "relative",
+              overflow: "hidden",
             }}
           >
-            {s.elements.map(el => {
+            {s.elements.map((el) => {
               if (el.hidden) return null;
               return (
                 <div
                   key={el.id}
                   style={{
-                    position: 'absolute',
+                    position: "absolute",
                     left: `${el.x}px`,
                     top: `${el.y}px`,
                     width: `${el.width}px`,
                     height: `${el.height}px`,
                     zIndex: el.zIndex,
-                    transform: [
-                      el.rotation ? `rotate(${el.rotation}deg)` : '',
-                      el.flipX ? 'scaleX(-1)' : '',
-                      el.flipY ? 'scaleY(-1)' : '',
-                    ].filter(Boolean).join(' ') || undefined,
+                    transform:
+                      [
+                        el.rotation ? `rotate(${el.rotation}deg)` : "",
+                        el.flipX ? "scaleX(-1)" : "",
+                        el.flipY ? "scaleY(-1)" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ") || undefined,
                     opacity: el.opacity !== undefined ? el.opacity : 1,
                   }}
                 >
