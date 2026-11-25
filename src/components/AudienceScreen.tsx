@@ -7,6 +7,7 @@ import { soundEffects } from "../utils/audioEffects";
 import {
   resolveSlideTransitions,
   getTransitionInClass,
+  getStaggeredElements,
 } from "../utils/slideTransitionUtils";
 import { LivePollState } from "./presenter/PresenterLivePollModal";
 
@@ -409,51 +410,61 @@ export const AudienceScreen: React.FC = () => {
         }}
       >
         {/* Slide Elements */}
-        {currentSlide.elements
-          .slice()
-          .sort((a, b) => a.zIndex - b.zIndex)
-          .map((el) => {
-            if (el.hidden) return null;
-            return (
-              <div
-                key={el.id}
-                className={`absolute ${el.linkToSlideId ? "cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm" : ""}`}
-                onClick={() => {
-                  if (el.linkToSlideId) {
-                    const targetIdx = slides.findIndex(
-                      (s) => s.id === el.linkToSlideId,
-                    );
-                    if (targetIdx !== -1 && targetIdx !== currentIndex) {
-                      setCurrentIndex(targetIdx);
-                      soundEffects.playSlideTransition();
-                      channelRef.current?.postMessage({
-                        type: "SLIDE_CHANGE",
-                        index: targetIdx,
-                      });
+        {(() => {
+          const elementsToRender = currentSlide.staggerAnimation
+            ? getStaggeredElements(
+                currentSlide.elements,
+                currentSlide.staggerOrder || 'top-down',
+                currentSlide.staggerDelay || 0.15
+              )
+            : currentSlide.elements;
+
+          return elementsToRender
+            .slice()
+            .sort((a, b) => a.zIndex - b.zIndex)
+            .map((el) => {
+              if (el.hidden) return null;
+              return (
+                <div
+                  key={el.id}
+                  className={`absolute ${el.linkToSlideId ? "cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm" : ""}`}
+                  onClick={() => {
+                    if (el.linkToSlideId) {
+                      const targetIdx = slides.findIndex(
+                        (s) => s.id === el.linkToSlideId,
+                      );
+                      if (targetIdx !== -1 && targetIdx !== currentIndex) {
+                        setCurrentIndex(targetIdx);
+                        soundEffects.playSlideTransition();
+                        channelRef.current?.postMessage({
+                          type: "SLIDE_CHANGE",
+                          index: targetIdx,
+                        });
+                      }
                     }
-                  }
-                }}
-                style={{
-                  left: `${el.x}px`,
-                  top: `${el.y}px`,
-                  width: `${el.width}px`,
-                  height: `${el.height}px`,
-                  zIndex: el.zIndex,
-                  transform:
-                    [
-                      el.rotation ? `rotate(${el.rotation}deg)` : "",
-                      el.flipX ? "scaleX(-1)" : "",
-                      el.flipY ? "scaleY(-1)" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ") || undefined,
-                  opacity: el.opacity !== undefined ? el.opacity : 1,
-                }}
-              >
-                <ElementRenderer element={el} isSelected={false} />
-              </div>
-            );
-          })}
+                  }}
+                  style={{
+                    left: `${el.x}px`,
+                    top: `${el.y}px`,
+                    width: `${el.width}px`,
+                    height: `${el.height}px`,
+                    zIndex: el.zIndex,
+                    transform:
+                      [
+                        el.rotation ? `rotate(${el.rotation}deg)` : "",
+                        el.flipX ? "scaleX(-1)" : "",
+                        el.flipY ? "scaleY(-1)" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ") || undefined,
+                    opacity: el.opacity !== undefined ? el.opacity : 1,
+                  }}
+                >
+                  <ElementRenderer element={el} isSelected={false} />
+                </div>
+              );
+            });
+        })()}
 
         {/* Live Synchronized Doodle Canvas from Presenter */}
         <canvas

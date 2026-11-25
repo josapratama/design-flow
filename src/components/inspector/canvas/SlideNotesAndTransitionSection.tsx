@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "../../../i18n/PolyglotContext";
-import { StickyNote, Sparkles, LogIn, LogOut, Play, Square, Zap, CopyCheck, Clock } from "lucide-react";
-import { Slide, SlideTransitionIn, SlideTransitionOut } from "../../../types";
+import { StickyNote, Sparkles, LogIn, LogOut, Play, Square, Zap, CopyCheck, Clock, Layers } from "lucide-react";
+import { Slide, SlideTransitionIn, SlideTransitionOut, DesignElement } from "../../../types";
 import {
   TRANSITION_IN_OPTIONS,
   TRANSITION_OUT_OPTIONS,
@@ -9,18 +9,21 @@ import {
   getTransitionInClass,
   getTransitionOutClass,
   resolveSlideTransitions,
+  getStaggeredElements,
 } from "../../../utils/slideTransitionUtils";
 
 interface SlideNotesAndTransitionSectionProps {
   activeSlide: Slide;
   onUpdateSlide: (slideId: string, updates: Partial<Slide>) => void;
   onApplyToAllSlides?: (updates: Partial<Slide>) => void;
+  onUpdateSlideElements?: (slideId: string, elements: DesignElement[]) => void;
 }
 
 export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSectionProps> = ({
   activeSlide,
   onUpdateSlide,
   onApplyToAllSlides,
+  onUpdateSlideElements,
 }) => {
   const { t } = useTranslation();
   const [testingMode, setTestingMode] = useState<"none" | "in" | "out" | "full">("none");
@@ -395,6 +398,102 @@ export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSec
               </button>
             ))}
           </div>
+        </div>
+
+        {/* 5. ANIMASI ELEMEN BERTAHAP (STAGGERED ENTRANCE) */}
+        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold">
+              <Layers className="w-3.5 h-3.5" />
+              <span>Animasi Elemen Bertahap</span>
+            </span>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={activeSlide.staggerAnimation || false}
+                onChange={(e) =>
+                  onUpdateSlide(activeSlide.id, {
+                    staggerAnimation: e.target.checked,
+                  })
+                }
+                className="sr-only peer"
+              />
+              <div className="w-7 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-indigo-600" />
+            </label>
+          </div>
+
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">
+            {activeSlide.staggerAnimation
+              ? "Elemen slide akan muncul satu per satu secara berurutan saat presentasi dimulai."
+              : "Aktifkan agar elemen tidak muncul serentak (barengan), melainkan bertahap satu per satu."}
+          </div>
+
+          {activeSlide.staggerAnimation && (
+            <div className="space-y-2 pt-1 border-t border-slate-200/60 dark:border-slate-800/60">
+              {/* Urutan Bertahap */}
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-slate-500">Arah Urutan:</span>
+                <select
+                  value={activeSlide.staggerOrder || "top-down"}
+                  onChange={(e) =>
+                    onUpdateSlide(activeSlide.id, {
+                      staggerOrder: e.target.value as any,
+                    })
+                  }
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded px-1.5 py-0.5 text-slate-900 dark:text-slate-200 text-[10px] outline-none"
+                >
+                  <option value="top-down">Atas ke Bawah ⬇</option>
+                  <option value="left-right">Kiri ke Kanan ➜</option>
+                  <option value="layer">Urutan Layer (Z-Index)</option>
+                </select>
+              </div>
+
+              {/* Jeda Antar Elemen */}
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="text-slate-500">Jeda Antar Elemen:</span>
+                <div className="flex items-center gap-1">
+                  {[0.1, 0.15, 0.2, 0.3].map((delay) => (
+                    <button
+                      key={delay}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSlide(activeSlide.id, {
+                          staggerDelay: delay,
+                        })
+                      }
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                        (activeSlide.staggerDelay || 0.15) === delay
+                          ? "bg-indigo-600 text-white font-bold"
+                          : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      {delay}s
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tombol Terapkan ke Elemen Langsung */}
+              {onUpdateSlideElements && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const staggered = getStaggeredElements(
+                      activeSlide.elements,
+                      activeSlide.staggerOrder || "top-down",
+                      activeSlide.staggerDelay || 0.15
+                    );
+                    onUpdateSlideElements(activeSlide.id, staggered);
+                  }}
+                  title="Simpan nilai delay bertahap ke masing-masing elemen agar bisa diatur individual"
+                  className="w-full py-1 px-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-300 text-[10px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Terapkan Delay ke Elemen Slide</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </>

@@ -10,6 +10,7 @@ import {
   getTransitionInClass,
   getTransitionOutClass,
   resolveSlideTransitions,
+  getStaggeredElements,
 } from '../utils/slideTransitionUtils';
 import { PresenterPodiumMode } from './presenter/PresenterPodiumMode';
 import { PresenterNotesDrawer } from './presenter/PresenterNotesDrawer';
@@ -1016,47 +1017,57 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                     )}
                   </div>
                 )}
-                {currentSlide.elements
-                  .slice()
-                  .filter(el => !el.hidden)
-                  .sort((a, b) => a.zIndex - b.zIndex)
-                  .map(el => (
-                    <div
-                      key={el.id}
-                      className={`absolute ${
-                        el.linkToSlideId && !isPenActive
-                          ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm'
-                          : ''
-                      }`}
-                      onClick={() => {
-                        if (!isPenActive && el.linkToSlideId) {
-                          const targetIdx = slides.findIndex(s => s.id === el.linkToSlideId);
-                          if (targetIdx !== -1 && targetIdx !== currentIndex) {
-                            protoHistoryRef.current.push(currentIndex);
-                            goToSlide(targetIdx);
+                {(() => {
+                  const elementsToRender = currentSlide.staggerAnimation
+                    ? getStaggeredElements(
+                        currentSlide.elements,
+                        currentSlide.staggerOrder || 'top-down',
+                        currentSlide.staggerDelay || 0.15
+                      )
+                    : currentSlide.elements;
+
+                  return elementsToRender
+                    .slice()
+                    .filter(el => !el.hidden)
+                    .sort((a, b) => a.zIndex - b.zIndex)
+                    .map(el => (
+                      <div
+                        key={el.id}
+                        className={`absolute ${
+                          el.linkToSlideId && !isPenActive
+                            ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm'
+                            : ''
+                        }`}
+                        onClick={() => {
+                          if (!isPenActive && el.linkToSlideId) {
+                            const targetIdx = slides.findIndex(s => s.id === el.linkToSlideId);
+                            if (targetIdx !== -1 && targetIdx !== currentIndex) {
+                              protoHistoryRef.current.push(currentIndex);
+                              goToSlide(targetIdx);
+                            }
                           }
-                        }
-                      }}
-                      style={{
-                        left: `${el.x}px`,
-                        top: `${el.y}px`,
-                        width: `${el.width}px`,
-                        height: `${el.height}px`,
-                        zIndex: el.zIndex,
-                        transform:
-                          [
-                            el.rotation ? `rotate(${el.rotation}deg)` : '',
-                            el.flipX ? 'scaleX(-1)' : '',
-                            el.flipY ? 'scaleY(-1)' : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ') || undefined,
-                        opacity: el.opacity !== undefined ? el.opacity : 1,
-                      }}
-                    >
-                      <ElementRenderer element={el} isSelected={false} />
-                    </div>
-                  ))}
+                        }}
+                        style={{
+                          left: `${el.x}px`,
+                          top: `${el.y}px`,
+                          width: `${el.width}px`,
+                          height: `${el.height}px`,
+                          zIndex: el.zIndex,
+                          transform:
+                            [
+                              el.rotation ? `rotate(${el.rotation}deg)` : '',
+                              el.flipX ? 'scaleX(-1)' : '',
+                              el.flipY ? 'scaleY(-1)' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ') || undefined,
+                          opacity: el.opacity !== undefined ? el.opacity : 1,
+                        }}
+                      >
+                        <ElementRenderer element={el} isSelected={false} />
+                      </div>
+                    ));
+                })()}
 
                 {/* Live Doodle / Pen Annotation Canvas */}
                 <canvas

@@ -112,6 +112,9 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     containerCurrentY: number;
   } | null>(null);
 
+  // Ruler cursor tracking indicator
+  const [rulerMouse, setRulerMouse] = useState<{ x: number; y: number } | null>(null);
+
   // Stable refs for smooth, non-jittery 60/120fps panning & zooming
   const panRef = useRef({ x: panX, y: panY });
   panRef.current.x = panX;
@@ -331,15 +334,22 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       }`}
       onPointerDown={handlePointerDown}
       onMouseMove={(e) => {
-        if (!onCursorMove) return;
         const rect = containerRef.current?.getBoundingClientRect();
         if (!rect) return;
-        // Convert screen coords → artboard coords
-        const artX = (e.clientX - rect.left - panX) / scale;
-        const artY = (e.clientY - rect.top - panY) / scale;
-        onCursorMove(Math.round(artX), Math.round(artY));
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        setRulerMouse({ x: mouseX, y: mouseY });
+
+        if (onCursorMove) {
+          const artX = (mouseX - panX) / scale;
+          const artY = (mouseY - panY) / scale;
+          onCursorMove(Math.round(artX), Math.round(artY));
+        }
       }}
-      onMouseLeave={() => onCursorLeave?.()}
+      onMouseLeave={() => {
+        setRulerMouse(null);
+        onCursorLeave?.();
+      }}
       onClick={(e) => {
         if (e.target === containerRef.current) {
           onSelectElement("", false);
@@ -461,14 +471,28 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       {/* Interactive Pixel Rulers (Top & Left) */}
       {showRulers &&
         (() => {
+          const RULER_THICKNESS = 20; // 20px corresponds to w-5 and h-5
+          // SVG coordinate offsets to perfectly align ruler with artboard (panX, panY)
+          const artboardSvgX = panX - RULER_THICKNESS;
+          const artboardSvgY = panY - RULER_THICKNESS;
+          const artboardSvgW = slide.width * scale;
+          const artboardSvgH = slide.height * scale;
+
           const tickStep = scale < 0.35 ? 200 : scale < 0.85 ? 100 : 50;
-          const hTicks: { val: number; x: number }[] = [];
+          const hTicks: { val: number; x: number; isTerminal?: boolean }[] = [];
           for (let val = 0; val <= slide.width; val += tickStep) {
-            hTicks.push({ val, x: panX + val * scale });
+            hTicks.push({ val, x: artboardSvgX + val * scale });
           }
-          const vTicks: { val: number; y: number }[] = [];
+          if (slide.width % tickStep !== 0) {
+            hTicks.push({ val: slide.width, x: artboardSvgX + artboardSvgW, isTerminal: true });
+          }
+
+          const vTicks: { val: number; y: number; isTerminal?: boolean }[] = [];
           for (let val = 0; val <= slide.height; val += tickStep) {
-            vTicks.push({ val, y: panY + val * scale });
+            vTicks.push({ val, y: artboardSvgY + val * scale });
+          }
+          if (slide.height % tickStep !== 0) {
+            vTicks.push({ val: slide.height, y: artboardSvgY + artboardSvgH, isTerminal: true });
           }
 
           return (
@@ -519,31 +543,64 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 data-export-ignore="true"
               >
                 <svg className="w-full h-full pointer-events-none">
-                  {/* Active Artboard Span Indicator */}
+                  {/* Active Artboard Span Highlight Bar */}
                   <line
-                    x1={panX}
+                    x1={artboardSvgX}
                     y1={19}
-                    x2={panX + slide.width * scale}
+                    x2={artboardSvgX + artboardSvgW}
                     y2={19}
                     stroke="#6366f1"
-                    strokeWidth={2}
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
                   />
-                  {hTicks.map(({ val, x }) => (
-                    <g key={val} transform={`translate(${x}, 0)`}>
+                  {/* Start bracket tick (0px) */}
+                  <line
+                    x1={artboardSvgX}
+                    y1={8}
+                    x2={artboardSvgX}
+                    y2={20}
+                    stroke="#818cf8"
+                    strokeWidth={1.5}
+                  />
+                  {/* End bracket tick (width px) */}
+                  <line
+                    x1={artboardSvgX + artboardSvgW}
+                    y1={8}
+                    x2={artboardSvgX + artboardSvgW}
+                    y2={20}
+                    stroke="#818cf8"
+                    strokeWidth={1.5}
+                  />
+
+                  {/* Mouse position tracking cursor */}
+                  {rulerMouse && (
+                    <line
+                      x1={rulerMouse.x - RULER_THICKNESS}
+                      y1={0}
+                      x2={rulerMouse.x - RULER_THICKNESS}
+                      y2={20}
+                      stroke="#38bdf8"
+                      strokeWidth={1.5}
+                    />
+                  )}
+
+                  {hTicks.map(({ val, x, isTerminal }) => (
+                    <g key={`${val}-${isTerminal ? "term" : "tick"}`} transform={`translate(${x}, 0)`}>
                       <line
                         x1={0}
-                        y1={12}
+                        y1={isTerminal || val === 0 ? 8 : 12}
                         x2={0}
                         y2={20}
-                        stroke="rgba(255,255,255,0.2)"
-                        strokeWidth={1}
+                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(255,255,255,0.2)"}
+                        strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
                       />
                       <text
                         x={2}
                         y={10}
-                        fill="#64748b"
+                        fill={isTerminal ? "#c7d2fe" : val === 0 ? "#818cf8" : "#64748b"}
                         fontSize={8}
                         fontFamily="monospace"
+                        fontWeight={isTerminal || val === 0 ? "bold" : "normal"}
                       >
                         {val}
                       </text>
@@ -576,31 +633,64 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 data-export-ignore="true"
               >
                 <svg className="w-full h-full pointer-events-none">
-                  {/* Active Artboard Span Indicator */}
+                  {/* Active Artboard Span Highlight Bar */}
                   <line
                     x1={19}
-                    y1={panY}
+                    y1={artboardSvgY}
                     x2={19}
-                    y2={panY + slide.height * scale}
+                    y2={artboardSvgY + artboardSvgH}
                     stroke="#6366f1"
-                    strokeWidth={2}
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
                   />
-                  {vTicks.map(({ val, y }) => (
-                    <g key={val} transform={`translate(0, ${y})`}>
+                  {/* Start bracket tick (0px) */}
+                  <line
+                    x1={8}
+                    y1={artboardSvgY}
+                    x2={20}
+                    y2={artboardSvgY}
+                    stroke="#818cf8"
+                    strokeWidth={1.5}
+                  />
+                  {/* End bracket tick (height px) */}
+                  <line
+                    x1={8}
+                    y1={artboardSvgY + artboardSvgH}
+                    x2={20}
+                    y2={artboardSvgY + artboardSvgH}
+                    stroke="#818cf8"
+                    strokeWidth={1.5}
+                  />
+
+                  {/* Mouse position tracking cursor */}
+                  {rulerMouse && (
+                    <line
+                      x1={0}
+                      y1={rulerMouse.y - RULER_THICKNESS}
+                      x2={20}
+                      y2={rulerMouse.y - RULER_THICKNESS}
+                      stroke="#38bdf8"
+                      strokeWidth={1.5}
+                    />
+                  )}
+
+                  {vTicks.map(({ val, y, isTerminal }) => (
+                    <g key={`${val}-${isTerminal ? "term" : "tick"}`} transform={`translate(0, ${y})`}>
                       <line
-                        x1={12}
+                        x1={isTerminal || val === 0 ? 8 : 12}
                         y1={0}
                         x2={20}
                         y2={0}
-                        stroke="rgba(255,255,255,0.2)"
-                        strokeWidth={1}
+                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(255,255,255,0.2)"}
+                        strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
                       />
                       <text
                         x={2}
                         y={-2}
-                        fill="#64748b"
+                        fill={isTerminal ? "#c7d2fe" : val === 0 ? "#818cf8" : "#64748b"}
                         fontSize={7}
                         fontFamily="monospace"
+                        fontWeight={isTerminal || val === 0 ? "bold" : "normal"}
                         transform="rotate(-90 2,-2)"
                       >
                         {val}

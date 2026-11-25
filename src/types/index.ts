@@ -267,6 +267,9 @@ export interface Slide {
   transitionOut?: SlideTransitionOut;
   transitionInDuration?: number; // seconds (default 0.3s)
   transitionOutDuration?: number; // seconds (default 0.3s)
+  staggerAnimation?: boolean; // animate elements sequentially / bertahap
+  staggerDelay?: number; // delay between elements in seconds (e.g. 0.15)
+  staggerOrder?: 'top-down' | 'layer' | 'left-right';
   elements: DesignElement[];
   width: number;
   height: number;

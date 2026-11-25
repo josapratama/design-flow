@@ -79,6 +79,7 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
           activeSlide={activeSlide}
           onUpdateSlide={onUpdateSlide}
           onApplyToAllSlides={handleApplyToAllSlides}
+          onUpdateSlideElements={onUpdateSlideElements}
         />
 
         {/* Global Color Replace across Project */}

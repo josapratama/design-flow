@@ -6,8 +6,9 @@ import {
   TRANSITION_IN_OPTIONS,
   TRANSITION_OUT_OPTIONS,
   SCENARIO_PRESETS,
+  getStaggeredElements,
 } from '../src/utils/slideTransitionUtils';
-import { Slide } from '../src/types';
+import { Slide, DesignElement } from '../src/types';
 
 describe('Slide Transitions Engine (In & Out)', () => {
   it('resolves default transitions when slide has no transition properties', () => {
@@ -118,6 +119,88 @@ describe('Slide Transitions Engine (In & Out)', () => {
     TRANSITION_OUT_OPTIONS.forEach((opt) => {
       expect(opt.value).toBeDefined();
       expect(opt.label.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('Staggered Element Animations', () => {
+    const sampleElements: DesignElement[] = [
+      {
+        id: 'header-1',
+        type: 'text',
+        name: 'Header',
+        x: 100,
+        y: 80,
+        width: 600,
+        height: 60,
+        zIndex: 1,
+      },
+      {
+        id: 'card-1',
+        type: 'rect',
+        name: 'Card 1',
+        x: 100,
+        y: 200,
+        width: 250,
+        height: 150,
+        zIndex: 2,
+      },
+      {
+        id: 'card-2',
+        type: 'rect',
+        name: 'Card 2',
+        x: 400,
+        y: 200,
+        width: 250,
+        height: 150,
+        zIndex: 3,
+      },
+      {
+        id: 'footer-1',
+        type: 'text',
+        name: 'Footer',
+        x: 100,
+        y: 500,
+        width: 400,
+        height: 40,
+        zIndex: 4,
+      },
+    ];
+
+    it('calculates sequential top-down delays properly', () => {
+      const staggered = getStaggeredElements(sampleElements, 'top-down', 0.2);
+
+      const header = staggered.find((el) => el.id === 'header-1');
+      const card1 = staggered.find((el) => el.id === 'card-1');
+      const card2 = staggered.find((el) => el.id === 'card-2');
+      const footer = staggered.find((el) => el.id === 'footer-1');
+
+      expect(header?.animationDelay).toBe(0);
+      expect(card1?.animationDelay).toBe(0.2);
+      expect(card2?.animationDelay).toBe(0.4);
+      expect(footer?.animationDelay).toBe(0.6);
+      expect(header?.animation).toBe('fade-in');
+    });
+
+    it('calculates left-to-right delays properly', () => {
+      const staggered = getStaggeredElements(sampleElements, 'left-right', 0.15);
+
+      const header = staggered.find((el) => el.id === 'header-1');
+      const card2 = staggered.find((el) => el.id === 'card-2');
+
+      // Card 2 is furthest right (x=400), should have higher delay than items at x=100
+      expect(card2?.animationDelay).toBeGreaterThan(header?.animationDelay || 0);
+    });
+
+    it('preserves existing custom animation type if already specified', () => {
+      const elementsWithAnim: DesignElement[] = [
+        {
+          ...sampleElements[0],
+          animation: 'slide-up',
+        },
+      ];
+
+      const staggered = getStaggeredElements(elementsWithAnim, 'top-down', 0.2);
+      expect(staggered[0].animation).toBe('slide-up');
     });
   });
 });

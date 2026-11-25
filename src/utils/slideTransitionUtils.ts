@@ -1,4 +1,4 @@
-import { SlideTransitionIn, SlideTransitionOut, Slide } from '../types';
+import { SlideTransitionIn, SlideTransitionOut, Slide, DesignElement } from '../types';
 
 export function getTransitionInClass(trans?: SlideTransitionIn): string {
   if (!trans || trans === 'none') return '';
@@ -175,3 +175,44 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     description: 'Slide lama keluar meluncur, slide baru langsung tampil instan',
   },
 ];
+
+/**
+ * Computes staggered entrance delays for slide elements.
+ * Elements can be sorted top-down, left-to-right, or by layer order.
+ */
+export function getStaggeredElements(
+  elements: DesignElement[],
+  staggerOrder: 'top-down' | 'layer' | 'left-right' = 'top-down',
+  staggerDelay: number = 0.15,
+  defaultAnimation: string = 'fade-in'
+): DesignElement[] {
+  const visible = elements.filter((el) => !el.hidden);
+
+  const sorted = [...visible].sort((a, b) => {
+    if (staggerOrder === 'top-down') {
+      const diffY = a.y - b.y;
+      return Math.abs(diffY) > 20 ? diffY : a.x - b.x;
+    }
+    if (staggerOrder === 'left-right') {
+      const diffX = a.x - b.x;
+      return Math.abs(diffX) > 20 ? diffX : a.y - b.y;
+    }
+    return (a.zIndex || 0) - (b.zIndex || 0);
+  });
+
+  const idToDelay = new Map<string, number>();
+  sorted.forEach((el, index) => {
+    idToDelay.set(el.id, parseFloat((index * staggerDelay).toFixed(2)));
+  });
+
+  return elements.map((el) => {
+    if (!idToDelay.has(el.id)) return el;
+    const computedDelay = idToDelay.get(el.id)!;
+    return {
+      ...el,
+      animation: el.animation && el.animation !== 'none' ? el.animation : (defaultAnimation as any),
+      animationDelay: computedDelay,
+    };
+  });
+}
+
