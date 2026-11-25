@@ -101,7 +101,7 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
       />
 
       {/* Layer Item List */}
-      <div className="space-y-1 max-h-[calc(100vh-280px)] overflow-y-auto">
+      <div className="space-y-1">
         {sortedLayers.length === 0 ? (
           <div className="text-center py-6 text-slate-500 text-[11px]">
             Tidak ada elemen pada slide ini

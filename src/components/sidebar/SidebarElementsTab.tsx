@@ -93,7 +93,7 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
             <span className="text-[9px] font-mono text-indigo-400">{t("sidebar.clickToAdd")}</span>
           </div>
 
-          <div className="grid grid-cols-1 gap-1.5 max-h-[calc(100vh-270px)] overflow-y-auto pr-0.5">
+          <div className="grid grid-cols-1 gap-1.5 pr-0.5">
             {filteredItems.map((item) => {
               const Icon = item.icon;
               return (

@@ -178,7 +178,7 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
         )}
 
         {/* Photo Grid */}
-        <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+        <div className="grid grid-cols-2 gap-2 pr-1">
           {SAMPLE_STOCK_PHOTOS
             .filter(p => {
               const matchesCategory = mediaCategory === 'all' || p.category === mediaCategory;
