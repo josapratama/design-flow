@@ -10,8 +10,6 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   FileText,
   Search,
   Sparkles,
@@ -20,6 +18,8 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useDialog } from './dialogs/DialogProvider';
+import { useTheme } from '../theme/ThemeContext';
+import { useTranslation } from '../i18n/PolyglotContext';
 
 interface SlideSorterModalProps {
   isOpen: boolean;
@@ -53,6 +53,9 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
   onBatchUpdateTransitions,
 }) => {
   const { confirm } = useDialog();
+  const { isDark } = useTheme();
+  const { t } = useTranslation();
+
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'notes' | 'wallpaper'>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -121,467 +124,648 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col select-none animate-in fade-in-50 duration-150 text-slate-100">
-      {/* Top Bar */}
-      <header className="h-16 border-b border-slate-800 px-6 flex items-center justify-between bg-slate-900/90 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
-            <LayoutGrid className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-slate-100">Pengatur Kisi Slide (Slide Sorter)</h2>
-              <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-mono text-[10px] font-semibold border border-indigo-500/30">
-                {slides.length} Slide
-              </span>
+    <div
+      className={`fixed inset-0 z-50 flex flex-col select-none animate-in fade-in-50 duration-150 backdrop-blur-xl ${
+        isDark ? 'bg-slate-950/95 text-slate-100' : 'bg-slate-50/95 text-slate-800'
+      }`}
+    >
+      {/* Top Header */}
+      <header
+        className={`border-b shrink-0 transition-colors ${
+          isDark
+            ? 'bg-slate-900/90 border-slate-800'
+            : 'bg-white/95 border-slate-200 shadow-xs'
+        }`}
+      >
+        {/* Row 1: Brand / Title + Primary Action & Close */}
+        <div className="px-4 sm:px-6 py-3 flex items-center justify-between gap-4 border-b border-inherit">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`p-2 rounded-xl shrink-0 transition-colors ${
+                isDark ? 'bg-indigo-500/15 text-indigo-400' : 'bg-indigo-50 text-indigo-600'
+              }`}
+            >
+              <LayoutGrid className="w-5 h-5" />
             </div>
-            <p className="text-[11px] text-slate-400">
-              Drag & drop kartu untuk mengatur urutan • <kbd className="px-1 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 font-mono">Ctrl+D</kbd> duplikasi • <kbd className="px-1 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 font-mono">Del</kbd> hapus
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2
+                  className={`text-sm sm:text-base font-bold truncate ${
+                    isDark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
+                  {t('slideSorter.title')}
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 dark:text-indigo-300 font-mono text-[10px] font-bold border border-indigo-500/30 shrink-0">
+                  {t('slideSorter.slideCount', { count: slides.length })}
+                </span>
+              </div>
+              <p
+                className={`text-[11px] truncate hidden md:block ${
+                  isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                {t('slideSorter.subtitle')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Quick Add Slide */}
+            <button
+              onClick={() => {
+                onAddSlide();
+                confetti({ particleCount: 30, spread: 50, origin: { y: 0.15 } });
+              }}
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">{t('slideSorter.newSlide')}</span>
+            </button>
+
+            {/* Close Button */}
+            <button
+              onClick={onClose}
+              title={t('common.close') || 'Tutup'}
+              className={`p-1.5 rounded-xl transition-colors ${
+                isDark
+                  ? 'hover:bg-slate-800 text-slate-400 hover:text-white'
+                  : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Search Box */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Cari konten / judul..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500 w-40 transition-all"
-            />
+        {/* Row 2: Search, Filters, View Modes & Bulk Actions */}
+        <div className="px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+          {/* Left Controls: Search + Filter Tabs */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* Search Box */}
+            <div className="relative">
+              <Search
+                className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${
+                  isDark ? 'text-slate-500' : 'text-slate-400'
+                }`}
+              />
+              <input
+                type="text"
+                placeholder={t('slideSorter.searchPlaceholder')}
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className={`rounded-xl pl-8 pr-7 py-1.5 text-xs outline-none w-36 sm:w-48 focus:w-56 transition-all font-medium border ${
+                  isDark
+                    ? 'bg-slate-950 border-slate-800 text-slate-200 placeholder:text-slate-500 focus:border-indigo-500'
+                    : 'bg-slate-100 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 shadow-inner'
+                }`}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {/* Quick Filters (All / Notes / Photo) */}
+            <div
+              className={`flex items-center rounded-xl p-0.5 gap-0.5 border ${
+                isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
+              }`}
+            >
+              {[
+                { id: 'all', label: t('slideSorter.filterAll'), count: slides.length },
+                {
+                  id: 'notes',
+                  label: t('slideSorter.filterNotes'),
+                  count: slides.filter(s => s.notes?.trim()).length,
+                },
+                {
+                  id: 'wallpaper',
+                  label: t('slideSorter.filterWallpaper'),
+                  count: slides.filter(s => s.wallpaper).length,
+                },
+              ].map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => setFilterType(f.id as any)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
+                    filterType === f.id
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : isDark
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>{f.label}</span>
+                  <span
+                    className={`text-[10px] px-1 rounded-full ${
+                      filterType === f.id
+                        ? 'bg-indigo-700 text-white'
+                        : isDark
+                        ? 'bg-slate-800 text-slate-400'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {f.count}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Quick Filter: All / Notes / Wallpaper */}
-          <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5 gap-0.5">
-            {[
-              { id: 'all', label: 'Semua', count: slides.length },
-              { id: 'notes', label: 'Catatan', count: slides.filter(s => s.notes?.trim()).length },
-              { id: 'wallpaper', label: 'Foto', count: slides.filter(s => s.wallpaper).length },
-            ].map(f => (
-              <button
-                key={f.id}
-                onClick={() => setFilterType(f.id as any)}
-                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
-                  filterType === f.id
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+          {/* Right Controls: Density Switcher & Bulk Operations */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Density Grid Switcher */}
+            <div
+              className={`hidden sm:flex items-center rounded-xl p-0.5 gap-0.5 border ${
+                isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
+              }`}
+            >
+              {[
+                {
+                  id: 'large',
+                  label: t('slideSorter.densityLarge'),
+                  title: t('slideSorter.densityLargeTitle'),
+                },
+                {
+                  id: 'normal',
+                  label: t('slideSorter.densityNormal'),
+                  title: t('slideSorter.densityNormalTitle'),
+                },
+                {
+                  id: 'compact',
+                  label: t('slideSorter.densityCompact'),
+                  title: t('slideSorter.densityCompactTitle'),
+                },
+              ].map(d => (
+                <button
+                  key={d.id}
+                  onClick={() => setDensity(d.id as any)}
+                  title={d.title}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                    density === d.id
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : isDark
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Batch Slide Transitions */}
+            {onBatchUpdateTransitions && (
+              <div
+                className={`flex items-center gap-1.5 rounded-xl px-2 py-1 border transition-colors ${
+                  isDark
+                    ? 'bg-slate-950 border-slate-800 text-slate-300'
+                    : 'bg-slate-100 border-slate-200 text-slate-700'
                 }`}
               >
-                <span>{f.label}</span>
-                <span className={`text-[10px] px-1 rounded-full ${filterType === f.id ? 'bg-indigo-700 text-white' : 'bg-slate-800 text-slate-400'}`}>
-                  {f.count}
-                </span>
-              </button>
-            ))}
-          </div>
+                <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <select
+                  onChange={e => {
+                    const val = e.target.value as any;
+                    if (val) {
+                      onBatchUpdateTransitions(val);
+                      confetti({ particleCount: 25, spread: 45, origin: { y: 0.15 } });
+                    }
+                  }}
+                  defaultValue=""
+                  className="bg-transparent text-xs outline-none cursor-pointer font-medium max-w-[150px] sm:max-w-[180px] truncate"
+                  title={t('slideSorter.batchTransitions')}
+                >
+                  <option value="" disabled className={isDark ? 'bg-slate-900 text-slate-400' : 'bg-white text-slate-500'}>
+                    {t('slideSorter.batchTransitions')}
+                  </option>
+                  <option value="fade" className={isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}>
+                    {t('slideSorter.transitionFade')}
+                  </option>
+                  <option value="slide" className={isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}>
+                    {t('slideSorter.transitionSlide')}
+                  </option>
+                  <option value="slide-vertical" className={isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}>
+                    {t('slideSorter.transitionSlideVertical')}
+                  </option>
+                  <option value="zoom" className={isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}>
+                    {t('slideSorter.transitionZoom')}
+                  </option>
+                  <option value="flip-cube" className={isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}>
+                    {t('slideSorter.transitionFlip')}
+                  </option>
+                  <option value="blur-fade" className={isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}>
+                    {t('slideSorter.transitionBlur')}
+                  </option>
+                  <option value="none" className={isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}>
+                    {t('slideSorter.transitionNone')}
+                  </option>
+                </select>
+              </div>
+            )}
 
-          {/* Density Grid Switcher */}
-          <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5 gap-0.5">
-            {[
-              { id: 'large', label: 'Besar', title: '3 Kolom (Tampilan Detail)' },
-              { id: 'normal', label: 'Standar', title: '4 Kolom (Tampilan Default)' },
-              { id: 'compact', label: 'Ringkas', title: '6 Kolom (Tampilan Kompak/Overview)' },
-            ].map(d => (
+            {/* Reverse Slide Order Button */}
+            {onReverseSlides && slides.length > 1 && (
               <button
-                key={d.id}
-                onClick={() => setDensity(d.id as any)}
-                title={d.title}
-                className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${density === d.id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-                  }`}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Batch Slide Transitions */}
-          {onBatchUpdateTransitions && (
-            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2 py-1">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-              <select
-                onChange={e => {
-                  const val = e.target.value as any;
-                  if (val) {
-                    onBatchUpdateTransitions(val);
-                    confetti({ particleCount: 30, spread: 45, origin: { y: 0.2 } });
+                onClick={async () => {
+                  const confirmed = await confirm({
+                    title: t('slideSorter.reverseOrderConfirmTitle'),
+                    message: t('slideSorter.reverseOrderConfirmMsg'),
+                    variant: 'warning',
+                    confirmText: t('slideSorter.reverseOrder'),
+                  });
+                  if (confirmed) {
+                    onReverseSlides();
+                    confetti({ particleCount: 30, spread: 60, origin: { y: 0.15 } });
                   }
                 }}
-                defaultValue=""
-                className="bg-transparent text-xs text-slate-300 outline-none cursor-pointer"
-                title="Terapkan efek transisi seragam ke seluruh slide"
+                title={t('slideSorter.reverseOrderConfirmTitle')}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all ${
+                  isDark
+                    ? 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800'
+                    : 'bg-slate-100 border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-200/80'
+                }`}
               >
-                <option value="" disabled>Set Transisi Semua Slide...</option>
-                <option value="fade">Semua: Fade Lembut</option>
-                <option value="slide">Semua: Slide Horizontal</option>
-                <option value="slide-vertical">Semua: Slide Vertikal</option>
-                <option value="zoom">Semua: Zoom Membesar</option>
-                <option value="flip-cube">Semua: Flip 3D</option>
-                <option value="blur-fade">Semua: Blur Focus</option>
-                <option value="none">Semua: Tanpa Efek</option>
-              </select>
-            </div>
-          )}
-
-          {/* Reverse Slide Order Button */}
-          {onReverseSlides && slides.length > 1 && (
-            <button
-              onClick={async () => {
-                const confirmed = await confirm({
-                  title: 'Balikkan Urutan Slide',
-                  message: 'Balikkan urutan seluruh slide dari akhir ke awal? Tindakan ini dapat dibatalkan dengan tombol urungkan.',
-                  variant: 'warning',
-                  confirmText: 'Balikkan Urutan',
-                });
-                if (confirmed) {
-                  onReverseSlides();
-                  confetti({ particleCount: 40, spread: 60, origin: { y: 0.2 } });
-                }
-              }}
-              title="Balikkan urutan seluruh slide dari akhir ke awal (Reverse)"
-              className="px-2.5 py-1.5 bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all"
-            >
-              <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400" />
-              <span className="hidden sm:inline">Balik Urutan</span>
-            </button>
-          )}
-
-          {/* Add Slide Button */}
-          <button
-            onClick={() => {
-              onAddSlide();
-              confetti({ particleCount: 35, spread: 50, origin: { y: 0.2 } });
-            }}
-            className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/30"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Slide Baru</span>
-          </button>
-
-          {/* Close Button */}
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+                <ArrowUpDown className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="hidden md:inline">{t('slideSorter.reverseOrder')}</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
       {/* Grid Canvas Area */}
-      <div className="flex-1 overflow-y-auto p-6 md:p-8">
-        <div
-          className={`max-w-7xl mx-auto grid ${density === 'large'
-            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
-            : density === 'compact'
-              ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3.5'
-              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
+        {filteredSlides.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center p-8">
+            <div
+              className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-3 ${
+                isDark ? 'bg-slate-900 text-slate-500' : 'bg-slate-200 text-slate-400'
+              }`}
+            >
+              <Search className="w-7 h-7" />
+            </div>
+            <p className={`text-sm font-semibold mb-1 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              {t('slideSorter.noResults', { query: search })}
+            </p>
+            <button
+              onClick={() => {
+                setSearch('');
+                setFilterType('all');
+              }}
+              className="mt-3 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition-colors"
+            >
+              {t('common.reset') || 'Reset Filter'}
+            </button>
+          </div>
+        ) : (
+          <div
+            className={`max-w-7xl mx-auto grid ${
+              density === 'large'
+                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                : density === 'compact'
+                ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3.5'
+                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5'
             }`}
-        >
-          {filteredSlides.map((slide, index) => {
-            const isActive = slide.id === activeSlideId;
-            const originalIndex = slides.findIndex(s => s.id === slide.id);
-            const scale =
-              (density === 'large' ? 340 : density === 'compact' ? 170 : 260) /
-              (slide.width || 1920);
+          >
+            {filteredSlides.map((slide) => {
+              const isActive = slide.id === activeSlideId;
+              const originalIndex = slides.findIndex(s => s.id === slide.id);
+              const scale =
+                (density === 'large' ? 340 : density === 'compact' ? 170 : 260) /
+                (slide.width || 1920);
 
-            return (
-              <div
-                key={slide.id}
-                draggable={!editingId}
-                onDragStart={e => {
-                  e.dataTransfer.setData('text/plain', slide.id);
-                  setDraggedSlideId(slide.id);
-                }}
-                onDragEnd={() => {
-                  setDraggedSlideId(null);
-                  setDragOverIndex(null);
-                }}
-                onDragOver={e => {
-                  e.preventDefault();
-                  if (dragOverIndex !== originalIndex) {
-                    setDragOverIndex(originalIndex);
-                  }
-                }}
-                onDragLeave={() => {
-                  if (dragOverIndex === originalIndex) {
+              return (
+                <div
+                  key={slide.id}
+                  draggable={!editingId}
+                  onDragStart={e => {
+                    e.dataTransfer.setData('text/plain', slide.id);
+                    setDraggedSlideId(slide.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedSlideId(null);
                     setDragOverIndex(null);
-                  }
-                }}
-                onDrop={e => {
-                  e.preventDefault();
-                  const sourceId = e.dataTransfer.getData('text/plain') || draggedSlideId;
-                  if (sourceId && onMoveSlideToIndex && sourceId !== slide.id) {
-                    onMoveSlideToIndex(sourceId, originalIndex);
-                  }
-                  setDraggedSlideId(null);
-                  setDragOverIndex(null);
-                }}
-                onClick={() => {
-                  onSelectSlide(slide.id);
-                  onClose();
-                }}
-                className={`group relative rounded-2xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-3.5 bg-slate-900/90 hover:bg-slate-900 shadow-lg ${dragOverIndex === originalIndex && draggedSlideId !== slide.id
-                  ? 'border-indigo-400 ring-4 ring-indigo-500/50 scale-[1.02] bg-indigo-950/40 shadow-indigo-500/20'
-                  : isActive
-                    ? 'border-indigo-500 ring-2 ring-indigo-500/40 shadow-indigo-500/10'
-                    : 'border-slate-800 hover:border-slate-700'
-                  }`}
-              >
-                {/* Header: Slide Number & Editable Title */}
-                <div className="flex items-center justify-between mb-2.5">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`text-xs font-mono font-bold px-2 py-0.5 rounded-lg border ${isActive
-                        ? 'bg-indigo-600 text-white border-indigo-400'
-                        : 'bg-slate-800 text-slate-300 border-slate-700'
+                  }}
+                  onDragOver={e => {
+                    e.preventDefault();
+                    if (dragOverIndex !== originalIndex) {
+                      setDragOverIndex(originalIndex);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverIndex === originalIndex) {
+                      setDragOverIndex(null);
+                    }
+                  }}
+                  onDrop={e => {
+                    e.preventDefault();
+                    const sourceId = e.dataTransfer.getData('text/plain') || draggedSlideId;
+                    if (sourceId && onMoveSlideToIndex && sourceId !== slide.id) {
+                      onMoveSlideToIndex(sourceId, originalIndex);
+                    }
+                    setDraggedSlideId(null);
+                    setDragOverIndex(null);
+                  }}
+                  onClick={() => {
+                    onSelectSlide(slide.id);
+                    onClose();
+                  }}
+                  className={`group relative rounded-2xl border transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-3 sm:p-3.5 ${
+                    dragOverIndex === originalIndex && draggedSlideId !== slide.id
+                      ? 'border-indigo-500 ring-4 ring-indigo-500/30 scale-[1.02] shadow-xl'
+                      : isActive
+                      ? 'border-indigo-500 ring-2 ring-indigo-500/40 shadow-md shadow-indigo-500/10'
+                      : isDark
+                      ? 'border-slate-800 hover:border-slate-700 bg-slate-900/90 hover:bg-slate-900 shadow-md'
+                      : 'border-slate-200 hover:border-indigo-300 bg-white shadow-sm hover:shadow-md'
+                  } ${isDark ? 'bg-slate-900/90' : 'bg-white'}`}
+                >
+                  {/* Header: Slide Number & Editable Title */}
+                  <div className="flex items-center justify-between mb-2.5 gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`text-xs font-mono font-bold px-2 py-0.5 rounded-lg border shrink-0 ${
+                          isActive
+                            ? 'bg-indigo-600 text-white border-indigo-400'
+                            : isDark
+                            ? 'bg-slate-800 text-slate-300 border-slate-700'
+                            : 'bg-slate-100 text-slate-700 border-slate-200'
                         }`}
-                    >
-                      {originalIndex + 1}
-                    </span>
-                    {editingId === slide.id ? (
-                      <input
-                        autoFocus
-                        type="text"
-                        value={tempTitle}
-                        onChange={e => setTempTitle(e.target.value)}
-                        onBlur={() => {
-                          if (tempTitle.trim()) {
-                            onUpdateSlideTitle(slide.id, tempTitle.trim());
-                          }
-                          setEditingId(null);
-                        }}
-                        onKeyDown={e => {
-                          e.stopPropagation();
-                          if (e.key === 'Enter') {
+                      >
+                        {originalIndex + 1}
+                      </span>
+                      {editingId === slide.id ? (
+                        <input
+                          autoFocus
+                          type="text"
+                          value={tempTitle}
+                          onChange={e => setTempTitle(e.target.value)}
+                          onBlur={() => {
                             if (tempTitle.trim()) {
                               onUpdateSlideTitle(slide.id, tempTitle.trim());
                             }
                             setEditingId(null);
-                          } else if (e.key === 'Escape') {
-                            setEditingId(null);
-                          }
-                        }}
-                        onClick={e => e.stopPropagation()}
-                        className="text-xs font-semibold bg-slate-950 border border-indigo-500 rounded px-1.5 py-0.5 text-white outline-none w-36"
-                      />
-                    ) : (
+                          }}
+                          onKeyDown={e => {
+                            e.stopPropagation();
+                            if (e.key === 'Enter') {
+                              if (tempTitle.trim()) {
+                                onUpdateSlideTitle(slide.id, tempTitle.trim());
+                              }
+                              setEditingId(null);
+                            } else if (e.key === 'Escape') {
+                              setEditingId(null);
+                            }
+                          }}
+                          onClick={e => e.stopPropagation()}
+                          className={`text-xs font-semibold rounded px-1.5 py-0.5 outline-none w-36 border border-indigo-500 ${
+                            isDark ? 'bg-slate-950 text-white' : 'bg-white text-slate-900'
+                          }`}
+                        />
+                      ) : (
+                        <span
+                          onDoubleClick={e => {
+                            e.stopPropagation();
+                            setEditingId(slide.id);
+                            setTempTitle(slide.title);
+                          }}
+                          title={t('slideSorter.doubleClickToEdit')}
+                          className={`text-xs font-semibold truncate hover:text-indigo-500 transition-colors ${
+                            isDark ? 'text-slate-200' : 'text-slate-800'
+                          }`}
+                        >
+                          {slide.title}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {slide.transition && slide.transition !== 'fade' && (
+                        <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 font-mono text-[9px] uppercase font-semibold">
+                          {slide.transition}
+                        </span>
+                      )}
+                      {slide.notes && slide.notes.trim() ? (
+                        <span
+                          title={t('slideSorter.hasNotesTooltip', { notes: slide.notes.slice(0, 60) })}
+                          className="text-amber-400 p-0.5 hover:scale-110 transition-transform"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                        </span>
+                      ) : null}
+                      {slide.wallpaper ? (
+                        <span
+                          title={t('slideSorter.hasWallpaperTooltip')}
+                          className="text-cyan-400 p-0.5 hover:scale-110 transition-transform"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                        </span>
+                      ) : null}
                       <span
-                        onDoubleClick={e => {
-                          e.stopPropagation();
-                          setEditingId(slide.id);
-                          setTempTitle(slide.title);
-                        }}
-                        title="Klik ganda untuk mengubah judul slide"
-                        className="text-xs font-semibold text-slate-200 truncate max-w-[150px] hover:text-indigo-300 transition-colors"
+                        title={t('slideSorter.elementsCount', { count: slide.elements.length })}
+                        className={`text-[10px] font-mono flex items-center gap-0.5 ${
+                          isDark ? 'text-slate-500' : 'text-slate-400'
+                        }`}
                       >
-                        {slide.title}
+                        <Layers className="w-3 h-3" />
+                        <span>{slide.elements.length}</span>
                       </span>
-                    )}
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-slate-400">
-                    {slide.transition && slide.transition !== 'fade' && (
-                      <span
-                        title={`Transisi: ${slide.transition}`}
-                        className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-[9px] uppercase font-semibold"
-                      >
-                        {slide.transition}
-                      </span>
-                    )}
-                    {slide.notes && slide.notes.trim() ? (
-                      <span
-                        title={`Catatan Pembicara: "${slide.notes.slice(0, 80)}${slide.notes.length > 80 ? '...' : ''}"`}
-                        className="text-amber-400 p-0.5 hover:scale-110 transition-transform"
-                      >
-                        <FileText className="w-3.5 h-3.5" />
-                      </span>
-                    ) : null}
-                    {slide.wallpaper ? (
-                      <span
-                        title="Slide ini menggunakan gambar latar / wallpaper"
-                        className="text-cyan-400 p-0.5 hover:scale-110 transition-transform"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                      </span>
-                    ) : null}
-                    <span className="text-[10px] font-mono text-slate-500 flex items-center gap-0.5">
-                      <Layers className="w-3 h-3" />
-                      <span>{slide.elements.length}</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Scaled Visual Thumbnail Preview */}
-                <div
-                  className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-800/80 mb-3 bg-slate-950 pointer-events-none df-export-static"
-                  style={{
-                    background: getSlideBackground(slide),
-                  }}
-                >
+                  {/* Scaled Visual Thumbnail Preview (16:9 Frame) */}
                   <div
+                    className={`relative w-full aspect-video rounded-xl overflow-hidden border mb-2.5 pointer-events-none df-export-static ${
+                      isDark ? 'border-slate-800/80 bg-slate-950' : 'border-slate-200 bg-slate-100'
+                    }`}
                     style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: `${slide.width}px`,
-                      height: `${slide.height}px`,
-                      transform: `scale(${scale})`,
-                      transformOrigin: 'top left',
+                      background: getSlideBackground(slide),
                     }}
                   >
-                    {slide.wallpaperBlur && slide.wallpaperBlur > 0 && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backdropFilter: `blur(${slide.wallpaperBlur}px)`,
-                          WebkitBackdropFilter: `blur(${slide.wallpaperBlur}px)`,
-                          pointerEvents: 'none',
-                        }}
-                      />
-                    )}
-                    {slide.elements.map(el => {
-                      if (el.hidden) return null;
-                      return (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: `${slide.width}px`,
+                        height: `${slide.height}px`,
+                        transform: `scale(${scale})`,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      {slide.wallpaperBlur && slide.wallpaperBlur > 0 && (
                         <div
-                          key={el.id}
                           style={{
                             position: 'absolute',
-                            left: `${el.x}px`,
-                            top: `${el.y}px`,
-                            width: `${el.width}px`,
-                            height: `${el.height}px`,
-                            zIndex: el.zIndex,
-                            transform: [
-                              el.rotation ? `rotate(${el.rotation}deg)` : '',
-                              el.flipX ? 'scaleX(-1)' : '',
-                              el.flipY ? 'scaleY(-1)' : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' ') || undefined,
-                            opacity: el.opacity !== undefined ? el.opacity : 1,
+                            inset: 0,
+                            backdropFilter: `blur(${slide.wallpaperBlur}px)`,
+                            WebkitBackdropFilter: `blur(${slide.wallpaperBlur}px)`,
+                            pointerEvents: 'none',
                           }}
+                        />
+                      )}
+                      {slide.elements.map(el => {
+                        if (el.hidden) return null;
+                        return (
+                          <div
+                            key={el.id}
+                            style={{
+                              position: 'absolute',
+                              left: `${el.x}px`,
+                              top: `${el.y}px`,
+                              width: `${el.width}px`,
+                              height: `${el.height}px`,
+                              zIndex: el.zIndex,
+                              transform: [
+                                el.rotation ? `rotate(${el.rotation}deg)` : '',
+                                el.flipX ? 'scaleX(-1)' : '',
+                                el.flipY ? 'scaleY(-1)' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ') || undefined,
+                              opacity: el.opacity !== undefined ? el.opacity : 1,
+                            }}
+                          >
+                            <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Footer Actions: Clean Order Arrows, Duplicate, Delete */}
+                  <div
+                    className={`flex items-center justify-between pt-2 border-t ${
+                      isDark ? 'border-slate-800/80' : 'border-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      {originalIndex > 0 ? (
+                        <button
+                          onClick={e => {
+                            e.stopPropagation();
+                            onReorderSlide(slide.id, 'left');
+                          }}
+                          title={t('slideSorter.moveLeft')}
+                          className={`p-1 rounded-lg transition-colors ${
+                            isDark
+                              ? 'hover:bg-slate-800 text-slate-400 hover:text-white'
+                              : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900'
+                          }`}
                         >
-                          <ElementRenderer element={el} isSelected={false} isThumbnail={true} />
-                        </div>
-                      );
-                    })}
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <div className="w-6 h-6" />
+                      )}
+
+                      {originalIndex < slides.length - 1 ? (
+                        <button
+                          onClick={e => {
+                            e.stopPropagation();
+                            onReorderSlide(slide.id, 'right');
+                          }}
+                          title={t('slideSorter.moveRight')}
+                          className={`p-1 rounded-lg transition-colors ${
+                            isDark
+                              ? 'hover:bg-slate-800 text-slate-400 hover:text-white'
+                              : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900'
+                          }`}
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <div className="w-6 h-6" />
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={e => {
+                          e.stopPropagation();
+                          onDuplicateSlide(slide.id);
+                          confetti({ particleCount: 25, spread: 40, origin: { y: 0.5 } });
+                        }}
+                        title={t('slideSorter.duplicateTooltip')}
+                        className={`p-1.5 rounded-lg transition-colors ${
+                          isDark
+                            ? 'hover:bg-slate-800 text-slate-400 hover:text-indigo-300'
+                            : 'hover:bg-slate-100 text-slate-500 hover:text-indigo-600'
+                        }`}
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      {slides.length > 1 && (
+                        <button
+                          onClick={async e => {
+                            e.stopPropagation();
+                            const ok = await confirm({
+                              title: t('slideSorter.deleteConfirmTitle'),
+                              message: t('slideSorter.deleteConfirmMsg', { title: slide.title }),
+                              variant: 'danger',
+                              confirmText: t('slideSorter.deleteConfirmTitle'),
+                            });
+                            if (ok) {
+                              onDeleteSlide(slide.id);
+                            }
+                          }}
+                          title={t('slideSorter.deleteTooltip')}
+                          className="p-1.5 hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
+              );
+            })}
 
-                {/* Footer Actions: Reorder, Duplicate, Delete */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                  <div className="flex items-center gap-0.5">
-                    {originalIndex > 1 && (
-                      <button
-                        onClick={e => {
-                          e.stopPropagation();
-                          onReorderSlide(slide.id, 'start');
-                        }}
-                        title="Pindah ke Posisi Pertama"
-                        className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
-                      >
-                        <ChevronsLeft className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {originalIndex > 0 && (
-                      <button
-                        onClick={e => {
-                          e.stopPropagation();
-                          onReorderSlide(slide.id, 'left');
-                        }}
-                        title="Geser ke Kiri (Sebelumnya)"
-                        className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {originalIndex < slides.length - 1 && (
-                      <button
-                        onClick={e => {
-                          e.stopPropagation();
-                          onReorderSlide(slide.id, 'right');
-                        }}
-                        title="Geser ke Kanan (Selanjutnya)"
-                        className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
-                      >
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {originalIndex < slides.length - 2 && (
-                      <button
-                        onClick={e => {
-                          e.stopPropagation();
-                          onReorderSlide(slide.id, 'end');
-                        }}
-                        title="Pindah ke Posisi Terakhir"
-                        className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded"
-                      >
-                        <ChevronsRight className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        onDuplicateSlide(slide.id);
-                        confetti({ particleCount: 30, spread: 45, origin: { y: 0.5 } });
-                      }}
-                      title="Duplikat Slide"
-                      className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg transition-colors"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                    {slides.length > 1 && (
-                      <button
-                        onClick={async e => {
-                          e.stopPropagation();
-                          const ok = await confirm({
-                            title: 'Hapus Slide',
-                            message: `Apakah Anda yakin ingin menghapus slide "${slide.title}"?`,
-                            variant: 'danger',
-                            confirmText: 'Hapus Slide',
-                          });
-                          if (ok) {
-                            onDeleteSlide(slide.id);
-                          }
-                        }}
-                        title="Hapus Slide"
-                        className="p-1.5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
+            {/* Add Slide Tile Card at the end */}
+            <button
+              onClick={() => {
+                onAddSlide();
+                confetti({ particleCount: 35, spread: 50, origin: { y: 0.5 } });
+              }}
+              className={`rounded-2xl border-2 border-dashed min-h-[220px] flex flex-col items-center justify-center gap-3 transition-all group p-4 ${
+                isDark
+                  ? 'border-slate-800 hover:border-indigo-500 bg-slate-900/40 hover:bg-indigo-950/20 text-slate-400 hover:text-indigo-300'
+                  : 'border-slate-300 hover:border-indigo-500 bg-white/70 hover:bg-indigo-50/50 text-slate-500 hover:text-indigo-600'
+              }`}
+            >
+              <div
+                className={`p-3 rounded-2xl transition-all group-hover:scale-110 shadow-sm ${
+                  isDark
+                    ? 'bg-slate-800 text-slate-300 group-hover:bg-indigo-600 group-hover:text-white'
+                    : 'bg-slate-100 text-slate-600 group-hover:bg-indigo-600 group-hover:text-white'
+                }`}
+              >
+                <Plus className="w-6 h-6" />
+              </div>
+              <div className="text-center">
+                <div
+                  className={`text-xs font-bold transition-colors ${
+                    isDark
+                      ? 'text-slate-300 group-hover:text-white'
+                      : 'text-slate-700 group-hover:text-slate-900'
+                  }`}
+                >
+                  {t('slideSorter.addSlideCard')}
+                </div>
+                <div className={`text-[10px] mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  {t('slideSorter.addSlideDesc')}
                 </div>
               </div>
-            );
-          })}
-
-          {/* Add Slide Tile Card at the end */}
-          <button
-            onClick={() => {
-              onAddSlide();
-              confetti({ particleCount: 40, spread: 50, origin: { y: 0.5 } });
-            }}
-            className="rounded-2xl border-2 border-dashed border-slate-800 hover:border-indigo-500 bg-slate-900/40 hover:bg-indigo-950/20 min-h-[220px] flex flex-col items-center justify-center gap-3 text-slate-400 hover:text-indigo-300 transition-all group"
-          >
-            <div className="p-3 rounded-2xl bg-slate-800/80 group-hover:bg-indigo-600 group-hover:text-white text-slate-400 transition-all group-hover:scale-110 shadow-lg">
-              <Plus className="w-6 h-6" />
-            </div>
-            <div className="text-center">
-              <div className="text-xs font-bold text-slate-300 group-hover:text-white">Tambah Slide Baru</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Buat artboard baru untuk materi Anda</div>
-            </div>
-          </button>
-        </div>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
