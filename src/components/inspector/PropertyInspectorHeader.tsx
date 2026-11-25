@@ -12,6 +12,7 @@ import {
   Copy,
   Trash2,
   Component,
+  Unlink,
 } from "lucide-react";
 
 interface PropertyInspectorHeaderProps {
@@ -23,6 +24,8 @@ interface PropertyInspectorHeaderProps {
   onGroup?: () => void;
   onUngroup?: () => void;
   onMakeSymbol?: () => void;
+  onDetachSymbol?: () => void;
+  onResetSymbolOverrides?: () => void;
   onPropagateSymbol?: () => void;
   onCopyStyle: () => void;
   onPasteStyle: () => void;
@@ -42,6 +45,8 @@ export const PropertyInspectorHeader: React.FC<
   onGroup,
   onUngroup,
   onMakeSymbol,
+  onDetachSymbol,
+  onResetSymbolOverrides,
   onPropagateSymbol,
   onCopyStyle,
   onPasteStyle,
@@ -144,6 +149,28 @@ export const PropertyInspectorHeader: React.FC<
           >
             {element.isMaster ? "⬡ Master" : "◈ Instance"}
           </span>
+        )}
+        {element.symbolId && !element.isMaster && (
+          <>
+            {(element.symbolOverrides?.length ?? 0) > 0 && onResetSymbolOverrides && (
+              <button
+                onClick={onResetSymbolOverrides}
+                title={`Reset ${element.symbolOverrides!.length} override — kembali sinkron dengan master (${element.symbolOverrides!.join(", ")})`}
+                className="text-[9px] px-1.5 py-0.5 rounded-full font-mono font-bold border bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25 transition-colors"
+              >
+                ↺ {element.symbolOverrides!.length}
+              </button>
+            )}
+            {onDetachSymbol && (
+              <button
+                onClick={onDetachSymbol}
+                title="Lepas dari Symbol (Detach Instance) — jadi elemen biasa yang tidak ikut master"
+                className="p-1.5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 rounded-lg transition-colors"
+              >
+                <Unlink className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </>
         )}
 
         {/* Format Painter: Salin Gaya */}

@@ -247,12 +247,12 @@ export function useDesignStore() {
       if (!activeSlide) return;
       const master = activeSlide.elements.find((el) => el.id === masterId);
       if (!master || !master.symbolId) return;
-      const propagation = computeSymbolPropagation(master);
       updateActiveSlide((slide) => ({
         ...slide,
         elements: slide.elements.map((el) => {
           if (el.symbolId === master.symbolId && el.id !== masterId) {
-            return { ...el, ...propagation };
+            // Per-instance patch: properties the instance overrides are kept.
+            return { ...el, ...computeSymbolPropagation(master, el) };
           }
           return el;
         }),
@@ -428,6 +428,8 @@ export function useDesignStore() {
           x: el.x + 30,
           y: el.y + 30,
           zIndex: activeSlide.elements.length + duplicated.length + 1,
+          // A copy of a master is an INSTANCE, never a second master.
+          ...(el.symbolId ? { isMaster: false } : {}),
         };
         duplicated.push(clone);
         newSelectedIds.push(newId);
@@ -464,6 +466,7 @@ export function useDesignStore() {
         x: el.x + 25,
         y: el.y + 25,
         zIndex: activeSlide.elements.length + idx + 1,
+        ...(el.symbolId ? { isMaster: false } : {}),
       };
       newElements.push(clone);
       newSelectedIds.push(newId);

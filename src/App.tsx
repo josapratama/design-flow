@@ -6,6 +6,7 @@ import { CanvasViewport } from "./components/CanvasViewport";
 import { PropertyInspector } from "./components/PropertyInspector";
 import { SlideStrip } from "./components/SlideStrip";
 import { getSharedProject } from "./utils/apiClient";
+import { detachSymbolPatch, resetOverridesPatch } from "./utils/symbols";
 import { CodeEditorDrawer } from "./components/CodeEditorDrawer";
 import { PresenterModal } from "./components/PresenterModal";
 const ExportModal = React.lazy(() =>
@@ -996,6 +997,19 @@ export default function App() {
                 if (selectedElement?.symbolId) {
                   propagateSymbolUpdate(selectedElement.id);
                 }
+              }}
+              onDetachSymbol={() => {
+                if (!selectedElement) return;
+                updateElement(selectedElement.id, detachSymbolPatch());
+              }}
+              onResetSymbolOverrides={() => {
+                if (!selectedElement?.symbolId) return;
+                const master = activeSlide.elements.find(
+                  (el) =>
+                    el.symbolId === selectedElement.symbolId && el.isMaster,
+                );
+                if (!master) return;
+                updateElement(selectedElement.id, resetOverridesPatch(master));
               }}
               onReplaceColorInProject={replaceColorInProject}
               onUpdateSlideElements={updateActiveSlideElements}

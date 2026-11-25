@@ -214,6 +214,8 @@ export interface DesignElement {
   // The master (isMaster: true) propagates visual property changes to all instances.
   symbolId?: string;
   isMaster?: boolean;
+  /** Propagated props this instance overrides locally (not overwritten by the master). */
+  symbolOverrides?: string[];
 
   // Interactive Prototyping Link
   linkToSlideId?: string; // Links to another slide on click during presentation

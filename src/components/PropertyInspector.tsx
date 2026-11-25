@@ -10,6 +10,7 @@ import {
   subscribeStyleClipboard,
 } from "../utils/styleClipboard";
 import { generateColorHarmonies } from "../utils/colorHarmonies";
+import { overridePatchFor } from "../utils/symbols";
 import { useDialog } from "./dialogs/DialogProvider";
 import { useTranslation } from "../i18n/PolyglotContext";
 
@@ -50,6 +51,8 @@ interface PropertyInspectorProps {
   onGroup?: () => void;
   onUngroup?: () => void;
   onMakeSymbol?: () => void;
+  onDetachSymbol?: () => void;
+  onResetSymbolOverrides?: () => void;
   onPropagateSymbol?: () => void;
   onReplaceColorInProject?: (fromColor: string, toColor: string) => number;
   onApplyAutoLayout?: (
@@ -83,6 +86,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   onGroup,
   onUngroup,
   onMakeSymbol,
+  onDetachSymbol,
+  onResetSymbolOverrides,
   onPropagateSymbol,
   onReplaceColorInProject,
   onApplyAutoLayout,
@@ -410,7 +415,12 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     ) {
       onBatchUpdateElements(() => ({ [field]: val }));
     } else {
-      onUpdateElement(element.id, { [field]: val });
+      // Editing a propagated property on a symbol instance = local override
+      // (e.g. change only the text), so the master no longer overwrites it.
+      onUpdateElement(element.id, {
+        [field]: val,
+        ...overridePatchFor(element, field as string),
+      });
       // Auto-propagate to symbol instances when the master is edited
       if (element.isMaster && element.symbolId) {
         onPropagateSymbol?.();
@@ -487,6 +497,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         onGroup={onGroup}
         onUngroup={onUngroup}
         onMakeSymbol={onMakeSymbol}
+        onDetachSymbol={onDetachSymbol}
+        onResetSymbolOverrides={onResetSymbolOverrides}
         onCopyStyle={handleCopyStyle}
         onPasteStyle={handlePasteStyle}
         onCopyJSX={handleCopyJSX}
