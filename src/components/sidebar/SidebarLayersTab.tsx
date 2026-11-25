@@ -85,8 +85,8 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-          <Layers className="w-3.5 h-3.5 text-indigo-400" />
+        <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+          <Layers className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
           <span>Urutan Layer ({activeSlide.elements.length})</span>
         </span>
       </div>
@@ -97,7 +97,7 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
         placeholder="Cari layer..."
         value={layerSearch}
         onChange={e => setLayerSearch(e.target.value)}
-        className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500"
+        className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-900 dark:text-slate-200 outline-none focus:border-indigo-500 placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
       />
 
       {/* Layer Item List */}
@@ -116,8 +116,8 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
                 onClick={() => onSelectElement(el.id, false)}
                 className={`group flex items-center justify-between p-2 rounded-lg border transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-indigo-600/20 border-indigo-500 text-white'
-                    : 'bg-slate-950/40 border-slate-800/80 hover:bg-slate-800/40 text-slate-300'
+                    ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-900 dark:text-white shadow-xs font-semibold'
+                    : 'bg-white dark:bg-slate-950/40 border-slate-200 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
@@ -137,9 +137,9 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
                       onReorderElement('up', el.id);
                     }}
                     title="Naikkan Layer (Ke Depan)"
-                    className="p-1 hover:text-indigo-300 hover:bg-slate-800 rounded transition-colors"
+                    className="p-1 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                   >
-                    <ArrowUp className="w-3 h-3 text-slate-400 hover:text-indigo-300" />
+                    <ArrowUp className="w-3 h-3 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300" />
                   </button>
 
                   {/* Move Down in Stack */}
@@ -150,9 +150,9 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
                       onReorderElement('down', el.id);
                     }}
                     title="Turunkan Layer (Ke Belakang)"
-                    className="p-1 hover:text-indigo-300 hover:bg-slate-800 rounded transition-colors"
+                    className="p-1 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                   >
-                    <ArrowDown className="w-3 h-3 text-slate-400 hover:text-indigo-300" />
+                    <ArrowDown className="w-3 h-3 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300" />
                   </button>
 
                   {/* Hide / Show */}
@@ -162,12 +162,12 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
                       onToggleHide(el.id);
                     }}
                     title={el.hidden ? 'Tampilkan' : 'Sembunyikan'}
-                    className="p-1 hover:text-white rounded"
+                    className="p-1 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                   >
                     {el.hidden ? (
-                      <EyeOff className="w-3 h-3 text-slate-500" />
+                      <EyeOff className="w-3 h-3 text-slate-400" />
                     ) : (
-                      <Eye className="w-3 h-3 text-emerald-400" />
+                      <Eye className="w-3 h-3 text-emerald-500" />
                     )}
                   </button>
 
@@ -178,12 +178,12 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
                       onToggleLock(el.id);
                     }}
                     title={el.locked ? 'Buka Kunci' : 'Kunci Elemen'}
-                    className="p-1 hover:text-white rounded"
+                    className="p-1 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                   >
                     {el.locked ? (
-                      <Lock className="w-3 h-3 text-amber-400" />
+                      <Lock className="w-3 h-3 text-amber-500" />
                     ) : (
-                      <Unlock className="w-3 h-3 text-slate-500" />
+                      <Unlock className="w-3 h-3 text-slate-400" />
                     )}
                   </button>
 
@@ -194,9 +194,9 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
                       onDeleteElement(el.id);
                     }}
                     title="Hapus Elemen"
-                    className="p-1 hover:text-rose-400 rounded"
+                    className="p-1 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition-colors"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3 h-3 text-slate-400 hover:text-rose-500" />
                   </button>
                 </div>
               </div>

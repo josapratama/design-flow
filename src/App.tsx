@@ -889,6 +889,10 @@ export default function App() {
             scale={project.scale}
             showGrid={project.showGrid}
             snapToGrid={project.snapToGrid}
+            gridSize={project.gridSize || 20}
+            onSetGridSize={(size) =>
+              setProject((prev) => ({ ...prev, gridSize: size }))
+            }
             showRulers={project.showRulers !== false}
             showSafeMargin={showSafeMargin}
             isZenMode={isZenMode}

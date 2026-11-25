@@ -361,7 +361,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           className="absolute inset-0 pointer-events-none opacity-25"
           style={{
             backgroundImage: `radial-gradient(circle, #64748b 1.2px, transparent 1.2px)`,
-            backgroundSize: `${24 * scale}px ${24 * scale}px`,
+            backgroundSize: `${(gridSize || 20) * scale}px ${(gridSize || 20) * scale}px`,
             backgroundPosition: `${panX}px ${panY}px`,
           }}
         />

@@ -378,6 +378,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
         </div>
 
+        {/* Auto-Save Status Indicator */}
+        <div
+          title="Seluruh perubahan tersimpan otomatis ke penyimpanan lokal browser"
+          className="hidden xl:flex items-center gap-1 text-[11px] font-medium text-emerald-400/90 select-none px-1.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20"
+        >
+          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+          <span>Tersimpan</span>
+        </div>
+
         {/* Undo / Redo Buttons */}
         <div className="hidden sm:flex items-center gap-0.5 border-l border-slate-800/80 pl-2">
           <button

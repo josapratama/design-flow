@@ -75,6 +75,37 @@ export async function exportArtboardToImage(
 }
 
 /**
+ * Exports a single selected DesignElement as a standalone transparent PNG.
+ */
+export async function exportElementToPng(
+  elementId: string,
+  fileName: string = "elemen-desain",
+  pixelRatio: number = 2,
+): Promise<boolean> {
+  try {
+    const elNode = document.querySelector(
+      `[data-element-id="${elementId}"]`,
+    ) as HTMLElement;
+    if (!elNode) return false;
+
+    const dataUrl = await toPng(elNode, {
+      pixelRatio,
+      filter: exportFilter,
+      backgroundColor: undefined,
+    });
+
+    const link = document.createElement("a");
+    link.download = `${fileName}.png`;
+    link.href = dataUrl;
+    link.click();
+    return true;
+  } catch (err) {
+    console.warn("Gagal mengekspor elemen ke PNG transparan:", err);
+    return false;
+  }
+}
+
+/**
  * Exports all project slides into a single multi-page PDF document.
  */
 export async function exportProjectToPDF(

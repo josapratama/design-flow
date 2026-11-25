@@ -21,6 +21,8 @@ import {
 interface ToolbarProps {
   scale: number;
   showGrid: boolean;
+  gridSize?: number;
+  onSetGridSize?: (size: number) => void;
   snapToGrid?: boolean;
   showRulers?: boolean;
   showSafeMargin?: boolean;
@@ -54,6 +56,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   scale,
   showGrid,
   snapToGrid = false,
+  gridSize = 20,
+  onSetGridSize,
   showRulers = true,
   showSafeMargin = false,
   isZenMode = false,
@@ -265,6 +269,29 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 </span>
               </button>
             )}
+
+            {/* Grid Density Selector */}
+            <div className="pt-1.5 pb-1 px-1 border-t border-slate-100 dark:border-slate-800 space-y-1">
+              <span className="text-[10px] text-slate-500 font-semibold block px-1.5">
+                Kerapatan Grid
+              </span>
+              <div className="grid grid-cols-3 gap-1">
+                {[10, 20, 40].map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => onSetGridSize && onSetGridSize(size)}
+                    className={`py-1 rounded-lg text-[10px] font-mono font-medium transition-all ${
+                      (gridSize || 20) === size
+                        ? "bg-indigo-600 text-white font-bold shadow-xs"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {size}px
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* Rulers Toggle */}
             {onToggleRulers && (

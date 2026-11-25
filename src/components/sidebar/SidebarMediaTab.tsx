@@ -41,10 +41,10 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
         </span>
 
         {/* File Upload Trigger */}
-        <label className="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-3.5 flex flex-col items-center justify-center cursor-pointer transition-colors bg-slate-950/40 hover:bg-slate-950/80 group">
-          <Upload className="w-5 h-5 text-indigo-400 group-hover:scale-110 transition-transform mb-1.5" />
-          <span className="text-xs font-semibold text-slate-200">Unggah Gambar Lokal</span>
-          <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WebP, SVG</span>
+        <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-xl p-3.5 flex flex-col items-center justify-center cursor-pointer transition-colors bg-slate-50 dark:bg-slate-950/40 hover:bg-slate-100 dark:hover:bg-slate-950/80 group">
+          <Upload className="w-5 h-5 text-indigo-500 dark:text-indigo-400 group-hover:scale-110 transition-transform mb-1.5" />
+          <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Unggah Gambar Lokal</span>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">PNG, JPG, WebP, SVG</span>
           <input
             type="file"
             accept="image/*"
@@ -55,9 +55,9 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
       </div>
 
       {/* Direct Image URL Inserter */}
-      <div className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl space-y-2">
-        <div className="flex items-center gap-1.5 text-slate-300 text-xs font-semibold">
-          <Link className="w-3.5 h-3.5 text-indigo-400" />
+      <div className="p-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+        <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 text-xs font-semibold">
+          <Link className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
           <span>Sisipkan dari URL Web</span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -78,7 +78,7 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
                 setDirectImageUrl('');
               }
             }}
-            className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-indigo-500 font-mono"
+            className="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-900 dark:text-slate-200 outline-none focus:border-indigo-500 font-mono"
           />
           <button
             type="button"
@@ -102,12 +102,12 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
       </div>
 
       {/* Preset Stock Photos with Live Search & Category Chips */}
-      <div className="space-y-2.5 pt-2 border-t border-slate-800">
+      <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+          <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
             Foto Stok Bebas Royalti
           </span>
-          <span className="text-[9px] text-indigo-400 font-mono">Unsplash HD</span>
+          <span className="text-[9px] text-indigo-500 dark:text-indigo-400 font-mono">Unsplash HD</span>
         </div>
 
         {/* Stock Photo Live Search Bar */}
@@ -118,13 +118,13 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
             placeholder="Cari foto (kopi, tech, neon)..."
             value={stockSearchQuery}
             onChange={e => setStockSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500 font-medium"
+            className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-slate-200 outline-none focus:border-indigo-500 font-medium placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
           />
           {stockSearchQuery && (
             <button
               type="button"
               onClick={() => setStockSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs"
             >
               ×
             </button>
@@ -147,8 +147,8 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
               onClick={() => setMediaCategory(cat.id as any)}
               className={`px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 transition-all ${
                 mediaCategory === cat.id
-                  ? 'bg-indigo-600 text-white font-semibold shadow'
-                  : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
+                  ? 'bg-indigo-600 text-white font-semibold shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               {cat.label}
@@ -170,9 +170,9 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
                 })
               );
             }}
-            className="w-full py-1.5 px-2 bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-700/60 rounded-lg text-indigo-300 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full py-1.5 px-2 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-700/60 rounded-lg text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
             <span className="truncate">Sisipkan Foto Unsplash "{stockSearchQuery}"</span>
           </button>
         )}
@@ -203,7 +203,7 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
                     })
                   )
                 }
-                className="group relative rounded-lg overflow-hidden border border-slate-800 hover:border-indigo-500 text-left transition-all aspect-video"
+                className="group relative rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-left transition-all aspect-video"
               >
                 <img
                   src={photo.url}
