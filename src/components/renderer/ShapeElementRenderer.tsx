@@ -166,6 +166,10 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               fontFamily: resolvedFontFamily,
               color: color || '#ffffff',
               textAlign: textAlign || 'left',
+              background: fill && fill !== 'transparent' ? fill : undefined,
+              borderRadius: borderRadius !== undefined ? `${borderRadius}px` : undefined,
+              border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : undefined,
+              boxSizing: 'border-box',
             }}
           >
             <div
@@ -196,7 +200,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
       }
       return (
         <div
-          className={`w-full h-full flex flex-col justify-center select-none overflow-hidden ${shadowClass}`}
+          className={`w-full h-full flex flex-col justify-center select-none overflow-hidden ${glassClass} ${shadowClass}`}
           style={{
             fontFamily: resolvedFontFamily,
             color: color || '#ffffff',
@@ -216,6 +220,11 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
             letterSpacing: letterSpacing !== undefined ? `${letterSpacing}px` : undefined,
             lineHeight: lineHeight !== undefined ? lineHeight : type === 'heading' ? 1.2 : 1.35,
             whiteSpace: 'pre-wrap',
+            background: fill && fill !== 'transparent' ? fill : undefined,
+            borderRadius: borderRadius !== undefined ? `${borderRadius}px` : undefined,
+            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : undefined,
+            padding: (stroke && strokeWidth) || (fill && fill !== 'transparent') ? '4px 8px' : undefined,
+            boxSizing: 'border-box',
           }}
         >
           {content ? renderRichInlineText(content) : type === 'heading' ? 'Judul Teks' : 'Teks Paragraf'}
@@ -225,7 +234,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
     case 'quote':
       return (
         <div
-          className={`w-full h-full flex flex-col justify-center border-l-4 border-indigo-500 pl-4 py-1 select-none overflow-hidden ${shadowClass}`}
+          className={`w-full h-full flex flex-col justify-center border-l-4 border-indigo-500 pl-4 py-1 select-none overflow-hidden ${glassClass} ${shadowClass}`}
           style={{
             fontFamily: resolvedFontFamily,
             color: color || '#e2e8f0',
@@ -236,6 +245,11 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
             textAlign: textAlign || 'left',
             letterSpacing: letterSpacing !== undefined ? `${letterSpacing}px` : undefined,
             lineHeight: lineHeight !== undefined ? lineHeight : 1.35,
+            background: fill && fill !== 'transparent' ? fill : undefined,
+            borderRadius: borderRadius !== undefined ? `${borderRadius}px` : undefined,
+            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : undefined,
+            borderLeft: stroke ? `${strokeWidth || 4}px ${borderDashStyle} ${stroke}` : '4px solid #6366f1',
+            boxSizing: 'border-box',
           }}
         >
           <div className="whitespace-pre-wrap">

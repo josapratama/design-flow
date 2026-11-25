@@ -144,11 +144,15 @@ export const InlineTextEditor: React.FC<InlineTextEditorProps> = ({
           ? element.fill || "#6366f1"
           : isBadge
           ? element.fill || "rgba(99, 102, 241, 0.2)"
+          : element.fill && element.fill !== "transparent"
+          ? element.fill
           : "transparent",
         backgroundColor: isButton
           ? element.fill || "#6366f1"
           : isBadge
           ? element.fill || "rgba(99, 102, 241, 0.2)"
+          : element.fill && element.fill !== "transparent"
+          ? element.fill
           : "transparent",
         borderRadius:
           element.borderRadius !== undefined
@@ -156,13 +160,25 @@ export const InlineTextEditor: React.FC<InlineTextEditorProps> = ({
             : isButton
             ? "12px"
             : undefined,
-        border: isBadge
-          ? element.stroke
-            ? `${element.strokeWidth || 1}px solid ${element.stroke}`
-            : "1px solid rgba(99, 102, 241, 0.4)"
+        border: element.stroke
+          ? `${element.strokeWidth || 1}px ${
+              element.strokeDash === "dashed"
+                ? "dashed"
+                : element.strokeDash === "dotted"
+                ? "dotted"
+                : "solid"
+            } ${element.stroke}`
+          : isBadge
+          ? "1px solid rgba(99, 102, 241, 0.4)"
           : isQuote
           ? undefined
           : "none",
+        padding:
+          (element.stroke && element.strokeWidth) ||
+          (element.fill && element.fill !== "transparent")
+            ? "4px 8px"
+            : undefined,
+        boxSizing: "border-box",
         outline: "none",
         boxShadow: "none",
         cursor: "text",
