@@ -70,6 +70,7 @@ interface QuickCommandPaletteProps {
   onOpenCodeEditor?: () => void;
   onSaveProject?: () => void;
   onOpenStats?: () => void;
+  onAutoFixLayout?: () => void;
   elements?: DesignElement[];
   onSelectElement?: (elementId: string) => void;
 }
@@ -101,6 +102,7 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
   onOpenCodeEditor,
   onSaveProject,
   onOpenStats,
+  onAutoFixLayout,
   elements,
   onSelectElement,
 }) => {
@@ -219,6 +221,19 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
             category: "Aksi Studio",
             icon: <ClipboardCopy className="w-4 h-4 text-emerald-400" />,
             action: () => onCopyArtboardImage(),
+          },
+        ]
+      : []),
+    ...(onAutoFixLayout
+      ? [
+          {
+            id: "action-autofix-layout",
+            title: "Rapikan Tata Letak & Perbaiki Teks Terpotong",
+            subtitle:
+              "Deteksi otomatis dan perbaiki teks meluap, elemen tumpang-tindih, dan posisi di luar kanvas",
+            category: "Aksi Studio",
+            icon: <Sparkles className="w-4 h-4 text-amber-400" />,
+            action: () => onAutoFixLayout(),
           },
         ]
       : []),

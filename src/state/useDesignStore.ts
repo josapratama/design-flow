@@ -14,6 +14,7 @@ import {
   genProjectId,
 } from "../utils/id";
 import { computeSymbolPropagation } from "../utils/symbols";
+import { autoFixSlide, autoFixAllSlides } from "../utils/layoutLinter";
 
 const AUTOSAVE_STORAGE_KEY = "designflow_project_state_v1";
 const UNDO_STORAGE_KEY = "designflow_undo_history_v1";
@@ -1392,6 +1393,77 @@ export function useDesignStore() {
     [project.slides, pushHistory],
   );
 
+  // Apply a unified font family across all textual elements on the active slide
+  const applyFontToActiveSlide = useCallback(
+    (fontFamily: string) => {
+      pushHistory(project.slides);
+      setProject((prev) => {
+        const slide = prev.slides.find((s) => s.id === prev.activeSlideId);
+        if (!slide) return prev;
+        const newElements = slide.elements.map((el) => {
+          if (["heading", "text", "quote", "button", "badge-shape", "metric-card"].includes(el.type)) {
+            return { ...el, fontFamily };
+          }
+          return el;
+        });
+        const newSlides = prev.slides.map((s) =>
+          s.id === prev.activeSlideId ? { ...s, elements: newElements } : s,
+        );
+        return { ...prev, slides: newSlides };
+      });
+    },
+    [project.slides, pushHistory],
+  );
+
+  // Apply a unified font family across ALL slides in the project
+  const applyFontToAllSlides = useCallback(
+    (fontFamily: string) => {
+      pushHistory(project.slides);
+      setProject((prev) => {
+        const newSlides = prev.slides.map((slide) => {
+          const newElements = slide.elements.map((el) => {
+            if (["heading", "text", "quote", "button", "badge-shape", "metric-card"].includes(el.type)) {
+              return { ...el, fontFamily };
+            }
+            return el;
+          });
+          return { ...slide, elements: newElements };
+        });
+        return { ...prev, slides: newSlides };
+      });
+    },
+    [project.slides, pushHistory],
+  );
+
+  // Auto-fix layout issues on the active slide
+  const applyLayoutAutoFixToActiveSlide = useCallback((): number => {
+    pushHistory(project.slides);
+    let count = 0;
+    setProject((prev) => {
+      const slide = prev.slides.find((s) => s.id === prev.activeSlideId);
+      if (!slide) return prev;
+      const { fixedSlide, fixCount } = autoFixSlide(slide);
+      count = fixCount;
+      const newSlides = prev.slides.map((s) =>
+        s.id === prev.activeSlideId ? fixedSlide : s,
+      );
+      return { ...prev, slides: newSlides };
+    });
+    return count;
+  }, [project.slides, pushHistory]);
+
+  // Auto-fix layout issues across ALL slides in the project
+  const applyLayoutAutoFixToAllSlides = useCallback((): number => {
+    pushHistory(project.slides);
+    let count = 0;
+    setProject((prev) => {
+      const { fixedSlides, totalFixed } = autoFixAllSlides(prev.slides);
+      count = totalFixed;
+      return { ...prev, slides: fixedSlides };
+    });
+    return count;
+  }, [project.slides, pushHistory]);
+
   // Invert active slide background & element colors (Dark ⇄ Light)
   const invertActiveSlideTheme = useCallback(() => {
     if (!activeSlide) return;
@@ -1564,6 +1636,10 @@ export function useDesignStore() {
     resetProjectToDefault,
     applyThemeToActiveSlide,
     applyThemeToAllSlides,
+    applyFontToActiveSlide,
+    applyFontToAllSlides,
+    applyLayoutAutoFixToActiveSlide,
+    applyLayoutAutoFixToAllSlides,
     invertActiveSlideTheme,
   };
 }

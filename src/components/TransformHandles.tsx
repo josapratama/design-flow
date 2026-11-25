@@ -2,7 +2,6 @@ import React, { useState, useRef } from "react";
 import { Copy, Lock, Unlock, Download } from "lucide-react";
 import { DesignElement } from "../types";
 import { soundEffects } from "../utils/audioEffects";
-import { exportElementToPng } from "../engine/canvas-exporter";
 
 interface TransformHandlesProps {
   element: DesignElement;
@@ -880,10 +879,12 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                exportElementToPng(
-                  element.id,
-                  element.name?.replace(/\s+/g, "-").toLowerCase() || "elemen-desain",
-                );
+                import("../engine/canvas-exporter").then(({ exportElementToPng }) => {
+                  exportElementToPng(
+                    element.id,
+                    element.name?.replace(/\s+/g, "-").toLowerCase() || "elemen-desain",
+                  );
+                });
               }}
               title="Unduh Elemen Ini sebagai PNG Transparan"
               className="p-1 rounded hover:bg-slate-800 text-slate-300 hover:text-emerald-400 transition-colors cursor-pointer"

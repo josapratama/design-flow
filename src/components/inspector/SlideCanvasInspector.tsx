@@ -7,6 +7,8 @@ import {
   SlideBackgroundSection,
   SlideNotesAndTransitionSection,
   SlideGlobalColorReplaceSection,
+  SlideGlobalFontSection,
+  SlideLayoutLinterSection,
 } from "./canvas";
 
 interface SlideCanvasInspectorProps {
@@ -26,6 +28,10 @@ interface SlideCanvasInspectorProps {
     cardFill: string;
     textColor: string;
   }) => void;
+  onApplyFontToActiveSlide?: (fontFamily: string) => void;
+  onApplyFontToAllSlides?: (fontFamily: string) => void;
+  onAutoFixActiveSlide?: () => number;
+  onAutoFixAllSlides?: () => number;
   onInvertSlideTheme?: () => void;
   onReplaceColorInProject?: (fromColor: string, toColor: string) => number;
   showToast: (msg: string) => void;
@@ -38,6 +44,10 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   onUpdateSlideElements,
   onApplySlideTheme,
   onApplyThemeToAllSlides,
+  onApplyFontToActiveSlide,
+  onApplyFontToAllSlides,
+  onAutoFixActiveSlide,
+  onAutoFixAllSlides,
   onInvertSlideTheme,
   onReplaceColorInProject,
   showToast,
@@ -96,6 +106,23 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
           onApplySlideTheme={onApplySlideTheme}
           onApplyThemeToAllSlides={onApplyThemeToAllSlides}
           onReplaceColorInProject={onReplaceColorInProject}
+          showToast={showToast}
+        />
+
+        {/* Global Font Family Switcher across Project */}
+        <SlideGlobalFontSection
+          slides={slides}
+          onApplyFontToActiveSlide={onApplyFontToActiveSlide}
+          onApplyFontToAllSlides={onApplyFontToAllSlides}
+          showToast={showToast}
+        />
+
+        {/* Smart Layout Linter & Auto-Fix */}
+        <SlideLayoutLinterSection
+          activeSlide={activeSlide}
+          slides={slides}
+          onAutoFixActiveSlide={onAutoFixActiveSlide}
+          onAutoFixAllSlides={onAutoFixAllSlides}
           showToast={showToast}
         />
       </div>

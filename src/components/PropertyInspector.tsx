@@ -52,6 +52,10 @@ interface PropertyInspectorProps {
     cardFill: string;
     textColor: string;
   }) => void;
+  onApplyFontToActiveSlide?: (fontFamily: string) => void;
+  onApplyFontToAllSlides?: (fontFamily: string) => void;
+  onAutoFixActiveSlide?: () => number;
+  onAutoFixAllSlides?: () => number;
   onInvertSlideTheme?: () => void;
   onToggleLock?: (elementId: string) => void;
   onToggleHide?: (elementId: string) => void;
@@ -88,6 +92,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   onBatchUpdateElements,
   onApplySlideTheme,
   onApplyThemeToAllSlides,
+  onApplyFontToActiveSlide,
+  onApplyFontToAllSlides,
+  onAutoFixActiveSlide,
+  onAutoFixAllSlides,
   onInvertSlideTheme,
   onToggleLock,
   onToggleHide,
@@ -410,6 +418,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         onUpdateSlide={onUpdateSlide}
         onApplySlideTheme={onApplySlideTheme}
         onApplyThemeToAllSlides={onApplyThemeToAllSlides}
+        onApplyFontToActiveSlide={onApplyFontToActiveSlide}
+        onApplyFontToAllSlides={onApplyFontToAllSlides}
+        onAutoFixActiveSlide={onAutoFixActiveSlide}
+        onAutoFixAllSlides={onAutoFixAllSlides}
         onInvertSlideTheme={onInvertSlideTheme}
         onReplaceColorInProject={onReplaceColorInProject}
         onUpdateSlideElements={onUpdateSlideElements}

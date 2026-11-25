@@ -21,7 +21,7 @@ import { FindReplaceModal } from "./components/FindReplaceModal";
 import { SlideSorterModal } from "./components/SlideSorterModal";
 import { DeckStatsModal } from "./components/DeckStatsModal";
 import { VersionHistoryModal } from "./components/VersionHistoryModal";
-import { DesignElement } from "./types";
+import { DesignElement, Slide } from "./types";
 import { preloadCoreFonts } from "./utils/fontLoader";
 import { AudienceScreen } from "./components/AudienceScreen";
 import { renderElementJSX } from "./engine/tailwind-exporter";
@@ -116,6 +116,10 @@ export default function App() {
     resetProjectToDefault,
     applyThemeToActiveSlide,
     applyThemeToAllSlides,
+    applyFontToActiveSlide,
+    applyFontToAllSlides,
+    applyLayoutAutoFixToActiveSlide,
+    applyLayoutAutoFixToAllSlides,
     invertActiveSlideTheme,
     updateActiveSlideElements,
   } = useDesignStore();
@@ -199,26 +203,30 @@ export default function App() {
   );
 
   // Zoom To Fit calculation
-  const handleZoomToFit = React.useCallback(() => {
-    const mainEl = document.querySelector("main");
-    if (!mainEl || !activeSlide) return;
-    const padding = 120;
-    const availW = mainEl.clientWidth - padding;
-    const availH = mainEl.clientHeight - padding;
-    const fitScale = Math.min(
-      availW / activeSlide.width,
-      availH / activeSlide.height,
-      1.2,
-    );
-    const roundedScale = Math.max(0.15, Number(fitScale.toFixed(2)));
-    const panX = Math.round(
-      (mainEl.clientWidth - activeSlide.width * roundedScale) / 2,
-    );
-    const panY = Math.round(
-      (mainEl.clientHeight - activeSlide.height * roundedScale) / 2,
-    );
-    setProject((prev) => ({ ...prev, scale: roundedScale, panX, panY }));
-  }, [activeSlide, setProject]);
+  const handleZoomToFit = React.useCallback(
+    (targetSlide?: Slide) => {
+      const mainEl = document.querySelector("main");
+      const slideToFit = targetSlide || activeSlide;
+      if (!mainEl || !slideToFit) return;
+      const padding = 120;
+      const availW = mainEl.clientWidth - padding;
+      const availH = mainEl.clientHeight - padding;
+      const fitScale = Math.min(
+        availW / (slideToFit.width || 1920),
+        availH / (slideToFit.height || 1080),
+        1.2,
+      );
+      const roundedScale = Math.max(0.15, Number(fitScale.toFixed(2)));
+      const panX = Math.round(
+        (mainEl.clientWidth - (slideToFit.width || 1920) * roundedScale) / 2,
+      );
+      const panY = Math.round(
+        (mainEl.clientHeight - (slideToFit.height || 1080) * roundedScale) / 2,
+      );
+      setProject((prev) => ({ ...prev, scale: roundedScale, panX, panY }));
+    },
+    [activeSlide, setProject],
+  );
 
   // Zoom to selected elements (Figma Shift+2 behavior)
   const handleZoomToSelection = React.useCallback(() => {
@@ -1200,6 +1208,10 @@ export default function App() {
               onBatchUpdateElements={updateSelectedElements}
               onApplySlideTheme={applyThemeToActiveSlide}
               onApplyThemeToAllSlides={applyThemeToAllSlides}
+              onApplyFontToActiveSlide={applyFontToActiveSlide}
+              onApplyFontToAllSlides={applyFontToAllSlides}
+              onAutoFixActiveSlide={applyLayoutAutoFixToActiveSlide}
+              onAutoFixAllSlides={applyLayoutAutoFixToAllSlides}
               onInvertSlideTheme={invertActiveSlideTheme}
               onApplyAutoLayout={(config: AutoLayoutConfig) => {
                 if (selectedElements.length < 2) return;
@@ -1316,6 +1328,14 @@ export default function App() {
         onDuplicateActiveSlide={() => duplicateSlide(project.activeSlideId)}
         onCopyArtboardImage={handleCopyArtboardToClipboard}
         onInvertSlideTheme={invertActiveSlideTheme}
+        onAutoFixLayout={() => {
+          const fixed = applyLayoutAutoFixToActiveSlide();
+          if (fixed > 0) {
+            setBridgeNotice(`✓ Berhasil merapikan ${fixed} penyesuaian tata letak slide`);
+          } else {
+            setBridgeNotice(`✓ Tata letak slide sudah optimal dan rapi`);
+          }
+        }}
         onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
         onOpenCodeEditor={() => setIsCodeDrawerOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
@@ -1422,7 +1442,9 @@ export default function App() {
           initialTab={templateHubTab}
           onSelectTemplate={(tmpl) => {
             loadTemplate(tmpl);
-            setTimeout(() => handleZoomToFit(), 60);
+            requestAnimationFrame(() => {
+              handleZoomToFit(tmpl.slides[0]);
+            });
           }}
           onAppendTemplate={appendTemplateSlides}
           currentSlideCount={project.slides.length}

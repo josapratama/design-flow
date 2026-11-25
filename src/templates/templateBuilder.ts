@@ -216,6 +216,13 @@ export function createCoverSlide(
     notes?: string;
   }
 ): Slide {
+  const titleLines = Math.max(1, Math.ceil(opts.title.length / 28));
+  const titleHeight = Math.max(150, titleLines * 68);
+  const subY = Math.max(480, 270 + titleHeight + 20);
+  const subLines = Math.max(1, Math.ceil(opts.subtitle.length / 52));
+  const subHeight = Math.max(70, subLines * 32);
+  const authorCardY = Math.max(680, subY + subHeight + 25);
+
   const elements: DesignElement[] = [
     // Background glowing decorative accent shape
     makeEl(`${id}_bg_accent`, 'rect', 1250, 150, 520, 520, {
@@ -239,7 +246,7 @@ export function createCoverSlide(
       zIndex: 2,
     }),
     // Main Display Title
-    makeEl(`${id}_title`, 'text', 160, 270, 1150, 220, {
+    makeEl(`${id}_title`, 'text', 160, 270, 1150, titleHeight, {
       content: opts.title,
       fontSize: 56,
       fontWeight: 'bold',
@@ -247,28 +254,28 @@ export function createCoverSlide(
       zIndex: 2,
     }),
     // Subtitle Description
-    makeEl(`${id}_sub`, 'text', 160, 520, 1050, 90, {
+    makeEl(`${id}_sub`, 'text', 160, subY, 1050, subHeight, {
       content: opts.subtitle,
       fontSize: 24,
       color: p.subtext,
       zIndex: 2,
     }),
     // Author Card Container
-    makeEl(`${id}_author_card`, 'rect', 160, 680, 580, 120, {
+    makeEl(`${id}_author_card`, 'rect', 160, authorCardY, 580, 120, {
       fill: p.cardBg,
       stroke: p.cardStroke,
       strokeWidth: p.cardStrokeWidth ?? 1,
       borderRadius: p.cardRadius ?? 14,
       zIndex: 2,
     }),
-    makeEl(`${id}_author_name`, 'text', 190, 705, 520, 35, {
+    makeEl(`${id}_author_name`, 'text', 190, authorCardY + 25, 520, 35, {
       content: opts.author,
       fontSize: 20,
       fontWeight: 'bold',
       color: p.text,
       zIndex: 3,
     }),
-    makeEl(`${id}_author_role`, 'text', 190, 745, 520, 30, {
+    makeEl(`${id}_author_role`, 'text', 190, authorCardY + 65, 520, 30, {
       content: opts.institutionOrRole,
       fontSize: 16,
       color: p.subtext,
@@ -1421,6 +1428,15 @@ export function createClosingSlide(
     notes?: string;
   }
 ): Slide {
+  const closingTitle = opts.title ?? 'Terima Kasih Atas Perhatian Anda';
+  const titleLines = Math.max(1, Math.ceil(closingTitle.length / 26));
+  const titleHeight = Math.max(90, titleLines * 68);
+  const msgY = Math.max(380, 245 + titleHeight + 24);
+  const msgLines = Math.max(1, Math.ceil(opts.message.length / 50));
+  const msgHeight = Math.max(70, msgLines * 30);
+  const contactCardY = Math.max(520, msgY + msgHeight + 25);
+  const contactCardH = opts.contact.phone ? 200 : 160;
+
   const elements: DesignElement[] = [
     // Background glowing decorative accent shape
     makeEl(`${id}_bg_accent`, 'rect', 1200, 180, 560, 560, {
@@ -1436,35 +1452,35 @@ export function createClosingSlide(
       color: p.kicker,
       zIndex: 2,
     }),
-    makeEl(`${id}_title`, 'text', 160, 245, 1100, 110, {
-      content: opts.title ?? 'Terima Kasih Atas Perhatian Anda',
+    makeEl(`${id}_title`, 'text', 160, 245, 1100, titleHeight, {
+      content: closingTitle,
       fontSize: 54,
       fontWeight: 'bold',
       color: p.text,
       zIndex: 2,
     }),
-    makeEl(`${id}_msg`, 'text', 160, 380, 1000, 100, {
+    makeEl(`${id}_msg`, 'text', 160, msgY, 1000, msgHeight, {
       content: opts.message,
       fontSize: 22,
       color: p.subtext,
       zIndex: 2,
     }),
     // Contact Info Box
-    makeEl(`${id}_contact_card`, 'rect', 160, 520, 850, 220, {
+    makeEl(`${id}_contact_card`, 'rect', 160, contactCardY, 850, contactCardH, {
       fill: p.cardBg,
       stroke: p.cardStroke,
       strokeWidth: p.cardStrokeWidth ?? 1,
       borderRadius: p.cardRadius ?? 16,
       zIndex: 2,
     }),
-    makeEl(`${id}_c_email`, 'text', 200, 555, 750, 35, {
+    makeEl(`${id}_c_email`, 'text', 200, contactCardY + 35, 750, 35, {
       content: `✉  Email: ${opts.contact.email}`,
       fontSize: 20,
       fontWeight: 'bold',
       color: p.primary,
       zIndex: 3,
     }),
-    makeEl(`${id}_c_web`, 'text', 200, 605, 750, 35, {
+    makeEl(`${id}_c_web`, 'text', 200, contactCardY + 85, 750, 35, {
       content: `🌐  Website: ${opts.contact.website}`,
       fontSize: 20,
       color: p.text,
@@ -1474,7 +1490,7 @@ export function createClosingSlide(
 
   if (opts.contact.phone) {
     elements.push(
-      makeEl(`${id}_c_phone`, 'text', 200, 655, 750, 35, {
+      makeEl(`${id}_c_phone`, 'text', 200, contactCardY + 135, 750, 35, {
         content: `📞  Telepon: ${opts.contact.phone}`,
         fontSize: 18,
         color: p.subtext,
