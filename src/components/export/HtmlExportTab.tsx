@@ -1,17 +1,29 @@
 import React from 'react';
-import { Sparkles, Download, Archive } from 'lucide-react';
-import { DesignProject } from '../../types';
+import { Sparkles, Download, Archive, Loader2 } from 'lucide-react';
+import { DesignProject, Slide } from '../../types';
 
 interface HtmlExportTabProps {
   project: DesignProject;
+  activeSlide?: Slide;
+  htmlScope?: 'all' | 'active' | 'custom';
+  customRange?: string;
   isExporting: boolean;
+  exportProgress?: string;
+  onHtmlScopeChange?: (scope: 'all' | 'active' | 'custom') => void;
+  onCustomRangeChange?: (range: string) => void;
   onDownloadHtml: () => void;
   onDownloadZip: () => void;
 }
 
 export const HtmlExportTab: React.FC<HtmlExportTabProps> = ({
   project,
+  activeSlide,
+  htmlScope = 'all',
+  customRange = '1',
   isExporting,
+  exportProgress,
+  onHtmlScopeChange,
+  onCustomRangeChange,
   onDownloadHtml,
   onDownloadZip,
 }) => {
@@ -25,12 +37,82 @@ export const HtmlExportTab: React.FC<HtmlExportTabProps> = ({
         </div>
       </div>
 
+      {/* Scope Selector */}
+      {onHtmlScopeChange && (
+        <div className="space-y-2">
+          <label className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">
+            Cakupan Slide yang Disertakan ke HTML
+          </label>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => onHtmlScopeChange('all')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                htmlScope === 'all'
+                  ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              <div className="font-bold text-xs">Semua Slide</div>
+              <div className="text-[10px] text-slate-500">{project.slides.length} slide</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onHtmlScopeChange('active')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                htmlScope === 'active'
+                  ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              <div className="font-bold text-xs truncate">Slide Aktif</div>
+              <div className="text-[10px] text-slate-500 truncate">{activeSlide?.title || 'Slide Ini'}</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onHtmlScopeChange('custom')}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                htmlScope === 'custom'
+                  ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              <div className="font-bold text-xs truncate">Pilih Rentang</div>
+              <div className="text-[10px] text-slate-500 truncate">Kustom (1-3, 5)</div>
+            </button>
+          </div>
+
+          {htmlScope === 'custom' && (
+            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1.5 animate-in fade-in duration-150">
+              <label className="text-[11px] font-medium text-slate-300 block">
+                Ketik nomor atau rentang slide (pisahkan dengan koma):
+              </label>
+              <input
+                type="text"
+                value={customRange}
+                onChange={(e) => onCustomRangeChange?.(e.target.value)}
+                placeholder={`cth: 1-3, 5 (Maksimal: ${project.slides.length})`}
+                className="w-full bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono outline-none"
+              />
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="text-xs text-slate-400 space-y-1">
         <p>• Navigasi Presenter Bawaan: Spasi / Panah untuk pindah slide</p>
         <p>• Fitur Layar Penuh: Tekan <strong>F</strong> untuk Fullscreen, <strong>B</strong> untuk Blank Hitam, <strong>N</strong> untuk Catatan</p>
         <p>• Skala Responsif Otomatis: Menyesuaikan resolusi layar apa pun secara proporsional</p>
-        <p>• Total slide disertakan: {project.slides.length} slide</p>
       </div>
+
+      {isExporting && exportProgress && (
+        <div className="flex items-center gap-2 p-2 bg-indigo-500/10 border border-indigo-500/20 rounded-lg text-xs text-indigo-300 animate-pulse">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          <span>{exportProgress}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
         <button

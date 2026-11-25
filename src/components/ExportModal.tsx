@@ -71,6 +71,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [customRange, setCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [pptxScope, setPptxScope] = useState<"all" | "active" | "custom">("all");
   const [pptxCustomRange, setPptxCustomRange] = useState<string>(() => `1-${project.slides.length}`);
+  const [htmlScope, setHtmlScope] = useState<"all" | "active" | "custom">("all");
+  const [htmlCustomRange, setHtmlCustomRange] = useState<string>(() => `1-${project.slides.length}`);
   const [codeScope, setCodeScope] = useState<"active" | "deck">("active");
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedOutline, setCopiedOutline] = useState(false);
@@ -285,13 +287,45 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
   };
 
+  // Helper to parse custom range strings like "1-3, 5, 7-9"
+  const parseSlideRange = (rangeStr: string, total: number): number[] => {
+    const indices = new Set<number>();
+    const parts = rangeStr.split(/[,;\s]+/);
+    for (const part of parts) {
+      if (!part.trim()) continue;
+      if (part.includes("-")) {
+        const [startStr, endStr] = part.split("-");
+        const start = Math.max(1, parseInt(startStr, 10));
+        const end = Math.min(total, parseInt(endStr, 10));
+        if (!isNaN(start) && !isNaN(end)) {
+          for (let i = start; i <= end; i++) indices.add(i - 1);
+        }
+      } else {
+        const num = parseInt(part, 10);
+        if (!isNaN(num) && num >= 1 && num <= total) {
+          indices.add(num - 1);
+        }
+      }
+    }
+    return Array.from(indices).sort((a, b) => a - b);
+  };
+
   const handleDownloadStandaloneHTML = () => {
-    const htmlString = generateStandaloneHtmlPresentation(project);
+    let targetSlides = project.slides;
+    if (htmlScope === "active") {
+      targetSlides = [activeSlide];
+    } else if (htmlScope === "custom") {
+      const matched = parseSlideRange(htmlCustomRange, project.slides.length);
+      targetSlides = matched.map((i) => project.slides[i]).filter(Boolean);
+      if (targetSlides.length === 0) targetSlides = [activeSlide];
+    }
+
+    const htmlString = generateStandaloneHtmlPresentation(project, targetSlides);
     const blob = new Blob([htmlString], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    const title = project.title || "Presentasi";
+    const title = htmlScope === "active" ? (activeSlide.title || project.title || "Presentasi") : (project.title || "Presentasi");
     link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_slideshow.html`;
     link.click();
     URL.revokeObjectURL(url);
@@ -306,8 +340,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       const title = project.title || "Presentasi";
       const cleanName = title.toLowerCase().replace(/[^a-z0-9]/g, "_");
 
+      let targetSlides = project.slides;
+      if (htmlScope === "active") {
+        targetSlides = [activeSlide];
+      } else if (htmlScope === "custom") {
+        const matched = parseSlideRange(htmlCustomRange, project.slides.length);
+        targetSlides = matched.map((i) => project.slides[i]).filter(Boolean);
+        if (targetSlides.length === 0) targetSlides = [activeSlide];
+      }
+
       // 1. Standalone HTML presentation
-      const htmlContent = generateStandaloneHtmlPresentation(project);
+      const htmlContent = generateStandaloneHtmlPresentation(project, targetSlides);
       zip.file("index.html", htmlContent);
 
       // 2. Project JSON Backup
@@ -500,29 +543,6 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       setIsExporting(false);
       setExportProgress("");
     }
-  };
-
-  // Helper to parse custom range strings like "1-3, 5, 7-9"
-  const parseSlideRange = (rangeStr: string, total: number): number[] => {
-    const indices = new Set<number>();
-    const parts = rangeStr.split(/[,;\s]+/);
-    for (const part of parts) {
-      if (!part.trim()) continue;
-      if (part.includes("-")) {
-        const [startStr, endStr] = part.split("-");
-        const start = Math.max(1, parseInt(startStr, 10));
-        const end = Math.min(total, parseInt(endStr, 10));
-        if (!isNaN(start) && !isNaN(end)) {
-          for (let i = start; i <= end; i++) indices.add(i - 1);
-        }
-      } else {
-        const num = parseInt(part, 10);
-        if (!isNaN(num) && num >= 1 && num <= total) {
-          indices.add(num - 1);
-        }
-      }
-    }
-    return Array.from(indices).sort((a, b) => a - b);
   };
 
   // Multi-Slide or Active-Slide PDF Exporter (renders slides offscreen)
@@ -812,7 +832,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           {activeTab === "html" && (
             <HtmlExportTab
               project={project}
+              activeSlide={activeSlide}
+              htmlScope={htmlScope}
+              customRange={htmlCustomRange}
               isExporting={isExporting}
+              exportProgress={exportProgress}
+              onHtmlScopeChange={setHtmlScope}
+              onCustomRangeChange={setHtmlCustomRange}
               onDownloadHtml={handleDownloadStandaloneHTML}
               onDownloadZip={handleDownloadWebBundleZip}
             />

@@ -38,3 +38,16 @@ test("HTML export preserves the original text at runtime (escaped -> decoded)", 
   const decoded = JSON.parse(slidesMatch![1].replace(/\\u003c/g, "<"));
   expect(decoded[0].elements[0].content).toBe(payload);
 });
+
+test("HTML export respects custom slidesToExport subset", () => {
+  const project = makeProject();
+  // makeProject has 2 slides by default; let's export only the second slide
+  expect(project.slides.length).toBeGreaterThanOrEqual(2);
+  const subset = [project.slides[1]];
+  const html = generateStandaloneHtmlPresentation(project, subset);
+  const slidesMatch = html.match(/const slides = (\[[\s\S]*?\]);/);
+  expect(slidesMatch).not.toBeNull();
+  const decoded = JSON.parse(slidesMatch![1].replace(/\\u003c/g, "<"));
+  expect(decoded.length).toBe(1);
+  expect(decoded[0].id).toBe(project.slides[1].id);
+});

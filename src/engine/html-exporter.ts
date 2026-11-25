@@ -8,9 +8,14 @@ import { getFontFamilyStyle, resolveFontOption } from "../utils/fontLoader";
  */
 export function generateStandaloneHtmlPresentation(
   project: DesignProject,
+  slidesToExport?: Slide[],
 ): string {
+  const targetSlides =
+    slidesToExport && slidesToExport.length > 0
+      ? slidesToExport
+      : project.slides;
   const title = project.title || "Presentasi";
-  const enrichedSlides = project.slides.map((s) => ({
+  const enrichedSlides = targetSlides.map((s) => ({
     ...s,
     elements: s.elements.map((el) => {
       const base =
@@ -56,7 +61,7 @@ export function generateStandaloneHtmlPresentation(
   // FontOption.googleFont carries the correctly-cased family name and weights.
   const allGoogleFonts = Array.from(
     new Set(
-      project.slides
+      targetSlides
         .flatMap((s) =>
           s.elements.map((el) => resolveFontOption(el.fontFamily)),
         )

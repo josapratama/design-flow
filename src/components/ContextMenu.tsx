@@ -16,6 +16,8 @@ import {
   Shield,
   ArrowLeftRight,
   ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -378,13 +380,44 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
           <button
             onClick={() => {
+              onReorder('up');
+              onClose();
+            }}
+            className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <ArrowUp className="w-3.5 h-3.5 text-sky-400" />
+              <span>Bawa Maju 1 Layer</span>
+            </span>
+            <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+]</kbd>
+          </button>
+
+          <button
+            onClick={() => {
+              onReorder('down');
+              onClose();
+            }}
+            className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <ArrowDown className="w-3.5 h-3.5 text-sky-400" />
+              <span>Kirim Mundur 1 Layer</span>
+            </span>
+            <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+[</kbd>
+          </button>
+
+          <button
+            onClick={() => {
               onReorder('front');
               onClose();
             }}
-            className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
           >
-            <BringToFront className="w-3.5 h-3.5 text-sky-400" />
-            <span>Bawa ke Paling Depan</span>
+            <span className="flex items-center gap-2">
+              <BringToFront className="w-3.5 h-3.5 text-sky-400" />
+              <span>Bawa ke Paling Depan</span>
+            </span>
+            <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+]</kbd>
           </button>
 
           <button
@@ -392,10 +425,13 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               onReorder('back');
               onClose();
             }}
-            className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
           >
-            <SendToBack className="w-3.5 h-3.5 text-sky-400" />
-            <span>Kirim ke Paling Belakang</span>
+            <span className="flex items-center gap-2">
+              <SendToBack className="w-3.5 h-3.5 text-sky-400" />
+              <span>Kirim ke Paling Belakang</span>
+            </span>
+            <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+[</kbd>
           </button>
 
           <button
@@ -403,19 +439,22 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               onToggleLock(element.id);
               onClose();
             }}
-            className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
           >
-            {element.locked ? (
-              <>
-                <Unlock className="w-3.5 h-3.5 text-amber-400" />
-                <span>Buka Kunci</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-3.5 h-3.5 text-amber-400" />
-                <span>Kunci Elemen</span>
-              </>
-            )}
+            <span className="flex items-center gap-2">
+              {element.locked ? (
+                <>
+                  <Unlock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Buka Kunci</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Kunci Elemen</span>
+                </>
+              )}
+            </span>
+            <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+L</kbd>
           </button>
 
           {onToggleHide && (

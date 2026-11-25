@@ -531,6 +531,43 @@ export default function App() {
         return;
       }
 
+      // 6.5 Layer Reordering: Ctrl+[ (down), Ctrl+] (up), Ctrl+Shift+[ (back), Ctrl+Shift+] (front)
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === "[" || e.key === "]" || e.key === "{" || e.key === "}")
+      ) {
+        if (project.selectedElementIds.length > 0) {
+          e.preventDefault();
+          if (e.shiftKey) {
+            if (e.key === "]" || e.key === "}") {
+              reorderSelectedElement("front");
+            } else {
+              reorderSelectedElement("back");
+            }
+          } else {
+            if (e.key === "]" || e.key === "}") {
+              reorderSelectedElement("up");
+            } else {
+              reorderSelectedElement("down");
+            }
+          }
+          return;
+        }
+      }
+
+      // 6.6 Lock / Unlock Elements: Ctrl+L
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "l"
+      ) {
+        if (project.selectedElementIds.length > 0) {
+          e.preventDefault();
+          project.selectedElementIds.forEach((id) => toggleLockElement(id));
+          return;
+        }
+      }
+
       // 7. Arrow Key Nudge (when elements selected) or Slide Navigation (when canvas idle)
       if (project.selectedElementIds.length > 0) {
         const step = e.shiftKey ? 10 : 1;
@@ -588,6 +625,10 @@ export default function App() {
     nudgeSelectedElements,
     selectAllElements,
     deselectAllElements,
+    reorderSelectedElement,
+    toggleLockElement,
+    reorderSlide,
+    project.activeSlideId,
   ]);
 
   // Integration Bridge: Auto-import project from GuidePath via URL Hash (#import_base64=...) or postMessage
