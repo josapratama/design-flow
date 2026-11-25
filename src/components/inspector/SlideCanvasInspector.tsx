@@ -10,6 +10,7 @@ import {
   StickyNote,
   Wand2,
   CheckCircle2,
+  Maximize2,
 } from "lucide-react";
 import {
   extractPaletteFromImage,
@@ -49,6 +50,53 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
   const [extractedPalette, setExtractedPalette] =
     useState<ExtractedPalette | null>(null);
   const [isExtractingPalette, setIsExtractingPalette] = useState(false);
+
+  const handleAutoFitAndRescale = () => {
+    if (!onUpdateSlideElements || activeSlide.elements.length === 0) return;
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    activeSlide.elements.forEach((el) => {
+      minX = Math.min(minX, el.x);
+      minY = Math.min(minY, el.y);
+      maxX = Math.max(maxX, el.x + el.width);
+      maxY = Math.max(maxY, el.y + el.height);
+    });
+
+    const bboxW = Math.max(maxX - minX, 20);
+    const bboxH = Math.max(maxY - minY, 20);
+
+    const targetW = activeSlide.width * 0.88;
+    const targetH = activeSlide.height * 0.88;
+
+    const scale = Math.min(targetW / bboxW, targetH / bboxH);
+    const scaledBboxW = bboxW * scale;
+    const scaledBboxH = bboxH * scale;
+
+    const offsetX = Math.round((activeSlide.width - scaledBboxW) / 2);
+    const offsetY = Math.round((activeSlide.height - scaledBboxH) / 2);
+
+    const rescaled = activeSlide.elements.map((el) => {
+      const relX = el.x - minX;
+      const relY = el.y - minY;
+      return {
+        ...el,
+        x: Math.round(offsetX + relX * scale),
+        y: Math.round(offsetY + relY * scale),
+        width: Math.max(16, Math.round(el.width * scale)),
+        height: Math.max(16, Math.round(el.height * scale)),
+        fontSize: el.fontSize ? Math.max(9, Math.round(el.fontSize * scale)) : undefined,
+        strokeWidth: el.strokeWidth ? Math.max(1, Math.round(el.strokeWidth * scale)) : undefined,
+        borderRadius: el.borderRadius ? Math.round(el.borderRadius * scale) : undefined,
+      };
+    });
+
+    onUpdateSlideElements(activeSlide.id, rescaled);
+    showToast("Elemen berhasil disesuaikan & dipusatkan ke ukuran kanvas!");
+  };
 
   // Auto-extracted document colors used across active slide
   const documentColors = React.useMemo(() => {
@@ -203,13 +251,24 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
           </div>
         </div>
         {activeSlide.elements.length > 0 && (
-          <p className="text-[10px] text-amber-400 leading-tight flex items-start gap-1">
-            <span>⚠️</span>
-            <span>
-              Mengubah ukuran artboard tidak otomatis me-rescale elemen yang
-              sudah ada.
-            </span>
-          </p>
+          <div className="space-y-1.5">
+            <p className="text-[10px] text-amber-400 leading-tight flex items-start gap-1">
+              <span>⚠️</span>
+              <span>
+                Mengubah ukuran artboard tidak otomatis me-rescale elemen yang
+                sudah ada.
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={handleAutoFitAndRescale}
+              title="Skala ulang dan pusatkan semua elemen ke ukuran kanvas saat ini secara proporsional"
+              className="w-full py-1.5 px-2 bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 hover:text-white border border-indigo-500/30 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>Sesuaikan & Pusatkan Elemen</span>
+            </button>
+          </div>
         )}
 
         {/* Warna Latar Belakang */}
@@ -623,6 +682,60 @@ export const SlideCanvasInspector: React.FC<SlideCanvasInspectorProps> = ({
                       className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
                         (activeSlide.wallpaperOverlay ?? 0) === preset.val
                           ? "bg-indigo-600 text-white font-bold"
+                          : "bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Wallpaper Blur / Glassmorphism Slider */}
+            {activeSlide.wallpaper && (
+              <div className="space-y-1.5 p-2 rounded-xl bg-slate-950/70 border border-slate-800 mt-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-300 font-medium flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Blur Wallpaper (Glass)</span>
+                  </span>
+                  <span className="font-mono text-cyan-400 font-bold">
+                    {activeSlide.wallpaperBlur ?? 0}px
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={24}
+                  step={2}
+                  value={activeSlide.wallpaperBlur ?? 0}
+                  onChange={(e) =>
+                    onUpdateSlide(activeSlide.id, {
+                      wallpaperBlur: parseInt(e.target.value, 10),
+                    })
+                  }
+                  className="w-full accent-cyan-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+                />
+                <div className="flex items-center justify-between gap-1 pt-0.5">
+                  {[
+                    { label: "0px", val: 0, title: "Tajam" },
+                    { label: "4px", val: 4, title: "Halus" },
+                    { label: "10px", val: 10, title: "Kaca Modern" },
+                    { label: "20px", val: 20, title: "Ultra Glass" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSlide(activeSlide.id, {
+                          wallpaperBlur: preset.val,
+                        })
+                      }
+                      title={preset.title}
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                        (activeSlide.wallpaperBlur ?? 0) === preset.val
+                          ? "bg-cyan-600 text-white font-bold"
                           : "bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800"
                       }`}
                     >

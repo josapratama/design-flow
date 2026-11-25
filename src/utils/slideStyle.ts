@@ -6,6 +6,7 @@ export interface SlideBackgroundProps {
   background?: string;
   wallpaper?: string;
   wallpaperOverlay?: number;
+  wallpaperBlur?: number;
 }
 
 export function getSlideBackground(slide: SlideBackgroundProps): string {

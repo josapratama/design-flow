@@ -70,7 +70,7 @@ export const ArtboardRenderer = forwardRef<
         style={{
           width: `${slide.width}px`,
           height: `${slide.height}px`,
-          background: getSlideBackground(slide),
+          background: slide.wallpaperBlur ? (slide.background || '#0f172a') : getSlideBackground(slide),
           boxShadow:
             "0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05)",
         }}
@@ -81,6 +81,26 @@ export const ArtboardRenderer = forwardRef<
           }
         }}
       >
+        {/* Blurred Wallpaper Glassmorphism Background Layer */}
+        {slide.wallpaper && slide.wallpaperBlur !== undefined && slide.wallpaperBlur > 0 && (
+          <div
+            className="absolute inset-0 pointer-events-none overflow-hidden rounded-sm z-0"
+            style={{
+              backgroundImage: `url('${slide.wallpaper}')`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              filter: `blur(${slide.wallpaperBlur}px)`,
+              transform: 'scale(1.08)',
+            }}
+          >
+            {slide.wallpaperOverlay !== undefined && slide.wallpaperOverlay > 0 && (
+              <div
+                className="absolute inset-0"
+                style={{ backgroundColor: `rgba(0, 0, 0, ${slide.wallpaperOverlay})` }}
+              />
+            )}
+          </div>
+        )}
         {/* Smart Magnetic Guide Lines & Real-Time Alignment Badges */}
         {guideLines?.x !== undefined && (
           <div

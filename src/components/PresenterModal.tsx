@@ -953,11 +953,31 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 style={{
                   width: `${currentSlide.width}px`,
                   height: `${currentSlide.height}px`,
-                  background: getSlideBackground(currentSlide),
+                  background: currentSlide.wallpaperBlur ? (currentSlide.background || '#0f172a') : getSlideBackground(currentSlide),
                   transform: `scale(${scale})`,
                   transformOrigin: 'top left',
                 }}
               >
+                {/* Blurred Wallpaper Background Layer */}
+                {currentSlide.wallpaper && currentSlide.wallpaperBlur !== undefined && currentSlide.wallpaperBlur > 0 && (
+                  <div
+                    className="absolute inset-0 pointer-events-none z-0"
+                    style={{
+                      backgroundImage: `url('${currentSlide.wallpaper}')`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      filter: `blur(${currentSlide.wallpaperBlur}px)`,
+                      transform: 'scale(1.08)',
+                    }}
+                  >
+                    {currentSlide.wallpaperOverlay !== undefined && currentSlide.wallpaperOverlay > 0 && (
+                      <div
+                        className="absolute inset-0"
+                        style={{ backgroundColor: `rgba(0, 0, 0, ${currentSlide.wallpaperOverlay})` }}
+                      />
+                    )}
+                  </div>
+                )}
                 {currentSlide.elements
                   .slice()
                   .filter(el => !el.hidden)

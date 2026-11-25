@@ -235,6 +235,7 @@ export interface Slide {
   background: string;
   wallpaper?: string;
   wallpaperOverlay?: number; // 0 to 0.9 (darkness dimming overlay)
+  wallpaperBlur?: number; // 0 to 24 (blur in pixels for glassmorphic effect)
   transition?:
     | "fade"
     | "slide"
