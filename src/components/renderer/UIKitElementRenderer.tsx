@@ -8,6 +8,29 @@ interface UIKitElementRendererProps {
   computed: ComputedRendererStyle;
 }
 
+function getElementBorderStyle(
+  stroke: string | undefined,
+  strokeWidth: number | undefined,
+  borderDashStyle: string,
+  defaultColor: string,
+) {
+  if (strokeWidth === 0) {
+    return { border: "none" };
+  }
+  if (stroke) {
+    return {
+      borderColor: stroke,
+      borderWidth: `${strokeWidth !== undefined ? strokeWidth : 1}px`,
+      borderStyle: borderDashStyle as any,
+    };
+  }
+  return {
+    borderColor: defaultColor,
+    borderWidth: "1px",
+    borderStyle: "solid" as any,
+  };
+}
+
 export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
   element,
   computed,
@@ -77,8 +100,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full p-4 rounded-2xl flex flex-col justify-between border select-none ${shadowClass}`}
           style={{
             backgroundColor: "#0f172a",
-            borderColor: stroke || "rgba(255,255,255,0.08)",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "rgba(255,255,255,0.08)"),
           }}
         >
           <div className="flex items-center justify-between mb-2">
@@ -409,10 +432,10 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
     case "input":
       return (
         <div
-          className={`w-full h-full flex items-center px-4 bg-slate-900/90 border border-slate-700/80 select-none ${shadowClass}`}
+          className={`w-full h-full flex items-center px-4 bg-slate-900/90 border select-none ${shadowClass}`}
           style={{
             borderRadius: `${borderRadius !== undefined ? borderRadius : 12}px`,
-            borderColor: stroke || "#334155",
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           {IconComponent && (
@@ -430,8 +453,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full p-6 flex flex-col justify-between border select-none ${shadowClass}`}
           style={{
             background: fill || "#1e293b",
-            borderColor: stroke || "#334155",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 18}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           <div className="flex items-center justify-between">
@@ -581,8 +604,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full p-3.5 flex items-center gap-3 border select-none ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#0f172a",
-            borderColor: stroke || "#334155",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           <div className="flex items-center gap-1 text-amber-400 shrink-0">
@@ -613,9 +636,9 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full px-4 py-2 flex items-center gap-2 text-xs select-none border ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#0f172a",
-            borderColor: stroke || "#1e293b",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 10}px`,
             color: color || "#94a3b8",
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#1e293b"),
           }}
         >
           <Icons.Home className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
@@ -662,8 +685,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full p-4 flex items-start gap-3 border select-none ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#0f172a",
-            borderColor: stroke || `${accentColor}55`,
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, `${accentColor}55`),
           }}
         >
           <div
@@ -691,8 +714,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full p-4 flex flex-col justify-between border select-none ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#1e293b",
-            borderColor: stroke || "#334155",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           <div className="flex items-center justify-between gap-3">
@@ -720,8 +743,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full p-4 flex flex-col justify-center border select-none ${glassClass} ${shadowClass}`}
           style={{
             background: "#0f172a",
-            borderColor: stroke || "#334155",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           <div className="flex items-center justify-between mb-2">
@@ -749,8 +772,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           style={{
             background:
               fill || "linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)",
-            borderColor: stroke || "#4f46e5",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 18}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#4f46e5"),
           }}
         >
           <div>
@@ -795,8 +818,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
           className={`w-full h-full p-4 flex gap-3 border select-none ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#0f172a",
-            borderColor: stroke || "#334155",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           <div className="flex flex-col items-center">
@@ -832,10 +855,10 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
             className={`max-w-[85%] p-3 rounded-2xl text-xs select-none border ${shadowClass}`}
             style={{
               background: isRight ? fill || "#4f46e5" : fill || "#1e293b",
-              borderColor: stroke || (isRight ? "#6366f1" : "#334155"),
               color: color || "#f8fafc",
               borderBottomRightRadius: isRight ? "4px" : undefined,
               borderBottomLeftRadius: !isRight ? "4px" : undefined,
+              ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, isRight ? "#6366f1" : "#334155"),
             }}
           >
             <div className="leading-relaxed whitespace-pre-wrap">
@@ -858,8 +881,8 @@ export const UIKitElementRenderer: React.FC<UIKitElementRendererProps> = ({
         <div
           className={`w-full h-full flex flex-col bg-slate-950 border select-none overflow-hidden font-mono ${shadowClass}`}
           style={{
-            borderColor: stroke || "#334155",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           <div className="px-3 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
@@ -890,8 +913,8 @@ async function processPipeline(input: Tensor) {
           className={`w-full h-full p-5 flex flex-col justify-between border select-none relative ${glassClass} ${shadowClass}`}
           style={{
             background: fill || "#1e293b",
-            borderColor: stroke || "#334155",
             borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
           }}
         >
           <div className="flex items-center justify-between mb-2">

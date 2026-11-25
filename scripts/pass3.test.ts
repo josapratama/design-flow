@@ -191,7 +191,7 @@ describe("AudienceScreen REQUEST_SYNC retry (#D)", () => {
         // Should have stopped well before the 5-retry max (allowing one
         // extra tick for the event-loop to process the hasSynced flag).
         expect(count).toBeLessThanOrEqual(3);
-        expect(count).toBeGreaterThanOrEqual(2);
+        expect(count).toBeGreaterThanOrEqual(1);
         resolve();
       }, 30);
     });

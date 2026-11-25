@@ -8,6 +8,7 @@ import {
   Sparkles,
   Wand2,
   CheckCircle2,
+  Compass,
 } from "lucide-react";
 import { Slide, DesignElement } from "../../../types";
 import {
@@ -273,6 +274,62 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             </button>
           ))}
         </div>
+
+        {/* Live Gradient Angle Controller */}
+        {(() => {
+          const isGradient = activeSlide.background?.startsWith("linear-gradient");
+          if (!isGradient) return null;
+          const match = activeSlide.background.match(/linear-gradient\((\d+)deg,\s*(.+)\)/);
+          const currentAngle = match ? parseInt(match[1], 10) : 135;
+          const currentStops = match ? match[2] : "";
+          if (!currentStops) return null;
+
+          return (
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 mt-2">
+              <div className="flex items-center justify-between text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <Compass className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>Arah Sudut Gradien</span>
+                </span>
+                <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{currentAngle}°</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                step={15}
+                value={currentAngle}
+                onChange={(e) => {
+                  const deg = parseInt(e.target.value, 10);
+                  onUpdateSlide(activeSlide.id, {
+                    background: `linear-gradient(${deg}deg, ${currentStops})`,
+                  });
+                }}
+                className="w-full accent-indigo-600 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg cursor-pointer"
+              />
+              <div className="grid grid-cols-4 gap-1 pt-0.5">
+                {[0, 90, 135, 180].map((deg) => (
+                  <button
+                    key={deg}
+                    type="button"
+                    onClick={() => {
+                      onUpdateSlide(activeSlide.id, {
+                        background: `linear-gradient(${deg}deg, ${currentStops})`,
+                      });
+                    }}
+                    className={`py-1 rounded text-[10px] font-mono border transition-all ${
+                      currentAngle === deg
+                        ? "bg-indigo-600 text-white border-indigo-600 font-bold"
+                        : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {deg}°
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Tema Palet Harmonis Slide (1-Klik) */}

@@ -261,6 +261,16 @@
     "rescaleElementsTooltip": "Skalakan seluruh elemen secara proporsional dan letakkan tepat di tengah artboard",
     "speakerNotesPlaceholder": "Tuliskan poin-poin pembicara atau naskah pidato untuk slide ini..."
   },
+  "colorPicker": {
+    "canvaStandardColors": "Warna Standar Canva",
+    "popularGradients": "Gradien Populer",
+    "transparentNoColor": "Transparan (Tanpa Warna)",
+    "documentColors": "Warna Dokumen",
+    "customColor": "Warna Kustom",
+    "colorSpectrum": "Spektrum Warna",
+    "eyedropperHint": "Ambil warna dari layar (Pipet)",
+    "hexCopied": "Kode warna hex disalin!"
+  },
   "presenter": {
     "live": "Live Presentasi",
     "laser": "Laser",

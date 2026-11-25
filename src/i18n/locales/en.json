@@ -261,6 +261,16 @@
     "rescaleElementsTooltip": "Scale all elements proportionally and center them on the artboard",
     "speakerNotesPlaceholder": "Write speaker talking points or presentation notes for this slide..."
   },
+  "colorPicker": {
+    "canvaStandardColors": "Canva Standard Colors",
+    "popularGradients": "Popular Gradients",
+    "transparentNoColor": "Transparent (No Color)",
+    "documentColors": "Document Colors",
+    "customColor": "Custom Color",
+    "colorSpectrum": "Color Spectrum",
+    "eyedropperHint": "Pick color from screen (Eyedropper)",
+    "hexCopied": "Hex color copied!"
+  },
   "presenter": {
     "live": "Live Presentation",
     "laser": "Laser",

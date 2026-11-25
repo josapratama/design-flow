@@ -27,8 +27,10 @@ import {
   History,
   Sun,
   Moon,
+  FileText,
 } from "lucide-react";
 import { useTheme } from "../theme/ThemeContext";
+import { parseMarkdownToProject } from "../utils/markdownSlideParser";
 
 interface NavbarProps {
   title: string;
@@ -93,6 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isFileMenuOpen, setIsFileMenuOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mdFileInputRef = useRef<HTMLInputElement>(null);
   const fileMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
@@ -150,6 +153,37 @@ export const Navbar: React.FC<NavbarProps> = ({
     e.target.value = "";
   };
 
+  const handleMdFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const text = ev.target?.result as string;
+        if (text && text.trim()) {
+          const parsedProject = parseMarkdownToProject(text);
+          onLoadProject(parsedProject);
+          setIsFileMenuOpen(false);
+        } else {
+          await alert({
+            title: t("dialog.invalidFileTitle") || "Berkas Tidak Valid",
+            message: "Berkas markdown kosong atau tidak berisi teks slide.",
+            variant: "danger",
+          });
+        }
+      } catch (err: any) {
+        await alert({
+          title: t("dialog.loadErrorTitle") || "Gagal Memuat Berkas",
+          message: `${t("dialog.loadErrorMessage") || "Gagal memuat berkas:"} ${err.message}`,
+          variant: "danger",
+        });
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
   return (
     <header className="h-14 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-4 flex items-center justify-between select-none z-30 shrink-0 relative">
       {/* Hidden file input */}
@@ -158,6 +192,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         type="file"
         accept=".json,.designflow"
         onChange={handleFileChange}
+        className="hidden"
+      />
+      <input
+        ref={mdFileInputRef}
+        type="file"
+        accept=".md,.markdown,.slidev,.txt"
+        onChange={handleMdFileChange}
         className="hidden"
       />
 
@@ -210,6 +251,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <FolderOpen className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                 <span>{t("navbar.openProject")}</span>
+              </button>
+              <button
+                onClick={() => {
+                  mdFileInputRef.current?.click();
+                  setIsFileMenuOpen(false);
+                }}
+                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <FileText className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                  <span>Impor Slide Markdown</span>
+                </div>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/20">
+                  .md
+                </span>
               </button>
               <button
                 onClick={() => {

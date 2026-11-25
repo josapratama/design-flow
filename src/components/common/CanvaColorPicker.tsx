@@ -703,7 +703,7 @@ export const CanvaColorPicker: React.FC<CanvaColorPickerProps> = ({
           {/* Section: Warna Standar / Populer (Canva Solid Colors) */}
           <div className="space-y-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
             <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-              Warna Standar Canva
+              {t("colorPicker.canvaStandardColors") || "Warna Standar Canva"}
             </span>
 
             {/* Neutrals Row */}
@@ -764,7 +764,7 @@ export const CanvaColorPicker: React.FC<CanvaColorPickerProps> = ({
           {/* Section: Gradien Populer */}
           <div className="space-y-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
             <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-              Gradien Populer
+              {t("colorPicker.popularGradients") || "Gradien Populer"}
             </span>
             <div className="grid grid-cols-6 gap-1.5">
               {CANVA_GRADIENTS.map((g, i) => (
@@ -799,7 +799,7 @@ export const CanvaColorPicker: React.FC<CanvaColorPickerProps> = ({
                 }`}
               >
                 <Ban className="w-3.5 h-3.5" />
-                <span>Transparan (Tanpa Warna)</span>
+                <span>{t("colorPicker.transparentNoColor") || "Transparan (Tanpa Warna)"}</span>
               </button>
             </div>
           )}
