@@ -863,6 +863,452 @@ export const SpecialComponentsSection: React.FC<
         </div>
       )}
 
+      {/* ════════════════════ SLIDER INTERACTIVE ════════════════════ */}
+      {element.type === "slider" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-indigo-400">
+              <span>🎚️</span>
+              <span>Pengaturan Slider Interaktif</span>
+            </span>
+            <span className="text-xs font-mono font-bold text-indigo-400">
+              {element.content || "65"}%
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Label Metrik / Parameter
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="Contoh: Kapasitas Server, Volume, Brightness"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+              <span>Nilai Persentase</span>
+              <span className="font-mono text-indigo-400 font-bold">
+                {element.content || "65"}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={parseInt(element.content || "65", 10) || 65}
+              onChange={(e) => handleChange("content", e.target.value)}
+              className="w-full accent-indigo-500 cursor-pointer"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Label Rentang (Min - Max)
+            </label>
+            <input
+              type="text"
+              value={element.value || ""}
+              onChange={(e) => handleChange("value", e.target.value)}
+              placeholder="0% - 100% atau 0 GB - 500 GB"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ SEGMENTED CONTROL ════════════════════ */}
+      {element.type === "segmented-control" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-cyan-400">
+              <span>📑</span>
+              <span>Pengaturan Segmented Control</span>
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Daftar Opsi (Pisahkan dengan tanda pipa "|")
+            </label>
+            <input
+              type="text"
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="Bulanan | Tahunan (-20%) | Seumur Hidup"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Pilih Opsi yang Sedang Aktif:
+            </label>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {(element.content || "Bulanan | Tahunan | Seumur Hidup")
+                .split("|")
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => handleChange("value", opt)}
+                    className={`px-2 py-1 rounded text-[11px] font-semibold border transition-all ${
+                      element.value === opt
+                        ? "bg-indigo-600 border-indigo-500 text-white shadow-sm"
+                        : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ KARTU BANK / KREDIT REALISTIS ════════════════════ */}
+      {element.type === "credit-card" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-amber-400">
+              <span>💳</span>
+              <span>Data Kartu Bank / ATM</span>
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Nomor Kartu (16 Digit)
+            </label>
+            <input
+              type="text"
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="•••• •••• •••• 5892"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-mono"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1">
+                Nama Pemilik Kartu
+              </label>
+              <input
+                type="text"
+                value={element.subTitle || ""}
+                onChange={(e) => handleChange("subTitle", e.target.value)}
+                placeholder="ALEXANDER PRATAMA"
+                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white uppercase"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] text-slate-400 block mb-1">
+                Masa Berlaku (MM/YY)
+              </label>
+              <input
+                type="text"
+                value={element.value || ""}
+                onChange={(e) => handleChange("value", e.target.value)}
+                placeholder="09/29"
+                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-mono"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Pilihan Tema Gradien Kartu:
+            </label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                {
+                  id: "indigo",
+                  label: "Indigo",
+                  grad: "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)",
+                },
+                {
+                  id: "gold",
+                  label: "Gold VIP",
+                  grad: "linear-gradient(135deg, #78350f 0%, #b45309 50%, #d97706 100%)",
+                },
+                {
+                  id: "dark",
+                  label: "Obsidian",
+                  grad: "linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)",
+                },
+                {
+                  id: "emerald",
+                  label: "Emerald",
+                  grad: "linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)",
+                },
+              ].map((theme) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => handleChange("fill", theme.grad)}
+                  style={{ background: theme.grad }}
+                  className="h-8 rounded-lg text-[9px] font-bold text-white shadow-sm border border-white/20 hover:scale-105 transition-all flex items-center justify-center"
+                >
+                  {theme.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ SPEEDOMETER / KPI GAUGE ════════════════════ */}
+      {element.type === "kpi-gauge" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-cyan-400">
+              <span>⏱️</span>
+              <span>Speedometer / KPI Gauge</span>
+            </span>
+            <span className="text-xs font-mono font-bold text-cyan-400">
+              {element.content || "92"}%
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Judul Indikator / Metrik
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="Contoh: Skor Performa Sistem, Kepuasan Pengguna"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+              <span>Skor / Nilai Busur (0 - 100)</span>
+              <span className="font-mono text-cyan-400 font-bold">
+                {element.content || "92"}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={parseInt(element.content || "92", 10) || 92}
+              onChange={(e) => handleChange("content", e.target.value)}
+              className="w-full accent-cyan-400 cursor-pointer"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Teks Status / Badge
+            </label>
+            <input
+              type="text"
+              value={element.value || ""}
+              onChange={(e) => handleChange("value", e.target.value)}
+              placeholder="Sangat Prima, Normal, Kritis"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ POLLING / VOTING CARD ════════════════════ */}
+      {element.type === "poll-card" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-indigo-400">
+              <span>📊</span>
+              <span>Kartu Polling / Voting</span>
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Pertanyaan Survei / Judul Polling
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="Pertanyaan polling di sini"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Opsi Jawaban & Persentase (Format: Label (Persen%) | ...)
+            </label>
+            <textarea
+              rows={3}
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="QRIS & E-Wallet (68%) | Transfer Bank (22%) | Kartu Kredit (10%)"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Total Responden / Suara
+            </label>
+            <input
+              type="text"
+              value={element.value || ""}
+              onChange={(e) => handleChange("value", e.target.value)}
+              placeholder="1.248 responden"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ AUDIO PLAYER ════════════════════ */}
+      {element.type === "audio-player" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-rose-400">
+              <span>🎧</span>
+              <span>Pemutar Audio / Podcast</span>
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Judul Podcast / Track
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="DesignFlow Podcast #12"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Pembicara / Kategori
+            </label>
+            <input
+              type="text"
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="Diskusi Desain Produk"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Durasi Waktu (Waktu Sekarang / Total)
+            </label>
+            <input
+              type="text"
+              value={element.value || ""}
+              onChange={(e) => handleChange("value", e.target.value)}
+              placeholder="02:18 / 05:40"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-mono"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ BROWSER MOCKUP ════════════════════ */}
+      {element.type === "browser-mockup" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-blue-400">
+              <span>🌐</span>
+              <span>Mockup Jendela Browser</span>
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Alamat URL Website
+            </label>
+            <input
+              type="text"
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="https://designflow.app/dashboard"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Judul Halaman Web
+            </label>
+            <input
+              type="text"
+              value={element.subTitle || ""}
+              onChange={(e) => handleChange("subTitle", e.target.value)}
+              placeholder="Pratinjau Dashboard SaaS"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════════ STEPPER WIZARD ════════════════════ */}
+      {element.type === "stepper" && (
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-emerald-400">
+              <span>🔢</span>
+              <span>Stepper Alur Langkah</span>
+            </span>
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Daftar Tahapan (Pisahkan dengan tanda pipa "|")
+            </label>
+            <input
+              type="text"
+              value={element.content || ""}
+              onChange={(e) => handleChange("content", e.target.value)}
+              placeholder="1. Akun | 2. Verifikasi | 3. Pembayaran | 4. Selesai"
+              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white"
+            />
+          </div>
+
+          <div>
+            <label className="text-[10px] text-slate-400 block mb-1">
+              Langkah Aktif Saat Ini:
+            </label>
+            <div className="flex gap-2">
+              {[1, 2, 3, 4, 5].map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  onClick={() => handleChange("value", String(step))}
+                  className={`w-8 h-8 rounded-lg text-xs font-bold border transition-all ${
+                    (element.value || "2") === String(step)
+                      ? "bg-indigo-600 border-indigo-500 text-white shadow-sm"
+                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {step}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Generic Figma-style explode for other compound UI-Kit components */}
       {onExplodeElement && isExplodable(element.type) && (
         <div className="space-y-1 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">

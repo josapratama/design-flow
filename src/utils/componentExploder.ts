@@ -188,6 +188,11 @@ export const EXPLODABLE_TYPES = [
   "metric-card",
   "chat-bubble",
   "timeline-item",
+  "credit-card",
+  "poll-card",
+  "browser-mockup",
+  "audio-player",
+  "stepper",
 ] as const;
 
 export function isExplodable(type: string): boolean {
@@ -633,6 +638,542 @@ export function explodeTimelineItem(el: DesignElement): DesignElement[] {
   ];
 }
 
+export function explodeCreditCard(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 16;
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Card Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill:
+          el.fill ||
+          "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)",
+        stroke: el.stroke || "#4338ca80",
+        strokeWidth: el.strokeWidth || 1,
+        borderRadius: el.borderRadius ?? 18,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "EMV Chip",
+        x: el.x + p,
+        y: el.y + p,
+        width: 36,
+        height: 24,
+        fill: "#f59e0b",
+        borderRadius: 4,
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "icon",
+        name: "Wifi Wave",
+        iconName: "Wifi",
+        x: el.x + el.width - p - 24,
+        y: el.y + p,
+        width: 24,
+        height: 24,
+        color: "#cbd5e1",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Card Number",
+        x: el.x + p,
+        y: el.y + Math.max(p + 30, el.height * 0.45),
+        width: el.width - p * 2,
+        height: 24,
+        content: el.content || "•••• •••• •••• 5892",
+        fontSize: 15,
+        fontWeight: "bold",
+        color: "#ffffff",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Cardholder Name",
+        x: el.x + p,
+        y: el.y + el.height - p - 24,
+        width: Math.max(80, (el.width - p * 2) * 0.6),
+        height: 24,
+        content: el.subTitle || "ALEXANDER PRATAMA",
+        fontSize: 11,
+        fontWeight: "bold",
+        textTransform: "uppercase",
+        color: "#e0e7ff",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Expiry Date",
+        x: el.x + el.width - p - 60,
+        y: el.y + el.height - p - 24,
+        width: 60,
+        height: 24,
+        content: el.value || "09/29",
+        fontSize: 11,
+        fontWeight: "bold",
+        color: "#ffffff",
+        textAlign: "right",
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
+export function explodePollCard(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 14;
+  const w = el.width - p * 2;
+  const barH = 28;
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Poll Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#334155",
+        strokeWidth: el.strokeWidth || 1,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Poll Question",
+        x: el.x + p,
+        y: el.y + p,
+        width: w,
+        height: 22,
+        content: el.subTitle || "Metode pembayaran utama?",
+        fontSize: 13,
+        fontWeight: "bold",
+        color: "#ffffff",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "Option 1 Bar",
+        x: el.x + p,
+        y: el.y + p + 30,
+        width: w,
+        height: barH,
+        fill: "#1e293b",
+        borderRadius: 8,
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "Option 1 Fill",
+        x: el.x + p,
+        y: el.y + p + 30,
+        width: w * 0.68,
+        height: barH,
+        fill: "#4f46e5",
+        borderRadius: 8,
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Option 1 Text",
+        x: el.x + p + 8,
+        y: el.y + p + 34,
+        width: w - 16,
+        height: 20,
+        content: "QRIS & E-Wallet (68%)",
+        fontSize: 11,
+        fontWeight: "bold",
+        color: "#ffffff",
+      },
+      g,
+      z + 3,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "Option 2 Bar",
+        x: el.x + p,
+        y: el.y + p + 30 + barH + 8,
+        width: w,
+        height: barH,
+        fill: "#1e293b",
+        borderRadius: 8,
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "Option 2 Fill",
+        x: el.x + p,
+        y: el.y + p + 30 + barH + 8,
+        width: w * 0.32,
+        height: barH,
+        fill: "#312e81",
+        borderRadius: 8,
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Option 2 Text",
+        x: el.x + p + 8,
+        y: el.y + p + 34 + barH + 8,
+        width: w - 16,
+        height: 20,
+        content: "Transfer Bank & Kartu (32%)",
+        fontSize: 11,
+        color: "#cbd5e1",
+      },
+      g,
+      z + 3,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Total Votes",
+        x: el.x + p,
+        y: el.y + el.height - p - 18,
+        width: w,
+        height: 18,
+        content: el.value || "1.248 responden",
+        fontSize: 10,
+        color: "#94a3b8",
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
+export function explodeBrowserMockup(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const headerH = 34;
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Browser Frame",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#334155",
+        strokeWidth: el.strokeWidth || 1,
+        borderRadius: el.borderRadius ?? 14,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "Chrome Header",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: headerH,
+        fill: "#0f172a",
+        stroke: "#1e293b",
+        strokeWidth: 1,
+        borderRadius: 0,
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "circle",
+        name: "Red Dot",
+        x: el.x + 12,
+        y: el.y + 12,
+        width: 10,
+        height: 10,
+        fill: "#f43f5e",
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "circle",
+        name: "Yellow Dot",
+        x: el.x + 28,
+        y: el.y + 12,
+        width: 10,
+        height: 10,
+        fill: "#f59e0b",
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "circle",
+        name: "Green Dot",
+        x: el.x + 44,
+        y: el.y + 12,
+        width: 10,
+        height: 10,
+        fill: "#10b981",
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "Address Bar",
+        x: el.x + 64,
+        y: el.y + 6,
+        width: Math.max(100, el.width - 80),
+        height: 22,
+        fill: "#1e293b",
+        borderRadius: 6,
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "text",
+        name: "URL Text",
+        x: el.x + 72,
+        y: el.y + 8,
+        width: Math.max(80, el.width - 96),
+        height: 18,
+        content: el.content || "https://designflow.app/dashboard",
+        fontSize: 10,
+        color: "#94a3b8",
+      },
+      g,
+      z + 3,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Viewport Content",
+        x: el.x + 16,
+        y: el.y + headerH + 16,
+        width: el.width - 32,
+        height: Math.max(30, el.height - headerH - 32),
+        content: el.subTitle || "Pratinjau Dashboard",
+        fontSize: 13,
+        textAlign: "center",
+        color: "#cbd5e1",
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
+export function explodeAudioPlayer(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const btnSize = Math.min(36, Math.max(24, el.height - 20));
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Player Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#334155",
+        strokeWidth: el.strokeWidth || 1,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "circle",
+        name: "Play Button Circle",
+        x: el.x + 12,
+        y: el.y + Math.max(0, (el.height - btnSize) / 2),
+        width: btnSize,
+        height: btnSize,
+        fill: "#4f46e5",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "icon",
+        name: "Play Icon",
+        iconName: "Play",
+        x: el.x + 12 + Math.max(0, (btnSize - 16) / 2),
+        y: el.y + Math.max(0, (el.height - 16) / 2),
+        width: 16,
+        height: 16,
+        color: "#ffffff",
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Track Title",
+        x: el.x + 16 + btnSize + 8,
+        y: el.y + 8,
+        width: Math.max(60, el.width - btnSize - 140),
+        height: 20,
+        content: el.subTitle || "DesignFlow Podcast #12",
+        fontSize: 11,
+        fontWeight: "bold",
+        color: "#ffffff",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Speaker Info",
+        x: el.x + 16 + btnSize + 8,
+        y: el.y + 28,
+        width: Math.max(60, el.width - btnSize - 140),
+        height: 18,
+        content: el.content || "Diskusi Desain Produk",
+        fontSize: 9,
+        color: "#94a3b8",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Time Tracker",
+        x: el.x + el.width - 90,
+        y: el.y + Math.max(0, (el.height - 18) / 2),
+        width: 80,
+        height: 18,
+        content: el.value || "02:18 / 05:40",
+        fontSize: 10,
+        color: "#818cf8",
+        textAlign: "right",
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
+export function explodeStepper(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 12;
+  const steps = ["1. Akun", "2. Verifikasi", "3. Pembayaran"];
+  const stepW = (el.width - p * 2) / steps.length;
+  const circleSize = 24;
+
+  const parts: DesignElement[] = [
+    make(
+      {
+        type: "rect",
+        name: "Stepper Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#334155",
+        strokeWidth: el.strokeWidth || 1,
+        borderRadius: el.borderRadius ?? 14,
+      },
+      g,
+      z,
+    ),
+  ];
+
+  steps.forEach((st, idx) => {
+    const cx = el.x + p + idx * stepW + 8;
+    const cy = el.y + Math.max(0, (el.height - circleSize) / 2);
+    parts.push(
+      make(
+        {
+          type: "circle",
+          name: `Step ${idx + 1} Circle`,
+          x: cx,
+          y: cy,
+          width: circleSize,
+          height: circleSize,
+          fill: idx === 0 ? "#10b981" : idx === 1 ? "#4f46e5" : "#1e293b",
+        },
+        g,
+        z + 1,
+      ),
+      make(
+        {
+          type: "text",
+          name: `Step ${idx + 1} Label`,
+          x: cx + circleSize + 6,
+          y: cy + 3,
+          width: Math.max(40, stepW - circleSize - 12),
+          height: 18,
+          content: st,
+          fontSize: 10,
+          fontWeight: idx === 1 ? "bold" : "normal",
+          color: idx === 1 ? "#ffffff" : "#94a3b8",
+        },
+        g,
+        z + 1,
+      ),
+    );
+  });
+
+  return parts;
+}
+
 /** Dispatch to the right exploder for any supported compound component. */
 export function explodeCompound(el: DesignElement): DesignElement[] | null {
   switch (el.type) {
@@ -646,6 +1187,16 @@ export function explodeCompound(el: DesignElement): DesignElement[] | null {
       return explodeChatBubble(el);
     case "timeline-item":
       return explodeTimelineItem(el);
+    case "credit-card":
+      return explodeCreditCard(el);
+    case "poll-card":
+      return explodePollCard(el);
+    case "browser-mockup":
+      return explodeBrowserMockup(el);
+    case "audio-player":
+      return explodeAudioPlayer(el);
+    case "stepper":
+      return explodeStepper(el);
     case "navbar":
       return explodeNavbar(el);
     case "bottom-nav":

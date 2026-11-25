@@ -41,6 +41,11 @@ import {
   Sliders,
   AlertCircle,
   Terminal,
+  Gauge,
+  Volume2,
+  Bell,
+  Globe,
+  ListOrdered,
 } from "lucide-react";
 import { DesignElement, ElementType } from "../types";
 import { SMART_BLOCKS } from "../templates/smart-blocks";
@@ -433,6 +438,165 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
             color: "#e2e8f0",
             borderRadius: 12,
             shadow: "md",
+          }),
+        ),
+    },
+    // Komponen Interaktif Modern
+    {
+      id: "slider-interactive",
+      title: "Slider Range Nilai",
+      subtitle: "Slider pengatur persentase parameter interaktif",
+      category: "Komponen Interaktif",
+      icon: <Sliders className="w-4 h-4 text-indigo-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("slider", "Slider Range", 280, 78, {
+            content: "75",
+            subTitle: "Kapasitas Server",
+            value: "0% - 100%",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "segmented-control",
+      title: "Segmented Control (Pill Tabs)",
+      subtitle: "Selector tab opsi bergaya iOS / SaaS dashboard",
+      category: "Komponen Interaktif",
+      icon: <Sliders className="w-4 h-4 text-cyan-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("segmented-control", "Segmented Tabs", 340, 52, {
+            content: "Bulanan | Tahunan (-20%) | Seumur Hidup",
+            value: "Tahunan (-20%)",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "credit-card",
+      title: "Kartu Bank / ATM Realistis",
+      subtitle: "Desain kartu debit/kredit dengan chip emas & nomor timbul",
+      category: "Komponen Interaktif",
+      icon: <CreditCard className="w-4 h-4 text-amber-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("credit-card", "Kartu Kredit Bank", 320, 195, {
+            content: "•••• •••• •••• 5892",
+            subTitle: "ALEXANDER PRATAMA",
+            value: "09/29",
+            fill: "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)",
+            borderRadius: 18,
+          }),
+        ),
+    },
+    {
+      id: "kpi-gauge",
+      title: "Speedometer / KPI Gauge",
+      subtitle: "Busur radial indikator persentase skor performa",
+      category: "Komponen Interaktif",
+      icon: <Gauge className="w-4 h-4 text-emerald-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("kpi-gauge", "Speedometer KPI", 220, 160, {
+            content: "94",
+            subTitle: "Skor Performa Sistem",
+            value: "Sangat Prima",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
+    {
+      id: "poll-card",
+      title: "Polling / Voting Interaktif",
+      subtitle: "Kartu survei dengan opsi persentase suara live",
+      category: "Komponen Interaktif",
+      icon: <BarChart3 className="w-4 h-4 text-indigo-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("poll-card", "Kartu Polling", 320, 180, {
+            subTitle: "Metode pembayaran utama?",
+            content: "QRIS & E-Wallet (68%) | Transfer Bank (22%) | Kartu Kredit (10%)",
+            value: "1.248 responden",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
+    {
+      id: "audio-player",
+      title: "Pemutar Audio / Podcast",
+      subtitle: "Widget player dengan tombol play, waveform, dan durasi",
+      category: "Komponen Interaktif",
+      icon: <Volume2 className="w-4 h-4 text-rose-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("audio-player", "Audio Player", 340, 72, {
+            subTitle: "DesignFlow Podcast #12",
+            content: "Diskusi Desain Produk",
+            value: "02:18 / 05:40",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
+    {
+      id: "browser-mockup",
+      title: "Mockup Jendela Browser",
+      subtitle: "Bingkai jendela browser dengan traffic lights & address bar",
+      category: "Komponen Interaktif",
+      icon: <Globe className="w-4 h-4 text-blue-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("browser-mockup", "Jendela Browser", 520, 320, {
+            content: "https://designflow.app/dashboard",
+            subTitle: "Pratinjau Dashboard SaaS",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "stepper",
+      title: "Stepper Alur Langkah",
+      subtitle: "Wizard tahapan proses dengan indikator centang selesai",
+      category: "Komponen Interaktif",
+      icon: <ListOrdered className="w-4 h-4 text-teal-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("stepper", "Alur Multi-Step", 420, 60, {
+            content: "1. Akun | 2. Verifikasi | 3. Pembayaran | 4. Selesai",
+            value: "2",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "toast-notification",
+      title: "Toast Notifikasi Floating",
+      subtitle: "Notifikasi popup status sistem dengan timestamp",
+      category: "Komponen Interaktif",
+      icon: <Bell className="w-4 h-4 text-amber-400" />,
+      action: () =>
+        onAddElement(
+          createBaseElement("toast-notification", "Toast Notifikasi", 320, 64, {
+            content: "Semua perubahan otomatis tersimpan.",
+            subTitle: "Sinkronisasi Berhasil",
+            value: "Baru saja",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
           }),
         ),
     },

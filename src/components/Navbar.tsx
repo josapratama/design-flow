@@ -424,7 +424,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           return (
             <button
               key={item.id}
-              onClick={() => onModeChange(item.id as DesignMode)}
+              onClick={() => {
+                soundEffects.playClick();
+                onModeChange(item.id as DesignMode);
+              }}
               className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                 isActive
                   ? "bg-indigo-600 text-white font-semibold shadow-sm"
