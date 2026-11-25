@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Backend database (SQLite — runtime data, not source)
+server/designflow.db
+server/designflow.db-shm
+server/designflow.db-wal
+server/designflow.db-*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -24,3 +30,11 @@ dist-ssr
 *.sw?
 
 *.tsbuildinfo
+
+# DesignFlow backend database
+server/designflow.db
+server/designflow.db-*
+
+# Root-level runtime database
+/designflow.db
+/designflow.db-*
