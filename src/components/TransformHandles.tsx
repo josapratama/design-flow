@@ -799,13 +799,12 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
 
       {/* Floating Coordinates, Live Resize Dimensions & Quick Action Toolbar */}
       <div
-        className={`absolute -top-8 left-0 px-2 py-0.5 text-[10px] font-mono text-white rounded-lg shadow-lg pointer-events-auto whitespace-nowrap transition-all duration-75 flex items-center gap-2 select-none ${
-          resizingDims
-            ? "bg-amber-600 ring-2 ring-amber-400 scale-105 z-50 shadow-amber-500/30"
-            : isDragging
-              ? "bg-emerald-600 ring-1 ring-emerald-400"
-              : "bg-slate-900/95 border border-slate-700/80 backdrop-blur-md"
-        }`}
+        className={`absolute -top-8 left-0 px-2 py-0.5 text-[10px] font-mono text-white rounded-lg shadow-lg pointer-events-auto whitespace-nowrap transition-all duration-75 flex items-center gap-2 select-none ${resizingDims
+          ? "bg-amber-600 ring-2 ring-amber-400 scale-105 z-50 shadow-amber-500/30"
+          : isDragging
+            ? "bg-emerald-600 ring-1 ring-emerald-400"
+            : "bg-slate-900/95 border border-slate-700/80 backdrop-blur-md"
+          }`}
         data-export-ignore="true"
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -867,11 +866,10 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
                 onCommitHistory();
               }}
               title={element.locked ? "Buka Kunci" : "Kunci Elemen (Ctrl+L)"}
-              className={`p-1 rounded transition-colors cursor-pointer ${
-                element.locked
-                  ? "text-amber-400 hover:bg-amber-950/60"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
-              }`}
+              className={`p-1 rounded transition-colors cursor-pointer ${element.locked
+                ? "text-amber-400 hover:bg-amber-950/60"
+                : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                }`}
             >
               {element.locked ? (
                 <Lock className="w-3 h-3 text-amber-400" />

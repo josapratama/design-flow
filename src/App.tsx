@@ -185,8 +185,8 @@ export default function App() {
       const targetEl = activeSlide.elements.find((el) => el.id === elementId);
       const groupMemberIds = targetEl?.groupId
         ? activeSlide.elements
-            .filter((el) => el.groupId === targetEl.groupId)
-            .map((el) => el.id)
+          .filter((el) => el.groupId === targetEl.groupId)
+          .map((el) => el.id)
         : [elementId];
 
       setProject((prev) => {
@@ -196,8 +196,8 @@ export default function App() {
           );
           const newIds = alreadySelected
             ? prev.selectedElementIds.filter(
-                (id) => !groupMemberIds.includes(id),
-              )
+              (id) => !groupMemberIds.includes(id),
+            )
             : [...new Set([...prev.selectedElementIds, ...groupMemberIds])];
           return { ...prev, selectedElementIds: newIds };
         } else {
@@ -337,15 +337,15 @@ export default function App() {
           scale: 1,
           panX: Math.round(
             (document.querySelector("main")?.clientWidth || 800) / 2 -
-              (prev.slides.find((s) => s.id === prev.activeSlideId)?.width ||
-                1920) /
-                2,
+            (prev.slides.find((s) => s.id === prev.activeSlideId)?.width ||
+              1920) /
+            2,
           ),
           panY: Math.round(
             (document.querySelector("main")?.clientHeight || 600) / 2 -
-              (prev.slides.find((s) => s.id === prev.activeSlideId)?.height ||
-                1080) /
-                2,
+            (prev.slides.find((s) => s.id === prev.activeSlideId)?.height ||
+              1080) /
+            2,
           ),
         }));
         return;
@@ -780,7 +780,7 @@ export default function App() {
     if (window.opener) {
       try {
         window.opener.postMessage({ type: "DESIGNFLOW_READY" }, "*");
-      } catch {}
+      } catch { }
     }
 
     // 2. Handle URL Hash bridge (#import_base64=...)
@@ -829,27 +829,27 @@ export default function App() {
     window.history.replaceState(null, "", cleanUrl);
 
     getSharedProject(shareId)
-        .then((data: any) => {
-          if (data?.slides && Array.isArray(data.slides)) {
-            loadProjectData(data as any);
-            setBridgeNotice(
-              `🔗 Proyek bersama "${data.title ?? "Shared"}" berhasil dimuat!`,
-            );
-            confetti({ particleCount: 60, spread: 70, origin: { y: 0.15 } });
-          }
-        })
-        .catch((err: any) => {
-          const isNetwork =
-            err?.message === "Failed to fetch" ||
-            err?.message?.includes("ERR_CONNECTION_REFUSED");
-          if (!isNetwork) {
-            // Only show notice for non-network errors (e.g. 404 not found)
-            setBridgeNotice(
-              "⚠️ Link berbagi tidak valid atau proyek tidak ditemukan.",
-            );
-          }
-          // If server is simply offline, we stay silent — no distracting banner
-        });
+      .then((data: any) => {
+        if (data?.slides && Array.isArray(data.slides)) {
+          loadProjectData(data as any);
+          setBridgeNotice(
+            `🔗 Proyek bersama "${data.title ?? "Shared"}" berhasil dimuat!`,
+          );
+          confetti({ particleCount: 60, spread: 70, origin: { y: 0.15 } });
+        }
+      })
+      .catch((err: any) => {
+        const isNetwork =
+          err?.message === "Failed to fetch" ||
+          err?.message?.includes("ERR_CONNECTION_REFUSED");
+        if (!isNetwork) {
+          // Only show notice for non-network errors (e.g. 404 not found)
+          setBridgeNotice(
+            "⚠️ Link berbagi tidak valid atau proyek tidak ditemukan.",
+          );
+        }
+        // If server is simply offline, we stay silent — no distracting banner
+      });
   }, []); // run once on mount
 
   // Auto-dismiss bridge notification after 5 seconds
@@ -932,11 +932,10 @@ export default function App() {
         {/* Left Elements Palette (Includes Smart Blocks, Media & Layers) */}
         {!isZenMode && (
           <div
-            className={`${
-              isMobileLeftOpen
-                ? "fixed inset-y-0 left-0 z-40 shadow-2xl flex animate-in slide-in-from-left duration-200"
-                : "hidden lg:flex"
-            } shrink-0 relative`}
+            className={`${isMobileLeftOpen
+              ? "fixed inset-y-0 left-0 z-40 shadow-2xl flex animate-in slide-in-from-left duration-200"
+              : "hidden lg:flex"
+              } shrink-0 relative`}
           >
             <SidebarPalette
               mode={project.mode}
@@ -1221,11 +1220,10 @@ export default function App() {
         {/* Right Property Inspector with Visual Icon Picker & Style Controls */}
         {!isZenMode && (
           <div
-            className={`${
-              isMobileRightOpen
-                ? "fixed inset-y-0 right-0 z-40 shadow-2xl flex animate-in slide-in-from-right duration-200"
-                : "hidden lg:flex"
-            } shrink-0 relative`}
+            className={`${isMobileRightOpen
+              ? "fixed inset-y-0 right-0 z-40 shadow-2xl flex animate-in slide-in-from-right duration-200"
+              : "hidden lg:flex"
+              } shrink-0 relative`}
           >
             <PropertyInspector
               element={selectedElement}
@@ -1475,12 +1473,12 @@ export default function App() {
 
       {isExportOpen && (
         <Suspense fallback={null}>
-        <ExportModal
-          project={project}
-          activeSlide={activeSlide}
-          artboardRef={artboardRef}
-          onClose={() => setIsExportOpen(false)}
-        />
+          <ExportModal
+            project={project}
+            activeSlide={activeSlide}
+            artboardRef={artboardRef}
+            onClose={() => setIsExportOpen(false)}
+          />
         </Suspense>
       )}
 

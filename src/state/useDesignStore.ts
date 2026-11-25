@@ -1476,10 +1476,10 @@ export function useDesignStore() {
             if (["heading"].includes(el.type)) {
               updated.color =
                 theme.textColor.startsWith("#f") ||
-                theme.textColor.startsWith("#a") ||
-                theme.textColor.startsWith("#b") ||
-                theme.textColor.startsWith("#c") ||
-                theme.textColor === "#ffffff"
+                  theme.textColor.startsWith("#a") ||
+                  theme.textColor.startsWith("#b") ||
+                  theme.textColor.startsWith("#c") ||
+                  theme.textColor === "#ffffff"
                   ? "#ffffff"
                   : "#0f172a";
             } else if (["text", "quote"].includes(el.type)) {

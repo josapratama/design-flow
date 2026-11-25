@@ -218,8 +218,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             </div>
           </div>
           ${project.slides
-            .map(
-              (s, idx) => `
+        .map(
+          (s, idx) => `
             <div class="slide-card">
               <div class="slide-header">
                 <span class="slide-title">Slide ${idx + 1}: ${s.title}</span>
@@ -231,8 +231,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <div class="handwritten-area">Catatan Tambahan Saat Presentasi / Tanya Jawab:</div>
             </div>
           `,
-            )
-            .join("")}
+        )
+        .join("")}
           <script>
             window.onload = function() {
               window.print();
@@ -474,13 +474,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       zip.file(
         "README.md",
         `# ${title} - Paket Presentasi DesignFlow Studio\n\n` +
-          `Paket ini siap dibuka secara offline tanpa instalasi software apa pun.\n\n` +
-          `## Berkas yang Disertakan:\n` +
-          `- **index.html**: Buka file ini di browser (Chrome, Edge, Safari, Firefox) untuk memulai slideshow mandiri offline.\n` +
-          `- **${cleanName}.designflow.json**: Berkas sumber proyek untuk diimpor kembali ke DesignFlow Studio.\n` +
-          `- **${cleanName}.dflow**: Format kode sumber DesignFlow DSL.\n` +
-          `- **speaker_handout.md**: Panduan narasi dan catatan naskah pembicara per slide.\n\n` +
-          `Dibuat dengan DesignFlow Studio.`,
+        `Paket ini siap dibuka secara offline tanpa instalasi software apa pun.\n\n` +
+        `## Berkas yang Disertakan:\n` +
+        `- **index.html**: Buka file ini di browser (Chrome, Edge, Safari, Firefox) untuk memulai slideshow mandiri offline.\n` +
+        `- **${cleanName}.designflow.json**: Berkas sumber proyek untuk diimpor kembali ke DesignFlow Studio.\n` +
+        `- **${cleanName}.dflow**: Format kode sumber DesignFlow DSL.\n` +
+        `- **speaker_handout.md**: Panduan narasi dan catatan naskah pembicara per slide.\n\n` +
+        `Dibuat dengan DesignFlow Studio.`,
       );
 
       setExportProgress("Mengompresi paket zip...");
@@ -938,7 +938,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   { align: "center", angle: 35 },
                 );
                 (pdf as any).restoreGraphicsState?.();
-              } catch {}
+              } catch { }
             }
           }
         }
@@ -979,8 +979,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           pdf.setFontSize(8);
           pdf.setTextColor(100, 116, 139);
           pdf.text(
-            `${(project.title || "PRESENTASI").toUpperCase()} — ${
-              pdfLayout === "grid_2" ? "KISI 2-UP" : pdfLayout === "grid_4" ? "KISI 4-UP" : "KISI 6-UP"
+            `${(project.title || "PRESENTASI").toUpperCase()} — ${pdfLayout === "grid_2" ? "KISI 2-UP" : pdfLayout === "grid_4" ? "KISI 4-UP" : "KISI 6-UP"
             }`,
             marginX,
             marginY + 6,
@@ -1113,7 +1112,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               pdf.setFontSize(40);
               pdf.text(watermarkText.trim().toUpperCase(), a4Width / 2, a4Height / 2, { align: "center", angle: 35 });
               (pdf as any).restoreGraphicsState?.();
-            } catch {}
+            } catch { }
           }
         }
 
@@ -1139,10 +1138,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       for (let i = 0; i < targetSlides.length; i++) {
         const curSlide = targetSlides[i];
         setExportProgress(
-          `Merender Slide ${i + 1} dari ${targetSlides.length} ke PDF (${
-            pdfQuality === "uncompressed"
-              ? "Lossless PNG"
-              : pdfQuality === "high"
+          `Merender Slide ${i + 1} dari ${targetSlides.length} ke PDF (${pdfQuality === "uncompressed"
+            ? "Lossless PNG"
+            : pdfQuality === "high"
               ? "HD 0.95"
               : "Seimbang 0.88"
           })...`,
@@ -1205,7 +1203,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 { align: "center", angle: 30 },
               );
               (pdf as any).restoreGraphicsState?.();
-            } catch {}
+            } catch { }
           }
         }
       }
@@ -1296,11 +1294,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`pb-2.5 sm:pb-3 px-2.5 sm:px-3 text-xs font-semibold flex items-center gap-1.5 sm:gap-2 border-b-2 transition-all whitespace-nowrap cursor-pointer shrink-0 ${
-                  isActive
-                    ? "border-indigo-600 text-indigo-600 dark:border-indigo-500 dark:text-indigo-400 font-bold"
-                    : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                }`}
+                className={`pb-2.5 sm:pb-3 px-2.5 sm:px-3 text-xs font-semibold flex items-center gap-1.5 sm:gap-2 border-b-2 transition-all whitespace-nowrap cursor-pointer shrink-0 ${isActive
+                  ? "border-indigo-600 text-indigo-600 dark:border-indigo-500 dark:text-indigo-400 font-bold"
+                  : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  }`}
               >
                 <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span className="hidden sm:inline">{tab.label}</span>
