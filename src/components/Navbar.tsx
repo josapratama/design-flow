@@ -341,9 +341,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
       <div className="hidden lg:flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-0.5 gap-0.5 shadow-inner">
         {[
-          { id: "slide", label: "Presentasi", icon: Presentation },
-          { id: "uiux", label: "UI/UX Wireframe", icon: Smartphone },
-          { id: "graphic", label: "Grafis Bebas", icon: Palette },
+          { id: "slide", label: "Mode Slide", icon: Presentation },
+          { id: "uiux", label: "Mode Wireframe", icon: Smartphone },
+          { id: "graphic", label: "Mode Grafis", icon: Palette },
         ].map((item) => {
           const Icon = item.icon;
           const isActive = mode === item.id;
@@ -409,11 +409,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         {mode === "slide" && (
           <button
             onClick={onOpenPresenter}
-            title="Mulai Slideshow Presentasi (F5)"
-            className="px-2.5 sm:px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
+            title="Mulai Slideshow Layar Penuh (F5)"
+            className="px-2.5 sm:px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            <span className="hidden sm:inline">Presentasi</span>
+            <span className="hidden sm:inline">Putar</span>
             <kbd className="hidden md:inline text-[9px] px-1 py-0.2 bg-emerald-950/80 text-emerald-300 rounded border border-emerald-500/30 font-mono">
               F5
             </kbd>
@@ -465,29 +465,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/80 mb-1">
                 Alat & Ekstensi
               </div>
-
-              {/* Language Switcher inside dropdown */}
-              <button
-                onClick={() => {
-                  toggleLocale();
-                  setIsMoreMenuOpen(false);
-                }}
-                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs flex items-center justify-between text-slate-300 hover:text-white hover:bg-slate-800 transition-colors mb-1"
-              >
-                <div className="flex items-center gap-2">
-                  <Globe className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>
-                    {locale === "id"
-                      ? "Bahasa: Indonesia (ID)"
-                      : locale === "ja"
-                        ? "言語: 日本語 (JA)"
-                        : "Language: English (EN)"}
-                  </span>
-                </div>
-                <span className="font-mono text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300 font-bold uppercase">
-                  {locale}
-                </span>
-              </button>
 
               {/* Code DSL Toggle */}
               <button

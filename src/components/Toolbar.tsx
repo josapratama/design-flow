@@ -76,6 +76,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onDeleteSelected,
   onDuplicateSelected,
 }) => {
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
   const [showZoomMenu, setShowZoomMenu] = useState(false);
   const [showViewMenu, setShowViewMenu] = useState(false);
   const zoomLevels = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
@@ -95,6 +96,21 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  if (isToolbarCollapsed) {
+    return (
+      <div className="absolute bottom-5 left-5 z-20 animate-in fade-in zoom-in-90 duration-150">
+        <button
+          onClick={() => setIsToolbarCollapsed(false)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/80 border border-slate-800/90 shadow-2xl backdrop-blur-xl text-slate-300 hover:text-white text-xs font-mono transition-all hover:scale-105"
+          title="Tampilkan Bilah Kontrol Kanvas"
+        >
+          <Maximize className="w-3.5 h-3.5 text-indigo-400" />
+          <span>{Math.round(scale * 100)}%</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="absolute bottom-5 left-5 flex items-center gap-1 bg-slate-900/90 border border-slate-800/90 p-1.5 rounded-2xl shadow-2xl backdrop-blur-xl select-none z-20 max-w-[calc(100vw-2.5rem)] transition-all">
@@ -376,6 +392,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
         </>
       )}
+
+      {/* Collapse Toolbar Pill */}
+      <div className="h-4 w-[1px] bg-slate-800 my-auto mx-0.5" />
+      <button
+        onClick={() => setIsToolbarCollapsed(true)}
+        title="Sembunyikan Bilah Kontrol (Mode Bersih)"
+        className="p-1.5 hover:bg-slate-800 text-slate-500 hover:text-slate-300 rounded-xl transition-colors"
+      >
+        <PanelLeftClose className="w-3.5 h-3.5" />
+      </button>
     </div>
   );
 };

@@ -423,37 +423,41 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         );
       })}
 
-      {/* Add New Slide Button */}
-      <button
-        onClick={onAddSlide}
-        title="Tambah Slide Baru (+)"
-        className="h-28 w-20 rounded-xl border-2 border-dashed border-slate-800 hover:border-indigo-500/80 hover:bg-slate-900/60 text-slate-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1 transition-all shrink-0"
-      >
-        <Plus className="w-4 h-4 text-indigo-400" />
-        <span className="text-[10px] font-semibold">Slide</span>
-      </button>
-
-      {/* Slide Sorter Grid Button */}
-      {onOpenSlideSorter && (
+      {/* Action Controls Column: Add Slide & Quick Tools */}
+      <div className="flex items-center gap-1.5 shrink-0 pl-1">
         <button
-          onClick={onOpenSlideSorter}
-          title="Buka Kisi Slide (Alt+S)"
-          className="h-28 w-20 rounded-xl border border-slate-800/80 hover:border-indigo-500/80 bg-slate-900/40 hover:bg-slate-900 text-slate-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1 transition-all shrink-0"
+          onClick={onAddSlide}
+          title="Tambah Slide Baru (+)"
+          className="h-28 w-20 rounded-xl border border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1.5 transition-all group"
         >
-          <LayoutGrid className="w-4 h-4 text-indigo-400" />
-          <span className="text-[10px] font-semibold">Kisi</span>
+          <div className="p-1.5 rounded-lg bg-indigo-500/20 group-hover:scale-110 transition-transform">
+            <Plus className="w-4 h-4 text-indigo-300" />
+          </div>
+          <span className="text-[10px] font-semibold text-slate-300 group-hover:text-white">Slide Baru</span>
         </button>
-      )}
 
-      {/* Minimize Slide Strip Button */}
-      <button
-        onClick={() => setIsCollapsed(true)}
-        title="Kecilkan Bilah Slide (Lebihkan Area Kanvas)"
-        className="h-28 w-12 rounded-xl border border-slate-800/80 hover:border-slate-700 bg-slate-900/40 hover:bg-slate-900 text-slate-500 hover:text-white flex flex-col items-center justify-center gap-1 transition-all shrink-0"
-      >
-        <ChevronDown className="w-4 h-4 text-slate-400" />
-        <span className="text-[9px] font-mono">Tutup</span>
-      </button>
+        <div className="flex flex-col gap-1.5 h-28 justify-center">
+          {onOpenSlideSorter && (
+            <button
+              onClick={onOpenSlideSorter}
+              title="Buka Kisi Slide (Alt+S)"
+              className="h-[50px] w-12 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-white flex flex-col items-center justify-center gap-0.5 transition-all"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="text-[9px] font-medium">Kisi</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => setIsCollapsed(true)}
+            title="Kecilkan Bilah Slide (Lebihkan Area Kanvas)"
+            className="h-[50px] w-12 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-500 hover:text-slate-300 flex flex-col items-center justify-center gap-0.5 transition-all"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+            <span className="text-[9px]">Tutup</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
