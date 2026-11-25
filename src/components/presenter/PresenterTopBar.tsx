@@ -159,18 +159,19 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           {slideTitle}
         </span>
 
-        {/* Minimalist Stopwatch Capsule */}
+        {/* Minimalist Stopwatch Capsule with Adaptive Progress Alert */}
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono border transition-all ${isTimeOver
-            ? 'bg-rose-500/20 border-rose-500 text-rose-300 animate-pulse font-bold'
-            : isTimeWarning
-              ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-semibold'
-              : 'bg-slate-950 border-slate-800 text-slate-200'
-            }`}
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono border transition-all ${
+            isTimeOver
+              ? "bg-rose-950/80 border-rose-500 text-rose-200 ring-2 ring-rose-500/50 animate-pulse font-bold"
+              : isTimeWarning
+                ? "bg-amber-950/80 border-amber-500 text-amber-200 ring-1 ring-amber-500/40 font-semibold"
+                : "bg-slate-950 border-slate-800 text-slate-200"
+          }`}
         >
           <button
             onClick={() => setIsTimerRunning(!isTimerRunning)}
-            title={isTimerRunning ? 'Jeda Timer' : 'Lanjutkan Timer'}
+            title={isTimerRunning ? "Jeda Timer" : "Lanjutkan Timer"}
             className="text-slate-400 hover:text-white"
           >
             {isTimerRunning ? (
@@ -181,7 +182,21 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           </button>
           <span className="font-semibold">{formatTimer(secondsElapsed)}</span>
           {targetMinutes > 0 && (
-            <span className="text-[10px] text-slate-400 font-normal hidden sm:inline">/ {targetMinutes}m</span>
+            <span
+              className={`text-[10px] font-semibold px-1 py-0.2 rounded hidden sm:inline ${
+                isTimeOver
+                  ? "bg-rose-500/30 text-rose-300"
+                  : isTimeWarning
+                    ? "bg-amber-500/20 text-amber-300"
+                    : "text-slate-400"
+              }`}
+            >
+              {isTimeOver
+                ? "/ Habis"
+                : isTimeWarning
+                  ? `/ Sisa 20% (${targetMinutes}m)`
+                  : `/ ${targetMinutes}m`}
+            </span>
           )}
           <button
             onClick={() => setSecondsElapsed(0)}

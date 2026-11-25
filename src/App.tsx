@@ -572,6 +572,40 @@ export default function App() {
         }
       }
 
+      // 6.7 Canvas Zoom Shortcuts: Ctrl + Plus, Ctrl + Minus, Ctrl + 0 (Reset/Fit)
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === "=" || e.key === "+")
+      ) {
+        e.preventDefault();
+        setProject((prev) => ({
+          ...prev,
+          scale: Number(Math.min(3.0, (prev.scale || 1) + 0.1).toFixed(2)),
+        }));
+        return;
+      }
+
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === "-" || e.key === "_")
+      ) {
+        e.preventDefault();
+        setProject((prev) => ({
+          ...prev,
+          scale: Number(Math.max(0.15, (prev.scale || 1) - 0.1).toFixed(2)),
+        }));
+        return;
+      }
+
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key === "0"
+      ) {
+        e.preventDefault();
+        handleZoomToFit();
+        return;
+      }
+
       // 7. Arrow Key Nudge (when elements selected) or Slide Navigation (when canvas idle)
       if (project.selectedElementIds.length > 0) {
         const step = e.shiftKey ? 10 : 1;

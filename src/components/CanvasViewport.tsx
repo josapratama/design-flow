@@ -367,16 +367,10 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     };
   }, [onScaleChange, onPanChange]);
 
-  // Pointer Down on background (Panning via Middle Click, Spacebar, or Marquee via Left Click)
+  // Pointer Down on canvas (Panning via Middle Click, Spacebar, or Marquee via Left Click)
   const handlePointerDown = (e: React.PointerEvent) => {
-    const targetEl = e.target as HTMLElement;
-    const isInsideElement = targetEl.closest("[data-element-id]") !== null;
-    const isTransformHandle = targetEl.closest(".transform-handles") !== null;
-    const isGuideline = targetEl.closest("[data-guideline]") !== null;
-    const isBackground = !isInsideElement && !isTransformHandle && !isGuideline;
-    if (!isBackground && !isSpaceDown) return;
-
-    // Hand tool (Spacebar held) or Middle-click (1) or Alt key -> Pan canvas
+    // 1. Hand tool / Pan canvas: Middle-click (button 1), Spacebar held, or Alt key
+    // Can be initiated from anywhere in the viewport (even over elements) for quick navigation
     if (isSpaceDown || e.button === 1 || e.altKey) {
       e.preventDefault();
       setIsPanning(true);
@@ -403,6 +397,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       window.addEventListener("pointerup", handlePointerUp);
       return;
     }
+
+    const targetEl = e.target as HTMLElement;
+    const isInsideElement = targetEl.closest("[data-element-id]") !== null;
+    const isTransformHandle = targetEl.closest(".transform-handles") !== null;
+    const isGuideline = targetEl.closest("[data-guideline]") !== null;
+    const isBackground = !isInsideElement && !isTransformHandle && !isGuideline;
+    if (!isBackground) return;
 
     // Left-click (0) on background -> Marquee Selection Box
     if (e.button === 0) {
@@ -718,7 +719,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 className={`absolute top-0 left-0 w-5 h-5 border-r border-b z-30 flex items-center justify-center text-[8px] font-mono font-bold select-none transition-colors ${
                   userGuides.length > 0
                     ? "bg-sky-600 border-sky-500 text-white cursor-pointer hover:bg-rose-600 hover:border-rose-500 shadow"
-                    : "bg-slate-950 border-slate-800 text-slate-500 pointer-events-none"
+                    : "bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-400 pointer-events-none"
                 }`}
                 data-export-ignore="true"
               >
@@ -729,7 +730,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               <div
                 onPointerDown={(e) => handleStartRulerDrag(e, "y")}
                 title="Seret ke bawah untuk membuat Garis Pandu Horisontal (Y), atau klik untuk Garis Pandu Vertikal (X)"
-                className="absolute top-0 left-5 right-0 h-5 bg-slate-950/90 backdrop-blur-sm border-b border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
+                className="absolute top-0 left-5 right-0 h-5 bg-white/95 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-50 dark:hover:bg-slate-900/90 transition-colors"
                 data-export-ignore="true"
               >
                 <svg className="w-full h-full pointer-events-none">
@@ -781,13 +782,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                         y1={isTerminal || val === 0 ? 8 : 12}
                         x2={0}
                         y2={20}
-                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(255,255,255,0.2)"}
+                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(148, 163, 184, 0.4)"}
                         strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
                       />
                       <text
                         x={2}
                         y={10}
-                        fill={isTerminal ? "#c7d2fe" : val === 0 ? "#818cf8" : "#64748b"}
+                        fill={isTerminal ? "#6366f1" : val === 0 ? "#6366f1" : "#64748b"}
                         fontSize={8}
                         fontFamily="monospace"
                         fontWeight={isTerminal || val === 0 ? "bold" : "normal"}
@@ -803,7 +804,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               <div
                 onPointerDown={(e) => handleStartRulerDrag(e, "x")}
                 title="Seret ke kanan untuk membuat Garis Pandu Vertikal (X), atau klik untuk Garis Pandu Horisontal (Y)"
-                className="absolute top-5 left-0 bottom-0 w-5 bg-slate-950/90 backdrop-blur-sm border-r border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-900/90 transition-colors"
+                className="absolute top-5 left-0 bottom-0 w-5 bg-white/95 dark:bg-slate-950/90 backdrop-blur-sm border-r border-slate-200 dark:border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-50 dark:hover:bg-slate-900/90 transition-colors"
                 data-export-ignore="true"
               >
                 <svg className="w-full h-full pointer-events-none">
@@ -855,13 +856,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                         y1={0}
                         x2={20}
                         y2={0}
-                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(255,255,255,0.2)"}
+                        stroke={isTerminal || val === 0 ? "#818cf8" : "rgba(148, 163, 184, 0.4)"}
                         strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
                       />
                       <text
                         x={2}
                         y={-2}
-                        fill={isTerminal ? "#c7d2fe" : val === 0 ? "#818cf8" : "#64748b"}
+                        fill={isTerminal ? "#6366f1" : val === 0 ? "#6366f1" : "#64748b"}
                         fontSize={7}
                         fontFamily="monospace"
                         fontWeight={isTerminal || val === 0 ? "bold" : "normal"}

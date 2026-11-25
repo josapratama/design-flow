@@ -82,24 +82,60 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Giant Timer */}
-          <div className="flex items-center gap-2.5 bg-slate-900 border border-slate-800 px-4 py-1.5 rounded-2xl shadow-inner">
-            <Clock className="w-4 h-4 text-indigo-400" />
-            <span className="font-mono text-xl font-bold tracking-wider text-slate-100">
-              {formatTimer(secondsElapsed)}
-            </span>
-            {targetMinutes > 0 && (
-              <span
-                className={`text-xs font-mono px-2 py-0.5 rounded-lg border font-bold ${
-                  secondsElapsed > targetMinutes * 60
-                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/50 animate-pulse'
-                    : 'bg-slate-800 text-slate-400 border-slate-700'
+          {/* Giant Timer with Adaptive Progress Alert */}
+          {(() => {
+            const isPodiumOver = targetMinutes > 0 && secondsElapsed >= targetMinutes * 60;
+            const isPodiumWarning = targetMinutes > 0 && !isPodiumOver && secondsElapsed >= targetMinutes * 60 * 0.8;
+            return (
+              <div
+                className={`flex items-center gap-2.5 px-4 py-1.5 rounded-2xl shadow-inner border transition-all ${
+                  isPodiumOver
+                    ? "bg-rose-950/80 border-rose-500 ring-2 ring-rose-500/50"
+                    : isPodiumWarning
+                      ? "bg-amber-950/80 border-amber-500 ring-1 ring-amber-500/40"
+                      : "bg-slate-900 border-slate-800"
                 }`}
               >
-                Target {targetMinutes}m
-              </span>
-            )}
-          </div>
+                <Clock
+                  className={`w-4 h-4 ${
+                    isPodiumOver
+                      ? "text-rose-400 animate-pulse"
+                      : isPodiumWarning
+                        ? "text-amber-400"
+                        : "text-indigo-400"
+                  }`}
+                />
+                <span
+                  className={`font-mono text-xl font-bold tracking-wider ${
+                    isPodiumOver
+                      ? "text-rose-200"
+                      : isPodiumWarning
+                        ? "text-amber-200"
+                        : "text-slate-100"
+                  }`}
+                >
+                  {formatTimer(secondsElapsed)}
+                </span>
+                {targetMinutes > 0 && (
+                  <span
+                    className={`text-xs font-mono px-2 py-0.5 rounded-lg border font-bold ${
+                      isPodiumOver
+                        ? "bg-rose-500/30 text-rose-300 border-rose-500/60 animate-pulse"
+                        : isPodiumWarning
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                          : "bg-slate-800 text-slate-400 border-slate-700"
+                    }`}
+                  >
+                    {isPodiumOver
+                      ? "🚨 Waktu Habis"
+                      : isPodiumWarning
+                        ? `⏱️ Sisa 20% (${targetMinutes}m)`
+                        : `Target ${targetMinutes}m`}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Close Podium Button */}
           <button

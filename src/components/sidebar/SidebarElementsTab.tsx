@@ -74,7 +74,7 @@ export const SidebarElementsTab: React.FC<SidebarElementsTabProps> = ({
             className={`px-2.5 py-1 rounded-lg font-semibold shrink-0 transition-colors ${
               section === tab.id
                 ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-slate-900/80 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                : 'bg-slate-100 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-transparent'
             }`}
           >
             {tab.label}

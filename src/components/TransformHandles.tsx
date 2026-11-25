@@ -63,6 +63,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
     h: number;
     x?: number;
     y?: number;
+    isProportional?: boolean;
   } | null>(null);
   const hasPlayedSnap = useRef(false);
 
@@ -216,7 +217,14 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       }
       // --- end snap ---
 
-      setResizingDims({ w: newWidth, h: newHeight, x: newX, y: newY });
+      const isProportional = isCorner && moveEvent.shiftKey;
+      setResizingDims({
+        w: newWidth,
+        h: newHeight,
+        x: newX,
+        y: newY,
+        isProportional,
+      });
       onUpdateLive({ width: newWidth, height: newHeight, x: newX, y: newY });
     };
 
@@ -808,7 +816,14 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
           </span>
         ) : resizingDims ? (
           <span className="flex items-center gap-1.5 font-mono text-[10px]">
-            <span className="font-bold text-amber-200">{Math.round(resizingDims.w)} × {Math.round(resizingDims.h)}</span>
+            <span className="font-bold text-amber-200">
+              {Math.round(resizingDims.w)} × {Math.round(resizingDims.h)}
+            </span>
+            {resizingDims.isProportional && (
+              <span className="px-1.5 py-0.2 rounded bg-amber-950/90 text-amber-300 font-bold text-[9px] border border-amber-400/50 shadow-xs">
+                🔒 Rasio (Shift)
+              </span>
+            )}
             <span className="text-amber-300/60">•</span>
             <span>X: {Math.round(resizingDims.x ?? element.x)}</span>
             <span>Y: {Math.round(resizingDims.y ?? element.y)}</span>
