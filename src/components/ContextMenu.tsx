@@ -37,6 +37,7 @@ import {
   CopyCheck,
 } from 'lucide-react';
 import { DesignElement } from '../types';
+import { useTranslation } from '../i18n/PolyglotContext';
 
 interface ContextMenuProps {
   x: number;
@@ -109,6 +110,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   hasCopiedStyle,
   onCopyJSX,
 }) => {
+  const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -152,7 +154,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           >
             <span className="flex items-center gap-2">
               <Copy className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Salin Elemen</span>
+              <span>{t("contextMenu.copyElement")}</span>
             </span>
             <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+C</kbd>
           </button>
@@ -166,7 +168,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           >
             <span className="flex items-center gap-2">
               <Files className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Duplikat</span>
+              <span>{t("contextMenu.duplicate")}</span>
             </span>
             <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+D</kbd>
           </button>
@@ -181,7 +183,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Paintbrush className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Salin Gaya Visual</span>
+                <span>{t("contextMenu.copyStyle")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Alt+C</kbd>
             </button>
@@ -197,7 +199,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <CopyCheck className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Tempel Gaya Visual</span>
+                <span>{t("contextMenu.pasteStyle")}</span>
               </span>
               <kbd className="text-[10px] text-indigo-400 font-mono">Ctrl+Alt+V</kbd>
             </button>
@@ -213,7 +215,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Code className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Salin Kode JSX</span>
+                <span>{t("contextMenu.copyJsx")}</span>
               </span>
             </button>
           )}
@@ -468,12 +470,12 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               {element.hidden ? (
                 <>
                   <Eye className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Tampilkan Elemen</span>
+                  <span>{t("contextMenu.showElement")}</span>
                 </>
               ) : (
                 <>
                   <EyeOff className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Sembunyikan Elemen</span>
+                  <span>{t("contextMenu.hideElement")}</span>
                 </>
               )}
             </button>
@@ -490,7 +492,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           >
             <span className="flex items-center gap-2">
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Hapus Elemen</span>
+              <span>{t("contextMenu.deleteElement")}</span>
             </span>
             <kbd className="text-[10px] text-rose-500 font-mono">Del</kbd>
           </button>
@@ -557,7 +559,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <ImageIcon className="w-3.5 h-3.5 text-pink-400" />
-                <span>Salin Gambar Slide (PNG)</span>
+                <span>{t("contextMenu.copySlidePng")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+C</kbd>
             </button>
@@ -590,7 +592,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
             >
               <PlusCircle className="w-3.5 h-3.5 text-sky-400" />
-              <span>Tambah Slide Baru</span>
+              <span>{t("contextMenu.addSlide")}</span>
             </button>
           )}
 
@@ -603,7 +605,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
             >
               <CopyPlus className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Duplikat Slide Ini</span>
+              <span>{t("contextMenu.duplicateSlide")}</span>
             </button>
           )}
 
@@ -617,7 +619,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Batas Area Aman</span>
+                <span>{t("canvasViewport.safeMargin")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Shift+M</kbd>
             </button>
@@ -633,7 +635,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <LayoutGrid className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Pengatur Kisi Slide</span>
+                <span>{t("contextMenu.slideSorter")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Alt+S</kbd>
             </button>
@@ -649,7 +651,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Code className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Editor Kode DSL</span>
+                <span>{t("navbar.dslEditor")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Alt+C</kbd>
             </button>
@@ -665,7 +667,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Ekspor Desain</span>
+                <span>{t("contextMenu.exportDesign")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+E</kbd>
             </button>

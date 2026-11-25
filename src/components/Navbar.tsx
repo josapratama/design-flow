@@ -209,7 +209,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
               >
                 <FolderOpen className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Buka Proyek (.json)</span>
+                <span>{t("navbar.openProject")}</span>
               </button>
               <button
                 onClick={() => {
@@ -220,7 +220,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <Save className="w-3.5 h-3.5 text-cyan-400" />
                 <div className="flex-1 flex items-center justify-between">
-                  <span>Simpan Proyek</span>
+                  <span>{t("navbar.saveProject")}</span>
                   <kbd className="text-[10px] text-slate-500 font-mono">
                     Ctrl+S
                   </kbd>
@@ -317,7 +317,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
             className="w-full text-xs font-medium text-slate-300 hover:text-white focus:text-white bg-transparent hover:bg-slate-800/40 focus:bg-slate-900 border border-transparent hover:border-slate-800 focus:border-indigo-500/80 rounded-lg px-2 py-1 outline-none truncate transition-all"
-            title="Klik untuk mengubah nama dokumen"
+            title={t("navbar.renameDocument")}
           />
         </div>
 
@@ -326,7 +326,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={onUndo}
             disabled={!canUndo}
-            title="Urungkan (Ctrl+Z)"
+            title={t("common.undo")}
             className="p-1.5 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent text-slate-400 hover:text-white rounded-lg transition-colors"
           >
             <Undo2 className="w-3.5 h-3.5" />
@@ -334,7 +334,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={onRedo}
             disabled={!canRedo}
-            title="Ulangi (Ctrl+Y)"
+            title={t("common.redo")}
             className="p-1.5 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent text-slate-400 hover:text-white rounded-lg transition-colors"
           >
             <Redo2 className="w-3.5 h-3.5" />
@@ -345,9 +345,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
       <div className="hidden lg:flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-0.5 gap-0.5 shadow-inner">
         {[
-          { id: "slide", label: "Mode Slide", icon: Presentation },
-          { id: "uiux", label: "Mode Wireframe", icon: Smartphone },
-          { id: "graphic", label: "Mode Grafis", icon: Palette },
+          { id: "slide", label: t("navbar.slideMode"), icon: Presentation },
+          { id: "uiux", label: t("navbar.wireframeMode"), icon: Smartphone },
+          { id: "graphic", label: t("navbar.graphicMode"), icon: Palette },
         ].map((item) => {
           const Icon = item.icon;
           const isActive = mode === item.id;
@@ -379,7 +379,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ? "bg-indigo-600 border-indigo-500 text-white"
                 : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
             }`}
-            title="Panel Elemen"
+            title={t("sidebar.elements")}
           >
             <Layers className="w-3.5 h-3.5" />
           </button>
@@ -393,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ? "bg-indigo-600 border-indigo-500 text-white"
                 : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
             }`}
-            title="Panel Properti"
+            title={t("sidebar.inspector")}
           >
             <Sliders className="w-3.5 h-3.5" />
           </button>
@@ -403,21 +403,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={onOpenTemplates}
           className="px-2.5 sm:px-3 py-1.5 bg-slate-900 hover:bg-slate-800/80 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-800 transition-colors shadow-sm"
-          title="Buka Pustaka Template"
+          title={t("navbar.templates")}
         >
           <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="hidden sm:inline">Template</span>
+          <span className="hidden sm:inline">{t("navbar.templates")}</span>
         </button>
 
         {/* 2. Presenter Button (Slide Mode only) */}
         {mode === "slide" && (
           <button
             onClick={onOpenPresenter}
-            title="Mulai Slideshow Layar Penuh (F5)"
+            title={t("navbar.startSlideshow")}
             className="px-2.5 sm:px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            <span className="hidden sm:inline">Putar</span>
+            <span className="hidden sm:inline">{t("navbar.present")}</span>
             <kbd className="hidden md:inline text-[9px] px-1 py-0.2 bg-emerald-950/80 text-emerald-300 rounded border border-emerald-500/30 font-mono">
               F5
             </kbd>
@@ -427,11 +427,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* 3. Export Button (Primary CTA) */}
         <button
           onClick={onOpenExport}
-          title="Ekspor Desain (Ctrl+E)"
+          title={t("navbar.exportDesign")}
           className="px-3 sm:px-3.5 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 transition-all active:scale-95"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Ekspor</span>
+          <span>{t("navbar.export")}</span>
         </button>
 
         {/* Theme Switcher Button */}
@@ -474,7 +474,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div ref={moreMenuRef} className="relative">
           <button
             onClick={() => setIsMoreMenuOpen((prev) => !prev)}
-            title="Opsi & Alat Tambahan"
+            title={t("navbar.moreOptions")}
             className={`p-1.5 rounded-xl border transition-colors ${
               isMoreMenuOpen || isCodeOpen
                 ? "bg-slate-800 text-white border-slate-700"
@@ -487,7 +487,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {isMoreMenuOpen && (
             <div className="absolute top-full right-0 mt-1.5 w-56 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl">
               <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/80 mb-1">
-                Alat & Ekstensi
+                {t("navbar.toolsAndExtensions")}
               </div>
 
               {/* Code DSL Toggle */}
@@ -504,7 +504,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <Code className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Editor Kode DSL</span>
+                  <span>{t("navbar.dslEditor")}</span>
                 </div>
                 {isCodeOpen && (
                   <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
@@ -521,7 +521,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
                 >
                   <BarChart2 className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Statistik & Durasi Dek</span>
+                  <span>{t("navbar.statsAndDuration")}</span>
                 </button>
               )}
 
@@ -536,7 +536,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <Replace className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Cari & Ganti Teks</span>
+                    <span>{t("navbar.findReplace")}</span>
                   </div>
                   <kbd className="text-[10px] text-slate-500 font-mono">
                     Ctrl+H
@@ -555,7 +555,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Pintasan Keyboard</span>
+                    <span>{t("navbar.keyboardShortcuts")}</span>
                   </div>
                   <kbd className="text-[10px] text-slate-500 font-mono">?</kbd>
                 </button>
@@ -564,7 +564,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Mode switch for smaller screens */}
               <div className="lg:hidden border-t border-slate-800/80 mt-1 pt-1.5">
                 <div className="px-2.5 py-1 text-[10px] font-semibold text-slate-500 uppercase">
-                  Mode Kanvas
+                  {t("navbar.canvasMode")}
                 </div>
                 {[
                   { id: "slide", label: "Presentasi" },

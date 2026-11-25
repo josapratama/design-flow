@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "../../../i18n/PolyglotContext";
 import { Maximize2 } from "lucide-react";
 import { Slide, PRESET_SIZES, DesignElement } from "../../../types";
 
@@ -11,10 +12,12 @@ interface SlideDimensionsSectionProps {
 
 export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
   activeSlide,
+
   onUpdateSlide,
   onUpdateSlideElements,
   showToast,
 }) => {
+  const { t } = useTranslation();
   const handleAutoFitAndRescale = () => {
     if (!onUpdateSlideElements || activeSlide.elements.length === 0) return;
 
@@ -67,7 +70,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
       {/* Judul Slide */}
       <div className="space-y-1.5">
         <label className="text-[10px] text-slate-500 uppercase font-semibold">
-          Nama / Judul Slide
+          {t("inspector.slideTitle")}
         </label>
         <input
           type="text"
@@ -82,7 +85,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
       {/* Preset Ukuran Artboard */}
       <div className="space-y-1.5">
         <label className="text-[10px] text-slate-500 uppercase font-semibold">
-          Ukuran Preset Artboard
+          {t("inspector.presetArtboard")}
         </label>
         <select
           value={activeSlide.presetName}
@@ -110,7 +113,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label className="text-[10px] text-slate-500 block mb-1">
-            Lebar (W)
+            {t("inspector.width")}
           </label>
           <input
             type="number"
@@ -125,7 +128,7 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
         </div>
         <div>
           <label className="text-[10px] text-slate-500 block mb-1">
-            Tinggi (H)
+            {t("inspector.height")}
           </label>
           <input
             type="number"
@@ -144,18 +147,17 @@ export const SlideDimensionsSection: React.FC<SlideDimensionsSectionProps> = ({
           <p className="text-[10px] text-amber-400 leading-tight flex items-start gap-1">
             <span>⚠️</span>
             <span>
-              Mengubah ukuran artboard tidak otomatis me-rescale elemen yang
-              sudah ada.
+              {t("inspector.rescaleWarning")}
             </span>
           </p>
           <button
             type="button"
             onClick={handleAutoFitAndRescale}
-            title="Skala ulang dan pusatkan semua elemen ke ukuran kanvas saat ini secara proporsional"
+            title={t("inspector.rescaleElementsTooltip")}
             className="w-full py-1.5 px-2 bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 hover:text-white border border-indigo-500/30 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
           >
             <Maximize2 className="w-3.5 h-3.5" />
-            <span>Sesuaikan & Pusatkan Elemen</span>
+            <span>{t("inspector.autoFitRescale")}</span>
           </button>
         </div>
       )}

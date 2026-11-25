@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from '../i18n/PolyglotContext';
 import {
   ZoomIn,
   ZoomOut,
@@ -76,6 +77,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onDeleteSelected,
   onDuplicateSelected,
 }) => {
+  const { t } = useTranslation();
   const [isToolbarCollapsed, setIsToolbarCollapsed] = useState(false);
   const [showZoomMenu, setShowZoomMenu] = useState(false);
   const [showViewMenu, setShowViewMenu] = useState(false);
@@ -103,7 +105,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <button
           onClick={() => setIsToolbarCollapsed(false)}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/80 border border-slate-800/90 shadow-2xl backdrop-blur-xl text-slate-300 hover:text-white text-xs font-mono transition-all hover:scale-105"
-          title="Tampilkan Bilah Kontrol Kanvas"
+          title={t("toolbar.zoom")}
         >
           <Maximize className="w-3.5 h-3.5 text-indigo-400" />
           <span>{Math.round(scale * 100)}%</span>
@@ -118,7 +120,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       <div className="flex items-center gap-0.5">
         <button
           onClick={onZoomOut}
-          title="Perkecil Kanvas"
+          title={t("toolbar.zoomOut")}
           className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
         >
           <ZoomOut className="w-3.5 h-3.5" />
@@ -130,7 +132,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               setShowZoomMenu(!showZoomMenu);
               setShowViewMenu(false);
             }}
-            title="Pilih level perbesaran kanvas"
+            title={t("toolbar.zoomPresets")}
             className="text-xs font-mono font-medium text-slate-300 px-2 py-1 hover:bg-slate-800 rounded-lg transition-colors"
           >
             {Math.round(scale * 100)}%
@@ -139,7 +141,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {showZoomMenu && (
             <div className="absolute bottom-full mb-2 left-0 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-1 z-30 flex flex-col gap-0.5 min-w-[130px] animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl">
               <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                Tingkat Zoom
+                {t("toolbar.zoomPresets")}
               </div>
               {zoomLevels.map(lvl => (
                 <button
@@ -166,7 +168,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 }}
                 className="px-2 py-1 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center justify-between"
               >
-                <span>Sesuaikan Layar</span>
+                <span>{t("toolbar.fitScreen")}</span>
                 <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+0</kbd>
               </button>
               {hasSelectedElements && onZoomToSelection && (
@@ -177,7 +179,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   }}
                   className="px-2 py-1 text-left rounded-lg text-xs text-indigo-300 hover:bg-slate-800 font-medium"
                 >
-                  Fokus Pilihan (Shift+2)
+                  {t("toolbar.focusSelection")}
                 </button>
               )}
             </div>
@@ -186,7 +188,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
         <button
           onClick={onZoomIn}
-          title="Perbesar Kanvas"
+          title={t("toolbar.zoomIn")}
           className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
         >
           <ZoomIn className="w-3.5 h-3.5" />
@@ -194,7 +196,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
         <button
           onClick={onResetZoom}
-          title="Sesuaikan Layar (Ctrl+0)"
+          title={t("toolbar.resetZoom")}
           className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
         >
           <Maximize className="w-3.5 h-3.5" />
@@ -210,7 +212,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             setShowViewMenu(!showViewMenu);
             setShowZoomMenu(false);
           }}
-          title="Pengaturan Tampilan & Kisi Kanvas"
+          title={t("toolbar.viewOptionsTooltip")}
           className={`px-2 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors ${
             showViewMenu || showGrid || showSafeMargin || snapToGrid || isZenMode
               ? 'bg-slate-800 text-indigo-300'
@@ -218,7 +220,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400" />
-          <span className="hidden sm:inline">Tampilan</span>
+          <span className="hidden sm:inline">{t("toolbar.viewOptions")}</span>
           {(showGrid || snapToGrid || showSafeMargin) && (
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
           )}
@@ -227,7 +229,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {showViewMenu && (
           <div className="absolute bottom-full mb-2 left-0 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-2 z-30 flex flex-col gap-1 w-56 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl">
             <div className="px-2 py-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-800/80 mb-1">
-              Panduan Visual Kanvas
+              {t("toolbar.visualGuides")}
             </div>
 
             {/* Grid Toggle */}
@@ -239,7 +241,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <div className="flex items-center gap-2">
                 <Grid className="w-3.5 h-3.5" />
-                <span>Titik Kisi Grid</span>
+                <span>{t("toolbar.grid")}</span>
               </div>
               <span className={`text-[10px] px-1.5 py-0.5 rounded ${showGrid ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}>
                 {showGrid ? 'ON' : 'OFF'}
@@ -256,7 +258,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <Magnet className="w-3.5 h-3.5" />
-                  <span>Magnet Snap to Grid</span>
+                  <span>{t("toolbar.snapToGrid")}</span>
                 </div>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded ${snapToGrid ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}>
                   {snapToGrid ? 'ON' : 'OFF'}
@@ -274,7 +276,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <Ruler className="w-3.5 h-3.5" />
-                  <span>Penggaris Piksel</span>
+                  <span>{t("toolbar.rulers")}</span>
                 </div>
                 <kbd className="text-[10px] text-slate-500 font-mono">Shift+R</kbd>
               </button>
@@ -290,7 +292,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Batas Aman / Margin</span>
+                  <span>{t("toolbar.safeMargin")}</span>
                 </div>
                 <kbd className="text-[10px] text-slate-500 font-mono">Shift+M</kbd>
               </button>
@@ -309,7 +311,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <PanelLeftClose className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Mode Fokus Kanvas</span>
+                  <span>{t("toolbar.zenMode")}</span>
                 </div>
                 <kbd className="text-[10px] text-slate-500 font-mono">Shift+F</kbd>
               </button>
@@ -326,7 +328,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <LayoutGrid className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Pengatur Kisi Slide</span>
+                  <span>{t("toolbar.slideSorter")}</span>
                 </div>
                 <kbd className="text-[10px] text-slate-500 font-mono">Alt+S</kbd>
               </button>
@@ -344,7 +346,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {selectedCount > 1 && onGroup && (
             <button
               onClick={onGroup}
-              title="Kelompokkan Elemen Terpilih (Ctrl+G)"
+              title={t("toolbar.group")}
               className="p-1.5 hover:bg-emerald-600/20 text-emerald-400 rounded-xl transition-colors"
             >
               <Boxes className="w-3.5 h-3.5" />
@@ -355,18 +357,18 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {selectedCount > 1 && onTidyUp && (
             <button
               onClick={onTidyUp}
-              title="Rapikan Jarak & Grid Otomatis (Smart Tidy Up)"
+              title={t("toolbar.tidyUp")}
               className="p-1.5 hover:bg-indigo-600/20 text-indigo-400 rounded-xl transition-colors flex items-center gap-1"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span className="hidden md:inline font-semibold text-[10px]">Rapikan</span>
+              <span className="hidden md:inline font-semibold text-[10px]">{t("toolbar.tidyUpShort")}</span>
             </button>
           )}
 
           {isGrouped && onUngroup && (
             <button
               onClick={onUngroup}
-              title="Pisahkan Elemen dari Grup (Ctrl+Shift+G)"
+              title={t("toolbar.ungroup")}
               className="p-1.5 hover:bg-amber-500/20 text-amber-400 rounded-xl transition-colors"
             >
               <Boxes className="w-3.5 h-3.5" />
@@ -376,7 +378,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {/* Duplicate */}
           <button
             onClick={onDuplicateSelected}
-            title="Duplikat Elemen Terpilih (Ctrl+D)"
+            title={t("toolbar.duplicateSelected")}
             className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-colors"
           >
             <Copy className="w-3.5 h-3.5" />
@@ -385,7 +387,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {/* Delete */}
           <button
             onClick={onDeleteSelected}
-            title="Hapus Elemen Terpilih (Delete)"
+            title={t("toolbar.deleteSelected")}
             className="p-1.5 hover:bg-rose-500/20 text-rose-400 rounded-xl transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -397,7 +399,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       <div className="h-4 w-[1px] bg-slate-800 my-auto mx-0.5" />
       <button
         onClick={() => setIsToolbarCollapsed(true)}
-        title="Sembunyikan Bilah Kontrol (Mode Bersih)"
+        title={t("common.close")}
         className="p-1.5 hover:bg-slate-800 text-slate-500 hover:text-slate-300 rounded-xl transition-colors"
       >
         <PanelLeftClose className="w-3.5 h-3.5" />

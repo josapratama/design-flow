@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "../../../i18n/PolyglotContext";
 import { StickyNote, Sparkles } from "lucide-react";
 import { Slide } from "../../../types";
 
@@ -11,6 +12,7 @@ export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSec
   activeSlide,
   onUpdateSlide,
 }) => {
+  const { t } = useTranslation();
   const notesText = (activeSlide.notes || "").trim();
   const words = notesText ? notesText.split(/\s+/).filter(Boolean).length : 0;
   const totalSec = Math.ceil((words / 130) * 60);
@@ -26,7 +28,7 @@ export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSec
         <div className="flex items-center justify-between">
           <span className="text-[10px] text-slate-500 uppercase font-semibold flex items-center gap-1.5">
             <StickyNote className="w-3.5 h-3.5 text-amber-400" />
-            <span>Catatan Pembicara</span>
+            <span>{t("inspector.speakerNotes")}</span>
           </span>
           {words > 0 && (
             <span
@@ -43,7 +45,7 @@ export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSec
           onChange={(e) =>
             onUpdateSlide(activeSlide.id, { notes: e.target.value })
           }
-          placeholder="Catatan teks yang akan muncul pada Mode Presentasi / Slideshow..."
+          placeholder={t("inspector.speakerNotesPlaceholder")}
           className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 outline-none focus:border-indigo-500 text-xs leading-relaxed"
         />
       </div>
@@ -52,7 +54,7 @@ export const SlideNotesAndTransitionSection: React.FC<SlideNotesAndTransitionSec
       <div className="space-y-1.5 pt-2 border-t border-slate-800">
         <span className="text-[10px] text-slate-500 uppercase font-semibold flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-          <span>Transisi Slide Saat Presentasi</span>
+          <span>{t("inspector.slideTransition")}</span>
         </span>
         <div className="flex items-center gap-2">
           <select

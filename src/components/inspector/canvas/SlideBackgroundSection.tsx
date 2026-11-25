@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "../../../i18n/PolyglotContext";
 import {
   Palette,
   SunMoon,
@@ -129,6 +130,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
   onInvertSlideTheme,
   showToast,
 }) => {
+  const { t } = useTranslation();
   const [extractedPalette, setExtractedPalette] =
     useState<ExtractedPalette | null>(null);
   const [isExtractingPalette, setIsExtractingPalette] = useState(false);
@@ -238,7 +240,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
       {/* Modern Linear Gradients */}
       <div className="space-y-1.5 pt-2">
         <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block">
-          Gradasi Modern
+          {t("inspector.modernGradients")}
         </span>
         <div className="grid grid-cols-3 gap-1.5">
           {GRADIENT_SWATCHES.map((grad) => (
@@ -265,7 +267,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
       <div className="space-y-2 pt-2 border-t border-slate-800">
         <div className="flex items-center justify-between">
           <span className="text-[10px] text-slate-400 uppercase font-semibold block">
-            Tema Palet Harmonis (1-Klik)
+            {t("inspector.harmonicThemes")}
           </span>
           <span className="text-[9px] text-indigo-400 font-mono font-medium">
             Auto-Theming
@@ -296,7 +298,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
                   {theme.name}
                 </div>
                 <div className="text-[9px] text-slate-500 truncate">
-                  Seleraskan Elemen
+                  {t("inspector.alignElements")}
                 </div>
               </div>
             </button>
@@ -309,7 +311,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
             className="w-full mt-2 py-1.5 px-3 rounded-lg border border-slate-700 hover:border-indigo-500/60 bg-slate-900/60 hover:bg-indigo-950/20 text-slate-300 hover:text-white text-xs flex items-center justify-center gap-2 transition-colors active:scale-98"
           >
             <SunMoon className="w-3.5 h-3.5 text-amber-400" />
-            <span>Invert Tema Slide (Gelap ⇄ Terang)</span>
+            <span>{t("inspector.invertTheme")}</span>
           </button>
         )}
 
@@ -318,7 +320,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold text-indigo-300 flex items-center gap-1.5">
               <Wand2 className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Magic Contrast Harmonizer</span>
+              <span>{t("inspector.magicContrast")}</span>
             </span>
             <span
               className={`text-[9px] font-mono px-1.5 py-0.5 rounded font-semibold ${
@@ -352,7 +354,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
         <div className="flex items-center justify-between">
           <span className="text-[10px] text-slate-500 uppercase font-semibold flex items-center gap-1.5">
             <ImageIcon className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Gambar Latar / Wallpaper HD</span>
+            <span>{t("inspector.wallpaper")}</span>
           </span>
           {activeSlide.wallpaper && (
             <button
@@ -412,7 +414,7 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
           />
           <label className="w-full py-1.5 px-2 bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 rounded-lg text-slate-300 hover:text-white text-[11px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
             <Upload className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Unggah Wallpaper dari Perangkat</span>
+            <span>{t("inspector.uploadWallpaper")}</span>
             <input
               type="file"
               accept="image/*"
