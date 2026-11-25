@@ -33,6 +33,15 @@ const UIKIT_TYPES = new Set([
   'chat-bubble',
   'code-snippet',
   'testimonial-card',
+  'slider',
+  'segmented-control',
+  'poll-card',
+  'kpi-gauge',
+  'credit-card',
+  'audio-player',
+  'toast-notification',
+  'browser-mockup',
+  'stepper',
 ]);
 
 export const ElementRenderer: React.FC<ElementRendererProps> = ({ element, isThumbnail = false }) => {

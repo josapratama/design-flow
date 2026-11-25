@@ -415,6 +415,23 @@ ${fontLink}  <style>
           innerContent = '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;padding:0 20px;">' +
             '<div style="display:flex;align-items:center;gap:8px;font-weight:700;color:' + (el.color || '#818cf8') + ';font-size:15px;"><span>⚡</span><span>' + brand + '</span></div>' +
             '<div style="display:flex;align-items:center;">' + linksHtml + ctaHtml + '</div></div>';
+        } else if (el.type === 'slider') {
+          const val = Math.min(100, Math.max(0, parseInt(el.content || '65', 10) || 65));
+          innerContent = '<div style="display:flex;flex-direction:column;justify-content:center;height:100%;padding:4px 10px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:4px;color:#cbd5e1;">' +
+            '<span>' + escapeHtml(el.subTitle || 'Slider') + '</span><span style="color:#818cf8;font-weight:700;">' + val + '%</span></div>' +
+            '<div style="width:100%;height:8px;background:#1e293b;border-radius:9999px;position:relative;">' +
+            '<div style="width:' + val + '%;height:100%;background:linear-gradient(90deg,#6366f1,#38bdf8);border-radius:9999px;"></div></div></div>';
+        } else if (el.type === 'credit-card') {
+          innerContent = '<div style="height:100%;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#ffffff;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;"><div style="width:32px;height:22px;background:#f59e0b;border-radius:4px;"></div><span style="font-size:12px;">📶</span></div>' +
+            '<div style="font-family:monospace;font-size:14px;letter-spacing:2px;font-weight:700;">' + escapeHtml(el.content || '•••• •••• •••• 5892') + '</div>' +
+            '<div style="display:flex;justify-content:space-between;font-size:10px;text-transform:uppercase;"><span style="font-weight:600;">' + escapeHtml(el.subTitle || 'CARDHOLDER') + '</span><span>' + escapeHtml(el.value || '09/29') + '</span></div></div>';
+        } else if (el.type === 'audio-player') {
+          innerContent = '<div style="height:100%;padding:6px 14px;display:flex;align-items:center;gap:10px;color:#ffffff;">' +
+            '<div style="width:32px;height:32px;border-radius:9999px;background:#6366f1;display:flex;align-items:center;justify-content:center;font-size:12px;">▶</div>' +
+            '<div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:700;truncate;">' + escapeHtml(el.subTitle || 'Audio Track') + '</div>' +
+            '<div style="font-size:10px;color:#94a3b8;font-family:monospace;">' + escapeHtml(el.value || '02:18 / 05:40') + '</div></div></div>';
         } else if (el.type === 'bottom-nav') {
           const tabs = (el.content && el.content.trim() ? el.content : 'Beranda, Eksplor, Dompet, Profil')
             .split(/[,|]/)

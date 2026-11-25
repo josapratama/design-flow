@@ -881,6 +881,24 @@ export function getWireframeComponents(add: AddElementFn, base: BaseElementFn): 
       action: () =>
         add(base("circle", "Nomor Langkah", 56, 56, { fill: "#4f46e5" })),
     },
+    {
+      id: "browser-mockup-frame",
+      cat: "wireframe",
+      name: "Mockup Jendela Browser",
+      desc: "Header chrome + URL + traffic lights",
+      icon: Globe,
+      color: "text-blue-400",
+      action: () =>
+        add(
+          base("browser-mockup", "Jendela Browser", 520, 320, {
+            content: "https://designflow.app/dashboard",
+            subTitle: "Pratinjau Dashboard SaaS",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
 
   ];
 }

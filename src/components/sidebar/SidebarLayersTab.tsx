@@ -18,6 +18,12 @@ import {
   Tag,
   Circle,
   Sparkles,
+  CreditCard,
+  Sliders,
+  Volume2,
+  Bell,
+  Globe,
+  ListOrdered,
 } from 'lucide-react';
 import { Slide, ElementType } from '../../types';
 
@@ -65,6 +71,19 @@ export const SidebarLayersTab: React.FC<SidebarLayersTabProps> = ({
       case 'rect':
       case 'card':
         return <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
+      case 'slider':
+      case 'segmented-control':
+        return <Sliders className="w-3.5 h-3.5 text-indigo-400 shrink-0" />;
+      case 'credit-card':
+        return <CreditCard className="w-3.5 h-3.5 text-amber-400 shrink-0" />;
+      case 'audio-player':
+        return <Volume2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />;
+      case 'toast-notification':
+        return <Bell className="w-3.5 h-3.5 text-cyan-400 shrink-0" />;
+      case 'browser-mockup':
+        return <Globe className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
+      case 'stepper':
+        return <ListOrdered className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
       default:
         return <Sparkles className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
     }

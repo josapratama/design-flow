@@ -240,6 +240,25 @@ export function getChartComponents(add: AddElementFn, base: BaseElementFn): Comp
           }),
         ),
     },
+    {
+      id: "kpi-gauge-speedometer",
+      cat: "chart",
+      name: "Speedometer / KPI Gauge",
+      desc: "Busur radial indikator skor",
+      icon: Gauge,
+      color: "text-cyan-400",
+      action: () =>
+        add(
+          base("kpi-gauge", "Speedometer KPI", 220, 160, {
+            content: "94",
+            subTitle: "Skor Performa Sistem",
+            value: "Sangat Prima",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
 
   ];
 }

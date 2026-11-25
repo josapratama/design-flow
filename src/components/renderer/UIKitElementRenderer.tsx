@@ -947,6 +947,409 @@ async function processPipeline(input: Tensor) {
         </div>
       );
 
+    case "slider": {
+      const val = Math.min(100, Math.max(0, parseInt(content || "65", 10) || 65));
+      const minLabel = value && value.includes("-") ? value.split("-")[0]?.trim() || "0" : "0%";
+      const maxLabel = value && value.includes("-") ? value.split("-")[1]?.trim() || "100" : "100%";
+      return (
+        <div
+          className={`w-full h-full p-3.5 flex flex-col justify-center border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-slate-200 truncate">
+              {subTitle || "Kapasitas Server"}
+            </span>
+            <span className="text-xs font-bold text-indigo-400 font-mono px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30">
+              {val}%
+            </span>
+          </div>
+          <div className="relative w-full h-3 bg-slate-800 rounded-full flex items-center p-0.5">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all shadow-sm"
+              style={{ width: `${val}%` }}
+            />
+            <div
+              className="absolute w-5 h-5 rounded-full bg-white shadow-lg border-2 border-indigo-600 cursor-grab active:cursor-grabbing transform -translate-x-1/2 flex items-center justify-center transition-all hover:scale-110"
+              style={{ left: `${val}%` }}
+            >
+              <div className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
+            </div>
+          </div>
+          <div className="flex justify-between items-center mt-1 text-[10px] text-slate-400 font-mono">
+            <span>{minLabel}</span>
+            <span>{maxLabel}</span>
+          </div>
+        </div>
+      );
+    }
+
+    case "segmented-control": {
+      const options = (content || "Bulanan | Tahunan (-20%) | Seumur Hidup")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const activeOption = value || options[1] || options[0];
+      return (
+        <div
+          className={`w-full h-full p-1.5 flex items-center gap-1 border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          {options.map((opt, idx) => {
+            const isActive = opt === activeOption;
+            return (
+              <div
+                key={idx}
+                className={`flex-1 h-full flex items-center justify-center text-center px-2 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer truncate ${
+                  isActive
+                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                }`}
+              >
+                <span className="truncate">{opt}</span>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    case "poll-card": {
+      const question = subTitle || "Metode pembayaran utama?";
+      const pollItems = (content || "QRIS & E-Wallet (68%) | Transfer Bank (22%) | Kartu Kredit (10%)")
+        .split("|")
+        .map((item) => {
+          const m = item.match(/(.+?)\s*\((\d+)%\)/);
+          return m
+            ? { label: m[1].trim(), pct: parseInt(m[2], 10) }
+            : { label: item.trim(), pct: 33 };
+        });
+      const totalVotes = value || "1.248 responden";
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col justify-between border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+              <Icons.BarChart2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <span>{question}</span>
+            </span>
+            <span className="text-[10px] text-slate-400 shrink-0">{totalVotes}</span>
+          </div>
+          <div className="space-y-2 flex-1 flex flex-col justify-center">
+            {pollItems.map((p, idx) => (
+              <div
+                key={idx}
+                className="relative w-full overflow-hidden rounded-xl bg-slate-800/80 p-2 flex items-center justify-between text-xs"
+              >
+                <div
+                  className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-indigo-600/30 to-indigo-500/20 rounded-xl transition-all"
+                  style={{ width: `${p.pct}%` }}
+                />
+                <span className="relative z-10 text-slate-200 font-medium truncate flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                  <span>{p.label}</span>
+                </span>
+                <span className="relative z-10 text-indigo-400 font-bold font-mono text-[11px]">
+                  {p.pct}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    case "kpi-gauge": {
+      const score = Math.min(100, Math.max(0, parseInt(content || "92", 10) || 92));
+      const titleText = subTitle || "Skor Performa Sistem";
+      const statusText = value || "Sangat Prima";
+      const radius = 38;
+      const circumference = Math.PI * radius;
+      const strokeDashoffset = circumference - (score / 100) * circumference;
+
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col items-center justify-between border select-none text-center ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          <div className="text-xs font-bold text-white truncate w-full">
+            {titleText}
+          </div>
+          <div className="relative flex flex-col items-center justify-center my-1">
+            <svg width="120" height="70" viewBox="0 0 100 60" className="overflow-visible">
+              <path
+                d="M 10 50 A 40 40 0 0 1 90 50"
+                fill="none"
+                stroke="#1e293b"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 10 50 A 40 40 0 0 1 90 50"
+                fill="none"
+                stroke="url(#kpiGradient)"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={`${circumference} ${circumference}`}
+                strokeDashoffset={strokeDashoffset}
+                className="transition-all duration-700"
+              />
+              <defs>
+                <linearGradient id="kpiGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#4f46e5" />
+                  <stop offset="100%" stopColor="#06b6d4" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div className="absolute bottom-0 flex flex-col items-center leading-none">
+              <span className="text-xl font-black text-white font-mono tracking-tight">
+                {score}%
+              </span>
+            </div>
+          </div>
+          <div className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            {statusText}
+          </div>
+        </div>
+      );
+    }
+
+    case "credit-card": {
+      const cardNumber = content || "•••• •••• •••• 5892";
+      const holder = subTitle || "ALEXANDER PRATAMA";
+      const expiry = value || "09/29";
+      return (
+        <div
+          className={`w-full h-full p-5 flex flex-col justify-between border select-none relative overflow-hidden ${glassClass} ${shadowClass}`}
+          style={{
+            background:
+              fill ||
+              "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 18}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#4338ca80"),
+          }}
+        >
+          <div className="absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/10 rounded-full blur-2xl pointer-events-none" />
+          <div className="flex items-center justify-between">
+            <div className="w-10 h-7 rounded-md bg-gradient-to-tr from-amber-400 via-amber-300 to-amber-500 p-1 flex items-center justify-center shadow-sm">
+              <div className="w-full h-full border border-amber-600/40 rounded-sm grid grid-cols-2 grid-rows-2" />
+            </div>
+            <Icons.Wifi className="w-5 h-5 text-slate-300/80 rotate-90" />
+          </div>
+          <div className="font-mono text-base tracking-widest text-white font-bold drop-shadow-sm select-all">
+            {cardNumber}
+          </div>
+          <div className="flex items-end justify-between">
+            <div>
+              <div className="text-[9px] text-indigo-200/70 uppercase tracking-wider">
+                Pemilik Kartu
+              </div>
+              <div className="text-xs font-semibold text-white tracking-wide truncate max-w-[140px]">
+                {holder}
+              </div>
+            </div>
+            <div>
+              <div className="text-[9px] text-indigo-200/70 uppercase tracking-wider">
+                Berlaku
+              </div>
+              <div className="text-xs font-mono font-bold text-white">{expiry}</div>
+            </div>
+            <div className="flex -space-x-2 shrink-0">
+              <div className="w-5 h-5 rounded-full bg-rose-500/90" />
+              <div className="w-5 h-5 rounded-full bg-amber-400/90" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    case "audio-player": {
+      const trackTitle = subTitle || "DesignFlow Podcast #12";
+      const timeStr = value || "02:18 / 05:40";
+      return (
+        <div
+          className={`w-full h-full px-4 py-3 flex items-center gap-3 border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          <div className="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-600/30 transition-transform active:scale-95 cursor-pointer">
+            <Icons.Play className="w-4 h-4 fill-current ml-0.5" />
+          </div>
+          <div className="flex-1 min-w-0 flex flex-col justify-center">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-xs font-bold text-white truncate">{trackTitle}</span>
+              <span className="text-[10px] font-mono text-indigo-400 shrink-0">
+                {timeStr}
+              </span>
+            </div>
+            <div className="flex items-center gap-1 h-3.5">
+              {[40, 70, 90, 60, 30, 80, 100, 60, 40, 85, 75, 45, 95, 50, 30, 70, 85, 55, 35].map(
+                (h, i) => (
+                  <div
+                    key={i}
+                    className={`flex-1 rounded-full transition-all ${
+                      i < 8 ? "bg-indigo-500" : "bg-slate-700"
+                    }`}
+                    style={{ height: `${h}%` }}
+                  />
+                ),
+              )}
+            </div>
+          </div>
+          <Icons.Volume2 className="w-4 h-4 text-slate-400 shrink-0" />
+        </div>
+      );
+    }
+
+    case "toast-notification": {
+      const titleText = subTitle || "Pembaruan Tersimpan";
+      const descText = content || "Semua perubahan desain telah disinkronkan.";
+      const timeBadge = value || "Baru saja";
+      return (
+        <div
+          className={`w-full h-full p-3.5 flex items-start gap-3 border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0">
+            <Icons.Bell className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-1 mb-0.5">
+              <span className="text-xs font-bold text-white truncate">{titleText}</span>
+              <span className="text-[9px] text-slate-400 shrink-0 font-medium">
+                {timeBadge}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-300 leading-snug truncate">
+              {descText}
+            </div>
+          </div>
+          <div className="text-slate-400 hover:text-white shrink-0 p-0.5 cursor-pointer">
+            <Icons.X className="w-3.5 h-3.5" />
+          </div>
+        </div>
+      );
+    }
+
+    case "browser-mockup": {
+      const urlText = content || "https://designflow.app/dashboard";
+      return (
+        <div
+          className={`w-full h-full flex flex-col border select-none overflow-hidden ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          <div className="px-3.5 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="w-2.5 h-2.5 rounded-full bg-rose-500/90" />
+              <div className="w-2.5 h-2.5 rounded-full bg-amber-500/90" />
+              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/90" />
+            </div>
+            <div className="flex-1 min-w-0 h-6 px-2.5 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center gap-1.5 text-[11px] text-slate-300">
+              <Icons.Lock className="w-3 h-3 text-emerald-400 shrink-0" />
+              <span className="truncate font-mono">{urlText}</span>
+            </div>
+            <Icons.RotateCw className="w-3 h-3 text-slate-400 shrink-0" />
+          </div>
+          <div className="flex-1 p-4 flex flex-col items-center justify-center text-slate-500 text-xs">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mb-2">
+              <Icons.Globe className="w-6 h-6" />
+            </div>
+            <span className="text-slate-300 font-semibold">
+              {subTitle || "Pratinjau Halaman Web"}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    case "stepper": {
+      const steps = (content || "1. Akun | 2. Verifikasi | 3. Pembayaran | 4. Selesai")
+        .split("|")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const activeStep = parseInt(value || "2", 10) || 2;
+      return (
+        <div
+          className={`w-full h-full px-4 py-3 flex items-center justify-between border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#334155"),
+          }}
+        >
+          {steps.map((st, idx) => {
+            const stepNum = idx + 1;
+            const isCompleted = stepNum < activeStep;
+            const isCurrent = stepNum === activeStep;
+            return (
+              <React.Fragment key={idx}>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                      isCompleted
+                        ? "bg-emerald-500 text-white"
+                        : isCurrent
+                          ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/40 ring-2 ring-indigo-400/40"
+                          : "bg-slate-800 text-slate-400"
+                    }`}
+                  >
+                    {isCompleted ? <Icons.Check className="w-3.5 h-3.5" /> : stepNum}
+                  </div>
+                  <span
+                    className={`text-xs font-medium truncate hidden sm:inline ${
+                      isCurrent
+                        ? "text-white font-bold"
+                        : isCompleted
+                          ? "text-slate-300"
+                          : "text-slate-500"
+                    }`}
+                  >
+                    {st.replace(/^\d+\.\s*/, "")}
+                  </span>
+                </div>
+                {idx < steps.length - 1 && (
+                  <div
+                    className={`flex-1 h-0.5 mx-2 rounded-full ${
+                      stepNum < activeStep ? "bg-emerald-500" : "bg-slate-800"
+                    }`}
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      );
+    }
+
     default:
       return null;
   }

@@ -371,6 +371,80 @@ export function getFormComponents(add: AddElementFn, base: BaseElementFn): Compo
           }),
         ),
     },
+    {
+      id: "slider-interactive",
+      cat: "form",
+      name: "Slider Range Nilai",
+      desc: "Pengatur persentase interaktif",
+      icon: Sliders,
+      color: "text-indigo-400",
+      action: () =>
+        add(
+          base("slider", "Slider Kontrol Nilai", 280, 78, {
+            content: "72",
+            subTitle: "Tingkat Akurasi AI",
+            value: "0% - 100%",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "segmented-tabs",
+      cat: "form",
+      name: "Segmented Control",
+      desc: "Pill selector multi-opsi",
+      icon: Sliders,
+      color: "text-cyan-400",
+      action: () =>
+        add(
+          base("segmented-control", "Segmented Tabs", 340, 52, {
+            content: "Bulanan | Tahunan (-20%) | Seumur Hidup",
+            value: "Tahunan (-20%)",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "stepper-wizard",
+      cat: "form",
+      name: "Stepper Alur Langkah",
+      desc: "Indikator progress wizard",
+      icon: ArrowRight,
+      color: "text-emerald-400",
+      action: () =>
+        add(
+          base("stepper", "Alur Multi-Step", 420, 60, {
+            content: "1. Akun | 2. Verifikasi | 3. Pembayaran | 4. Selesai",
+            value: "2",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
+    {
+      id: "toast-notice",
+      cat: "form",
+      name: "Toast Notifikasi",
+      desc: "Floating status dialog",
+      icon: Bell,
+      color: "text-amber-400",
+      action: () =>
+        add(
+          base("toast-notification", "Toast Notifikasi", 320, 64, {
+            content: "Semua perubahan otomatis tersimpan.",
+            subTitle: "Sinkronisasi Berhasil",
+            value: "Baru saja",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 14,
+          }),
+        ),
+    },
 
   ];
 }

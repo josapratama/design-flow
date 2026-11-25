@@ -45,6 +45,15 @@ const ALL_ELEMENT_TYPES: ElementType[] = [
   "icon",
   "image",
   "qr-code",
+  "slider",
+  "segmented-control",
+  "poll-card",
+  "kpi-gauge",
+  "credit-card",
+  "audio-player",
+  "toast-notification",
+  "browser-mockup",
+  "stepper",
 ];
 
 const ELEMENT_REGEX = new RegExp(

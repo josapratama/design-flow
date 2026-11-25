@@ -351,6 +351,62 @@ export function getDataComponents(add: AddElementFn, base: BaseElementFn): Compo
           }),
         ),
     },
+    {
+      id: "credit-card-real",
+      cat: "fintech",
+      name: "Kartu Bank / ATM Realistis",
+      desc: "Chip emas, nomor timbul, visa/mastercard",
+      icon: CreditCard,
+      color: "text-amber-400",
+      action: () =>
+        add(
+          base("credit-card", "Kartu Kredit Bank", 320, 195, {
+            content: "•••• •••• •••• 5892",
+            subTitle: "ALEXANDER PRATAMA",
+            value: "09/29",
+            fill: "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)",
+            borderRadius: 18,
+          }),
+        ),
+    },
+    {
+      id: "poll-card-voting",
+      cat: "content",
+      name: "Polling / Voting Interaktif",
+      desc: "Pertanyaan + opsi persentase suara",
+      icon: BarChart3,
+      color: "text-indigo-400",
+      action: () =>
+        add(
+          base("poll-card", "Kartu Polling", 320, 180, {
+            subTitle: "Metode pembayaran utama?",
+            content: "QRIS & E-Wallet (68%) | Transfer Bank (22%) | Kartu Kredit (10%)",
+            value: "1.248 responden",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
+    {
+      id: "audio-player-widget",
+      cat: "media",
+      name: "Pemutar Audio / Podcast",
+      desc: "Tombol play, audio scrubber, judul",
+      icon: Play,
+      color: "text-rose-400",
+      action: () =>
+        add(
+          base("audio-player", "Audio Player", 340, 72, {
+            subTitle: "DesignFlow Podcast #12",
+            content: "Diskusi Desain Produk",
+            value: "02:18 / 05:40",
+            fill: "#0f172a",
+            stroke: "#334155",
+            borderRadius: 16,
+          }),
+        ),
+    },
 
   ];
 }

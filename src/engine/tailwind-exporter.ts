@@ -551,6 +551,23 @@ export function renderElementJSX(el: DesignElement): string {
         <path d="M10 20 C10 10, 20 10, 30 10 L70 10 C80 10, 90 10, 90 20 L90 60 C90 70, 80 70, 70 70 L35 70 L20 85 L20 70 L20 70 C10 70, 10 60, 10 50 Z" fill="${el.fill || "#1e293b"}" stroke="${el.stroke || "#6366f1"}" strokeWidth="${el.strokeWidth || 2}" />
       </svg>`;
 
+    case "slider": {
+      const val = Math.min(100, Math.max(0, parseInt(el.content || "65", 10) || 65));
+      return `      {/* Slider: ${el.name} */}
+      <div 
+        className="absolute flex flex-col justify-center px-3.5 bg-slate-900 border border-slate-800 rounded-xl"
+        ${toStyleAttr()}
+      >
+        <div className="flex justify-between text-xs font-semibold mb-1.5 text-slate-200">
+          <span>${escapeJSX(el.subTitle || "Kapasitas")}</span>
+          <span className="text-indigo-400 font-bold font-mono">${val}%</span>
+        </div>
+        <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full" style={{ width: '${val}%' }} />
+        </div>
+      </div>`;
+    }
+
     case "progress-bar": {
       const val = Math.min(
         100,

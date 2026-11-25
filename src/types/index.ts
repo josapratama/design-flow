@@ -128,7 +128,17 @@ export type ElementType =
   // Media & Icons
   | "icon"
   | "image"
-  | "qr-code";
+  | "qr-code"
+  // Interactive UI Components
+  | "slider"
+  | "segmented-control"
+  | "poll-card"
+  | "kpi-gauge"
+  | "credit-card"
+  | "audio-player"
+  | "toast-notification"
+  | "browser-mockup"
+  | "stepper";
 
 export interface DesignElement {
   id: string;
