@@ -213,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-600/25 text-white font-black text-xs sm:text-sm tracking-wider">
             DF
           </div>
-          <div className="hidden md:flex flex-col">
+          <div className="hidden xl:flex flex-col">
             <div className="flex items-center gap-1.5 leading-none">
               <span className="text-xs font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                 DesignFlow
@@ -372,12 +372,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Editable Title Input */}
-        <div className="relative shrink-0 w-36 sm:w-48 md:w-56">
+        <div className="relative shrink-0 w-32 sm:w-36 lg:w-40 xl:w-52 max-w-[210px]">
           <input
             type="text"
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
-            className="w-full text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white focus:text-slate-950 dark:focus:text-white bg-slate-100/80 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-900 focus:bg-white dark:focus:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 focus:border-indigo-500 rounded-xl px-3 py-1.5 outline-none truncate transition-all shadow-2xs"
+            className="w-full text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white focus:text-slate-950 dark:focus:text-white bg-slate-100/80 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-900 focus:bg-white dark:focus:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 focus:border-indigo-500 rounded-xl px-2.5 sm:px-3 py-1.5 outline-none truncate transition-all shadow-2xs"
             title={t("navbar.renameDocument")}
           />
         </div>
@@ -392,7 +392,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Undo / Redo Buttons */}
-        <div className="hidden sm:flex items-center gap-1 border-l border-slate-200 dark:border-slate-800/80 pl-3">
+        <div className="hidden xl:flex items-center gap-1 border-l border-slate-200 dark:border-slate-800/80 pl-3">
           <button
             onClick={onUndo}
             disabled={!canUndo}
@@ -413,7 +413,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* CENTER SECTION: Compact Segmented Mode Switcher */}
-      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner mx-4 sm:mx-6 shrink-0">
+      <div className="hidden lg:flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 gap-1 shadow-inner mx-2 xl:mx-4 shrink-0">
         {[
           { id: "slide", label: t("navbar.slideMode"), icon: Presentation },
           { id: "uiux", label: t("navbar.wireframeMode"), icon: Smartphone },
