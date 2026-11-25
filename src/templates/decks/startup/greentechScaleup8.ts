@@ -182,7 +182,7 @@ export const greentechScaleup8: TemplateDefinition = {
         }
 ],
     }),
-    createClosingSlide('start_greent_s8', PALETTES.emeraldFintech, {
+    createClosingSlide('start_greent_s9', PALETTES.emeraldFintech, {
       title: "Dukung Misi Kami Menjaga Paru-Paru Dunia",
       message: "Kami membuka putaran pendanaan $3M untuk memperluas area pemantauan satelit hingga 250,000 hektar hutan tropis nusantara.",
       contact: {

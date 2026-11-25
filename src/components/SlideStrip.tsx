@@ -178,7 +178,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         </div>
       )}
       {slides.map((slide, index) => {
-        const isActive = slide.id === activeSlideId;
+        const isActive = index === (activeIndex !== -1 ? activeIndex : 0);
         const slideW = slide.width || 1920;
         const slideH = slide.height || 1080;
         const cardInnerW = 146;

@@ -220,7 +220,7 @@ export const mobileCaseStudy10: TemplateDefinition = {
       companyOrContext: "Nusantara Investasi Digital",
       metricHighlight: "Pemenang Desain Aplikasi 2026",
     }),
-    createClosingSlide('uiux_mobile__s10', PALETTES.cyberDark, {
+    createClosingSlide('uiux_mobile__s11', PALETTES.cyberDark, {
       title: "Terima Kasih Telah Menelaah Studi Kasus Ini",
       message: "Ingin berdiskusi lebih lanjut tentang desain produk dan riset pengguna? Mari terhubung melalui portofolio atau media sosial saya.",
       contact: {

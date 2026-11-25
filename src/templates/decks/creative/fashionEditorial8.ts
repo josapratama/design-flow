@@ -182,7 +182,7 @@ export const fashionEditorial8: TemplateDefinition = {
         }
 ],
     }),
-    createClosingSlide('creat_fashio_s8', PALETTES.editorialLight, {
+    createClosingSlide('creat_fashio_s9', PALETTES.editorialLight, {
       title: "Koleksi Tersedia Secara Terbatas",
       message: "Koleksi Tenun Hening dapat dipesan melalui sistem pre-order butik daring kami atau melalui janji temu pribadi di galeri kami di Jakarta dan Bali.",
       contact: {

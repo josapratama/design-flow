@@ -182,7 +182,7 @@ export const checkoutAudit8: TemplateDefinition = {
         }
 ],
     }),
-    createClosingSlide('uiux_checkou_s8', PALETTES.neoBrutalist, {
+    createClosingSlide('uiux_checkou_s9', PALETTES.neoBrutalist, {
       title: "Tingkatkan Konversi Penjualan Toko Anda",
       message: "Jadwalkan sesi audit heuristik mendalam bersama tim konsultan kami untuk menghentikan kebocoran transaksi di website e-commerce Anda.",
       contact: {

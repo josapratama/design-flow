@@ -213,7 +213,7 @@ export const accessibilityAudit10: TemplateDefinition = {
       companyOrContext: "W3C Consortium",
       metricHighlight: "Amanat Aksesibilitas Web",
     }),
-    createClosingSlide('uiux_accessi_s10', PALETTES.cleanMinimalDark, {
+    createClosingSlide('uiux_accessi_s11', PALETTES.cleanMinimalDark, {
       title: "Mewujudkan Dunia Digital yang Inklusif",
       message: "Aksesibilitas bukan proyek sekali selesai, melainkan komitmen berkelanjutan. Jadikan pengujian aksesibilitas bagian tak terpisahkan dari setiap siklus pengembangan produk.",
       contact: {

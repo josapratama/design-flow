@@ -220,7 +220,7 @@ export const researchPaper10: TemplateDefinition = {
       companyOrContext: "Global Banking Consortium",
       metricHighlight: "Best Paper Award Candidate",
     }),
-    createClosingSlide('acad_researc_s10', PALETTES.cyberDark, {
+    createClosingSlide('acad_researc_s11', PALETTES.cyberDark, {
       title: "Terima Kasih Atas Kesempatan Presentasi Ini",
       message: "Kode sumber, dataset sintetis, dan panduan reproduksi eksperimen tersedia secara bebas untuk komunitas riset di seluruh dunia.",
       contact: {

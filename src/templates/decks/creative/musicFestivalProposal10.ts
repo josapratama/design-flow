@@ -213,7 +213,7 @@ export const musicFestivalProposal10: TemplateDefinition = {
       companyOrContext: "Nusantara Fest Entertainment",
       metricHighlight: "Peluang Kemitraan Terbaik",
     }),
-    createClosingSlide('creat_music__s10', PALETTES.cyberDark, {
+    createClosingSlide('creat_music__s11', PALETTES.cyberDark, {
       title: "Mari Rayakan Musik & Kembangkan Merek Anda",
       message: "Amankan paket kemitraan eksklusif untuk merek Anda hari ini sebelum kategori industri Anda diambil oleh kompetitor usaha lainnya.",
       contact: {

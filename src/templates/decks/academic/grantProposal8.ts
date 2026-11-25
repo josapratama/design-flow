@@ -189,7 +189,7 @@ export const grantProposal8: TemplateDefinition = {
         }
 ],
     }),
-    createClosingSlide('acad_grant_p_s8', PALETTES.deepOcean, {
+    createClosingSlide('acad_grant_p_s9', PALETTES.deepOcean, {
       title: "Besar Harapan Kami Atas Persetujuan Hibah Ini",
       message: "Tim peneliti berkomitmen penuh untuk mewujudkan instalasi pengolahan limbah mandiri energi demi kelestarian sungai nusantara.",
       contact: {

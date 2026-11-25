@@ -40,6 +40,35 @@ function loadUndoHistory(): { past: Slide[][]; future: Slide[][] } | null {
   return null;
 }
 
+function sanitizeProject(proj: DesignProject): DesignProject {
+  if (!proj || !Array.isArray(proj.slides) || proj.slides.length === 0) {
+    return proj;
+  }
+  const seenSlideIds = new Set<string>();
+  let hasDuplicate = false;
+
+  const sanitizedSlides = proj.slides.map((s) => {
+    let slideId = s.id;
+    if (!slideId || seenSlideIds.has(slideId)) {
+      hasDuplicate = true;
+      slideId = genSlideId();
+    }
+    seenSlideIds.add(slideId);
+    return slideId === s.id ? s : { ...s, id: slideId };
+  });
+
+  if (!hasDuplicate) {
+    return proj;
+  }
+
+  const activeSlideValid = sanitizedSlides.some((s) => s.id === proj.activeSlideId);
+  return {
+    ...proj,
+    slides: sanitizedSlides,
+    activeSlideId: activeSlideValid ? proj.activeSlideId : sanitizedSlides[0].id,
+  };
+}
+
 function getInitialProject(): DesignProject {
   const initialTemplate = TEMPLATES[0]; // Academic Thesis template as default
   try {
@@ -47,13 +76,13 @@ function getInitialProject(): DesignProject {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
-        return parsed;
+        return sanitizeProject(parsed);
       }
     }
   } catch (err) {
     console.warn("Failed to parse autosaved project from localStorage", err);
   }
-  return {
+  return sanitizeProject({
     id: "proj_1",
     title: "Naskah Presentasi Sidang Skripsi",
     mode: "slide",
@@ -67,7 +96,7 @@ function getInitialProject(): DesignProject {
     snapToGrid: true,
     gridSize: 20,
     showRulers: true,
-  };
+  });
 }
 
 export function useDesignStore() {
@@ -1043,11 +1072,22 @@ export function useDesignStore() {
   const loadTemplate = useCallback(
     (template: (typeof TEMPLATES)[0]) => {
       pushHistory(project.slides);
+      const cloned = JSON.parse(JSON.stringify(template.slides));
+      const seen = new Set<string>();
+      const sanitized = cloned.map((s: Slide) => {
+        let slideId = s.id;
+        if (!slideId || seen.has(slideId)) {
+          slideId = genSlideId();
+        }
+        seen.add(slideId);
+        return { ...s, id: slideId };
+      });
+
       setProject((prev) => ({
         ...prev,
         mode: template.category,
-        slides: JSON.parse(JSON.stringify(template.slides)),
-        activeSlideId: template.slides[0].id,
+        slides: sanitized,
+        activeSlideId: sanitized[0]?.id || "",
         selectedElementIds: [],
       }));
     },

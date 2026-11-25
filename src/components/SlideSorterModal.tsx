@@ -435,8 +435,9 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
             }`}
           >
             {filteredSlides.map((slide) => {
-              const isActive = slide.id === activeSlideId;
               const originalIndex = slides.findIndex(s => s.id === slide.id);
+              const targetActiveIndex = slides.findIndex(s => s.id === activeSlideId);
+              const isActive = originalIndex === (targetActiveIndex !== -1 ? targetActiveIndex : 0);
               const scale =
                 (density === 'large' ? 340 : density === 'compact' ? 170 : 260) /
                 (slide.width || 1920);

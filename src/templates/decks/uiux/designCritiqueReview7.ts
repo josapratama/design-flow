@@ -155,7 +155,7 @@ export const designCritiqueReview7: TemplateDefinition = {
       rightBadge: "Solusi Kami",
       rightPoints: ["Seluruh menu utama terlihat jelas setiap saat tanpa perlu ditebak pengguna.","Terletak tepat di area jangkauan alami ibu jari saat memegang ponsel.","Menjadi konvensi standar industri yang telah diakrabi oleh ratusan juta pengguna."],
     }),
-    createClosingSlide('uiux_design__s7', PALETTES.cleanMinimalDark, {
+    createClosingSlide('uiux_design__s8', PALETTES.cleanMinimalDark, {
       title: "Terima Kasih Atas Umpan Balik Rekan-Rekan",
       message: "Seluruh masukan dan catatan kritis akan dituangkan ke dalam iterasi prototipe final sebelum uji coba usability lab minggu depan.",
       contact: {

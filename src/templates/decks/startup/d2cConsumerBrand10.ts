@@ -213,7 +213,7 @@ export const d2cConsumerBrand10: TemplateDefinition = {
       companyOrContext: "EarthKind Community Advocate",
       metricHighlight: "Advokat Merek Terkenal",
     }),
-    createClosingSlide('start_d2c_co_s10', PALETTES.editorialLight, {
+    createClosingSlide('start_d2c_co_s11', PALETTES.editorialLight, {
       title: "Bergabung dalam Gerakan Konsumsi Berkelanjutan",
       message: "Kami menggalang pendanaan awal $1M untuk memperluas jangkauan distribusi ritel offline dan meluncurkan rangkaian produk pembersih rumah tangga.",
       contact: {

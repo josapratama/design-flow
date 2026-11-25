@@ -182,7 +182,7 @@ export const crisisMitigation8: TemplateDefinition = {
         }
 ],
     }),
-    createClosingSlide('corp_crisis__s8', PALETTES.academicBurgundy, {
+    createClosingSlide('corp_crisis__s9', PALETTES.academicBurgundy, {
       title: "Kesiapsiagaan Menjaga Kepercayaan Publik",
       message: "Protokol krisis ini wajib dipahami dan disimulasikan secara berkala oleh seluruh jajaran pimpinan cabang di seluruh Indonesia.",
       contact: {

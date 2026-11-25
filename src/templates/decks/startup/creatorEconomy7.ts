@@ -155,7 +155,7 @@ export const creatorEconomy7: TemplateDefinition = {
       rightBadge: "Solusi Kami",
       rightPoints: ["Mendukung pembayaran satu sentuhan via QRIS, GoPay, ShopeePay, dan transfer bank lokal.","Tersedia notifikasi ucapan terima kasih otomatis yang muncul saat kreator siaran langsung.","Pencairan uang dukungan langsung masuk ke rekening bank lokal dalam hitungan menit."],
     }),
-    createClosingSlide('start_creato_s7', PALETTES.amberWarmth, {
+    createClosingSlide('start_creato_s8', PALETTES.amberWarmth, {
       title: "Mendukung Kreativitas Anak Bangsa",
       message: "Kami menggalang putaran pendanaan $800k untuk menghadirkan fitur toko digital dan ekspansi ke komunitas kreator di Filipina dan Vietnam.",
       contact: {

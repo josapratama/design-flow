@@ -155,7 +155,7 @@ export const interactiveDigitalArt7: TemplateDefinition = {
       rightBadge: "Solusi Kami",
       rightPoints: ["Ruang hening berkontemplasi di mana karya seni hidup dan bernapas bersama detak jantung Anda.","Menggabungkan sains kedokteran, fisika astronomi, dan keindahan seni rupa kontemporer.","Meninggalkan kesan batin yang tak terlupakan dan mempertemukan manusia dengan hakikat dirinya."],
     }),
-    createClosingSlide('creat_digita_s7', PALETTES.midnightPurple, {
+    createClosingSlide('creat_digita_s8', PALETTES.midnightPurple, {
       title: "Kunjungi dan Rasakan Sendiri Pengalamannya",
       message: "Instalasi Gema Kosmos terbuka untuk umum setiap hari Selasa hingga Minggu. Reservasi tiket sesi hening dapat dilakukan melalui portal galeri kami.",
       contact: {

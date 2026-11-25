@@ -220,7 +220,7 @@ export const companyProfile10: TemplateDefinition = {
       companyOrContext: "PT Triputra Megah Karya Tbk.",
       metricHighlight: "Komitmen Kualitas Abadi",
     }),
-    createClosingSlide('corp_company_s10', PALETTES.editorialLight, {
+    createClosingSlide('corp_company_s11', PALETTES.editorialLight, {
       title: "Mari Bangun Proyek Prestisius Anda Bersama Kami",
       message: "Hubungi tim ahli kami untuk mendiskusikan rencana konstruksi industri Anda berikutnya dengan standar rekayasa tertinggi.",
       contact: {

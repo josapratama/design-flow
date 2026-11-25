@@ -126,7 +126,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
           { title: 'Efisiensi Waktu Kerja', mainStat: '14 Jam', subStat: 'Hemat per Karyawan/Minggu', desc: 'Memberi ruang bagi staf untuk fokus pada inovasi bernilai tinggi.' },
         ],
       }),
-      createClosingSlide('mkt_neomor_s12', PALETTES.cyberDark, {
+      createClosingSlide('mkt_neomor_s13', PALETTES.cyberDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -228,7 +228,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
         company: 'DesignFlow Community Marketplace',
         metricHighlight: 'Rating 4.9 ★ Terverifikasi',
       }),
-      createClosingSlide('mkt_cyberp_s10', PALETTES.midnightPurple, {
+      createClosingSlide('mkt_cyberp_s11', PALETTES.midnightPurple, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -467,7 +467,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
         company: 'DesignFlow Community Marketplace',
         metricHighlight: 'Rating 4.9 ★ Terverifikasi',
       }),
-      createClosingSlide('mkt_health_s10', PALETTES.deepOcean, {
+      createClosingSlide('mkt_health_s11', PALETTES.deepOcean, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -604,7 +604,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
           { tag: 'Tema Luas', title: 'Koleksi 20 Palet Warna Baru', desc: 'Menyesuaikan tampilan dengan identitas merek dalam satu klik.', highlight: '20 Tema Siap Pakai' },
         ],
       }),
-      createClosingSlide('mkt_fintec_s14', PALETTES.emeraldFintech, {
+      createClosingSlide('mkt_fintec_s15', PALETTES.emeraldFintech, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -691,7 +691,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
           { phase: 'Tahap 3', period: 'Bulan 3', title: 'Ekspansi Skala Penuh', deliverables: 'Peluncuran resmi ke seluruh ekosistem komunitas.', status: 'Direncanakan' },
         ],
       }),
-      createClosingSlide('mkt_cleant_s8', PALETTES.emeraldFintech, {
+      createClosingSlide('mkt_cleant_s9', PALETTES.emeraldFintech, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -810,7 +810,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
           { title: 'Efisiensi Waktu Kerja', mainStat: '14 Jam', subStat: 'Hemat per Karyawan/Minggu', desc: 'Memberi ruang bagi staf untuk fokus pada inovasi bernilai tinggi.' },
         ],
       }),
-      createClosingSlide('mkt_edtech_s12', PALETTES.neoBrutalist, {
+      createClosingSlide('mkt_edtech_s13', PALETTES.neoBrutalist, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -964,7 +964,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
           { step: 'D', title: 'Rilis Pembaruan', desc: 'Penerbitan versi baru secara otomatis ke seluruh pengunduh.', techBadge: 'Auto-Update' },
         ],
       }),
-      createClosingSlide('mkt_logist_s16', PALETTES.cleanMinimalDark, {
+      createClosingSlide('mkt_logist_s17', PALETTES.cleanMinimalDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -1066,7 +1066,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
         company: 'DesignFlow Community Marketplace',
         metricHighlight: 'Rating 4.9 ★ Terverifikasi',
       }),
-      createClosingSlide('mkt_d2c_su_s10', PALETTES.amberWarmth, {
+      createClosingSlide('mkt_d2c_su_s11', PALETTES.amberWarmth, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -1145,7 +1145,7 @@ export const TECH_STARTUP_TEMPLATES: MarketplaceItem[] = [
         rightTitle: 'Solusi Modern Komunitas',
         rightPoints: ['Proses instan otomatis dengan akurasi terjamin tinggi.', 'Tampilan ramah pengguna yang mudah dipelajari seketika.', 'Penghematan biaya signifikan dengan fleksibilitas jangka panjang.'],
       }),
-      createClosingSlide('mkt_devtoo_s7', PALETTES.cyberDark, {
+      createClosingSlide('mkt_devtoo_s8', PALETTES.cyberDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {

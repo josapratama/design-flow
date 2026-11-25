@@ -155,7 +155,7 @@ export const facultySymposium7: TemplateDefinition = {
       rightBadge: "Solusi Kami",
       rightPoints: ["Menggabungkan rekayasa teknis ramah alam dengan penghentian eksploitasi air.","Masyarakat dilibatkan sebagai agen penjaga lingkungan dengan nilai ekonomi baru.","Daya tahan jangka panjang yang semakin kokoh seiring tumbuhnya vegetasi."],
     }),
-    createClosingSlide('acad_faculty_s7', PALETTES.corporateNavy, {
+    createClosingSlide('acad_faculty_s8', PALETTES.corporateNavy, {
       title: "Mari Bergabung dalam Inisiatif Riset Kolaboratif Ini",
       message: "Kami mengundang para peneliti, mahasiswa pascasarjana, dan mitra industri untuk turut serta dalam kolaborasi penelitian lintas batas ini.",
       contact: {

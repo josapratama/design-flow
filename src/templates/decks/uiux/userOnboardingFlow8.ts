@@ -182,7 +182,7 @@ export const userOnboardingFlow8: TemplateDefinition = {
         }
 ],
     }),
-    createClosingSlide('uiux_onboard_s8', PALETTES.midnightPurple, {
+    createClosingSlide('uiux_onboard_s9', PALETTES.midnightPurple, {
       title: "Ubah Pendaftar Menjadi Pengguna Setia",
       message: "Mulai rancang alur onboarding interaktif yang berorientasi pada aksi nyata dan saksikan tingkat aktivasi produk Anda melesat tinggi.",
       contact: {

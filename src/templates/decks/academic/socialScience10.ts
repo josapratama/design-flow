@@ -220,7 +220,7 @@ export const socialScience10: TemplateDefinition = {
       companyOrContext: "Komunitas Penenun Sumba Timur",
       metricHighlight: "Suara Komunitas Adat",
     }),
-    createClosingSlide('acad_social__s10', PALETTES.amberWarmth, {
+    createClosingSlide('acad_social__s11', PALETTES.amberWarmth, {
       title: "Terima Kasih Atas Dukungan Berbagai Pihak",
       message: "Semoga hasil riset ini menjadi pijakan kebijakan nyata yang berpihak pada kesejahteraan para penjaga warisan budaya bangsa.",
       contact: {

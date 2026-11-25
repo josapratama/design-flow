@@ -161,7 +161,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { step: 'D', title: 'Rilis Pembaruan', desc: 'Penerbitan versi baru secara otomatis ke seluruh pengunduh.', techBadge: 'Auto-Update' },
         ],
       }),
-      createClosingSlide('mkt_wire_d_s16', PALETTES.midnightPurple, {
+      createClosingSlide('mkt_wire_d_s17', PALETTES.midnightPurple, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -263,7 +263,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         company: 'DesignFlow Community Marketplace',
         metricHighlight: 'Rating 4.9 ★ Terverifikasi',
       }),
-      createClosingSlide('mkt_wire_m_s10', PALETTES.cyberDark, {
+      createClosingSlide('mkt_wire_m_s13', PALETTES.cyberDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -350,7 +350,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { phase: 'Tahap 3', period: 'Bulan 3', title: 'Ekspansi Skala Penuh', deliverables: 'Peluncuran resmi ke seluruh ekosistem komunitas.', status: 'Direncanakan' },
         ],
       }),
-      createClosingSlide('mkt_wire_e_s8', PALETTES.neoBrutalist, {
+      createClosingSlide('mkt_wire_e_s9', PALETTES.neoBrutalist, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -487,7 +487,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { tag: 'Tema Luas', title: 'Koleksi 20 Palet Warna Baru', desc: 'Menyesuaikan tampilan dengan identitas merek dalam satu klik.', highlight: '20 Tema Siap Pakai' },
         ],
       }),
-      createClosingSlide('mkt_wire_s_s14', PALETTES.cyberDark, {
+      createClosingSlide('mkt_wire_s_s15', PALETTES.cyberDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -606,7 +606,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { title: 'Efisiensi Waktu Kerja', mainStat: '14 Jam', subStat: 'Hemat per Karyawan/Minggu', desc: 'Memberi ruang bagi staf untuk fokus pada inovasi bernilai tinggi.' },
         ],
       }),
-      createClosingSlide('mkt_wire_p_s12', PALETTES.cleanMinimalDark, {
+      createClosingSlide('mkt_wire_p_s13', PALETTES.cleanMinimalDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -845,7 +845,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         company: 'DesignFlow Community Marketplace',
         metricHighlight: 'Rating 4.9 ★ Terverifikasi',
       }),
-      createClosingSlide('mkt_wire_w_s10', PALETTES.cleanMinimalDark, {
+      createClosingSlide('mkt_wire_w_s11', PALETTES.cleanMinimalDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -865,7 +865,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
     author: "Ravi Shankar",
     downloads: 1680,
     slides: [
-      createCoverSlide('mkt_wire_m_s1', PALETTES.cyberDark, {
+      createCoverSlide('mkt_wire_m_s14', PALETTES.cyberDark, {
         kicker: "Multi-Platform Token Architecture",
         title: "Design Tokens: Satu Sumber Kebenaran Kode",
         subtitle: "Menghubungkan variabel desain Figma ke aplikasi produksi secara otomatis dalam hitungan menit",
@@ -873,7 +873,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         institutionOrRole: "Kontributor Komunitas DesignFlow",
         badgeText: "12 Slide • Design Tokens",
       }),
-      createAgendaSlide('mkt_wire_m_s2', PALETTES.cyberDark, {
+      createAgendaSlide('mkt_wire_m_s15', PALETTES.cyberDark, {
         title: 'Ikhtisar & Struktur Presentasi',
         items: [
           { number: '01', title: 'Tantangan & Peluang', desc: 'Analisis kondisi lapangan dan kebutuhan esensial.' },
@@ -882,7 +882,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { number: '04', title: 'Rencana Kerja & Tanya Jawab', desc: 'Jadwal rilis, langkah selanjutnya, dan kontak tindak lanjut.' },
         ],
       }),
-      createProblemSlide('mkt_wire_m_s3', PALETTES.cyberDark, {
+      createProblemSlide('mkt_wire_m_s16', PALETTES.cyberDark, {
         title: 'Tantangan Utama & Masalah Pengguna',
         leadText: 'Kebutuhan mendesak yang belum terlayani dengan solusi konvensional',
         cards: [
@@ -891,7 +891,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { tag: 'Kendala 3', title: 'Pengalaman Pengguna Kaku', desc: 'Pengguna mengeluhkan antarmuka yang membingungkan dan lambat.', metric: 'Drop-off 42%' },
         ],
       }),
-      createSolutionSlide('mkt_wire_m_s4', PALETTES.cyberDark, {
+      createSolutionSlide('mkt_wire_m_s17', PALETTES.cyberDark, {
         title: 'Pilar Solusi & Keunggulan Inovasi',
         leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
         pillars: [
@@ -900,7 +900,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
         ],
       }),
-      createPipelineSlide('mkt_wire_m_s5', PALETTES.cyberDark, {
+      createPipelineSlide('mkt_wire_m_s18', PALETTES.cyberDark, {
         title: 'Alur Proses & Arsitektur Kerja',
         steps: [
           { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
@@ -909,7 +909,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
         ],
       }),
-      createMetricsSlide('mkt_wire_m_s6', PALETTES.cyberDark, {
+      createMetricsSlide('mkt_wire_m_s19', PALETTES.cyberDark, {
         title: 'Pencapaian Kunci & Metrik Kinerja',
         metrics: [
           { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
@@ -917,14 +917,14 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
         ],
       }),
-      createComparisonSlide('mkt_wire_m_s7', PALETTES.cyberDark, {
+      createComparisonSlide('mkt_wire_m_s20', PALETTES.cyberDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
         leftPoints: ['Proses lambat dan memakan banyak waktu tenaga kerja.', 'Rentan terhadap kesalahan manusia (human error).', 'Biaya pemeliharaan yang terus meningkat dari waktu ke waktu.'],
         rightTitle: 'Solusi Modern Komunitas',
         rightPoints: ['Proses instan otomatis dengan akurasi terjamin tinggi.', 'Tampilan ramah pengguna yang mudah dipelajari seketika.', 'Penghematan biaya signifikan dengan fleksibilitas jangka panjang.'],
       }),
-      createTimelineSlide('mkt_wire_m_s8', PALETTES.cyberDark, {
+      createTimelineSlide('mkt_wire_m_s21', PALETTES.cyberDark, {
         title: 'Peta Jalan Pelaksanaan & Milestone',
         phases: [
           { phase: 'Tahap 1', period: 'Bulan 1', title: 'Persiapan & Pengujian Awal', deliverables: 'Uji purwarupa dan verifikasi spesifikasi kebutuhan.', status: 'Selesai' },
@@ -932,7 +932,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { phase: 'Tahap 3', period: 'Bulan 3', title: 'Ekspansi Skala Penuh', deliverables: 'Peluncuran resmi ke seluruh ekosistem komunitas.', status: 'Direncanakan' },
         ],
       }),
-      createTeamSlide('mkt_wire_m_s9', PALETTES.cyberDark, {
+      createTeamSlide('mkt_wire_m_s22', PALETTES.cyberDark, {
         title: 'Tim Kreator & Kontributor',
         members: [
           { name: "Ravi Shankar", role: 'Lead Template Designer', background: 'Desainer berpengalaman dengan ribuan karya di marketplace.', tag: 'Kreator Utama' },
@@ -940,7 +940,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { name: 'Sarah Jessica', role: 'UX Consultant', background: 'Konsultan kegunaan antarmuka pengguna bersertifikasi.', tag: 'Konsultan UX' },
         ],
       }),
-      createQuoteSlide('mkt_wire_m_s10', PALETTES.cyberDark, {
+      createQuoteSlide('mkt_wire_m_s23', PALETTES.cyberDark, {
         quote: 'Template ini dirancang untuk kemudahan adaptasi penuh. Pengguna cukup mengganti teks dan warna untuk mendapatkan presentasi kelas dunia.',
         author: "Ravi Shankar",
         role: 'Desainer Komunitas',
@@ -964,7 +964,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { title: 'Efisiensi Waktu Kerja', mainStat: '14 Jam', subStat: 'Hemat per Karyawan/Minggu', desc: 'Memberi ruang bagi staf untuk fokus pada inovasi bernilai tinggi.' },
         ],
       }),
-      createClosingSlide('mkt_wire_m_s12', PALETTES.cyberDark, {
+      createClosingSlide('mkt_wire_m_s24', PALETTES.cyberDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -1051,7 +1051,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { phase: 'Tahap 3', period: 'Bulan 3', title: 'Ekspansi Skala Penuh', deliverables: 'Peluncuran resmi ke seluruh ekosistem komunitas.', status: 'Direncanakan' },
         ],
       }),
-      createClosingSlide('mkt_wire_u_s8', PALETTES.midnightPurple, {
+      createClosingSlide('mkt_wire_u_s9', PALETTES.midnightPurple, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -1071,7 +1071,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
     author: "Victor Chen",
     downloads: 970,
     slides: [
-      createCoverSlide('mkt_wire_p_s1', PALETTES.cleanMinimalDark, {
+      createCoverSlide('mkt_wire_p_s14', PALETTES.cleanMinimalDark, {
         kicker: "Design Critique Session 2026",
         title: "Design Critique: Menimbang Solusi Navigasi",
         subtitle: "Presentasi komparasi arsitektur menu navigasi bawah melawan laci samping untuk aplikasi mobile",
@@ -1079,7 +1079,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         institutionOrRole: "Kontributor Komunitas DesignFlow",
         badgeText: "7 Slide • Design Critique",
       }),
-      createAgendaSlide('mkt_wire_p_s2', PALETTES.cleanMinimalDark, {
+      createAgendaSlide('mkt_wire_p_s15', PALETTES.cleanMinimalDark, {
         title: 'Ikhtisar & Struktur Presentasi',
         items: [
           { number: '01', title: 'Tantangan & Peluang', desc: 'Analisis kondisi lapangan dan kebutuhan esensial.' },
@@ -1088,7 +1088,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { number: '04', title: 'Rencana Kerja & Tanya Jawab', desc: 'Jadwal rilis, langkah selanjutnya, dan kontak tindak lanjut.' },
         ],
       }),
-      createProblemSlide('mkt_wire_p_s3', PALETTES.cleanMinimalDark, {
+      createProblemSlide('mkt_wire_p_s16', PALETTES.cleanMinimalDark, {
         title: 'Tantangan Utama & Masalah Pengguna',
         leadText: 'Kebutuhan mendesak yang belum terlayani dengan solusi konvensional',
         cards: [
@@ -1097,7 +1097,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { tag: 'Kendala 3', title: 'Pengalaman Pengguna Kaku', desc: 'Pengguna mengeluhkan antarmuka yang membingungkan dan lambat.', metric: 'Drop-off 42%' },
         ],
       }),
-      createSolutionSlide('mkt_wire_p_s4', PALETTES.cleanMinimalDark, {
+      createSolutionSlide('mkt_wire_p_s17', PALETTES.cleanMinimalDark, {
         title: 'Pilar Solusi & Keunggulan Inovasi',
         leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
         pillars: [
@@ -1106,7 +1106,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
         ],
       }),
-      createPipelineSlide('mkt_wire_p_s5', PALETTES.cleanMinimalDark, {
+      createPipelineSlide('mkt_wire_p_s18', PALETTES.cleanMinimalDark, {
         title: 'Alur Proses & Arsitektur Kerja',
         steps: [
           { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
@@ -1115,7 +1115,7 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
         ],
       }),
-      createMetricsSlide('mkt_wire_p_s6', PALETTES.cleanMinimalDark, {
+      createMetricsSlide('mkt_wire_p_s19', PALETTES.cleanMinimalDark, {
         title: 'Pencapaian Kunci & Metrik Kinerja',
         metrics: [
           { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
@@ -1123,14 +1123,14 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
           { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
         ],
       }),
-      createComparisonSlide('mkt_wire_p_s7', PALETTES.cleanMinimalDark, {
+      createComparisonSlide('mkt_wire_p_s20', PALETTES.cleanMinimalDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
         leftPoints: ['Proses lambat dan memakan banyak waktu tenaga kerja.', 'Rentan terhadap kesalahan manusia (human error).', 'Biaya pemeliharaan yang terus meningkat dari waktu ke waktu.'],
         rightTitle: 'Solusi Modern Komunitas',
         rightPoints: ['Proses instan otomatis dengan akurasi terjamin tinggi.', 'Tampilan ramah pengguna yang mudah dipelajari seketika.', 'Penghematan biaya signifikan dengan fleksibilitas jangka panjang.'],
       }),
-      createClosingSlide('mkt_wire_p_s7', PALETTES.cleanMinimalDark, {
+      createClosingSlide('mkt_wire_p_s21', PALETTES.cleanMinimalDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {

@@ -213,7 +213,7 @@ export const healthtechAngel10: TemplateDefinition = {
       companyOrContext: "Dinas Kesehatan Kabupaten Belitung",
       metricHighlight: "Penyelamatan Pasien Nyata",
     }),
-    createClosingSlide('start_health_s10', PALETTES.deepOcean, {
+    createClosingSlide('start_health_s11', PALETTES.deepOcean, {
       title: "Bergabung dalam Putaran Pre-Seed $750k Kami",
       message: "Investasi Anda akan digunakan untuk sertifikasi alat kesehatan Kemenkes dan penyebaran ke 1,000 puskesmas di seluruh pelosok nusantara.",
       contact: {

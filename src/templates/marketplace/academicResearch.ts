@@ -408,7 +408,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
           { phase: 'Tahap 3', period: 'Bulan 3', title: 'Ekspansi Skala Penuh', deliverables: 'Peluncuran resmi ke seluruh ekosistem komunitas.', status: 'Direncanakan' },
         ],
       }),
-      createClosingSlide('mkt_grant__s8', PALETTES.deepOcean, {
+      createClosingSlide('mkt_grant__s9', PALETTES.deepOcean, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -510,7 +510,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
         company: 'DesignFlow Community Marketplace',
         metricHighlight: 'Rating 4.9 ★ Terverifikasi',
       }),
-      createClosingSlide('mkt_confer_s10', PALETTES.cyberDark, {
+      createClosingSlide('mkt_confer_s11', PALETTES.cyberDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -647,7 +647,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
           { tag: 'Tema Luas', title: 'Koleksi 20 Palet Warna Baru', desc: 'Menyesuaikan tampilan dengan identitas merek dalam satu klik.', highlight: '20 Tema Siap Pakai' },
         ],
       }),
-      createClosingSlide('mkt_clinic_s14', PALETTES.academicBurgundy, {
+      createClosingSlide('mkt_clinic_s15', PALETTES.academicBurgundy, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -749,7 +749,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
         company: 'DesignFlow Community Marketplace',
         metricHighlight: 'Rating 4.9 ★ Terverifikasi',
       }),
-      createClosingSlide('mkt_social_s10', PALETTES.amberWarmth, {
+      createClosingSlide('mkt_social_s11', PALETTES.amberWarmth, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -868,7 +868,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
           { title: 'Efisiensi Waktu Kerja', mainStat: '14 Jam', subStat: 'Hemat per Karyawan/Minggu', desc: 'Memberi ruang bagi staf untuk fokus pada inovasi bernilai tinggi.' },
         ],
       }),
-      createClosingSlide('mkt_engine_s12', PALETTES.cleanMinimalDark, {
+      createClosingSlide('mkt_engine_s13', PALETTES.cleanMinimalDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -1022,7 +1022,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
           { step: 'D', title: 'Rilis Pembaruan', desc: 'Penerbitan versi baru secara otomatis ke seluruh pengunduh.', techBadge: 'Auto-Update' },
         ],
       }),
-      createClosingSlide('mkt_machin_s16', PALETTES.cyberDark, {
+      createClosingSlide('mkt_machin_s17', PALETTES.cyberDark, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -1141,7 +1141,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
           { title: 'Efisiensi Waktu Kerja', mainStat: '14 Jam', subStat: 'Hemat per Karyawan/Minggu', desc: 'Memberi ruang bagi staf untuk fokus pada inovasi bernilai tinggi.' },
         ],
       }),
-      createClosingSlide('mkt_lectur_s12', PALETTES.editorialLight, {
+      createClosingSlide('mkt_lectur_s13', PALETTES.editorialLight, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {
@@ -1220,7 +1220,7 @@ export const ACADEMIC_RESEARCH_TEMPLATES: MarketplaceItem[] = [
         rightTitle: 'Solusi Modern Komunitas',
         rightPoints: ['Proses instan otomatis dengan akurasi terjamin tinggi.', 'Tampilan ramah pengguna yang mudah dipelajari seketika.', 'Penghematan biaya signifikan dengan fleksibilitas jangka panjang.'],
       }),
-      createClosingSlide('mkt_sympos_s7', PALETTES.corporateNavy, {
+      createClosingSlide('mkt_sympos_s8', PALETTES.corporateNavy, {
         title: 'Terima Kasih Telah Menggunakan Template Ini',
         message: 'Dibuat dengan penuh dedikasi oleh kreator komunitas. Beri ulasan bintang lima dan bagikan kepada rekan Anda jika template ini bermanfaat.',
         contact: {

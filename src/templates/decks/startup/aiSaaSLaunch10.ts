@@ -220,7 +220,7 @@ export const aiSaaSLaunch10: TemplateDefinition = {
       companyOrContext: "Astraea Finansial Utama",
       metricHighlight: "Testimoni Klien Enterprise",
     }),
-    createClosingSlide('start_ai_saa_s10', PALETTES.midnightPurple, {
+    createClosingSlide('start_ai_saa_s11', PALETTES.midnightPurple, {
       title: "Mari Bangun Masa Depan Operasi Otonom",
       message: "Kami membuka putaran Seed Round sebesar $2.5M untuk mempercepat penguasaan pasar Asia Tenggara dan Amerika Serikat.",
       contact: {
