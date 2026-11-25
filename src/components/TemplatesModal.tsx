@@ -1,31 +1,126 @@
-import React, { useState } from 'react';
-import { TEMPLATES, TemplateDefinition } from '../templates/template-library';
-import { Layout, Smartphone, Presentation, Instagram, Sparkles, X, Search, Plus, RefreshCw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { STUDIO_TEMPLATES_50 } from '../templates/studioTemplates50';
+import { MARKETPLACE_TEMPLATES_50, MarketplaceItem } from '../templates/marketplaceTemplates50';
+import { TemplateDefinition } from '../templates/decks/types';
+import {
+  Sparkles,
+  Globe,
+  Upload,
+  X,
+  Search,
+  Plus,
+  RefreshCw,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Layers,
+  Layout,
+  Smartphone,
+  Presentation,
+  User,
+  Share2
+} from 'lucide-react';
 import { ElementRenderer } from './ElementRenderer';
-import { getSlideBackground } from '../utils/slideStyle';
 import { useDialog } from './dialogs/DialogProvider';
 import { useTranslation } from '../i18n/PolyglotContext';
+import { useTheme } from '../theme/ThemeContext';
+import {
+  listTemplates,
+  getTemplate,
+  uploadTemplate,
+  isLoggedIn,
+} from '../utils/apiClient';
+import { DesignProject, DesignMode } from '../types';
 
 interface TemplatesModalProps {
+  isOpen?: boolean;
+  initialTab?: 'studio' | 'marketplace' | 'upload';
   onSelectTemplate: (template: TemplateDefinition) => void;
   onAppendTemplate?: (template: TemplateDefinition) => void;
   currentSlideCount?: number;
+  currentProject?: DesignProject | null;
+  showToast?: (msg: string) => void;
   onClose: () => void;
 }
 
 export const TemplatesModal: React.FC<TemplatesModalProps> = ({
+  initialTab = 'studio',
   onSelectTemplate,
   onAppendTemplate,
   currentSlideCount = 1,
+  currentProject,
+  showToast,
   onClose,
 }) => {
+  const { confirm, alert: dialogAlert } = useDialog();
+  const { t } = useTranslation();
+  const { isDark } = useTheme();
+
+  // Active Main Tab
+  const [activeTab, setActiveTab] = useState<'studio' | 'marketplace' | 'upload'>(initialTab);
+
+  // Search & Category Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'slide' | 'uiux' | 'graphic'>('all');
+
+  // Preview Lightbox
   const [previewTemplate, setPreviewTemplate] = useState<TemplateDefinition | null>(null);
   const [previewSlideIdx, setPreviewSlideIdx] = useState(0);
 
+  // Marketplace Cloud Data & Loading
+  const [cloudTemplates, setCloudTemplates] = useState<MarketplaceItem[]>(MARKETPLACE_TEMPLATES_50);
+  const [isLoadingMarketplace, setIsLoadingMarketplace] = useState(false);
+  const [uploadName, setUploadName] = useState('');
+  const [uploadDesc, setUploadDesc] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Fetch from backend API if online
+  const loadMarketplaceFromApi = useCallback(async () => {
+    setIsLoadingMarketplace(true);
+    try {
+      const data = await listTemplates();
+      if (data && Array.isArray(data.templates) && data.templates.length > 0) {
+        // Merge with local fallback
+        const map = new Map<string, MarketplaceItem>();
+        MARKETPLACE_TEMPLATES_50.forEach(t => map.set(t.id, t));
+        data.templates.forEach((t: any) => {
+          const existing = map.get(t.id);
+          if (existing) {
+            map.set(t.id, { ...existing, downloads: t.downloads ?? existing.downloads });
+          } else {
+            map.set(t.id, {
+              id: t.id,
+              name: t.name,
+              category: t.category ?? 'slide',
+              description: t.description ?? '',
+              icon: 'Sparkles',
+              badge: 'Komunitas',
+              author: 'Komunitas DesignFlow',
+              downloads: t.downloads ?? 10,
+              slides: (t as any).slides ?? MARKETPLACE_TEMPLATES_50[0].slides,
+            });
+          }
+        });
+        setCloudTemplates(Array.from(map.values()));
+      }
+    } catch {
+      // Offline fallback: keep MARKETPLACE_TEMPLATES_50
+      setCloudTemplates(MARKETPLACE_TEMPLATES_50);
+    } finally {
+      setIsLoadingMarketplace(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMarketplaceFromApi();
+  }, [loadMarketplaceFromApi]);
+
   // Keyboard navigation for carousel preview lightbox
-  React.useEffect(() => {
+  useEffect(() => {
     if (!previewTemplate) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -43,21 +138,19 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [previewTemplate]);
 
-  const { confirm } = useDialog();
-  const { t } = useTranslation();
-
   const handleReplace = async (template: TemplateDefinition) => {
     if (currentSlideCount > 1) {
       const ok = await confirm({
-        title: t('dialog.replaceTemplateTitle'),
-        message: `Perhatian: Membuka template "${template.name}" akan menggantikan seluruh ${currentSlideCount} slide proyek saat ini. Lanjutkan?\n\n(Tip: Pilih "+ Tambah Slide" jika ingin menggabungkan tanpa menghapus pekerjaan lama).`,
-        confirmText: t('templates.useTemplate'),
-        cancelText: t('common.cancel'),
+        title: t('dialog.replaceTemplateTitle') || 'Ganti Seluruh Slide?',
+        message: `Perhatian: Membuka template "${template.name}" akan menggantikan seluruh ${currentSlideCount} slide proyek aktif saat ini. Lanjutkan?\n\n(Tip: Pilih tombol "+ Tambah" jika ingin menyisipkan slide template tanpa menghapus pekerjaan lama).`,
+        confirmText: t('templates.useTemplate') || 'Ganti & Buka Template',
+        cancelText: t('common.cancel') || 'Batal',
         variant: 'warning',
       });
       if (!ok) return;
     }
     onSelectTemplate(template);
+    showToast?.(`✨ Template "${template.name}" berhasil diterapkan!`);
     onClose();
   };
 
@@ -67,327 +160,448 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
     } else {
       onSelectTemplate(template);
     }
+    showToast?.(`➕ ${template.slides.length} slide berhasil ditambahkan ke akhir proyek!`);
     onClose();
   };
 
-  const filteredTemplates = TEMPLATES.filter(tpl => {
-    const matchesCategory = selectedCategory === 'all' || tpl.category === selectedCategory;
-    const matchesQuery =
-      tpl.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tpl.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tpl.badge.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesQuery;
-  });
+  // Upload Project to Marketplace
+  const handleUploadToMarketplace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentProject || !uploadName.trim()) return;
+
+    if (!isLoggedIn()) {
+      await dialogAlert({
+        title: 'Perlu Masuk Akun Cloud',
+        message: 'Silakan masuk atau daftarkan nama akun cloud Anda di menu Berkas → Cloud Sync untuk dapat membagikan template ke marketplace.',
+        variant: 'warning',
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      await uploadTemplate({
+        name: uploadName.trim(),
+        category: currentProject.mode,
+        description: uploadDesc.trim() || `${currentProject.slides.length} slide • Dibuat dengan DesignFlow Studio`,
+        title: currentProject.title,
+        mode: currentProject.mode,
+        slides: currentProject.slides,
+      });
+      showToast?.(`🎉 Template "${uploadName.trim()}" berhasil dipublikasikan ke marketplace komunitas!`);
+      setUploadName('');
+      setUploadDesc('');
+      setActiveTab('marketplace');
+      await loadMarketplaceFromApi();
+    } catch (err: any) {
+      await dialogAlert({
+        title: 'Gagal Membagikan Template',
+        message: err.message ?? 'Pastikan koneksi server backend berjalan normal.',
+        variant: 'danger',
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // Filter templates depending on tab & query
+  const sourceList = activeTab === 'studio' ? STUDIO_TEMPLATES_50 : cloudTemplates;
+
+  const filteredTemplates = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return sourceList.filter(tpl => {
+      const matchesCategory = selectedCategory === 'all' || tpl.category === selectedCategory;
+      const matchesQuery =
+        !q ||
+        tpl.name.toLowerCase().includes(q) ||
+        tpl.description.toLowerCase().includes(q) ||
+        tpl.badge.toLowerCase().includes(q) ||
+        ((tpl as MarketplaceItem).author && (tpl as MarketplaceItem).author!.toLowerCase().includes(q));
+      return matchesCategory && matchesQuery;
+    });
+  }, [sourceList, selectedCategory, searchQuery]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 md:p-8 select-none">
-      <div className="w-full max-w-4xl max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-950/40 shrink-0">
+    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-8 select-none animate-in fade-in duration-150">
+      <div className="w-full max-w-5xl max-h-[calc(100vh-2.5rem)] sm:max-h-[calc(100vh-4rem)] my-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+        
+        {/* MODAL HEADER: Title, Tab Switcher & Close */}
+        <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950/60 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shadow-sm border border-indigo-500/20">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-100">{t('templates.title')}</h3>
-              <p className="text-xs text-slate-400">{t('templates.subtitle')}</p>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                  Pusat Template Desain
+                </h3>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                  100+ Template
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Koleksi template presentasi, UI wireframe, dan grafis siap pakai berkualitas tinggi
+              </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
-        {/* Filter Bar & Search */}
-        <div className="px-6 py-3 border-b border-slate-800/80 bg-slate-950/20 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1">
-            {[
-              { id: 'all', label: t('templates.allTemplates') },
-              { id: 'slide', label: t('templates.presentation') },
-              { id: 'uiux', label: t('templates.wireframe') },
-              { id: 'graphic', label: t('templates.graphic') },
-            ].map(cat => (
+          <div className="flex items-center gap-2 self-end sm:self-center">
+            {/* Primary Navigation Tabs */}
+            <div className="flex items-center p-1 rounded-xl bg-slate-200/80 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs font-bold">
               <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id as any)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                  selectedCategory === cat.id
-                    ? 'bg-indigo-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
+                type="button"
+                onClick={() => setActiveTab('studio')}
+                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
+                  activeTab === 'studio'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
-                {cat.label}
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Studio Bawaan (50)</span>
               </button>
-            ))}
-          </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-slate-400 hidden sm:inline">
-              {filteredTemplates.length} template
-            </span>
-            <div className="relative w-64">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                placeholder={t('templates.searchPlaceholder')}
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-7 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500 font-medium"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  title="Hapus pencarian"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setActiveTab('marketplace')}
+                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
+                  activeTab === 'marketplace'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>Marketplace Komunitas ({cloudTemplates.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('upload')}
+                className={`px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-all ${
+                  activeTab === 'upload'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+                title="Bagikan template aktif Anda ke komunitas"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Bagikan</span>
+              </button>
             </div>
+
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-xl transition-colors cursor-pointer"
+              title="Tutup Modal"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
         </div>
 
-        {/* Template Cards Grid */}
-        <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 min-h-0 overflow-y-auto">
-          {filteredTemplates.length === 0 ? (
-            <div className="col-span-3 py-12 text-center text-slate-500 text-xs">
-              Tidak ada template yang cocok dengan pencarian "{searchQuery}".
-            </div>
-          ) : (
-            filteredTemplates.map(template => (
-              <div
-                key={template.id}
-                className="group p-5 bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-indigo-500/80 rounded-2xl flex flex-col justify-between transition-all shadow-lg hover:shadow-indigo-500/10"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      {template.category === 'slide' ? (
-                        <Presentation className="w-5 h-5" />
-                      ) : template.category === 'uiux' ? (
-                        <Smartphone className="w-5 h-5" />
-                      ) : (
-                        <Instagram className="w-5 h-5" />
-                      )}
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/20 text-indigo-300">
-                      {template.badge}
-                    </span>
-                  </div>
+        {/* TAB 1 & 2: BROWSE TEMPLATES (Studio & Marketplace) */}
+        {activeTab !== 'upload' && (
+          <>
+            {/* Filter Pills & Live Search Bar */}
+            <div className="px-4 sm:px-6 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/30 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+                {[
+                  { id: 'all', label: 'Semua Kategori' },
+                  { id: 'slide', label: 'Presentasi / Slide' },
+                  { id: 'uiux', label: 'UI/UX Wireframe' },
+                  { id: 'graphic', label: 'Grafis & Media' },
+                ].map(cat => (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat.id as any)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                      selectedCategory === cat.id
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700/80'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
 
-                  <h4 className="text-sm font-bold text-slate-100 mb-1 group-hover:text-indigo-300 transition-colors">
-                    {template.name}
-                  </h4>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    {template.description}
-                  </p>
-
-                  {/* Theme Palette Swatches */}
-                  <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-800/50">
-                    <span className="text-[10px] text-slate-500 font-medium mr-1">Palet:</span>
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border border-slate-700 shadow-sm shrink-0"
-                      style={{ backgroundColor: template.slides[0]?.background || '#090d16' }}
-                      title={`Latar Belakang: ${template.slides[0]?.background}`}
-                    />
-                    {Array.from(
-                      new Set(
-                        template.slides[0]?.elements
-                          .map(e => e.fill || e.color)
-                          .filter(c => c && c.startsWith('#') && c !== template.slides[0]?.background)
-                      )
-                    )
-                      .slice(0, 3)
-                      .map((color, i) => (
-                        <span
-                          key={i}
-                          className="w-3.5 h-3.5 rounded-full border border-slate-700 shadow-sm shrink-0"
-                          style={{ backgroundColor: color }}
-                          title={`Aksen Warna: ${color}`}
-                        />
-                      ))}
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-slate-400 font-medium shrink-0">
-                      {template.slides.length} Slide
-                    </span>
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden lg:inline">
+                  Menampilkan {filteredTemplates.length} dari {sourceList.length} template
+                </span>
+                <div className="relative flex-1 sm:w-72">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Cari nama, topik, badge, atau pembuat..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-indigo-500 font-medium transition-colors"
+                  />
+                  {searchQuery && (
                     <button
-                      type="button"
-                      onClick={() => {
-                        setPreviewTemplate(template);
-                        setPreviewSlideIdx(0);
-                      }}
-                      className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center gap-1 border border-slate-700 transition-colors"
-                      title="Pratinjau visual seluruh slide template ini"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs"
                     >
-                      <Eye className="w-3 h-3 text-indigo-400" />
-                      <span>Pratinjau</span>
+                      ✕
                     </button>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {onAppendTemplate && (
-                      <button
-                        type="button"
-                        onClick={() => handleAppend(template)}
-                        title="Tambahkan slide template ini ke akhir proyek tanpa menghapus slide lama"
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 hover:text-white border border-slate-700 hover:border-indigo-500 text-[11px] font-semibold flex items-center gap-1 transition-all"
-                      >
-                        <Plus className="w-3 h-3" />
-                        Tambah
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleReplace(template)}
-                      title="Buka template ini sebagai proyek baru"
-                      className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold flex items-center gap-1 transition-all shadow-sm"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      Ganti
-                    </button>
-                  </div>
+                  )}
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            </div>
 
-        {/* Slide Carousel Preview Lightbox */}
+            {/* Template Card Grid */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {filteredTemplates.length === 0 ? (
+                <div className="col-span-full py-16 text-center text-slate-400 dark:text-slate-500">
+                  <Sparkles className="w-10 h-10 mx-auto mb-3 opacity-40 text-indigo-400" />
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    Tidak ada template yang cocok dengan "{searchQuery}"
+                  </p>
+                  <p className="text-xs mt-1">Coba gunakan kata kunci lain atau pilih tab "Semua Kategori".</p>
+                  <button
+                    onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
+                    className="mt-4 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500 transition-colors"
+                  >
+                    Reset Filter
+                  </button>
+                </div>
+              ) : (
+                filteredTemplates.map(template => {
+                  const mktItem = template as MarketplaceItem;
+                  return (
+                    <div
+                      key={template.id}
+                      className="group bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/60 rounded-2xl p-4 flex flex-col justify-between hover:shadow-xl dark:hover:shadow-indigo-500/5 transition-all duration-200"
+                    >
+                      <div>
+                        {/* Interactive Artboard Mini Preview */}
+                        <div
+                          onClick={() => {
+                            setPreviewTemplate(template);
+                            setPreviewSlideIdx(0);
+                          }}
+                          className="w-full aspect-video rounded-xl bg-slate-900 overflow-hidden relative border border-slate-200/80 dark:border-slate-800/80 group-hover:border-indigo-500/40 shadow-inner cursor-pointer"
+                        >
+                          {template.slides[0] && (
+                            <div className="absolute inset-0 pointer-events-none origin-top-left overflow-hidden">
+                              <div
+                                style={{
+                                  width: template.slides[0].width || 1920,
+                                  height: template.slides[0].height || 1080,
+                                  transform: `scale(${280 / (template.slides[0].width || 1920)})`,
+                                  transformOrigin: '0 0',
+                                  backgroundColor: template.slides[0].background || '#090d16',
+                                }}
+                                className="relative select-none"
+                              >
+                                {template.slides[0].elements.map(el => (
+                                  <ElementRenderer key={el.id} element={el} isSelected={false} />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Hover Overlay with Preview Icon */}
+                          <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 backdrop-blur-[2px]">
+                            <span className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-lg flex items-center gap-1.5">
+                              <Eye className="w-3.5 h-3.5" />
+                              Pratinjau Slide
+                            </span>
+                          </div>
+
+                          {/* Badge Corner */}
+                          <div className="absolute top-2 left-2 z-10">
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-950/80 text-indigo-300 border border-indigo-400/30 backdrop-blur-sm shadow">
+                              {template.badge}
+                            </span>
+                          </div>
+
+                          <div className="absolute top-2 right-2 z-10">
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-950/80 text-slate-300 border border-slate-700/60 backdrop-blur-sm">
+                              {template.slides.length} Slide
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Title & Metadata */}
+                        <div className="mt-3.5">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">
+                            {template.name}
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                            {template.description}
+                          </p>
+                        </div>
+
+                        {/* Author & Downloads (If marketplace) */}
+                        {mktItem.author && (
+                          <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 font-medium border-t border-slate-100 dark:border-slate-900 pt-2">
+                            <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400 truncate max-w-[150px]">
+                              <User className="w-3 h-3 text-indigo-400" />
+                              {mktItem.author}
+                            </span>
+                            <span className="flex items-center gap-1 font-mono text-emerald-600 dark:text-emerald-400">
+                              <Download className="w-3 h-3" />
+                              {(mktItem.downloads ?? 100).toLocaleString()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card Bottom Action Buttons */}
+                      <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPreviewTemplate(template);
+                            setPreviewSlideIdx(0);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                          <span>Detail</span>
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          {onAppendTemplate && (
+                            <button
+                              type="button"
+                              onClick={() => handleAppend(template)}
+                              title="Sisipkan slide template ini ke akhir proyek tanpa menghapus slide lama"
+                              className="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              Tambah
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleReplace(template)}
+                            title="Terapkan template ini ke proyek"
+                            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            Gunakan
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
+
+        {/* TAB 3: SHARE / UPLOAD TEMPLATE TO MARKETPLACE */}
+        {activeTab === 'upload' && (
+          <div className="flex-1 overflow-y-auto p-6 max-w-2xl mx-auto w-full">
+            <div className="text-center mb-6">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3 border border-indigo-500/20">
+                <Share2 className="w-6 h-6" />
+              </div>
+              <h4 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                Bagikan Karya Anda ke Marketplace Komunitas
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Karya template Anda akan dapat diakses, dipelajari, dan digunakan oleh seluruh pengguna DesignFlow di seluruh dunia.
+              </p>
+            </div>
+
+            <form onSubmit={handleUploadToMarketplace} className="space-y-4 bg-slate-50 dark:bg-slate-950/60 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+              <div>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  Nama Template
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Misal: Pitch Deck Startup AI 2026, Minimalist Portfolio..."
+                  value={uploadName}
+                  onChange={e => setUploadName(e.target.value)}
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  Deskripsi Singkat
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Jelaskan tujuan template, isi slide, dan untuk siapa template ini cocok..."
+                  value={uploadDesc}
+                  onChange={e => setUploadDesc(e.target.value)}
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              {currentProject && (
+                <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/40 text-xs text-indigo-900 dark:text-indigo-300 flex items-center justify-between">
+                  <span>Proyek Aktif Terhubung:</span>
+                  <span className="font-bold">{currentProject.title} ({currentProject.slides.length} Slide)</span>
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('studio')}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Kembali
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUploading || !uploadName.trim()}
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 shadow transition-all cursor-pointer"
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Mengunggah...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4" />
+                      <span>Publikasikan Template</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* FULLSCREEN CAROUSEL PREVIEW LIGHTBOX */}
         {previewTemplate && (() => {
           const activePreviewSlide = previewTemplate.slides[previewSlideIdx] || previewTemplate.slides[0];
           const slideW = activePreviewSlide.width || 1920;
           const slideH = activePreviewSlide.height || 1080;
-          // Scale to fit within preview viewport
-          const pScale = Math.min(680 / slideW, 360 / slideH);
+          const pScale = Math.min(840 / slideW, 460 / slideH);
 
           return (
-            <div className="fixed inset-0 z-60 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 select-none animate-in fade-in duration-150">
-              <div className="w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-                {/* Preview Header */}
-                <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+            <div className="fixed inset-0 z-60 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 select-none animate-in fade-in duration-150">
+              <div className="w-full max-w-5xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+                
+                {/* Lightbox Header */}
+                <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/70">
                   <div className="flex items-center gap-2.5">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30">
                       {previewTemplate.badge}
                     </span>
-                    <h3 className="text-sm font-bold text-slate-100">{previewTemplate.name}</h3>
-                    <span className="text-xs text-slate-400 font-mono">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+                      {previewTemplate.name}
+                    </h3>
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                       (Slide {previewSlideIdx + 1} dari {previewTemplate.slides.length})
                     </span>
                   </div>
-                  <button
-                    onClick={() => setPreviewTemplate(null)}
-                    className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
 
-                {/* Main Visual Slide Artboard View */}
-                <div className="flex-1 bg-slate-950/80 flex items-center justify-center p-6 relative overflow-hidden min-h-[380px]">
-                  {/* Prev Slide Arrow */}
-                  {previewTemplate.slides.length > 1 && (
-                    <button
-                      type="button"
-                      disabled={previewSlideIdx === 0}
-                      onClick={() => setPreviewSlideIdx(prev => Math.max(0, prev - 1))}
-                      className="absolute left-4 z-20 p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 disabled:opacity-20 text-slate-300 hover:text-white border border-slate-700 shadow-xl transition-all"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                  )}
-
-                  {/* Rendered Slide Frame */}
-                  <div
-                    className="rounded-lg shadow-2xl border border-slate-800/80 overflow-hidden relative transition-all"
-                    style={{
-                      width: `${slideW * pScale}px`,
-                      height: `${slideH * pScale}px`,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: `${slideW}px`,
-                        height: `${slideH}px`,
-                        background: getSlideBackground(activePreviewSlide),
-                        transform: `scale(${pScale})`,
-                        transformOrigin: 'top left',
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      {activePreviewSlide.elements.map(el => (
-                        <div
-                          key={el.id}
-                          className="absolute"
-                          style={{
-                            left: `${el.x}px`,
-                            top: `${el.y}px`,
-                            width: `${el.width}px`,
-                            height: `${el.height}px`,
-                            zIndex: el.zIndex,
-                            opacity: el.opacity ?? 1,
-                            visibility: el.hidden ? 'hidden' : 'visible',
-                          }}
-                        >
-                          <ElementRenderer
-                            element={el}
-                            isSelected={false}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Next Slide Arrow */}
-                  {previewTemplate.slides.length > 1 && (
-                    <button
-                      type="button"
-                      disabled={previewSlideIdx === previewTemplate.slides.length - 1}
-                      onClick={() => setPreviewSlideIdx(prev => Math.min(previewTemplate.slides.length - 1, prev + 1))}
-                      className="absolute right-4 z-20 p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 disabled:opacity-20 text-slate-300 hover:text-white border border-slate-700 shadow-xl transition-all"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Bottom Thumbnail Strip & Actions */}
-                <div className="p-3.5 border-t border-slate-800 bg-slate-950 flex flex-wrap items-center justify-between gap-3">
-                  {/* Thumbnails Navigation */}
-                  <div className="flex items-center gap-2 overflow-x-auto max-w-[450px] py-1">
-                    {previewTemplate.slides.map((s, idx) => (
-                      <button
-                        key={s.id || idx}
-                        onClick={() => setPreviewSlideIdx(idx)}
-                        className={`h-11 px-2 rounded-lg border text-left flex items-center gap-1.5 transition-all shrink-0 ${
-                          previewSlideIdx === idx
-                            ? 'bg-indigo-600/30 border-indigo-500 text-white font-bold ring-2 ring-indigo-500/20'
-                            : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400'
-                        }`}
-                      >
-                        <span className="text-[10px] font-mono">#{idx + 1}</span>
-                        <span className="text-[11px] truncate max-w-[90px]">{s.title || `Slide ${idx + 1}`}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Actions */}
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewTemplate(null)}
-                      className="px-3 py-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium transition-colors"
-                    >
-                      Tutup
-                    </button>
                     {onAppendTemplate && (
                       <button
                         type="button"
@@ -395,29 +609,110 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                           handleAppend(previewTemplate);
                           setPreviewTemplate(null);
                         }}
-                        className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 hover:text-white border border-slate-700 hover:border-indigo-500 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm"
+                        className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Tambah ke Proyek</span>
                       </button>
                     )}
+
                     <button
                       type="button"
                       onClick={() => {
                         handleReplace(previewTemplate);
                         setPreviewTemplate(null);
                       }}
-                      className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-indigo-600/30 transition-all active:scale-95"
+                      className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Ganti Seluruh Proyek</span>
+                      <span>Gunakan Template Ini</span>
+                    </button>
+
+                    <button
+                      onClick={() => setPreviewTemplate(null)}
+                      className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-xl transition-colors cursor-pointer"
+                      title="Tutup Pratinjau (Esc)"
+                    >
+                      <X className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
+
+                {/* Lightbox Visual Canvas View */}
+                <div className="flex-1 bg-slate-900/90 flex items-center justify-center p-6 relative overflow-hidden min-h-[420px]">
+                  {/* Left / Right Navigation Chevrons */}
+                  {previewTemplate.slides.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={previewSlideIdx === 0}
+                        onClick={() => setPreviewSlideIdx(prev => Math.max(0, prev - 1))}
+                        className="absolute left-4 z-20 p-2.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 disabled:opacity-20 text-white border border-slate-700 shadow-xl transition-all cursor-pointer"
+                        title="Slide Sebelumnya (←)"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={previewSlideIdx === previewTemplate.slides.length - 1}
+                        onClick={() => setPreviewSlideIdx(prev => Math.min(previewTemplate.slides.length - 1, prev + 1))}
+                        className="absolute right-4 z-20 p-2.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 disabled:opacity-20 text-white border border-slate-700 shadow-xl transition-all cursor-pointer"
+                        title="Slide Selanjutnya (→)"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
+                    </>
+                  )}
+
+                  {/* Rendered Slide Artboard Container */}
+                  <div
+                    style={{
+                      width: slideW * pScale,
+                      height: slideH * pScale,
+                    }}
+                    className="relative shadow-2xl rounded-sm overflow-hidden select-none border border-slate-700/50"
+                  >
+                    <div
+                      style={{
+                        width: slideW,
+                        height: slideH,
+                        transform: `scale(${pScale})`,
+                        transformOrigin: '0 0',
+                        backgroundColor: activePreviewSlide.background || '#090d16',
+                      }}
+                      className="relative overflow-hidden"
+                    >
+                      {activePreviewSlide.elements.map(el => (
+                        <ElementRenderer key={el.id} element={el} isSelected={false} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Lightbox Footer Thumbnail Strip */}
+                {previewTemplate.slides.length > 1 && (
+                  <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 flex items-center justify-center gap-3 overflow-x-auto">
+                    {previewTemplate.slides.map((s, idx) => (
+                      <button
+                        key={s.id}
+                        onClick={() => setPreviewSlideIdx(idx)}
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                          previewSlideIdx === idx
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-md scale-105'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+                        }`}
+                      >
+                        <span>Slide {idx + 1}</span>
+                        <span className="text-[10px] opacity-75 font-normal truncate max-w-[120px]">{s.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           );
         })()}
+
       </div>
     </div>
   );

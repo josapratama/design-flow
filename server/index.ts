@@ -1,6 +1,14 @@
 import { registerUser, verifyToken } from "./auth";
 import { handleProjects } from "./routes/projects";
 import { handleTemplates } from "./routes/templates";
+import { seedMarketplace } from "./seedMarketplace";
+
+// Auto-seed 50 Community Marketplace Templates if needed
+try {
+  seedMarketplace();
+} catch (e) {
+  console.warn("Marketplace seed notice:", e);
+}
 
 const PORT = Number(process.env.PORT ?? 4000);
 

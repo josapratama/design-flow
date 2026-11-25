@@ -197,8 +197,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {isFileMenuOpen && (
-            <div className="absolute top-full left-0 mt-1.5 w-60 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl">
-              <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800/80 mb-1">
+            <div className="absolute top-full left-0 mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl">
+              <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800/80 mb-1">
                 Kelola Dokumen
               </div>
               <button
@@ -206,9 +206,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   fileInputRef.current?.click();
                   setIsFileMenuOpen(false);
                 }}
-                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <FolderOpen className="w-3.5 h-3.5 text-indigo-400" />
+                <FolderOpen className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                 <span>{t("navbar.openProject")}</span>
               </button>
               <button
@@ -216,12 +216,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onSaveProject();
                   setIsFileMenuOpen(false);
                 }}
-                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Save className="w-3.5 h-3.5 text-cyan-400" />
+                <Save className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
                 <div className="flex-1 flex items-center justify-between">
                   <span>{t("navbar.saveProject")}</span>
-                  <kbd className="text-[10px] text-slate-500 font-mono">
+                  <kbd className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                     Ctrl+S
                   </kbd>
                 </div>
@@ -234,12 +234,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setIsFileMenuOpen(false);
                     onOpenVersionHistory();
                   }}
-                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  <History className="w-3.5 h-3.5 text-indigo-400" />
+                  <History className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                   <div className="flex-1 flex items-center justify-between">
                     <span>Riwayat Versi</span>
-                    <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                    <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                       Snapshots
                     </span>
                   </div>
@@ -253,30 +253,31 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setIsFileMenuOpen(false);
                     onOpenCloudSync();
                   }}
-                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  <span className="w-3.5 h-3.5 text-cyan-400 flex items-center justify-center">
+                  <span className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400 flex items-center justify-center">
                     ☁️
                   </span>
                   <span>Cloud Sync</span>
                 </button>
               )}
 
-              {/* Template Marketplace */}
-              {onOpenMarketplace && (
-                <button
-                  onClick={() => {
-                    setIsFileMenuOpen(false);
-                    onOpenMarketplace();
-                  }}
-                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 transition-colors"
-                >
-                  <span className="w-3.5 h-3.5 text-violet-400 flex items-center justify-center">
-                    ✨
-                  </span>
-                  <span>Marketplace Template</span>
-                </button>
-              )}
+              {/* Pusat Template Desain (Unified Template Hub) */}
+              <button
+                onClick={() => {
+                  setIsFileMenuOpen(false);
+                  onOpenTemplates();
+                }}
+                className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                  <span>Pusat Template Desain</span>
+                </div>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
+                  100+
+                </span>
+              </button>
 
               {onResetProject && (
                 <button

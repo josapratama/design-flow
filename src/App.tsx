@@ -33,7 +33,6 @@ import {
 import { Layers, Sliders, X } from "lucide-react";
 import confetti from "canvas-confetti";
 import { CloudSyncModal } from "./components/CloudSyncModal";
-import { TemplateMarketplaceModal } from "./components/TemplateMarketplaceModal";
 import { applyAutoLayout, AutoLayoutConfig } from "./utils/autoLayout";
 import { useCollaboration } from "./hooks/useCollaboration";
 import { CollabCursors } from "./components/CollabCursors";
@@ -115,7 +114,7 @@ export default function App() {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
   const [isCloudSyncOpen, setIsCloudSyncOpen] = useState(false);
-  const [isMarketplaceOpen, setIsMarketplaceOpen] = useState(false);
+  const [templateHubTab, setTemplateHubTab] = useState<'studio' | 'marketplace'>('studio');
   const [showSafeMargin, setShowSafeMargin] = useState(false);
 
   // Collaboration — connect to the active project's collab room.
@@ -773,7 +772,10 @@ export default function App() {
         onOpenStats={() => setIsStatsOpen(true)}
         onOpenVersionHistory={() => setIsVersionHistoryOpen(true)}
         onOpenCloudSync={() => setIsCloudSyncOpen(true)}
-        onOpenMarketplace={() => setIsMarketplaceOpen(true)}
+        onOpenMarketplace={() => {
+          setTemplateHubTab('marketplace');
+          setIsTemplatesOpen(true);
+        }}
         onResetProject={resetProjectToDefault}
         onSaveProject={saveProjectToFile}
         onLoadProject={loadProjectData}
@@ -1190,10 +1192,16 @@ export default function App() {
 
       {isTemplatesOpen && (
         <TemplatesModal
+          initialTab={templateHubTab}
           onSelectTemplate={loadTemplate}
           onAppendTemplate={appendTemplateSlides}
           currentSlideCount={project.slides.length}
-          onClose={() => setIsTemplatesOpen(false)}
+          currentProject={project}
+          showToast={(msg) => setBridgeNotice(msg)}
+          onClose={() => {
+            setIsTemplatesOpen(false);
+            setTemplateHubTab('studio');
+          }}
         />
       )}
 
@@ -1282,25 +1290,6 @@ export default function App() {
           currentProject={project}
           onLoadProject={loadProjectData}
           onCloudProjectIdChange={setCloudProjectId}
-          showToast={(msg) => setBridgeNotice(msg)}
-        />
-      )}
-
-      {/* Template Marketplace Modal */}
-      {isMarketplaceOpen && (
-        <TemplateMarketplaceModal
-          isOpen={isMarketplaceOpen}
-          onClose={() => setIsMarketplaceOpen(false)}
-          currentProject={project}
-          onUseTemplate={(slides, mode) => {
-            setProject((prev) => ({
-              ...prev,
-              mode,
-              slides,
-              activeSlideId: slides[0]?.id ?? prev.activeSlideId,
-              selectedElementIds: [],
-            }));
-          }}
           showToast={(msg) => setBridgeNotice(msg)}
         />
       )}

@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 
 const db = new Database("server/designflow.db", { create: true });
+db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (

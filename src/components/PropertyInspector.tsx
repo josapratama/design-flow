@@ -143,7 +143,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
       ].slice(0, 8);
       try {
         localStorage.setItem("designflow_recent_colors", JSON.stringify(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -511,22 +511,20 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
         <button
           type="button"
           onClick={() => setInspectorTab("design")}
-          className={`py-1.5 text-xs font-bold rounded-lg border transition-all text-center ${
-            inspectorTab === "design"
-              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/40"
-          }`}
+          className={`py-1.5 text-xs font-bold rounded-lg border transition-all text-center ${inspectorTab === "design"
+            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+            : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/40"
+            }`}
         >
           {t("inspector.designAndStyle") || "Desain & Gaya"}
         </button>
         <button
           type="button"
           onClick={() => setInspectorTab("layout")}
-          className={`py-1.5 text-xs font-bold rounded-lg border transition-all text-center ${
-            inspectorTab === "layout"
-              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/40"
-          }`}
+          className={`py-1.5 text-xs font-bold rounded-lg border transition-all text-center ${inspectorTab === "layout"
+            ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+            : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/40"
+            }`}
         >
           {t("inspector.layoutAndActions") || "Tata Letak & Aksi"}
         </button>
