@@ -5,6 +5,7 @@ import { TransformHandles } from "./TransformHandles";
 import { SpacingIndicators } from "./SpacingIndicators";
 import { getSlideBackground } from "../utils/slideStyle";
 import { getFontFamilyStyle } from "../utils/fontLoader";
+import { InlineTextEditor } from "./InlineTextEditor";
 
 interface ArtboardRendererProps {
   slide: Slide;
@@ -162,9 +163,7 @@ export const ArtboardRenderer = forwardRef<
               "text",
               "quote",
               "button",
-              "card",
               "badge-shape",
-              "metric-card",
             ].includes(element.type);
 
             return (
@@ -213,52 +212,16 @@ export const ArtboardRenderer = forwardRef<
                   }
                 }}
               >
-                {/* Inline WYSIWYG Text Editor on Double-Click */}
+                {/* Seamless WYSIWYG Inline Text Editor on Double-Click */}
                 {isEditing ? (
-                  <textarea
-                    autoFocus
-                    spellCheck
-                    defaultValue={element.content || ""}
-                    onBlur={(e) => {
-                      onUpdateElement(element.id, { content: e.target.value });
+                  <InlineTextEditor
+                    element={element}
+                    onSave={(newContent) => {
+                      onUpdateElement(element.id, { content: newContent });
                       setEditingElementId(null);
                     }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        setEditingElementId(null);
-                      }
-                      if (
-                        e.key === "Enter" &&
-                        !e.shiftKey &&
-                        element.type !== "text"
-                      ) {
-                        e.preventDefault();
-                        onUpdateElement(element.id, {
-                          content: e.currentTarget.value,
-                        });
-                        setEditingElementId(null);
-                      }
-                    }}
-                    className="w-full h-full bg-slate-900/90 border-2 border-indigo-400 rounded p-1 outline-none resize-none shadow-2xl font-inherit"
-                    style={{
-                      fontFamily: getFontFamilyStyle(element.fontFamily),
-                      color: element.color || "#ffffff",
-                      fontSize: `${element.fontSize || 24}px`,
-                      fontWeight:
-                        element.fontWeight === "extrabold"
-                          ? 800
-                          : element.fontWeight === "bold"
-                            ? 700
-                            : element.fontWeight === "semibold"
-                              ? 600
-                              : 400,
-                      textAlign: element.textAlign || "left",
-                      textTransform: element.textTransform || undefined,
-                      letterSpacing:
-                        element.letterSpacing !== undefined
-                          ? `${element.letterSpacing}px`
-                          : undefined,
-                      lineHeight: 1.25,
+                    onCancel={() => {
+                      setEditingElementId(null);
                     }}
                   />
                 ) : (

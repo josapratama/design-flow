@@ -137,19 +137,33 @@ html.light [class*="bg-slate-800"].text-white:not([class*="from-"]):not([class*=
   color: #0f172a !important;
 }
 
-/* Input Fields in Light Mode */
-html.light input:not([type="checkbox"]):not([type="radio"]):not(.df-presenter-dark *),
-html.light select:not(.df-presenter-dark *),
-html.light textarea:not(.df-presenter-dark *) {
+/* Input Fields in Light Mode (Excluding Canvas Inline Editor & Presenter Dark) */
+html.light input:not([type="checkbox"]):not([type="radio"]):not(.df-presenter-dark *):not(.df-canvas-inline-editor),
+html.light select:not(.df-presenter-dark *):not(.df-canvas-inline-editor),
+html.light textarea:not(.df-presenter-dark *):not(.df-canvas-inline-editor) {
   background-color: #ffffff;
   border-color: #cbd5e1;
   color: #0f172a;
 }
-html.light input:focus:not(.df-presenter-dark *),
-html.light select:focus:not(.df-presenter-dark *),
-html.light textarea:focus:not(.df-presenter-dark *) {
+html.light input:focus:not(.df-presenter-dark *):not(.df-canvas-inline-editor),
+html.light select:focus:not(.df-presenter-dark *):not(.df-canvas-inline-editor),
+html.light textarea:focus:not(.df-presenter-dark *):not(.df-canvas-inline-editor) {
   border-color: #6366f1;
   background-color: #ffffff;
+}
+
+/* Canvas Inline WYSIWYG Text Editor: Pure seamless text editing with natural blinking caret */
+.df-canvas-inline-editor,
+.df-canvas-inline-editor:focus,
+html.light .df-canvas-inline-editor,
+html.light .df-canvas-inline-editor:focus {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
 }
 
 /* Light Scrollbar */

@@ -347,7 +347,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
+        e.target instanceof HTMLTextAreaElement ||
+        (e.target as HTMLElement)?.isContentEditable
       )
         return;
       if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === "c") {

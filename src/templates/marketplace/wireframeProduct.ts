@@ -54,31 +54,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_d_s4', PALETTES.midnightPurple, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_d_s5', PALETTES.midnightPurple, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_d_s6', PALETTES.midnightPurple, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_d_s7', PALETTES.midnightPurple, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -208,31 +208,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_m_s4', PALETTES.cyberDark, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_m_s5', PALETTES.cyberDark, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_m_s6', PALETTES.cyberDark, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_m_s7', PALETTES.cyberDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -310,31 +310,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_e_s4', PALETTES.neoBrutalist, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_e_s5', PALETTES.neoBrutalist, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_e_s6', PALETTES.neoBrutalist, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_e_s7', PALETTES.neoBrutalist, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -397,31 +397,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_s_s4', PALETTES.cyberDark, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_s_s5', PALETTES.cyberDark, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_s_s6', PALETTES.cyberDark, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_s_s7', PALETTES.cyberDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -534,31 +534,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_p_s4', PALETTES.cleanMinimalDark, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_p_s5', PALETTES.cleanMinimalDark, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_p_s6', PALETTES.cleanMinimalDark, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_p_s7', PALETTES.cleanMinimalDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -653,31 +653,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_5_s4', PALETTES.editorialLight, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_5_s5', PALETTES.editorialLight, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_5_s6', PALETTES.editorialLight, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_5_s7', PALETTES.editorialLight, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -790,31 +790,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_w_s4', PALETTES.cleanMinimalDark, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_w_s5', PALETTES.cleanMinimalDark, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_w_s6', PALETTES.cleanMinimalDark, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_w_s7', PALETTES.cleanMinimalDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -892,31 +892,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_m_s4', PALETTES.cyberDark, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_m_s5', PALETTES.cyberDark, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_m_s6', PALETTES.cyberDark, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_m_s7', PALETTES.cyberDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -1011,31 +1011,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_u_s4', PALETTES.midnightPurple, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_u_s5', PALETTES.midnightPurple, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_u_s6', PALETTES.midnightPurple, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_u_s7', PALETTES.midnightPurple, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',
@@ -1098,31 +1098,31 @@ export const WIREFRAME_PRODUCT_TEMPLATES: MarketplaceItem[] = [
         ],
       }),
       createSolutionSlide('mkt_wire_p_s4', PALETTES.cleanMinimalDark, {
-      title: 'Pilar Solusi & Keunggulan Inovasi',
-      leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
-      pillars: [
-        { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
-        { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
-        { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
-      ],
-    }),
+        title: 'Pilar Solusi & Keunggulan Inovasi',
+        leadText: 'Arsitektur modern yang menghadirkan kepraktisan dan kecepatan',
+        pillars: [
+          { tag: 'Pilar 1', title: 'Otomasi Terintegrasi', desc: 'Menghilangkan tugas repetitif dengan otomatisasi alur kerja cerdas.', highlight: '100% Cepat' },
+          { tag: 'Pilar 2', title: 'Antarmuka Intuitif', desc: 'Desain bersih dan modern yang nyaman digunakan oleh siapa saja.', highlight: 'Mudah Dipakai' },
+          { tag: 'Pilar 3', title: 'Keandalan Skalabilitas', desc: 'Sistem siap berkembang mengikuti lonjakan kebutuhan pengguna.', highlight: 'Skalabilitas Tinggi' },
+        ],
+      }),
       createPipelineSlide('mkt_wire_p_s5', PALETTES.cleanMinimalDark, {
-      title: 'Alur Proses & Arsitektur Kerja',
-      steps: [
-        { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
-        { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
-        { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
-        { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
-      ],
-    }),
+        title: 'Alur Proses & Arsitektur Kerja',
+        steps: [
+          { step: '1', title: 'Inisiasi & Masukan', desc: 'Pengumpulan data awal dari pengguna secara terstruktur.', techBadge: 'Input Layer' },
+          { step: '2', title: 'Pemrosesan Cerdas', desc: 'Eksekusi alur kerja menggunakan logika algoritma mutakhir.', techBadge: 'Core Engine' },
+          { step: '3', title: 'Validasi & Verifikasi', desc: 'Pengecekan kualitas untuk memastikan hasil akurat tanpa cacat.', techBadge: 'Quality Check' },
+          { step: '4', title: 'Penyampaian Nilai', desc: 'Menghasilkan luaran nyata yang langsung dirasakan manfaatnya.', techBadge: 'Delivery' },
+        ],
+      }),
       createMetricsSlide('mkt_wire_p_s6', PALETTES.cleanMinimalDark, {
-      title: 'Pencapaian Kunci & Metrik Kinerja',
-      metrics: [
-        { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
-        { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
-        { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
-      ],
-    }),
+        title: 'Pencapaian Kunci & Metrik Kinerja',
+        metrics: [
+          { value: '3.8x', label: 'Peningkatan Kecepatan', trend: '+280% Efisiensi', desc: 'Mempersingkat waktu tunggu proses dari hari ke menit.' },
+          { value: '99.2%', label: 'Tingkat Kepuasan Pengguna', trend: 'Sangat Puas', desc: 'Berdasarkan umpan balik langsung dari ratusan pengguna aktif.' },
+          { value: '-45%', label: 'Penghematan Biaya', trend: 'Investasi Efisien', desc: 'Menekan pemborosan modal operasional secara konsisten.' },
+        ],
+      }),
       createComparisonSlide('mkt_wire_p_s7', PALETTES.cleanMinimalDark, {
         title: 'Perbandingan: Metode Lama vs Pendekatan Baru',
         leftTitle: 'Pendekatan Tradisional',

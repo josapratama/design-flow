@@ -4,7 +4,8 @@ import { TemplateDefinition } from './decks/types';
 export interface Palette {
   bg: string;
   cardBg: string;
-  cardBorder?: string;
+  cardStroke?: string;
+  cardStrokeWidth?: number;
   text: string;
   subtext: string;
   primary: string;
@@ -18,7 +19,8 @@ export const PALETTES: Record<string, Palette> = {
   cyberDark: {
     bg: '#0b0f19',
     cardBg: '#131b2e',
-    cardBorder: '1px solid #1e293b',
+    cardStroke: '#1e293b',
+    cardStrokeWidth: 1,
     text: '#f8fafc',
     subtext: '#94a3b8',
     primary: '#38bdf8',
@@ -30,7 +32,8 @@ export const PALETTES: Record<string, Palette> = {
   midnightPurple: {
     bg: '#090514',
     cardBg: '#130924',
-    cardBorder: '1px solid #271447',
+    cardStroke: '#271447',
+    cardStrokeWidth: 1,
     text: '#f8fafc',
     subtext: '#c4b5fd',
     primary: '#c084fc',
@@ -42,7 +45,8 @@ export const PALETTES: Record<string, Palette> = {
   deepOcean: {
     bg: '#06121e',
     cardBg: '#0d2033',
-    cardBorder: '1px solid #163854',
+    cardStroke: '#163854',
+    cardStrokeWidth: 1,
     text: '#f0fdf4',
     subtext: '#7dd3fc',
     primary: '#06b6d4',
@@ -54,7 +58,8 @@ export const PALETTES: Record<string, Palette> = {
   editorialLight: {
     bg: '#faf8f5',
     cardBg: '#ffffff',
-    cardBorder: '1px solid #e4e4e7',
+    cardStroke: '#e4e4e7',
+    cardStrokeWidth: 1,
     text: '#18181b',
     subtext: '#52525b',
     primary: '#2563eb',
@@ -66,7 +71,8 @@ export const PALETTES: Record<string, Palette> = {
   cleanMinimalDark: {
     bg: '#121214',
     cardBg: '#1a1a1e',
-    cardBorder: '1px solid #27272a',
+    cardStroke: '#27272a',
+    cardStrokeWidth: 1,
     text: '#ffffff',
     subtext: '#a1a1aa',
     primary: '#ffffff',
@@ -78,7 +84,8 @@ export const PALETTES: Record<string, Palette> = {
   corporateNavy: {
     bg: '#091428',
     cardBg: '#102140',
-    cardBorder: '1px solid #1e3a66',
+    cardStroke: '#1e3a66',
+    cardStrokeWidth: 1,
     text: '#ffffff',
     subtext: '#93c5fd',
     primary: '#3b82f6',
@@ -90,7 +97,8 @@ export const PALETTES: Record<string, Palette> = {
   academicBurgundy: {
     bg: '#180d13',
     cardBg: '#291420',
-    cardBorder: '1px solid #431f33',
+    cardStroke: '#431f33',
+    cardStrokeWidth: 1,
     text: '#fff1f2',
     subtext: '#fda4af',
     primary: '#f43f5e',
@@ -102,7 +110,8 @@ export const PALETTES: Record<string, Palette> = {
   emeraldFintech: {
     bg: '#061a14',
     cardBg: '#0b2e24',
-    cardBorder: '1px solid #144a3b',
+    cardStroke: '#144a3b',
+    cardStrokeWidth: 1,
     text: '#ecfdf5',
     subtext: '#6ee7b7',
     primary: '#10b981',
@@ -114,7 +123,8 @@ export const PALETTES: Record<string, Palette> = {
   amberWarmth: {
     bg: '#18140c',
     cardBg: '#292114',
-    cardBorder: '1px solid #45351a',
+    cardStroke: '#45351a',
+    cardStrokeWidth: 1,
     text: '#fef3c7',
     subtext: '#fcd34d',
     primary: '#f59e0b',
@@ -126,7 +136,8 @@ export const PALETTES: Record<string, Palette> = {
   neoBrutalist: {
     bg: '#f8fafc',
     cardBg: '#ffffff',
-    cardBorder: '2px solid #000000',
+    cardStroke: '#000000',
+    cardStrokeWidth: 2,
     text: '#000000',
     subtext: '#334155',
     primary: '#2563eb',
@@ -162,7 +173,6 @@ export function makeEl(
     fontWeight: props.fontWeight ?? 'normal',
     textAlign: props.textAlign ?? 'left',
     borderRadius: props.borderRadius ?? 0,
-    border: props.border,
     shadow: props.shadow,
     opacity: props.opacity ?? 1,
     ...props,
@@ -208,13 +218,13 @@ export function createCoverSlide(
 ): Slide {
   const elements: DesignElement[] = [
     // Background glowing decorative accent shape
-    makeEl(`${id}_bg_accent`, 'rectangle', 1250, 150, 520, 520, {
+    makeEl(`${id}_bg_accent`, 'rect', 1250, 150, 520, 520, {
       fill: p.tagBg ?? p.cardBg,
       borderRadius: 260,
       opacity: 0.35,
       zIndex: 1,
     }),
-    makeEl(`${id}_bg_accent2`, 'rectangle', 1450, 400, 360, 360, {
+    makeEl(`${id}_bg_accent2`, 'rect', 1450, 400, 360, 360, {
       fill: p.primary,
       borderRadius: 180,
       opacity: 0.12,
@@ -244,9 +254,10 @@ export function createCoverSlide(
       zIndex: 2,
     }),
     // Author Card Container
-    makeEl(`${id}_author_card`, 'rectangle', 160, 680, 580, 120, {
+    makeEl(`${id}_author_card`, 'rect', 160, 680, 580, 120, {
       fill: p.cardBg,
-      border: p.cardBorder,
+      stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
       borderRadius: p.cardRadius ?? 14,
       zIndex: 2,
     }),
@@ -267,10 +278,11 @@ export function createCoverSlide(
 
   if (opts.badgeText) {
     elements.push(
-      makeEl(`${id}_badge_bg`, 'rectangle', 160, 150, 200, 44, {
+      makeEl(`${id}_badge_bg`, 'rect', 160, 150, 200, 44, {
         fill: p.tagBg ?? p.cardBg,
         borderRadius: 22,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         zIndex: 2,
       }),
       makeEl(`${id}_badge_txt`, 'text', 180, 160, 160, 26, {
@@ -338,9 +350,10 @@ export function createAgendaSlide(
     const y = startY + row * (cardHeight + gapY);
 
     elements.push(
-      makeEl(`${id}_card_${idx}`, 'rectangle', x, y, cardWidth, cardHeight, {
+      makeEl(`${id}_card_${idx}`, 'rect', x, y, cardWidth, cardHeight, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 14,
         zIndex: 2,
       }),
@@ -419,9 +432,10 @@ export function createProblemSlide(
   opts.cards.forEach((card, idx) => {
     const x = 160 + idx * (cardW + gap);
     elements.push(
-      makeEl(`${id}_pcard_${idx}`, 'rectangle', x, startY, cardW, cardH, {
+      makeEl(`${id}_pcard_${idx}`, 'rect', x, startY, cardW, cardH, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 16,
         zIndex: 2,
       }),
@@ -449,7 +463,7 @@ export function createProblemSlide(
 
     if (card.metric) {
       elements.push(
-        makeEl(`${id}_pmetric_box_${idx}`, 'rectangle', x + 30, startY + 355, cardW - 60, 70, {
+        makeEl(`${id}_pmetric_box_${idx}`, 'rect', x + 30, startY + 355, cardW - 60, 70, {
           fill: p.tagBg ?? '#3b161e',
           borderRadius: 10,
           zIndex: 3,
@@ -518,9 +532,10 @@ export function createSolutionSlide(
   opts.pillars.forEach((pillar, idx) => {
     const x = 160 + idx * (cardW + gap);
     elements.push(
-      makeEl(`${id}_scard_${idx}`, 'rectangle', x, startY, cardW, cardH, {
+      makeEl(`${id}_scard_${idx}`, 'rect', x, startY, cardW, cardH, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 16,
         zIndex: 2,
       }),
@@ -544,7 +559,7 @@ export function createSolutionSlide(
         color: p.subtext,
         zIndex: 3,
       }),
-      makeEl(`${id}_shigh_box_${idx}`, 'rectangle', x + 30, startY + 355, cardW - 60, 70, {
+      makeEl(`${id}_shigh_box_${idx}`, 'rect', x + 30, startY + 355, cardW - 60, 70, {
         fill: p.tagBg ?? p.cardBg,
         borderRadius: 10,
         zIndex: 3,
@@ -612,9 +627,10 @@ export function createMetricsSlide(
   opts.metrics.forEach((m, idx) => {
     const x = 160 + idx * (cardW + gap);
     elements.push(
-      makeEl(`${id}_mcard_${idx}`, 'rectangle', x, startY, cardW, cardH, {
+      makeEl(`${id}_mcard_${idx}`, 'rect', x, startY, cardW, cardH, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 16,
         zIndex: 2,
       }),
@@ -642,7 +658,7 @@ export function createMetricsSlide(
 
     if (m.trend) {
       elements.push(
-        makeEl(`${id}_mtrend_box_${idx}`, 'rectangle', x + 30, startY + 365, cardW - 60, 55, {
+        makeEl(`${id}_mtrend_box_${idx}`, 'rect', x + 30, startY + 365, cardW - 60, 55, {
           fill: p.tagBg ?? p.cardBg,
           borderRadius: 8,
           zIndex: 3,
@@ -711,13 +727,14 @@ export function createPipelineSlide(
   opts.steps.forEach((step, idx) => {
     const x = 160 + idx * (cardW + gap);
     elements.push(
-      makeEl(`${id}_step_card_${idx}`, 'rectangle', x, startY, cardW, cardH, {
+      makeEl(`${id}_step_card_${idx}`, 'rect', x, startY, cardW, cardH, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 16,
         zIndex: 2,
       }),
-      makeEl(`${id}_step_badge_${idx}`, 'rectangle', x + 25, startY + 25, 55, 55, {
+      makeEl(`${id}_step_badge_${idx}`, 'rect', x + 25, startY + 25, 55, 55, {
         fill: p.primary,
         borderRadius: 28,
         zIndex: 3,
@@ -747,7 +764,7 @@ export function createPipelineSlide(
 
     if (step.techBadge) {
       elements.push(
-        makeEl(`${id}_step_tech_box_${idx}`, 'rectangle', x + 25, startY + 370, cardW - 50, 50, {
+        makeEl(`${id}_step_tech_box_${idx}`, 'rect', x + 25, startY + 370, cardW - 50, 50, {
           fill: p.tagBg ?? p.cardBg,
           borderRadius: 8,
           zIndex: 3,
@@ -805,9 +822,10 @@ export function createComparisonSlide(
 
   // Left Column (Legacy / Traditional / Competitor)
   elements.push(
-    makeEl(`${id}_left_box`, 'rectangle', 160, startY, colW, colH, {
+    makeEl(`${id}_left_box`, 'rect', 160, startY, colW, colH, {
       fill: p.cardBg,
-      border: '1px solid #475569',
+      stroke: '#475569',
+      strokeWidth: 1,
       borderRadius: p.cardRadius ?? 16,
       zIndex: 2,
     }),
@@ -841,9 +859,10 @@ export function createComparisonSlide(
   // Right Column (Our Solution / Modern Approach)
   const rightX = 990;
   elements.push(
-    makeEl(`${id}_right_box`, 'rectangle', rightX, startY, colW, colH, {
+    makeEl(`${id}_right_box`, 'rect', rightX, startY, colW, colH, {
       fill: p.cardBg,
-      border: `2px solid ${p.primary}`,
+      stroke: p.primary,
+      strokeWidth: 2,
       borderRadius: p.cardRadius ?? 16,
       zIndex: 2,
     }),
@@ -927,9 +946,10 @@ export function createTimelineSlide(
   opts.phases.forEach((ph, idx) => {
     const x = 160 + idx * (cardW + gap);
     elements.push(
-      makeEl(`${id}_time_card_${idx}`, 'rectangle', x, startY, cardW, cardH, {
+      makeEl(`${id}_time_card_${idx}`, 'rect', x, startY, cardW, cardH, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 16,
         zIndex: 2,
       }),
@@ -960,7 +980,7 @@ export function createTimelineSlide(
         color: p.subtext,
         zIndex: 3,
       }),
-      makeEl(`${id}_time_status_box_${idx}`, 'rectangle', x + 25, startY + 375, cardW - 50, 45, {
+      makeEl(`${id}_time_status_box_${idx}`, 'rect', x + 25, startY + 375, cardW - 50, 45, {
         fill: p.tagBg ?? p.cardBg,
         borderRadius: 8,
         zIndex: 3,
@@ -1028,14 +1048,15 @@ export function createTeamSlide(
   opts.members.forEach((m, idx) => {
     const x = 160 + idx * (cardW + gap);
     elements.push(
-      makeEl(`${id}_mcard_${idx}`, 'rectangle', x, startY, cardW, cardH, {
+      makeEl(`${id}_mcard_${idx}`, 'rect', x, startY, cardW, cardH, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 16,
         zIndex: 2,
       }),
       // Avatar placeholder circle
-      makeEl(`${id}_avatar_${idx}`, 'rectangle', x + 30, startY + 30, 80, 80, {
+      makeEl(`${id}_avatar_${idx}`, 'rect', x + 30, startY + 30, 80, 80, {
         fill: p.primary,
         borderRadius: 40,
         zIndex: 3,
@@ -1068,7 +1089,7 @@ export function createTeamSlide(
         color: p.subtext,
         zIndex: 3,
       }),
-      makeEl(`${id}_mtag_box_${idx}`, 'rectangle', x + 30, startY + 375, cardW - 60, 45, {
+      makeEl(`${id}_mtag_box_${idx}`, 'rect', x + 30, startY + 375, cardW - 60, 45, {
         fill: p.tagBg ?? p.cardBg,
         borderRadius: 8,
         zIndex: 3,
@@ -1112,7 +1133,8 @@ export function createQuoteSlide(
     }),
     makeEl(`${id}_card`, 'rect', 160, 200, 1600, 580, {
       fill: p.cardBg,
-      border: p.cardBorder,
+      stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
       borderRadius: p.cardRadius ?? 20,
       zIndex: 2,
     }),
@@ -1148,7 +1170,7 @@ export function createQuoteSlide(
 
   if (opts.metricHighlight) {
     elements.push(
-      makeEl(`${id}_metric_box`, 'rectangle', 1240, 560, 450, 130, {
+      makeEl(`${id}_metric_box`, 'rect', 1240, 560, 450, 130, {
         fill: p.tagBg ?? p.bg,
         borderRadius: 14,
         zIndex: 3,
@@ -1216,9 +1238,10 @@ export function createFinancialSlide(
   opts.cards.forEach((card, idx) => {
     const x = 160 + idx * (cardW + gap);
     elements.push(
-      makeEl(`${id}_fcard_${idx}`, 'rectangle', x, startY, cardW, cardH, {
+      makeEl(`${id}_fcard_${idx}`, 'rect', x, startY, cardW, cardH, {
         fill: p.cardBg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: p.cardRadius ?? 16,
         zIndex: 2,
       }),
@@ -1292,22 +1315,23 @@ export function createWireframeSlide(
 
   // Browser Mockup Chrome
   elements.push(
-    makeEl(`${id}_mock_bg`, 'rectangle', frameX, frameY, frameW, frameH, {
+    makeEl(`${id}_mock_bg`, 'rect', frameX, frameY, frameW, frameH, {
       fill: p.cardBg,
-      border: p.cardBorder,
+      stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
       borderRadius: 16,
       zIndex: 2,
     }),
-    makeEl(`${id}_mock_header`, 'rectangle', frameX, frameY, frameW, 55, {
+    makeEl(`${id}_mock_header`, 'rect', frameX, frameY, frameW, 55, {
       fill: p.tagBg ?? '#0a101d',
       borderRadius: 16,
       zIndex: 3,
     }),
     // Window control dots
-    makeEl(`${id}_dot_1`, 'rectangle', frameX + 25, frameY + 22, 12, 12, { fill: '#ef4444', borderRadius: 6, zIndex: 4 }),
-    makeEl(`${id}_dot_2`, 'rectangle', frameX + 45, frameY + 22, 12, 12, { fill: '#f59e0b', borderRadius: 6, zIndex: 4 }),
-    makeEl(`${id}_dot_3`, 'rectangle', frameX + 65, frameY + 22, 12, 12, { fill: '#10b981', borderRadius: 6, zIndex: 4 }),
-    makeEl(`${id}_mock_url`, 'rectangle', frameX + 110, frameY + 12, 600, 32, {
+    makeEl(`${id}_dot_1`, 'rect', frameX + 25, frameY + 22, 12, 12, { fill: '#ef4444', borderRadius: 6, zIndex: 4 }),
+    makeEl(`${id}_dot_2`, 'rect', frameX + 45, frameY + 22, 12, 12, { fill: '#f59e0b', borderRadius: 6, zIndex: 4 }),
+    makeEl(`${id}_dot_3`, 'rect', frameX + 65, frameY + 22, 12, 12, { fill: '#10b981', borderRadius: 6, zIndex: 4 }),
+    makeEl(`${id}_mock_url`, 'rect', frameX + 110, frameY + 12, 600, 32, {
       fill: p.cardBg,
       borderRadius: 6,
       zIndex: 4,
@@ -1319,7 +1343,7 @@ export function createWireframeSlide(
       zIndex: 5,
     }),
     // Left Sidebar
-    makeEl(`${id}_mock_sidebar`, 'rectangle', frameX, frameY + 55, 260, frameH - 55, {
+    makeEl(`${id}_mock_sidebar`, 'rect', frameX, frameY + 55, 260, frameH - 55, {
       fill: p.tagBg ?? '#0f172a',
       zIndex: 3,
     })
@@ -1345,9 +1369,10 @@ export function createWireframeSlide(
   opts.contentCards.forEach((c, idx) => {
     const cardY = contentY + idx * 180;
     elements.push(
-      makeEl(`${id}_card_${idx}`, 'rectangle', contentX, cardY, contentW, 160, {
+      makeEl(`${id}_card_${idx}`, 'rect', contentX, cardY, contentW, 160, {
         fill: p.bg,
-        border: p.cardBorder,
+        stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
         borderRadius: 12,
         zIndex: 3,
       }),
@@ -1396,7 +1421,7 @@ export function createClosingSlide(
 ): Slide {
   const elements: DesignElement[] = [
     // Background glowing decorative accent shape
-    makeEl(`${id}_bg_accent`, 'rectangle', 1200, 180, 560, 560, {
+    makeEl(`${id}_bg_accent`, 'rect', 1200, 180, 560, 560, {
       fill: p.tagBg ?? p.cardBg,
       borderRadius: 280,
       opacity: 0.3,
@@ -1423,9 +1448,10 @@ export function createClosingSlide(
       zIndex: 2,
     }),
     // Contact Info Box
-    makeEl(`${id}_contact_card`, 'rectangle', 160, 520, 850, 220, {
+    makeEl(`${id}_contact_card`, 'rect', 160, 520, 850, 220, {
       fill: p.cardBg,
-      border: p.cardBorder,
+      stroke: p.cardStroke,
+      strokeWidth: p.cardStrokeWidth ?? 1,
       borderRadius: p.cardRadius ?? 16,
       zIndex: 2,
     }),
