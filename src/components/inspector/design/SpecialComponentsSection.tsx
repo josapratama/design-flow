@@ -18,6 +18,11 @@ import {
   explodeCompound,
   isExplodable,
 } from "../../../utils/componentExploder";
+import {
+  CURATED_STOCK_PHOTOS,
+  STOCK_CATEGORIES,
+  StockPhoto,
+} from "../../../utils/stockPhotos";
 
 interface SpecialComponentsSectionProps {
   element: DesignElement;
@@ -48,6 +53,21 @@ export const SpecialComponentsSection: React.FC<
   const { t } = useTranslation();
   const [csvRawInput, setCsvRawInput] = useState("");
   const [showCsvImporter, setShowCsvImporter] = useState(false);
+  const [stockCategory, setStockCategory] = useState<string>("all");
+  const [showStockGallery, setShowStockGallery] = useState(false);
+
+  const handleUploadLocalImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        soundEffects.playClick();
+        handleChange("imageUrl", reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleApplyChartCsv = (raw: string) => {
     const lines = raw
@@ -599,23 +619,120 @@ export const SpecialComponentsSection: React.FC<
         </div>
       )}
 
-      {/* Pengaturan Khusus Gambar Media */}
+      {/* Pengaturan Khusus Gambar Media & Galeri Stok Terkurasi */}
       {element.type === "image" && (
-        <div className="space-y-2.5 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
-          <span className="text-[10px] font-semibold text-purple-400 uppercase tracking-wider block">
-            Pengaturan Media Gambar
-          </span>
-          <div>
-            <label className="text-[10px] text-slate-500 block mb-1">
-              URL Gambar
-            </label>
-            <input
-              type="url"
-              value={element.imageUrl || ""}
-              onChange={(e) => handleChange("imageUrl", e.target.value)}
-              placeholder="https://images.unsplash.com/..."
-              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-purple-500 font-mono"
-            />
+        <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-semibold text-purple-400 uppercase tracking-wider block">
+              Pengaturan Media Gambar
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowStockGallery(!showStockGallery)}
+              className="text-[10px] text-purple-400 hover:text-purple-300 font-semibold underline cursor-pointer"
+            >
+              {showStockGallery ? "Tutup Galeri" : "Foto Stok Unsplash"}
+            </button>
+          </div>
+
+          {/* Current Thumbnail Preview */}
+          {element.imageUrl && (
+            <div className="relative w-full h-24 rounded-lg overflow-hidden border border-slate-800 bg-slate-900 group">
+              <img
+                src={element.imageUrl}
+                alt="Pratinjau"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-[10px] text-white font-medium">
+                Gambar Terpasang
+              </div>
+            </div>
+          )}
+
+          {/* Curated Stock Photo Gallery */}
+          {showStockGallery && (
+            <div className="space-y-2 pt-1 border-t border-slate-800/80 animate-in fade-in duration-150">
+              {/* Category Pills */}
+              <div className="flex items-center gap-1 overflow-x-auto pb-1 text-[9px]">
+                {STOCK_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      soundEffects.playClick();
+                      setStockCategory(cat.id);
+                    }}
+                    className={`px-2 py-0.5 rounded-full shrink-0 border transition-colors ${
+                      stockCategory === cat.id
+                        ? "bg-purple-600 border-purple-500 text-white font-bold"
+                        : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Photos Grid */}
+              <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto p-1 bg-slate-950 rounded border border-slate-800/80">
+                {CURATED_STOCK_PHOTOS.filter(
+                  (p) => stockCategory === "all" || p.category === stockCategory,
+                ).map((photo) => (
+                  <button
+                    key={photo.id}
+                    type="button"
+                    onClick={() => {
+                      soundEffects.playClick();
+                      handleChange("imageUrl", photo.url);
+                      setShowStockGallery(false);
+                    }}
+                    title={`${photo.title} (${photo.author})`}
+                    className="relative group rounded-lg overflow-hidden border border-slate-800 hover:border-purple-500 transition-all text-left"
+                  >
+                    <img
+                      src={photo.thumb}
+                      alt={photo.title}
+                      className="w-full h-16 object-cover group-hover:scale-105 transition-transform"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-slate-950/80 p-1 text-[8.5px] text-slate-300 truncate">
+                      {photo.title}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Upload File / Manual URL */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <label className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-purple-500/60 text-slate-300 hover:text-white text-[10px] font-medium cursor-pointer transition-colors">
+                <Upload className="w-3 h-3 text-purple-400" />
+                <span>Unggah Foto Lokal</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleUploadLocalImage}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            <div>
+              <label className="text-[10px] text-slate-500 block mb-1">
+                Atau Tempel URL Gambar Langsung
+              </label>
+              <input
+                type="url"
+                value={element.imageUrl || ""}
+                onChange={(e) => {
+                  handleChange("imageUrl", e.target.value);
+                }}
+                placeholder="https://images.unsplash.com/..."
+                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-purple-500 font-mono shadow-inner"
+              />
+            </div>
           </div>
         </div>
       )}

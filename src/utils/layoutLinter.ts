@@ -11,7 +11,8 @@ export interface LayoutIssue {
     | 'COLLISION'
     | 'NARROW_BADGE'
     | 'CONTRAST_DEFICIT'
-    | 'BROKEN_LINK';
+    | 'BROKEN_LINK'
+    | 'DUPLICATE_STACK';
   severity: 'warning' | 'error' | 'info';
   message: string;
   suggestion: string;
@@ -161,6 +162,33 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
     }
   });
 
+  // 6. Check Duplicate Ghost Stacks (identical elements placed exactly on top of each other)
+  for (let i = 0; i < visibleElements.length; i++) {
+    for (let j = i + 1; j < visibleElements.length; j++) {
+      const a = visibleElements[i];
+      const b = visibleElements[j];
+      if (
+        a.type === b.type &&
+        Math.abs(a.x - b.x) < 2 &&
+        Math.abs(a.y - b.y) < 2 &&
+        Math.abs(a.width - b.width) < 2 &&
+        Math.abs(a.height - b.height) < 2 &&
+        (a.content === b.content || (!a.content && !b.content))
+      ) {
+        issues.push({
+          id: `dup_stack_${b.id}`,
+          slideId: slide.id,
+          elementId: b.id,
+          elementName: b.name || b.type,
+          type: 'DUPLICATE_STACK',
+          severity: 'warning',
+          message: `Elemen "${b.name || b.type}" menumpuk identik persis di atas elemen lain (${Math.round(b.x)}, ${Math.round(b.y)}).`,
+          suggestion: 'Hapus elemen tumpukan duplikat untuk merapikan kanvas dan menghemat memori.',
+        });
+      }
+    }
+  }
+
   // 5. Check Collisions Between Consecutive Elements
   for (let i = 0; i < visibleElements.length; i++) {
     for (let j = i + 1; j < visibleElements.length; j++) {
@@ -240,8 +268,19 @@ export function autoFixSlide(slide: Slide, validSlideIds?: Set<string>): { fixed
   const slideH = slide.height || 1080;
   const slideBgLum = getHexLuminance(slide.background || '#0f172a');
 
-  // Clone elements
-  const elements = slide.elements.map((el) => ({ ...el }));
+  // Clone elements and deduplicate identical stacked ghost elements
+  const seenSignatures = new Set<string>();
+  const elements: DesignElement[] = [];
+
+  for (const rawEl of slide.elements) {
+    const sig = `${rawEl.type}_${Math.round(rawEl.x)}_${Math.round(rawEl.y)}_${Math.round(rawEl.width)}_${Math.round(rawEl.height)}_${rawEl.content || ''}`;
+    if (seenSignatures.has(sig)) {
+      fixCount++;
+      continue; // Drop duplicate stacked element
+    }
+    seenSignatures.add(sig);
+    elements.push({ ...rawEl });
+  }
 
   // Step 1: Fix Out-of-Bounds & Text Overflow & Badges & Broken Links
   elements.forEach((el, index) => {

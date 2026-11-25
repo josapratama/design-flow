@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from '../i18n/PolyglotContext';
 import { useTheme } from '../theme/ThemeContext';
-import { Slide, DesignElement } from '../types';
+import { Slide, DesignElement, DesignProject } from '../types';
 import { ElementRenderer } from './ElementRenderer';
 import { getSlideBackground } from '../utils/slideStyle';
 import confetti from 'canvas-confetti';
@@ -27,6 +27,7 @@ import {
 } from './presenter/PresenterLivePollModal';
 
 interface PresenterModalProps {
+  project?: DesignProject;
   slides: Slide[];
   projectTitle?: string;
   initialSlideIndex?: number;
@@ -41,6 +42,7 @@ interface DoodleStroke {
 }
 
 export const PresenterModal: React.FC<PresenterModalProps> = ({
+  project,
   slides,
   projectTitle,
   initialSlideIndex = 0,
@@ -452,8 +454,17 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     let interval: any;
     if (isTimerRunning) {
       interval = setInterval(() => {
-        setSlideSecondsElapsed(s => s + 1);
-        setSecondsElapsed(sec => {
+        setSlideSecondsElapsed((s) => {
+          const nextSlideSec = s + 1;
+          const curNotes = slides[currentIndex]?.notes;
+          const noteWords = (curNotes || "").trim().split(/\s+/).filter(Boolean).length;
+          const targetSlideSec = Math.max(30, Math.round((noteWords / 130) * 60) + (noteWords > 0 ? 10 : 30));
+          if (targetSlideSec >= 20 && nextSlideSec === targetSlideSec - 5) {
+            soundEffects.playPacingCountdownChime();
+          }
+          return nextSlideSec;
+        });
+        setSecondsElapsed((sec) => {
           const nextSec = sec + 1;
           if (targetMinutes > 0) {
             const warningSec = Math.round(targetMinutes * 60 * 0.8);
@@ -474,7 +485,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [isTimerRunning, targetMinutes]);
+  }, [isTimerRunning, targetMinutes, currentIndex, slides]);
 
   useEffect(() => {
     let interval: any;
@@ -1282,6 +1293,32 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                       );
                     });
                 })()}
+
+                {/* Dynamic Slide Number Badge in Presenter Mode */}
+                {project?.showSlideNumbers && !(project.skipCoverSlideNumber && currentIndex === 0) && (
+                  <div
+                    data-slide-number="true"
+                    className={`absolute pointer-events-none select-none z-20 px-3 py-1 rounded-full text-xs font-semibold tracking-wider backdrop-blur-md shadow-sm border ${
+                      project.slideNumberPosition === 'bottom-left'
+                        ? 'bottom-6 left-6'
+                        : project.slideNumberPosition === 'top-right'
+                        ? 'top-6 right-6'
+                        : project.slideNumberPosition === 'bottom-center'
+                        ? 'bottom-6 left-1/2 -translate-x-1/2'
+                        : 'bottom-6 right-6'
+                    }`}
+                    style={{
+                      backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                      borderColor: 'rgba(255, 255, 255, 0.15)',
+                      color: 'rgba(255, 255, 255, 0.9)',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {project.slideNumberFormat === 'current'
+                      ? `${currentIndex + 1}`
+                      : `${currentIndex + 1} / ${slides.length}`}
+                  </div>
+                )}
 
                 {/* Live Doodle / Pen Annotation Canvas */}
                 <canvas

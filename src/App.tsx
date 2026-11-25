@@ -127,6 +127,7 @@ export default function App() {
     harmonizeContrastAllSlides,
     invertActiveSlideTheme,
     updateActiveSlideElements,
+    generateAgendaSlide,
   } = useDesignStore();
 
   const [isCodeDrawerOpen, setIsCodeDrawerOpen] = useState(false);
@@ -1342,6 +1343,11 @@ export default function App() {
             updateSlideSettings(slideId, { title })
           }
           onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
+          onGenerateAgendaSlide={() => {
+            soundEffects.playClick();
+            const agenda = generateAgendaSlide();
+            setBridgeNotice(`✓ Slide Agenda berhasil dibuat (${agenda.title})`);
+          }}
         />
       )}
 
@@ -1446,6 +1452,7 @@ export default function App() {
       {/* Modals */}
       {isPresenterOpen && (
         <PresenterModal
+          project={project}
           slides={project.slides}
           projectTitle={project.title}
           initialSlideIndex={project.slides.findIndex(

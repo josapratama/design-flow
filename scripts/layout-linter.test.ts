@@ -313,6 +313,46 @@ describe("Template Dynamic Sizing & Collision Prevention", () => {
     const fixedBtn = fixedSlide.elements.find((e) => e.id === "btn_action");
     expect(fixedBtn?.linkToSlideId).toBeUndefined();
   });
+
+  it("detects DUPLICATE_STACK and auto-fix purges identical overlapping elements", () => {
+    const testSlide: Slide = {
+      id: "slide_dup_test",
+      title: "Test Duplicate",
+      width: 1920,
+      height: 1080,
+      elements: [
+        {
+          id: "card_original",
+          type: "card",
+          x: 200,
+          y: 300,
+          width: 400,
+          height: 250,
+          zIndex: 1,
+          content: "Konten Kartu Asli",
+        },
+        {
+          id: "card_ghost_copy",
+          type: "card",
+          x: 200, // Identical position & size & content!
+          y: 300,
+          width: 400,
+          height: 250,
+          zIndex: 2,
+          content: "Konten Kartu Asli",
+        },
+      ],
+    };
+
+    const issues = lintSlide(testSlide);
+    expect(issues.some((i) => i.type === "DUPLICATE_STACK")).toBe(true);
+
+    const { fixedSlide, fixCount } = autoFixSlide(testSlide);
+    expect(fixCount).toBeGreaterThan(0);
+    // Only 1 element should remain after deduplication
+    expect(fixedSlide.elements.length).toBe(1);
+    expect(fixedSlide.elements[0].id).toBe("card_original");
+  });
 });
 
 describe("Global Font Switcher Presets", () => {

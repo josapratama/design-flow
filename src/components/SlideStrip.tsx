@@ -45,6 +45,7 @@ interface SlideStripProps {
   ) => void;
   onUpdateSlideTitle?: (slideId: string, newTitle: string) => void;
   onOpenSlideSorter?: () => void;
+  onGenerateAgendaSlide?: () => void;
   onDeleteMultipleSlides?: (slideIds: string[]) => void;
   onDuplicateMultipleSlides?: (slideIds: string[]) => void;
 }
@@ -62,6 +63,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   onUpdateSlideTransition,
   onUpdateSlideTitle,
   onOpenSlideSorter,
+  onGenerateAgendaSlide,
   onDeleteMultipleSlides,
   onDuplicateMultipleSlides,
 }) => {
@@ -641,6 +643,17 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         </button>
 
         <div className="flex flex-col gap-1.5 h-28 justify-center">
+          {onGenerateAgendaSlide && (
+            <button
+              onClick={onGenerateAgendaSlide}
+              title="Buat Slide Agenda Otomatis dari Judul Materi"
+              className="h-[50px] w-12 rounded-xl border border-indigo-500/30 bg-indigo-950/40 hover:bg-indigo-900/60 hover:border-indigo-400 text-indigo-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="text-[8.5px] font-bold">Agenda</span>
+            </button>
+          )}
+
           {onOpenSlideSorter && (
             <button
               onClick={onOpenSlideSorter}

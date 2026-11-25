@@ -28,7 +28,7 @@ export async function exportToPowerPoint(
   pptx.author = 'DesignFlow Studio';
 
   const slides = slidesToExport && slidesToExport.length > 0 ? slidesToExport : project.slides;
-  for (const slideData of slides) {
+  for (const [slideIndex, slideData] of slides.entries()) {
     const slide = pptx.addSlide();
 
     // Speaker Notes
@@ -1506,6 +1506,56 @@ export async function exportToPowerPoint(
         });
       } catch (wmErr) {
         console.warn('Gagal menambahkan watermark pptx:', wmErr);
+      }
+    }
+
+    // Dynamic Slide Numbers in PPTX export
+    const showSlideNum = project.showSlideNumbers ?? false;
+    const skipCover = project.skipCoverSlideNumber ?? true;
+    const isCover = slideIndex === 0;
+
+    if (showSlideNum && !(skipCover && isCover)) {
+      try {
+        const format = project.slideNumberFormat ?? 'current_total';
+        const position = project.slideNumberPosition ?? 'bottom-right';
+        const slideNumText =
+          format === 'current'
+            ? `${slideIndex + 1}`
+            : `${slideIndex + 1} / ${slides.length}`;
+
+        let numX = 8.5;
+        let numY = 5.15;
+        let numAlign: 'left' | 'center' | 'right' = 'right';
+
+        if (position === 'bottom-left') {
+          numX = 0.5;
+          numY = 5.15;
+          numAlign = 'left';
+        } else if (position === 'bottom-center') {
+          numX = 4.2;
+          numY = 5.15;
+          numAlign = 'center';
+        } else if (position === 'top-right') {
+          numX = 8.5;
+          numY = 0.3;
+          numAlign = 'right';
+        }
+
+        slide.addText(slideNumText, {
+          x: numX,
+          y: numY,
+          w: 1.2,
+          h: 0.35,
+          fontSize: 10,
+          fontFace: 'Arial',
+          bold: true,
+          color: '94A3B8',
+          align: numAlign,
+          valign: 'middle',
+          fill: { color: '0F172A', transparency: 30 },
+        });
+      } catch (numErr) {
+        console.warn('Gagal menambahkan nomor slide pptx:', numErr);
       }
     }
   }

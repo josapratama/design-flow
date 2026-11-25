@@ -215,6 +215,37 @@ class AudioManager {
       // Ignore
     }
   }
+
+  /**
+   * Gentle, soft harmonic bell chime on 5 seconds countdown before per-slide pacing limit
+   */
+  public playPacingCountdownChime() {
+    if (!this.soundEnabled) return;
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = "sine";
+      // G5 (783.99 Hz) soft bell tap
+      osc.frequency.setValueAtTime(783.99, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } catch {
+      // Ignore
+    }
+  }
 }
 
 export const soundEffects = new AudioManager();

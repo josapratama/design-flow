@@ -16,6 +16,7 @@ import {
 import { computeSymbolPropagation } from "../utils/symbols";
 import { autoFixSlide, autoFixAllSlides } from "../utils/layoutLinter";
 import { evaluateContrast } from "../utils/colorContrast";
+import { generateSmartAgendaSlide } from "../utils/agendaGenerator";
 
 const AUTOSAVE_STORAGE_KEY = "designflow_project_state_v1";
 const UNDO_STORAGE_KEY = "designflow_undo_history_v1";
@@ -1253,6 +1254,25 @@ export function useDesignStore() {
     [project.slides, pushHistory],
   );
 
+  // Generate an automated Table of Contents / Agenda slide from all slides in the project
+  const generateAgendaSlide = useCallback((): Slide => {
+    pushHistory(project.slides);
+    const agendaSlide = generateSmartAgendaSlide(project);
+    setProject((prev) => {
+      const curIdx = prev.slides.findIndex((s) => s.id === prev.activeSlideId);
+      const insertIdx = curIdx !== -1 ? curIdx + 1 : Math.min(1, prev.slides.length);
+      const newSlides = [...prev.slides];
+      newSlides.splice(insertIdx, 0, agendaSlide);
+      return {
+        ...prev,
+        slides: newSlides,
+        activeSlideId: agendaSlide.id,
+        selectedElementIds: [],
+      };
+    });
+    return agendaSlide;
+  }, [project, pushHistory]);
+
   // Save project as JSON file
   const saveProjectToFile = useCallback(() => {
     const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
@@ -1858,6 +1878,7 @@ export function useDesignStore() {
     loadTemplate,
     appendTemplateSlides,
     insertSingleSlide,
+    generateAgendaSlide,
     saveProjectToFile,
     loadProjectData,
     replaceTextInElements,

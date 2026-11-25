@@ -1,5 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import { Slide, DesignElement, DesignProject } from "../src/types";
+import { generateSmartAgendaSlide } from "../src/utils/agendaGenerator";
 
 describe("Fitur A: Single-Slide Template Import", () => {
   it("clones a slide with new IDs and retains styling and elements", () => {
@@ -296,5 +297,74 @@ describe("Fitur 5: Executive Briefing Text Exporter", () => {
     expect(output).toContain("*1. Optimasi Model*");
     expect(output).toContain("  • [KPI] Akurasi 99.4%");
     expect(output).toContain("  💬 _Catatan: Fokus pada efisiensi daya_");
+  });
+
+  it("Fitur 3: Smart Agenda Generator scans project slide titles and generates structured agenda slide with links", () => {
+    const testProject: DesignProject = {
+      id: "proj_agenda_test",
+      title: "Quarterly Business Review",
+      mode: "slide",
+      scale: 1,
+      panX: 0,
+      panY: 0,
+      showGrid: true,
+      snapToGrid: true,
+      gridSize: 20,
+      activeSlideId: "s1",
+      selectedElementIds: [],
+      slides: [
+        {
+          id: "s1",
+          title: "Executive Cover QBR 2026",
+          width: 1920,
+          height: 1080,
+          elements: [],
+        },
+        {
+          id: "s2",
+          title: "Kinerja Penjualan Enterprise",
+          width: 1920,
+          height: 1080,
+          elements: [
+            {
+              id: "e_sub1",
+              type: "text",
+              fontSize: 20,
+              content: "Pencapaian target kuota regional dan pertumbuhan ARR",
+              x: 100,
+              y: 200,
+              width: 500,
+              height: 50,
+              zIndex: 1,
+            },
+          ],
+        },
+        {
+          id: "s3",
+          title: "Inovasi Produk & AI Platform",
+          width: 1920,
+          height: 1080,
+          elements: [],
+        },
+        {
+          id: "s4",
+          title: "Rencana Strategis Kuartal Depan",
+          width: 1920,
+          height: 1080,
+          elements: [],
+        },
+      ],
+    };
+
+    const agendaSlide = generateSmartAgendaSlide(testProject);
+
+    expect(agendaSlide.id).toBeDefined();
+    expect(agendaSlide.title).toBe("Agenda & Daftar Isi");
+    expect(agendaSlide.elements.length).toBeGreaterThanOrEqual(10);
+
+    // Agenda cards should link to candidate slides (s2, s3, s4)
+    const linkedElement = agendaSlide.elements.find((el) => el.linkToSlideId === "s2");
+    expect(linkedElement).toBeDefined();
+    expect(agendaSlide.elements.some((el) => el.linkToSlideId === "s3")).toBe(true);
   });
 });
