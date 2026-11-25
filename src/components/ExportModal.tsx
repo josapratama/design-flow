@@ -926,7 +926,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               project={project}
               isExporting={isExporting}
               exportProgress={exportProgress}
-              onExport={async (secondsPerSlide) => {
+              onExport={async (secondsPerSlide, format, enableTransition) => {
                 setIsExporting(true);
                 setExportProgress("Menyiapkan perekaman video...");
                 try {
@@ -939,6 +939,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   });
                   await exportToVideo(project, map, {
                     secondsPerSlide,
+                    format,
+                    enableTransition,
                     onProgress: (msg) => setExportProgress(msg),
                   });
                   confetti({

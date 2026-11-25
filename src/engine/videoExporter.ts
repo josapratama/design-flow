@@ -14,21 +14,176 @@ const exportFilter = (node: HTMLElement) => {
 export interface VideoExportOptions {
   /** Seconds each slide is held on screen (default 3) */
   secondsPerSlide?: number;
-  /** Target video bitrate in bps (default 5 Mbps) */
+  /** Format preference: 'mp4' (WhatsApp & mobile friendly) or 'webm' */
+  format?: "mp4" | "webm";
+  /** Target video bitrate in bps (default 6 Mbps for sharp 1080p) */
   videoBitsPerSecond?: number;
+  /** Whether to enable smooth crossfade transition between slides (default true) */
+  enableTransition?: boolean;
+  /** Transition duration in seconds (default 0.35) */
+  transitionDuration?: number;
   /** Progress callback — receives a human-readable status string */
   onProgress?: (message: string) => void;
 }
 
+export interface VideoFormatSupport {
+  hasMediaRecorder: boolean;
+  supportsMp4: boolean;
+  supportsWebm: boolean;
+  recommendedFormat: "mp4" | "webm";
+  detectedMimeType: string;
+}
+
 /**
- * Records the deck as a WebM video using the browser's MediaRecorder API.
+ * Checks browser capability for video recording and WhatsApp-compatible MP4.
+ */
+export function checkVideoFormatSupport(): VideoFormatSupport {
+  if (typeof window === "undefined" || !("MediaRecorder" in window)) {
+    return {
+      hasMediaRecorder: false,
+      supportsMp4: false,
+      supportsWebm: false,
+      recommendedFormat: "mp4",
+      detectedMimeType: "",
+    };
+  }
+
+  const mp4Mimes = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4;codecs=avc1.42E01E",
+    "video/mp4;codecs=avc1",
+    "video/mp4;codecs=h264",
+    "video/mp4",
+  ];
+
+  const webmMimes = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ];
+
+  const supportsMp4 = mp4Mimes.some((m) => MediaRecorder.isTypeSupported(m));
+  const supportsWebm = webmMimes.some((m) => MediaRecorder.isTypeSupported(m));
+
+  const recommendedFormat: "mp4" | "webm" = supportsMp4 ? "mp4" : "webm";
+  const detectedMimeType =
+    (supportsMp4 ? mp4Mimes.find((m) => MediaRecorder.isTypeSupported(m)) : null) ||
+    webmMimes.find((m) => MediaRecorder.isTypeSupported(m)) ||
+    "video/webm";
+
+  return {
+    hasMediaRecorder: true,
+    supportsMp4,
+    supportsWebm,
+    recommendedFormat,
+    detectedMimeType,
+  };
+}
+
+export function getResolvedMimeType(preferred: "mp4" | "webm" = "mp4"): {
+  mimeType: string;
+  extension: "mp4" | "webm";
+} {
+  const mp4Mimes = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4;codecs=avc1.42E01E",
+    "video/mp4;codecs=avc1",
+    "video/mp4;codecs=h264",
+    "video/mp4",
+  ];
+  const webmMimes = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ];
+
+  if (preferred === "mp4") {
+    const match = mp4Mimes.find((m) => MediaRecorder.isTypeSupported(m));
+    if (match) return { mimeType: match, extension: "mp4" };
+  } else {
+    const match = webmMimes.find((m) => MediaRecorder.isTypeSupported(m));
+    if (match) return { mimeType: match, extension: "webm" };
+  }
+
+  // Fallback to any supported
+  const all =
+    preferred === "mp4"
+      ? [...mp4Mimes, ...webmMimes]
+      : [...webmMimes, ...mp4Mimes];
+  for (const m of all) {
+    if (MediaRecorder.isTypeSupported(m)) {
+      return { mimeType: m, extension: m.includes("mp4") ? "mp4" : "webm" };
+    }
+  }
+
+  return { mimeType: "video/webm", extension: "webm" };
+}
+
+/**
+ * Creates a silent audio track using Web Audio API.
+ * Attaching an audio track to MediaStream prevents mobile players (especially WhatsApp
+ * and Android ExoPlayer) from throwing "something is wrong with the video file" due to
+ * missing audio descriptors or container corruption.
+ */
+function createSilentAudioTrack(): { track: MediaStreamTrack; close: () => void } | null {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return null;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    gain.gain.value = 0; // Pure silence
+    const dest = ctx.createMediaStreamDestination();
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start();
+    const tracks = dest.stream.getAudioTracks();
+    if (!tracks || tracks.length === 0) return null;
+    return {
+      track: tracks[0],
+      close: () => {
+        try {
+          osc.stop();
+          ctx.close();
+        } catch (_) {}
+      },
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function drawFittedSlide(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  canvasW: number,
+  canvasH: number,
+  bgColor?: string,
+) {
+  ctx.fillStyle = bgColor || "#0f172a";
+  ctx.fillRect(0, 0, canvasW, canvasH);
+  if (!img.width || !img.height) return;
+  const scale = Math.min(canvasW / img.width, canvasH / img.height);
+  const dw = Math.round(img.width * scale);
+  const dh = Math.round(img.height * scale);
+  const dx = Math.round((canvasW - dw) / 2);
+  const dy = Math.round((canvasH - dh) / 2);
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+/**
+ * High-fidelity Video Exporter for Slides.
  *
- * Each slide is rendered to a canvas via html-to-image, displayed for
- * `secondsPerSlide` seconds, then the recorder captures the stream.
- * No server round-trip is needed — entirely browser-side.
- *
- * Supported by Chrome / Edge / Opera. Firefox supports WebM/VP8 but not VP9.
- * Safari does not yet support MediaRecorder with canvas streams.
+ * Solves mobile & WhatsApp playback issues:
+ * 1. Prioritizes MP4 (H.264) container natively so WhatsApp mobile can play it directly.
+ * 2. Pre-renders all slide frames to memory first, eliminating recorder freezes, zero-frame drops, and corrupt PTS timestamps.
+ * 3. Enforces even width/height dimensions (required by H.264 encoders).
+ * 4. Adds a silent audio track to generate a complete, valid AV stream that passes WhatsApp ingestion checks.
+ * 5. Uses a smooth continuous 30 FPS render loop with subtle cross-fade transitions.
  */
 export async function exportToVideo(
   project: DesignProject,
@@ -37,128 +192,193 @@ export async function exportToVideo(
 ): Promise<void> {
   const {
     secondsPerSlide = 3,
-    videoBitsPerSecond = 5_000_000,
+    format = "mp4",
+    videoBitsPerSecond = 6_000_000,
+    enableTransition = true,
+    transitionDuration = 0.35,
     onProgress,
   } = options;
 
   const { slides } = project;
   if (slides.length === 0) return;
 
-  const { width, height } = slides[0];
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas 2D context tidak tersedia di browser ini.");
-
-  if (!("MediaRecorder" in window)) {
+  if (typeof window === "undefined" || !("MediaRecorder" in window)) {
     throw new Error(
       "MediaRecorder API tidak didukung di browser ini. Gunakan Chrome atau Edge.",
     );
   }
 
-  const mimeType = [
-    "video/webm;codecs=vp9",
-    "video/webm;codecs=vp8",
-    "video/webm",
-  ].find((m) => MediaRecorder.isTypeSupported(m));
-  if (!mimeType) throw new Error("Browser tidak mendukung format video WebM.");
+  // Ensure dimensions are even numbers (strictly required by H.264/AVC encoders)
+  const rawW = slides[0].width || 1920;
+  const rawH = slides[0].height || 1080;
+  const canvasWidth = Math.floor(rawW / 2) * 2;
+  const canvasHeight = Math.floor(rawH / 2) * 2;
 
-  const stream = canvas.captureStream(30);
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond });
+  // ── Step 1: Pre-render all slides to HTMLImageElement instances in memory ──
+  const slideImages: HTMLImageElement[] = [];
+  const fontsReady: Promise<unknown> = (document as any).fonts?.ready
+    ? (document as any).fonts.ready
+    : Promise.resolve();
+  await fontsReady.catch(() => {});
+
+  for (let i = 0; i < slides.length; i++) {
+    const slide = slides[i];
+    onProgress?.(`Menyiapkan slide ${i + 1} dari ${slides.length} ke frame...`);
+
+    const artEl = artboardElementsMap.get(slide.id);
+    let dataUrl: string | null = null;
+
+    if (artEl) {
+      try {
+        dataUrl = await toPng(artEl, {
+          quality: 0.95,
+          pixelRatio: 1,
+          width: slide.width,
+          height: slide.height,
+          filter: exportFilter,
+        });
+      } catch (err) {
+        console.warn(`Gagal render slide ${i + 1} dengan toPng, gunakan fallback:`, err);
+      }
+    }
+
+    const img = new Image();
+    if (dataUrl) {
+      img.src = dataUrl;
+    } else {
+      // Solid background fallback
+      const fallbackCanvas = document.createElement("canvas");
+      fallbackCanvas.width = canvasWidth;
+      fallbackCanvas.height = canvasHeight;
+      const fCtx = fallbackCanvas.getContext("2d");
+      if (fCtx) {
+        fCtx.fillStyle = slide.background || "#0f172a";
+        fCtx.fillRect(0, 0, canvasWidth, canvasHeight);
+      }
+      img.src = fallbackCanvas.toDataURL("image/png");
+    }
+
+    await new Promise<void>((res) => {
+      if (img.complete) res();
+      else {
+        img.onload = () => res();
+        img.onerror = () => res();
+      }
+    });
+
+    slideImages.push(img);
+  }
+
+  // ── Step 2: Configure Canvas & MediaStream ──
+  const canvas = document.createElement("canvas");
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) throw new Error("Canvas 2D context tidak tersedia di browser ini.");
+
+  // Prime canvas with first slide
+  drawFittedSlide(ctx, slideImages[0], canvasWidth, canvasHeight, slides[0]?.background);
+
+  const resolved = getResolvedMimeType(format);
+  const canvasStream = canvas.captureStream(30);
+  const silentAudio = createSilentAudioTrack();
+
+  const combinedStream = silentAudio
+    ? new MediaStream([...canvasStream.getVideoTracks(), silentAudio.track])
+    : canvasStream;
+
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(combinedStream, {
+      mimeType: resolved.mimeType,
+      videoBitsPerSecond,
+    });
+  } catch (err) {
+    console.warn(`Gagal inisialisasi MediaRecorder dengan ${resolved.mimeType}:`, err);
+    // Fallback to basic
+    recorder = new MediaRecorder(canvasStream, { videoBitsPerSecond });
+  }
+
   const chunks: Blob[] = [];
-
   recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
+    if (e.data && e.data.size > 0) chunks.push(e.data);
   };
 
   return new Promise<void>((resolve, reject) => {
-    // Make sure web fonts are loaded before the first frame is captured.
-    const fontsReady: Promise<unknown> = (document as any).fonts?.ready
-      ? (document as any).fonts.ready
-      : Promise.resolve();
-    fontsReady.then(() => start()).catch(() => start());
-
-    function start() {
     recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: "video/webm" });
+      silentAudio?.close();
+      const outputMime = resolved.extension === "mp4" ? "video/mp4" : "video/webm";
+      const blob = new Blob(chunks, { type: outputMime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_video.webm`;
+      const safeTitle = project.title.toLowerCase().replace(/[^a-z0-9]/g, "_") || "presentasi";
+      a.download = `${safeTitle}_video.${resolved.extension}`;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setTimeout(() => URL.revokeObjectURL(url), 2500);
       resolve();
     };
-    recorder.onerror = (e) =>
+
+    recorder.onerror = (e) => {
+      silentAudio?.close();
       reject(new Error("MediaRecorder error: " + String(e)));
+    };
 
-    recorder.start(100); // collect data every 100 ms
+    onProgress?.(`Merekam video ${resolved.extension.toUpperCase()} (${slides.length} slide)...`);
+    recorder.start(100);
 
-    let idx = 0;
+    const fps = 30;
+    const frameIntervalMs = 1000 / fps;
+    const totalFramesPerSlide = Math.max(1, Math.round(secondsPerSlide * fps));
+    const transDurationSec = enableTransition ? Math.min(transitionDuration, secondsPerSlide * 0.4) : 0;
+    const transitionFrames = Math.round(transDurationSec * fps);
 
-    function renderSlide() {
-      if (idx >= slides.length) {
-        onProgress?.("Finalisasi video...");
-        // Give the recorder a moment to flush the last frames
-        setTimeout(() => recorder.stop(), 500);
+    let currentSlideIdx = 0;
+    let frameInCurrentSlide = 0;
+    let timerId: any = null;
+
+    function renderNextFrame() {
+      if (currentSlideIdx >= slides.length) {
+        clearInterval(timerId);
+        onProgress?.("Menyelesaikan dan mengemas video...");
+        setTimeout(() => {
+          try {
+            if (recorder.state === "recording") {
+              recorder.stop();
+            }
+          } catch (_) {}
+        }, 400);
         return;
       }
 
-      const slide = slides[idx];
-      onProgress?.(`Merender slide ${idx + 1}/${slides.length} ke video...`);
+      const curImg = slideImages[currentSlideIdx];
+      const curSlide = slides[currentSlideIdx];
+      const nextImg = slideImages[currentSlideIdx + 1];
+      const nextSlide = slides[currentSlideIdx + 1];
 
-      // Fill background first so there's always something in the frame
-      ctx!.fillStyle = slide.background || "#0f172a";
-      ctx!.fillRect(0, 0, canvas.width, canvas.height);
+      // Draw base slide
+      drawFittedSlide(ctx!, curImg, canvasWidth, canvasHeight, curSlide.background);
 
-      const artEl = artboardElementsMap.get(slide.id);
-
-      const proceed = () => {
-        idx++;
-        setTimeout(renderSlide, secondsPerSlide * 1000);
-      };
-
-      if (!artEl) {
-        proceed();
-        return;
+      // Handle smooth cross-fade transition
+      const remainingFrames = totalFramesPerSlide - frameInCurrentSlide;
+      if (nextImg && transitionFrames > 0 && remainingFrames <= transitionFrames) {
+        const progress = (transitionFrames - remainingFrames) / transitionFrames;
+        ctx!.save();
+        ctx!.globalAlpha = Math.min(1, Math.max(0, progress));
+        drawFittedSlide(ctx!, nextImg, canvasWidth, canvasHeight, nextSlide?.background);
+        ctx!.restore();
       }
 
-      toPng(artEl, {
-        quality: 0.95,
-        pixelRatio: 1,
-        width: slide.width,
-        height: slide.height,
-        filter: exportFilter,
-      })
-        .then((dataUrl) => {
-          const img = new Image();
-          img.onload = () => {
-            // Letterbox / pillarbox: keep the slide's own aspect ratio so decks
-            // with mixed formats are never stretched.
-            const scale = Math.min(
-              canvas.width / img.width,
-              canvas.height / img.height,
-            );
-            const dw = img.width * scale;
-            const dh = img.height * scale;
-            ctx!.drawImage(
-              img,
-              (canvas.width - dw) / 2,
-              (canvas.height - dh) / 2,
-              dw,
-              dh,
-            );
-            proceed();
-          };
-          img.onerror = () => proceed();
-          img.src = dataUrl;
-        })
-        .catch(() => proceed());
+      frameInCurrentSlide++;
+      if (frameInCurrentSlide >= totalFramesPerSlide) {
+        currentSlideIdx++;
+        frameInCurrentSlide = 0;
+        if (currentSlideIdx < slides.length) {
+          onProgress?.(`Merekam slide ${currentSlideIdx + 1}/${slides.length}...`);
+        }
+      }
     }
 
-    renderSlide();
-    }
+    timerId = setInterval(renderNextFrame, frameIntervalMs);
   });
 }
