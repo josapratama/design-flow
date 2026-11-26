@@ -1,6 +1,19 @@
 import React, { useState } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
-import { ChevronLeft, ChevronRight, LayoutGrid, PartyPopper, Smile, HelpCircle, Play, Pause, Sparkles } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  PartyPopper,
+  Smile,
+  HelpCircle,
+  Play,
+  Pause,
+  Sparkles,
+  Pen,
+  Eraser,
+  Undo2,
+} from 'lucide-react';
 
 interface PresenterFloatingHudProps {
   isHidden: boolean;
@@ -28,6 +41,12 @@ interface PresenterFloatingHudProps {
   transitionEffect?: 'fade' | 'slide' | 'slide-vertical' | 'zoom' | 'flip-cube' | 'blur-fade';
   onSelectTransition?: (effect: 'fade' | 'slide' | 'slide-vertical' | 'zoom' | 'flip-cube' | 'blur-fade') => void;
   onCycleTransition?: () => void;
+  isPenActive?: boolean;
+  onTogglePen?: () => void;
+  penColor?: string;
+  onChangePenColor?: (color: string) => void;
+  onClearPen?: () => void;
+  onUndoPen?: () => void;
 }
 
 export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
@@ -56,9 +75,16 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
   transitionEffect = 'fade',
   onSelectTransition,
   onCycleTransition,
+  isPenActive = false,
+  onTogglePen,
+  penColor = '#ef4444',
+  onChangePenColor,
+  onClearPen,
+  onUndoPen,
 }) => {
   const { t } = useTranslation();
   const [showTransitionMenu, setShowTransitionMenu] = useState(false);
+  const [showPenMenu, setShowPenMenu] = useState(false);
   const isLight = presenterTheme === 'light';
 
   return (
@@ -202,6 +228,114 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
                 </button>
               ))}
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Quick Drawing Pen & Eraser Palette */}
+      {onTogglePen && (
+        <div className="relative flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onTogglePen}
+            title={`${isPenActive ? 'Nonaktifkan Pulpen (P)' : 'Aktifkan Pulpen Coretan (P)'}`}
+            className={`p-1.5 rounded-xl transition-all flex items-center gap-1 relative ${
+              isPenActive
+                ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30'
+                : isLight
+                ? 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <Pen className="w-4 h-4" />
+            <span
+              className="w-2 h-2 rounded-full ring-1 ring-white/50 shrink-0"
+              style={{ backgroundColor: penColor }}
+            />
+          </button>
+
+          {/* Quick Color Picker Trigger */}
+          {onChangePenColor && isPenActive && (
+            <button
+              type="button"
+              onClick={() => setShowPenMenu(!showPenMenu)}
+              title="Pilih Warna Pulpen"
+              className={`w-5 h-5 rounded-lg flex items-center justify-center p-0.5 border ${
+                isLight ? 'border-slate-200 bg-slate-50' : 'border-slate-700 bg-slate-800'
+              }`}
+            >
+              <div
+                className="w-3 h-3 rounded-full shadow-inner"
+                style={{ backgroundColor: penColor }}
+              />
+            </button>
+          )}
+
+          {/* Color Swatches Popover */}
+          {showPenMenu && onChangePenColor && (
+            <div
+              className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 rounded-2xl p-2 z-40 flex items-center gap-1.5 animate-in fade-in zoom-in-95 duration-100 backdrop-blur-xl border ${
+                isLight
+                  ? 'bg-white/95 border-slate-200 shadow-xl'
+                  : 'bg-slate-900 border-slate-800 shadow-2xl'
+              }`}
+            >
+              {[
+                { col: '#ef4444', label: 'Merah' },
+                { col: '#10b981', label: 'Neon Hijau' },
+                { col: '#f59e0b', label: 'Kuning' },
+                { col: '#06b6d4', label: 'Cyan' },
+                { col: '#8b5cf6', label: 'Ungu' },
+                { col: '#ffffff', label: 'Putih' },
+              ].map(swatch => (
+                <button
+                  key={swatch.col}
+                  type="button"
+                  onClick={() => {
+                    onChangePenColor(swatch.col);
+                    setShowPenMenu(false);
+                  }}
+                  title={swatch.label}
+                  className={`w-6 h-6 rounded-full flex items-center justify-center transition-transform hover:scale-125 ${
+                    penColor === swatch.col
+                      ? 'ring-2 ring-indigo-500 ring-offset-2 ring-offset-slate-900 scale-110'
+                      : 'border border-white/20'
+                  }`}
+                  style={{ backgroundColor: swatch.col }}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Instant Eraser & Undo Button (when pen is active) */}
+          {isPenActive && onClearPen && (
+            <button
+              type="button"
+              onClick={onClearPen}
+              title="Hapus Semua Coretan (E / C)"
+              className={`p-1.5 rounded-xl transition-colors ${
+                isLight
+                  ? 'hover:bg-slate-100 text-slate-500 hover:text-rose-600'
+                  : 'hover:bg-slate-800 text-slate-400 hover:text-rose-400'
+              }`}
+            >
+              <Eraser className="w-4 h-4" />
+            </button>
+          )}
+
+          {isPenActive && onUndoPen && (
+            <button
+              type="button"
+              onClick={onUndoPen}
+              title="Batalkan Coretan Terakhir (U / Ctrl+Z)"
+              className={`p-1.5 rounded-xl transition-colors ${
+                isLight
+                  ? 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                  : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              <Undo2 className="w-4 h-4" />
+            </button>
           )}
         </div>
       )}

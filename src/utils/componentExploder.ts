@@ -39,7 +39,8 @@ export function explodeNavbar(el: DesignElement): DesignElement[] {
   };
 
   // 2. Brand Name / Logo
-  const brandWidth = Math.min(180, Math.max(120, brand.length * 10 + 36));
+  const availableW = Math.max(120, el.width - 32);
+  const brandWidth = Math.min(140, Math.max(60, Math.floor(availableW * 0.35)));
   const brandElement: DesignElement = {
     id: genElementId(),
     type: "heading",
@@ -50,14 +51,14 @@ export function explodeNavbar(el: DesignElement): DesignElement[] {
     height: 28,
     zIndex: baseZ + 1,
     content: "⚡ " + brand,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "bold",
     color: el.color || "#818cf8",
     groupId,
   };
 
   // 3. CTA Button (if any)
-  const ctaWidth = cta ? Math.min(110, Math.max(70, cta.length * 9 + 28)) : 0;
+  const ctaWidth = cta ? Math.min(90, Math.max(50, Math.floor(availableW * 0.22))) : 0;
   const ctaElement: DesignElement | null = cta
     ? {
         id: genElementId(),
@@ -78,26 +79,24 @@ export function explodeNavbar(el: DesignElement): DesignElement[] {
 
   // 4. Nav Links
   const linkElements: DesignElement[] = [];
-  const linksEnd = ctaElement ? ctaElement.x - 20 : el.x + el.width - 16;
-  const linkWidth = 65;
-  const totalLinksWidth = navLinks.length * linkWidth;
-  const linkStartX = Math.max(
-    brandElement.x + brandWidth + 16,
-    linksEnd - totalLinksWidth,
-  );
+  const maxLinksRight = ctaElement ? ctaElement.x - 8 : el.x + el.width - 16;
+  const minLinksLeft = brandElement.x + brandWidth + 8;
+  const spaceForLinks = Math.max(40, maxLinksRight - minLinksLeft);
+  const linkCount = Math.max(1, navLinks.length);
+  const linkWidth = Math.min(65, Math.floor(spaceForLinks / linkCount));
 
   navLinks.forEach((link, idx) => {
     linkElements.push({
       id: genElementId(),
       type: "text",
       name: `Menu Link: ${link}`,
-      x: linkStartX + idx * linkWidth,
+      x: minLinksLeft + idx * linkWidth,
       y: el.y + Math.max(0, (el.height - 24) / 2),
-      width: linkWidth,
+      width: Math.max(20, linkWidth - 4),
       height: 24,
       zIndex: baseZ + 1,
       content: link,
-      fontSize: 13,
+      fontSize: 11,
       fontWeight: "medium",
       color: "#cbd5e1",
       textAlign: "center",
@@ -193,6 +192,15 @@ export const EXPLODABLE_TYPES = [
   "browser-mockup",
   "audio-player",
   "stepper",
+  "navbar",
+  "bottom-nav",
+  "countdown-timer",
+  "cart-preview",
+  "newsletter-box",
+  "trust-badges",
+  "feature-checklist",
+  "crypto-card",
+  "kanban-card",
 ] as const;
 
 export function isExplodable(type: string): boolean {
@@ -1174,6 +1182,723 @@ export function explodeStepper(el: DesignElement): DesignElement[] {
   return parts;
 }
 
+export function explodeCountdownTimer(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 14;
+  const w = el.width - p * 2;
+  const timeStr = el.content || "04:25:18";
+  const [hh = "04", mm = "25", ss = "18"] = timeStr.split(":");
+  const colW = Math.max(36, Math.floor((w - 24) / 3));
+
+  const out: DesignElement[] = [
+    make(
+      {
+        type: "rect",
+        name: "Countdown Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#1f1224",
+        stroke: el.stroke || "#f43f5e",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Header Label",
+        x: el.x + p,
+        y: el.y + p,
+        width: w,
+        height: 18,
+        content: `🔥 ${el.subTitle || "FLASH SALE BERAKHIR DALAM"}`,
+        fontSize: 10,
+        fontWeight: "bold",
+        color: "#f43f5e",
+      },
+      g,
+      z + 1,
+    ),
+  ];
+
+  // 3 Digital Clock Columns
+  [
+    { val: hh, label: "JAM" },
+    { val: mm, label: "MNT" },
+    { val: ss, label: "DTK" },
+  ].forEach((col, i) => {
+    const cx = el.x + p + i * (colW + 12);
+    const cy = el.y + p + 26;
+    out.push(
+      make(
+        {
+          type: "rect",
+          name: `Clock Box ${col.label}`,
+          x: cx,
+          y: cy,
+          width: colW,
+          height: 48,
+          fill: "#0f172a",
+          stroke: "#f43f5e40",
+          strokeWidth: 1,
+          borderRadius: 8,
+        },
+        g,
+        z + 1,
+      ),
+      make(
+        {
+          type: "heading",
+          name: `Clock Digit ${col.label}`,
+          x: cx,
+          y: cy + 4,
+          width: colW,
+          height: 26,
+          content: col.val,
+          fontSize: 20,
+          fontWeight: "extrabold",
+          textAlign: "center",
+          color: "#ffffff",
+        },
+        g,
+        z + 2,
+      ),
+      make(
+        {
+          type: "text",
+          name: `Clock Label ${col.label}`,
+          x: cx,
+          y: cy + 30,
+          width: colW,
+          height: 14,
+          content: col.label,
+          fontSize: 8,
+          fontWeight: "bold",
+          textAlign: "center",
+          color: "#fda4af",
+        },
+        g,
+        z + 2,
+      ),
+    );
+  });
+
+  // Voucher Coupon Pill
+  if (el.value) {
+    out.push(
+      make(
+        {
+          type: "text",
+          name: "Voucher Code",
+          x: el.x + p,
+          y: el.y + el.height - p - 18,
+          width: w,
+          height: 16,
+          content: `KUPON: ${el.value}`,
+          fontSize: 10,
+          fontWeight: "bold",
+          textAlign: "center",
+          color: "#f43f5e",
+        },
+        g,
+        z + 1,
+      ),
+    );
+  }
+
+  return out;
+}
+
+export function explodeCartPreview(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 14;
+  const w = el.width - p * 2;
+  const total = el.value || "Rp 198.000";
+
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Cart Container",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#3b82f6",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Cart Title",
+        x: el.x + p,
+        y: el.y + p,
+        width: w * 0.7,
+        height: 20,
+        content: `🛒 ${el.subTitle || "Keranjang Belanja"}`,
+        fontSize: 12,
+        fontWeight: "bold",
+        color: "#60a5fa",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "badge-shape",
+        name: "Item Count Badge",
+        x: el.x + el.width - p - 60,
+        y: el.y + p,
+        width: 60,
+        height: 20,
+        content: "2 ITEM",
+        fontSize: 9,
+        fontWeight: "bold",
+        fill: "#1e3a8a",
+        color: "#93c5fd",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Item Line 1",
+        x: el.x + p,
+        y: el.y + p + 28,
+        width: w,
+        height: 20,
+        content: "• 1x Lisensi Studio Pro — Rp 149.000",
+        fontSize: 11,
+        color: "#cbd5e1",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Item Line 2",
+        x: el.x + p,
+        y: el.y + p + 50,
+        width: w,
+        height: 20,
+        content: "• 1x Paket Template AI — Rp 49.000",
+        fontSize: 11,
+        color: "#cbd5e1",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Total Price",
+        x: el.x + p,
+        y: el.y + el.height - p - 28,
+        width: w * 0.55,
+        height: 24,
+        content: `Total: ${total}`,
+        fontSize: 14,
+        fontWeight: "extrabold",
+        color: "#ffffff",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "button",
+        name: "Checkout Button",
+        x: el.x + el.width - p - 100,
+        y: el.y + el.height - p - 28,
+        width: 100,
+        height: 26,
+        content: "Checkout →",
+        fontSize: 11,
+        fontWeight: "bold",
+        fill: "#2563eb",
+        color: "#ffffff",
+        borderRadius: 8,
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
+export function explodeNewsletterBox(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 14;
+  const w = el.width - p * 2;
+
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Newsletter Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#1e1b4b",
+        stroke: el.stroke || "#6366f1",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Newsletter Title",
+        x: el.x + p,
+        y: el.y + p,
+        width: w,
+        height: 22,
+        content: `✉️ ${el.subTitle || "Dapatkan Tips Desain"}`,
+        fontSize: 14,
+        fontWeight: "bold",
+        color: "#ffffff",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Newsletter Description",
+        x: el.x + p,
+        y: el.y + p + 24,
+        width: w,
+        height: 20,
+        content: el.content || "Update mingguan teknik visual slide & template gratis.",
+        fontSize: 11,
+        color: "#a5b4fc",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "rect",
+        name: "Email Input Field",
+        x: el.x + p,
+        y: el.y + el.height - p - 32,
+        width: w * 0.65,
+        height: 30,
+        fill: "#0f172a",
+        stroke: "#4338ca",
+        strokeWidth: 1,
+        borderRadius: 8,
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Input Placeholder",
+        x: el.x + p + 8,
+        y: el.y + el.height - p - 26,
+        width: w * 0.65 - 16,
+        height: 18,
+        content: el.value || "Masukkan email Anda...",
+        fontSize: 10,
+        color: "#64748b",
+      },
+      g,
+      z + 2,
+    ),
+    make(
+      {
+        type: "button",
+        name: "Subscribe CTA Button",
+        x: el.x + p + w * 0.65 + 8,
+        y: el.y + el.height - p - 32,
+        width: w * 0.35 - 8,
+        height: 30,
+        content: "Langganan",
+        fontSize: 11,
+        fontWeight: "bold",
+        fill: "#6366f1",
+        color: "#ffffff",
+        borderRadius: 8,
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
+export function explodeTrustBadges(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 8;
+  const w = el.width - p * 2;
+  const badgeW = Math.max(80, Math.floor((w - 16) / 3));
+
+  const out: DesignElement[] = [
+    make(
+      {
+        type: "rect",
+        name: "Trust Row Container",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#10b981",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+  ];
+
+  [
+    { title: "SSL 256-Bit", sub: "Terenkripsi Aman" },
+    { title: "Garansi 30 Hari", sub: "Uang Kembali 100%" },
+    { title: "QRIS & Kartu", sub: "Verifikasi Otomatis" },
+  ].forEach((b, i) => {
+    const bx = el.x + p + i * (badgeW + 8);
+    const by = el.y + p + 6;
+    out.push(
+      make(
+        {
+          type: "heading",
+          name: `Badge Title ${i + 1}`,
+          x: bx,
+          y: by,
+          width: badgeW,
+          height: 18,
+          content: b.title,
+          fontSize: 11,
+          fontWeight: "bold",
+          textAlign: "center",
+          color: "#34d399",
+        },
+        g,
+        z + 1,
+      ),
+      make(
+        {
+          type: "text",
+          name: `Badge Sub ${i + 1}`,
+          x: bx,
+          y: by + 18,
+          width: badgeW,
+          height: 16,
+          content: b.sub,
+          fontSize: 9,
+          textAlign: "center",
+          color: "#94a3b8",
+        },
+        g,
+        z + 1,
+      ),
+    );
+  });
+
+  return out;
+}
+
+export function explodeFeatureChecklist(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 14;
+  const w = el.width - p * 2;
+  const items = (el.content || "Kecepatan tinggi | Ekspor instan | Dukungan 24/7").split("|").map(s => s.trim());
+
+  const out: DesignElement[] = [
+    make(
+      {
+        type: "rect",
+        name: "Checklist Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#06b6d4",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Checklist Title",
+        x: el.x + p,
+        y: el.y + p,
+        width: w,
+        height: 20,
+        content: el.subTitle || "KEUNGGULAN LAYANAN",
+        fontSize: 11,
+        fontWeight: "bold",
+        color: "#22d3ee",
+      },
+      g,
+      z + 1,
+    ),
+  ];
+
+  items.forEach((item, i) => {
+    const iy = el.y + p + 26 + i * 26;
+    out.push(
+      make(
+        {
+          type: "text",
+          name: `Checkmark Item ${i + 1}`,
+          x: el.x + p,
+          y: iy,
+          width: w,
+          height: 22,
+          content: `✓ ${item}`,
+          fontSize: 11,
+          color: "#e2e8f0",
+        },
+        g,
+        z + 1,
+      ),
+    );
+  });
+
+  return out;
+}
+
+export function explodeCryptoCard(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 16;
+  const w = el.width - p * 2;
+
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Crypto Card Container",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#f59e0b",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Coin Name",
+        x: el.x + p,
+        y: el.y + p,
+        width: w * 0.6,
+        height: 20,
+        content: "₿ Bitcoin (BTC)",
+        fontSize: 13,
+        fontWeight: "bold",
+        color: "#fbbf24",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "badge-shape",
+        name: "24h Trend Pill",
+        x: el.x + el.width - p - 65,
+        y: el.y + p,
+        width: 65,
+        height: 20,
+        content: "+4.85% ↗",
+        fontSize: 9,
+        fontWeight: "bold",
+        fill: "#064e3b",
+        color: "#6ee7b7",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Crypto Price IDR",
+        x: el.x + p,
+        y: el.y + p + 26,
+        width: w,
+        height: 32,
+        content: el.content || "Rp 1.482.000.000",
+        fontSize: 20,
+        fontWeight: "extrabold",
+        color: "#ffffff",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "button",
+        name: "Send Action Button",
+        x: el.x + p,
+        y: el.y + el.height - p - 28,
+        width: (w - 10) / 2,
+        height: 28,
+        content: "↑ Kirim",
+        fontSize: 11,
+        fontWeight: "bold",
+        fill: "#1e293b",
+        stroke: "#f59e0b40",
+        strokeWidth: 1,
+        color: "#ffffff",
+        borderRadius: 8,
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "button",
+        name: "Receive Action Button",
+        x: el.x + p + (w - 10) / 2 + 10,
+        y: el.y + el.height - p - 28,
+        width: (w - 10) / 2,
+        height: 28,
+        content: "↓ Terima",
+        fontSize: 11,
+        fontWeight: "bold",
+        fill: "#f59e0b",
+        color: "#0f172a",
+        borderRadius: 8,
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
+export function explodeKanbanCard(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 14;
+  const w = el.width - p * 2;
+
+  return [
+    make(
+      {
+        type: "rect",
+        name: "Kanban Task Container",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#1e293b",
+        stroke: el.stroke || "#6366f1",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 14,
+      },
+      g,
+      z,
+    ),
+    make(
+      {
+        type: "badge-shape",
+        name: "Priority Badge",
+        x: el.x + p,
+        y: el.y + p,
+        width: 68,
+        height: 18,
+        content: el.badgeText || "HIGH P1",
+        fontSize: 8,
+        fontWeight: "bold",
+        fill: "#431407",
+        color: "#fb923c",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Category Label",
+        x: el.x + p + 74,
+        y: el.y + p + 2,
+        width: w - 74,
+        height: 16,
+        content: el.subTitle || "FRONTEND CORE",
+        fontSize: 9,
+        fontWeight: "bold",
+        color: "#818cf8",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "heading",
+        name: "Task Title",
+        x: el.x + p,
+        y: el.y + p + 24,
+        width: w,
+        height: 24,
+        content: el.content || "Refactor Renderer Engine & Smooth Zoom",
+        fontSize: 12,
+        fontWeight: "bold",
+        color: "#f8fafc",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "text",
+        name: "Subtask Progress",
+        x: el.x + p,
+        y: el.y + el.height - p - 18,
+        width: w * 0.7,
+        height: 16,
+        content: `⚡ ${el.value || "3 / 4 Subtask Selesai"}`,
+        fontSize: 10,
+        color: "#94a3b8",
+      },
+      g,
+      z + 1,
+    ),
+    make(
+      {
+        type: "circle",
+        name: "Assignee Avatar",
+        x: el.x + el.width - p - 22,
+        y: el.y + el.height - p - 20,
+        width: 20,
+        height: 20,
+        fill: "#6366f1",
+      },
+      g,
+      z + 1,
+    ),
+  ];
+}
+
 /** Dispatch to the right exploder for any supported compound component. */
 export function explodeCompound(el: DesignElement): DesignElement[] | null {
   switch (el.type) {
@@ -1201,6 +1926,20 @@ export function explodeCompound(el: DesignElement): DesignElement[] | null {
       return explodeNavbar(el);
     case "bottom-nav":
       return explodeBottomNav(el);
+    case "countdown-timer":
+      return explodeCountdownTimer(el);
+    case "cart-preview":
+      return explodeCartPreview(el);
+    case "newsletter-box":
+      return explodeNewsletterBox(el);
+    case "trust-badges":
+      return explodeTrustBadges(el);
+    case "feature-checklist":
+      return explodeFeatureChecklist(el);
+    case "crypto-card":
+      return explodeCryptoCard(el);
+    case "kanban-card":
+      return explodeKanbanCard(el);
     default:
       return null;
   }

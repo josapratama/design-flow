@@ -372,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Editable Title Input */}
-        <div className="relative flex-1 min-w-[100px] max-w-[200px] shrink">
+        <div className="relative flex-1 min-w-[70px] max-w-[110px] sm:max-w-[200px] shrink">
           <input
             type="text"
             value={title}
@@ -502,10 +502,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={onOpenExport}
           title={t("navbar.exportDesign")}
-          className="px-3.5 sm:px-4 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold rounded-xl text-xs flex items-center gap-2 shadow-md shadow-indigo-600/20 transition-all active:scale-95"
+          className="px-2.5 sm:px-4 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 sm:gap-2 shadow-md shadow-indigo-600/20 transition-all active:scale-95"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>{t("navbar.export")}</span>
+          <span className="hidden min-[400px]:inline">{t("navbar.export")}</span>
         </button>
 
         {/* 4. Overflow "..." (More Options) Dropdown */}

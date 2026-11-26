@@ -828,8 +828,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           if (!prev) setIsLaserActive(false);
           return !prev;
         });
-      } else if (e.key.toLowerCase() === 'c') {
+      } else if (e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'e') {
         clearPenCanvas();
+        setSoundToast('Coretan Dihapus [C/E]');
+        setTimeout(() => setSoundToast(null), 1200);
       } else if (e.key.toLowerCase() === 'u' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
         undoPenStroke();
       } else if (e.key.toLowerCase() === 'n') {
@@ -877,7 +879,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     channelRef.current?.postMessage({ type: 'CONFETTI' });
   };
 
-  const goToSlide = (index: number, explicitDirection?: 'forward' | 'backward') => {
+  const goToSlide = (index: number, explicitDirection?: 'forward' | 'backward', initialRevealStep?: number) => {
     if (index >= 0 && index < slides.length && index !== currentIndex && !isNavigating) {
       const dir: 'forward' | 'backward' = explicitDirection || (index < currentIndex ? 'backward' : 'forward');
       setNavDirection(dir);
@@ -887,6 +889,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       }));
       const { effectiveOut, outDuration: exitDur } = resolveSlideTransitions(currentSlide);
       const exitCls = getTransitionOutClass(effectiveOut, dir);
+      const stepToSet = initialRevealStep !== undefined ? initialRevealStep : 1;
 
       if (exitCls) {
         setIsNavigating(true);
@@ -894,7 +897,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setTimeout(() => {
           clearPenCanvas();
           setCurrentIndex(index);
-          setRevealStep(1);
+          setRevealStep(stepToSet);
           setActiveExitClass('');
           setIsNavigating(false);
           soundEffects.playSlideTransition();
@@ -907,7 +910,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       } else {
         clearPenCanvas();
         setCurrentIndex(index);
-        setRevealStep(1);
+        setRevealStep(stepToSet);
         setActiveExitClass('');
         soundEffects.playSlideTransition();
         channelRef.current?.postMessage({ type: 'SLIDE_CHANGE', index });
@@ -930,7 +933,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     }
     if (currentIndex < slides.length - 1 && !isNavigating) {
       setRevealStep(1);
-      goToSlide(currentIndex + 1, 'forward');
+      goToSlide(currentIndex + 1, 'forward', 1);
     }
   };
 
@@ -941,8 +944,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       return;
     }
     if (currentIndex > 0 && !isNavigating) {
-      setRevealStep(1);
-      goToSlide(currentIndex - 1, 'backward');
+      const prevSlide = slides[currentIndex - 1];
+      const prevCount = prevSlide?.elements?.filter(e => !e.hidden).length || 1;
+      const targetStep = isClickToReveal ? Math.max(1, prevCount) : 1;
+      setRevealStep(targetStep);
+      goToSlide(currentIndex - 1, 'backward', targetStep);
     }
   };
 
@@ -1763,6 +1769,30 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 setSoundToast(`${t('presenter.transitionNotification')}: ${nameMap[eff] || eff}`);
               }}
               onCycleTransition={() => cycleTransitionEffect('forward')}
+              isPenActive={isPenActive}
+              onTogglePen={() => {
+                setIsPenActive(!isPenActive);
+                if (!isPenActive) {
+                  setIsLaserActive(false);
+                  setIsSpotlightActive(false);
+                  setSoundToast('Pulpen Coretan: Aktif (P)');
+                } else {
+                  setSoundToast('Pulpen: Nonaktif');
+                }
+                setTimeout(() => setSoundToast(null), 1200);
+              }}
+              penColor={penColor}
+              onChangePenColor={(color) => setPenColor(color)}
+              onClearPen={() => {
+                clearPenCanvas();
+                setSoundToast('Semua Coretan Dihapus [C/E]');
+                setTimeout(() => setSoundToast(null), 1200);
+              }}
+              onUndoPen={() => {
+                undoPenStroke();
+                setSoundToast('Coretan Dibatalkan [U]');
+                setTimeout(() => setSoundToast(null), 1200);
+              }}
             />
           </div>
 

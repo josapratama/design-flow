@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
+import { soundEffects, TransitionSoundPreset } from '../../utils/audioEffects';
 import {
   X,
   Palette,
@@ -98,6 +99,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'theme' | 'tools' | 'playback'>('theme');
+  const [soundPreset, setSoundPreset] = useState<TransitionSoundPreset>(soundEffects.getTransitionPreset());
   const isLight = presenterTheme === 'light';
 
   if (!isOpen) return null;
@@ -671,30 +673,61 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                 </div>
               </div>
 
-              {/* Sound Effect Toggle */}
-              <div className={`${cardBgClass} flex items-center justify-between`}>
-                <div className="flex items-center gap-2.5">
-                  {!isSoundMuted ? (
-                    <Volume2 className="w-4 h-4 text-emerald-500" />
-                  ) : (
-                    <VolumeX className={`w-4 h-4 ${isLight ? 'text-slate-400' : 'text-slate-500'}`} />
-                  )}
-                  <div>
-                    <h4 className={cardTitleClass}>{t('presenter.slideSoundEffect')}</h4>
-                    <p className={cardDescClass}>{t('presenter.soundEffectDesc')}</p>
+              {/* Sound Effect Toggle & Presets */}
+              <div className={`${cardBgClass} space-y-2.5`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    {!isSoundMuted ? (
+                      <Volume2 className="w-4 h-4 text-emerald-500" />
+                    ) : (
+                      <VolumeX className={`w-4 h-4 ${isLight ? 'text-slate-400' : 'text-slate-500'}`} />
+                    )}
+                    <div>
+                      <h4 className={cardTitleClass}>{t('presenter.slideSoundEffect')}</h4>
+                      <p className={cardDescClass}>{t('presenter.soundEffectDesc')}</p>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={toggleSound}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      !isSoundMuted
+                        ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                        : inactiveBtnClass
+                    }`}
+                  >
+                    {!isSoundMuted ? t('presenter.active') : t('presenter.muted')}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={toggleSound}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    !isSoundMuted
-                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                      : inactiveBtnClass
-                  }`}
-                >
-                  {!isSoundMuted ? t('presenter.active') : t('presenter.muted')}
-                </button>
+
+                {!isSoundMuted && (
+                  <div className={`pt-2 border-t flex items-center justify-between gap-2 ${
+                    isLight ? 'border-slate-200' : 'border-slate-800/80'
+                  }`}>
+                    <span className={`text-[11px] font-medium ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                      Karakter Suara
+                    </span>
+                    <select
+                      value={soundPreset}
+                      onChange={(e) => {
+                        const val = e.target.value as TransitionSoundPreset;
+                        setSoundPreset(val);
+                        soundEffects.setTransitionPreset(val);
+                        soundEffects.playSlideTransition(val);
+                      }}
+                      className={`rounded-lg px-2 py-1 text-xs outline-none border transition-colors ${
+                        isLight
+                          ? 'bg-white border-slate-300 text-slate-800'
+                          : 'bg-slate-900 border-slate-800 text-slate-200'
+                      }`}
+                    >
+                      <option value="modern-click">Klik Modern (Crisp)</option>
+                      <option value="gentle-chime">Lonceng Harmoni (Chime)</option>
+                      <option value="whoosh">Sapuan Udara (Whoosh)</option>
+                      <option value="page-flip">Buka Halaman (Page Flip)</option>
+                    </select>
+                  </div>
+                )}
               </div>
             </div>
           )}

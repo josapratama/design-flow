@@ -1,9 +1,12 @@
+export type TransitionSoundPreset = 'modern-click' | 'gentle-chime' | 'whoosh' | 'page-flip';
+
 /**
  * Synthesizes subtle UI audio effects without external MP3 files.
  */
 class AudioManager {
   private ctx: AudioContext | null = null;
   private soundEnabled: boolean = true;
+  private transitionPreset: TransitionSoundPreset = 'modern-click';
 
   constructor() {
     // Restore persisted sound preference so the user's mute/unmute choice
@@ -12,8 +15,25 @@ class AudioManager {
       try {
         const saved = localStorage.getItem("designflow_sound_enabled");
         if (saved !== null) this.soundEnabled = saved !== "false";
+        const savedPreset = localStorage.getItem("designflow_sound_preset") as TransitionSoundPreset;
+        if (savedPreset && ['modern-click', 'gentle-chime', 'whoosh', 'page-flip'].includes(savedPreset)) {
+          this.transitionPreset = savedPreset;
+        }
       } catch {}
     }
+  }
+
+  public setTransitionPreset(preset: TransitionSoundPreset) {
+    this.transitionPreset = preset;
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("designflow_sound_preset", preset);
+      }
+    } catch {}
+  }
+
+  public getTransitionPreset(): TransitionSoundPreset {
+    return this.transitionPreset;
   }
 
   private initContext() {
@@ -78,35 +98,93 @@ class AudioManager {
   }
 
   /**
-   * Modern subtle whoosh / slide click
+   * Synthesizes slide transition audio using the active preset
    */
-  public playSlideTransition() {
+  public playSlideTransition(presetOverride?: TransitionSoundPreset) {
     if (!this.soundEnabled) return;
     try {
       this.initContext();
       if (!this.ctx) return;
 
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
+      const preset = presetOverride || this.transitionPreset;
+      const t = this.ctx.currentTime;
 
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(420, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(
-        840,
-        this.ctx.currentTime + 0.08,
-      );
+      if (preset === 'gentle-chime') {
+        // Double harmonic bell chime
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
 
-      gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        this.ctx.currentTime + 0.09,
-      );
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(523.25, t); // C5
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(783.99, t); // G5
 
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
+        gain.gain.setValueAtTime(0.04, t);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.18);
 
-      osc.start();
-      osc.stop(this.ctx.currentTime + 0.1);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + 0.19);
+        osc2.stop(t + 0.19);
+      } else if (preset === 'whoosh') {
+        // Smooth whoosh sweep
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(180, t);
+        osc.frequency.exponentialRampToValueAtTime(800, t + 0.05);
+        osc.frequency.exponentialRampToValueAtTime(320, t + 0.12);
+
+        gain.gain.setValueAtTime(0.02, t);
+        gain.gain.linearRampToValueAtTime(0.06, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.14);
+      } else if (preset === 'page-flip') {
+        // Fast dual flutter / paper page flip
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(280, t);
+        osc.frequency.exponentialRampToValueAtTime(540, t + 0.03);
+
+        gain.gain.setValueAtTime(0.05, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.07);
+      } else {
+        // Modern crisp click (default)
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(420, t);
+        osc.frequency.exponentialRampToValueAtTime(840, t + 0.08);
+
+        gain.gain.setValueAtTime(0.06, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.1);
+      }
     } catch {
       // Audio might be blocked by browser policy before first interaction
     }
