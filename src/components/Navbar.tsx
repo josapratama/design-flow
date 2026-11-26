@@ -487,12 +487,15 @@ export const Navbar: React.FC<NavbarProps> = ({
         {mode === "slide" && (
           <button
             onClick={onOpenPresenter}
-            title={t("navbar.startSlideshow")}
+            title={`${t("navbar.startSlideshow")} (F5: dari awal, Shift+F5: slide ini)`}
             className="px-3 sm:px-3.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span className="hidden sm:inline">{t("navbar.present")}</span>
-            <kbd className="hidden md:inline text-[9px] px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded border border-emerald-500/30 font-mono font-semibold">
+            <kbd
+              title="F5: mulai dari slide awal | Shift+F5: mulai dari slide aktif"
+              className="hidden md:inline text-[9px] px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded border border-emerald-500/30 font-mono font-semibold cursor-help"
+            >
               F5
             </kbd>
           </button>

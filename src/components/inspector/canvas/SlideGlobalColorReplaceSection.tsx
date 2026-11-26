@@ -3,6 +3,7 @@ import { useTranslation } from "../../../i18n/PolyglotContext";
 import { Palette, Sparkles, Check, Layers } from "lucide-react";
 import { Slide } from "../../../types";
 import { CanvaColorPicker } from "../../common/CanvaColorPicker";
+import { soundEffects } from "../../../utils/audioEffects";
 
 export interface DesignerPalette {
   id: string;
@@ -186,6 +187,7 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
                         <span
                           onClick={(e) => {
                             e.stopPropagation();
+                            soundEffects.playClick();
                             onApplySlideTheme(p.theme);
                             setSelectedPaletteId(p.id);
                             showToast(`✓ Palet "${p.name}" diterapkan ke slide ini`);
@@ -200,6 +202,7 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
                         <span
                           onClick={(e) => {
                             e.stopPropagation();
+                            soundEffects.playClick();
                             onApplyThemeToAllSlides(p.theme);
                             setSelectedPaletteId(p.id);
                             showToast(`✓ Palet "${p.name}" diterapkan ke seluruh ${slides?.length || "semua"} slide!`);

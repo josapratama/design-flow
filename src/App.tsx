@@ -163,6 +163,7 @@ export default function App() {
 
   const [isCodeDrawerOpen, setIsCodeDrawerOpen] = useState(false);
   const [isPresenterOpen, setIsPresenterOpen] = useState(false);
+  const [presenterStartFromFirst, setPresenterStartFromFirst] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -551,9 +552,10 @@ export default function App() {
         return;
       }
 
-      // 0.6 Presenter Slideshow: F5
+      // 0.6 Presenter Slideshow: F5 (from slide 1) or Shift+F5 (from current slide)
       if (e.key === "F5") {
         e.preventDefault();
+        setPresenterStartFromFirst(!e.shiftKey);
         setIsPresenterOpen(true);
         return;
       }
@@ -1836,9 +1838,16 @@ export default function App() {
             project={project}
             slides={project.slides}
             projectTitle={project.title}
-            initialSlideIndex={project.slides.findIndex(
-              (s) => s.id === project.activeSlideId,
-            )}
+            initialSlideIndex={
+              presenterStartFromFirst
+                ? 0
+                : Math.max(
+                    0,
+                    project.slides.findIndex(
+                      (s) => s.id === project.activeSlideId,
+                    ),
+                  )
+            }
             onUpdateSlideNotes={(slideId, notes) =>
               updateSlideSettings(slideId, { notes })
             }

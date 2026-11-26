@@ -203,6 +203,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const isDrawingRef = useRef(false);
   const lastPenPosRef = useRef<{ x: number; y: number } | null>(null);
   const strokesRef = useRef<DoodleStroke[]>([]);
+  const slideDoodlesRef = useRef<Record<string, DoodleStroke[]>>({});
   const currentStrokeRef = useRef<DoodleStroke | null>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
 
@@ -558,11 +559,27 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const clearPenCanvas = () => {
     strokesRef.current = [];
     currentStrokeRef.current = null;
+    if (currentSlide?.id) {
+      slideDoodlesRef.current[currentSlide.id] = [];
+    }
     const canvas = penCanvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     broadcastStrokes([]);
+  };
+
+  const switchSlidePenDoodles = (fromSlideId?: string, toSlideId?: string) => {
+    if (fromSlideId) {
+      slideDoodlesRef.current[fromSlideId] = [...strokesRef.current];
+    }
+    const targetStrokes = (toSlideId && slideDoodlesRef.current[toSlideId])
+      ? [...slideDoodlesRef.current[toSlideId]]
+      : [];
+    strokesRef.current = targetStrokes;
+    currentStrokeRef.current = null;
+    redrawCanvasStrokes();
+    broadcastStrokes(targetStrokes);
   };
 
   const getCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -935,7 +952,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setIsNavigating(true);
         setActiveExitClass(exitCls);
         setTimeout(() => {
-          clearPenCanvas();
+          switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
           setCurrentIndex(index);
           setRevealStep(stepToSet);
           setActiveExitClass('');
@@ -948,7 +965,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           }
         }, exitDur * 1000);
       } else {
-        clearPenCanvas();
+        switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
         setCurrentIndex(index);
         setRevealStep(stepToSet);
         setActiveExitClass('');

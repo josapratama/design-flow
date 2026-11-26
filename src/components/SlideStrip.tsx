@@ -180,16 +180,47 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   }, [transitionPopoverSlideId, notesEditorSlideId]);
 
   // If collapsed, show a sleek mini status bar
-  // Escape to clear multi-selection
+  // Keyboard navigation & actions for SlideStrip multi-selection
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+      const isInput = tag === "input" || tag === "textarea" || (e.target as HTMLElement)?.isContentEditable;
+      if (isInput) return;
+
+      // Escape to clear multi-selection
       if (e.key === "Escape" && selectedSlideIds.length > 0) {
         setSelectedSlideIds([]);
+        return;
+      }
+
+      // Ctrl+D / Cmd+D: duplicate multiple selected slides
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "d") {
+        if (selectedSlideIds.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (onDuplicateMultipleSlides) {
+            onDuplicateMultipleSlides(selectedSlideIds);
+          } else {
+            selectedSlideIds.forEach((id) => onDuplicateSlide(id));
+          }
+          return;
+        }
+      }
+
+      // Delete / Backspace: delete multiple selected slides
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedSlideIds.length > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (onDeleteMultipleSlides) {
+          onDeleteMultipleSlides(selectedSlideIds);
+          setSelectedSlideIds([]);
+        }
+        return;
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedSlideIds.length]);
+  }, [selectedSlideIds, onDuplicateMultipleSlides, onDuplicateSlide, onDeleteMultipleSlides]);
 
   if (isCollapsed) {
     return (
