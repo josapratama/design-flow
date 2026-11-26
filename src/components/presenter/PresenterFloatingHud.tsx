@@ -13,6 +13,8 @@ import {
   Pen,
   Eraser,
   Undo2,
+  CircleDot,
+  Lightbulb,
 } from 'lucide-react';
 
 interface PresenterFloatingHudProps {
@@ -47,6 +49,10 @@ interface PresenterFloatingHudProps {
   onChangePenColor?: (color: string) => void;
   onClearPen?: () => void;
   onUndoPen?: () => void;
+  isLaserActive?: boolean;
+  onToggleLaser?: () => void;
+  isSpotlightActive?: boolean;
+  onToggleSpotlight?: () => void;
 }
 
 export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
@@ -81,6 +87,10 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
   onChangePenColor,
   onClearPen,
   onUndoPen,
+  isLaserActive = false,
+  onToggleLaser,
+  isSpotlightActive = false,
+  onToggleSpotlight,
 }) => {
   const { t } = useTranslation();
   const [showTransitionMenu, setShowTransitionMenu] = useState(false);
@@ -338,6 +348,42 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
             </button>
           )}
         </div>
+      )}
+
+      {/* Quick Laser Pointer Toggle */}
+      {onToggleLaser && (
+        <button
+          type="button"
+          onClick={onToggleLaser}
+          title={isLaserActive ? 'Nonaktifkan Laser Pointer (L)' : 'Laser Pointer Virtual (L)'}
+          className={`p-1.5 rounded-xl transition-all ${
+            isLaserActive
+              ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30 ring-1 ring-rose-400'
+              : isLight
+              ? 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+              : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+          }`}
+        >
+          <CircleDot className="w-4 h-4" />
+        </button>
+      )}
+
+      {/* Quick Spotlight Toggle */}
+      {onToggleSpotlight && (
+        <button
+          type="button"
+          onClick={onToggleSpotlight}
+          title={isSpotlightActive ? 'Nonaktifkan Spotlight (S)' : 'Lampu Sorot Panggung (S)'}
+          className={`p-1.5 rounded-xl transition-all ${
+            isSpotlightActive
+              ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/30 ring-1 ring-amber-300'
+              : isLight
+              ? 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+              : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+          }`}
+        >
+          <Lightbulb className="w-4 h-4" />
+        </button>
       )}
 
       {/* Auto-Play Kiosk Button */}

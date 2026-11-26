@@ -204,6 +204,20 @@ export const SlideBackgroundSection: React.FC<SlideBackgroundSectionProps> = ({
     "card",
     "rect",
     "badge-shape",
+    "table",
+    "code-snippet",
+    "timeline-item",
+    "testimonial-card",
+    "pricing-card",
+    "metric-card",
+    "chat-bubble",
+    "countdown-timer",
+    "cart-preview",
+    "newsletter-box",
+    "trust-badges",
+    "feature-checklist",
+    "crypto-card",
+    "kanban-card",
   ]);
   const lowContrastElements = activeSlide.elements.filter((el) => {
     if (el.hidden || !textTypes.has(el.type)) return false;

@@ -27,6 +27,16 @@ export function beautifyText(text: string): string {
   res = res.replace(/\b1\/3\b/g, "⅓");
   res = res.replace(/\b2\/3\b/g, "⅔");
 
+  // 4b. Dimensions multiplication (e.g. 1920x1080 -> 1920 × 1080)
+  res = res.replace(/\b(\d+)\s*[xX]\s*(\d+)\b/g, "$1 × $2");
+
+  // 4c. Simple arrows: -> to →, <- to ←
+  res = res.replace(/->/g, "→");
+  res = res.replace(/<-/g, "←");
+
+  // 4d. Cleanup multiple spaces (except newlines)
+  res = res.replace(/[ \t]{2,}/g, " ");
+
   // 5. Smart curly double quotes ("..." -> “...”)
   // Opening quote: after whitespace, start of line, or open parenthesis/bracket
   res = res.replace(/(^|[\s([{\-—])"([^\s"])/g, "$1“$2");

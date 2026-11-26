@@ -20,6 +20,7 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
   const { t } = useTranslation();
   const [cat, setCat] = useState<Category>("all");
   const [q, setQ] = useState("");
+  const [hoveredComp, setHoveredComp] = useState<ComponentDef | null>(null);
   const add = (el: DesignElement) => onAddElement(el);
   const base = createBaseElement;
 
@@ -108,6 +109,8 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
           <button
             key={`${comp.cat}-${comp.id}`}
             onClick={comp.action}
+            onMouseEnter={() => setHoveredComp(comp)}
+            onMouseLeave={() => setHoveredComp(null)}
             title={comp.desc}
             className={`p-2 rounded-xl flex flex-col items-center gap-1.5 transition-all text-center group active:scale-95 shadow-2xs relative ${
               comp.isInteractive
@@ -140,6 +143,30 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* Live Component Info / Hover Preview Footer Bar */}
+      {hoveredComp && (
+        <div className="sticky bottom-0 left-0 right-0 p-2.5 rounded-xl bg-slate-900/95 border border-indigo-500/40 text-slate-100 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-150 z-20 mt-1">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <span className="font-bold text-xs text-white truncate flex items-center gap-1.5">
+              <hoveredComp.icon className={`w-3.5 h-3.5 ${hoveredComp.color}`} />
+              <span>{hoveredComp.name}</span>
+            </span>
+            {hoveredComp.isInteractive && (
+              <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shrink-0">
+                ⚡ Interaktif
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-300 leading-snug line-clamp-2">
+            {hoveredComp.desc}
+          </p>
+          <div className="mt-1.5 pt-1 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
+            <span>Kategori: <strong className="capitalize text-slate-300">{hoveredComp.cat}</strong></span>
+            <span className="text-indigo-400 font-semibold">Klik untuk pasang +</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
