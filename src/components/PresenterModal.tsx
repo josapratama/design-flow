@@ -679,6 +679,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           const targetSlideSec = Math.max(30, Math.round((noteWords / 130) * 60) + (noteWords > 0 ? 10 : 30));
           if (targetSlideSec >= 20 && nextSlideSec === targetSlideSec - 5) {
             soundEffects.playPacingCountdownChime();
+            setSoundToast('⏱️ Pacing: Sisa 5 detik untuk slide ini');
+            setTimeout(() => setSoundToast(null), 2500);
           }
           return nextSlideSec;
         });
@@ -687,7 +689,12 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           if (targetMinutes > 0) {
             const warningSec = Math.round(targetMinutes * 60 * 0.8);
             const limitSec = targetMinutes * 60;
-            if (nextSec === warningSec) {
+            const slideTargetSec = Math.round(limitSec * ((currentIndex + 1) / Math.max(1, slides.length)));
+            if (nextSec === slideTargetSec - 10 && slideTargetSec > 20) {
+              soundEffects.playPacingCountdownChime();
+              setSoundToast(`⏱️ Pacing Slide #${currentIndex + 1}: Sisa 10 detik target alokasi`);
+              setTimeout(() => setSoundToast(null), 2800);
+            } else if (nextSec === warningSec) {
               setSoundToast(
                 `⏱️ Waktu Presentasi Tersisa 20% (~${Math.round((limitSec - nextSec) / 60)} menit)`
               );

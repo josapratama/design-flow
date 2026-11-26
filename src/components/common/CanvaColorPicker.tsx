@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "../../i18n/PolyglotContext";
 import { Pipette, Plus, Check, X, Sparkles, Ban } from "lucide-react";
 import { getColorName } from "../../utils/colorNames";
+import { soundEffects } from "../../utils/audioEffects";
 
 interface CanvaColorPickerProps {
   value: string; // e.g. '#6366f1', 'transparent', or linear-gradient(...)
@@ -242,6 +243,7 @@ export const CanvaSpectrumPicker: React.FC<CanvaSpectrumPickerProps> = ({
         const res = await eyeDropper.open();
         if (res?.sRGBHex) {
           const sampled = res.sRGBHex;
+          soundEffects.playClick();
           onChange(sampled);
           setHexInput(sampled);
           const hsv = hexToHsv(sampled);

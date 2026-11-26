@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useTranslation } from "../i18n/PolyglotContext";
 import { Slide, SlideTransitionIn, SlideTransitionOut } from "../types";
 import { getSlideBackground } from "../utils/slideStyle";
@@ -148,6 +148,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   const [transitionPopoverSlideId, setTransitionPopoverSlideId] = useState<string | null>(null);
   const [popoverTab, setPopoverTab] = useState<"in" | "out" | "preset">("in");
   const [applyToAllTransitions, setApplyToAllTransitions] = useState(false);
+  const [hoveredPreviewSlideId, setHoveredPreviewSlideId] = useState<string | null>(null);
+  const hoverPreviewTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const QUICK_TRANSITIONS: { id: SlideTransitionIn; label: string; icon: string }[] = [
     { id: "none", label: "Tanpa Efek (Cut)", icon: "○" },
@@ -444,7 +446,23 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 onSelectSlide(slide.id);
               }
             }}
-            className={`group relative h-[116px] w-44 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
+            onMouseEnter={() => {
+              if (hoverPreviewTimerRef.current) clearTimeout(hoverPreviewTimerRef.current);
+              hoverPreviewTimerRef.current = setTimeout(() => {
+                setHoveredPreviewSlideId(slide.id);
+              }, 450);
+            }}
+            onMouseLeave={() => {
+              if (hoverPreviewTimerRef.current) clearTimeout(hoverPreviewTimerRef.current);
+              setHoveredPreviewSlideId(null);
+            }}
+            className={`group relative h-[116px] w-44 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 ${
+              transitionPopoverSlideId === slide.id ||
+              notesEditorSlideId === slide.id ||
+              hoveredPreviewSlideId === slide.id
+                ? "overflow-visible z-30"
+                : "overflow-hidden"
+            } ${
               dragOverIndex === index && draggedSlideId !== slide.id
                 ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
                 : isMultiSelected && isActive
@@ -969,6 +987,89 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     </div>
                   </div>
                 )}
+
+                {/* Magnifier Hover Zoom Preview */}
+                {hoveredPreviewSlideId === slide.id &&
+                  !transitionPopoverSlideId &&
+                  !notesEditorSlideId &&
+                  !draggedSlideId && (
+                    <div
+                      className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-64 bg-slate-900/95 text-slate-100 rounded-xl shadow-2xl border border-slate-700/80 p-2 z-50 pointer-events-none select-none backdrop-blur-md animate-in zoom-in-95 fade-in duration-150"
+                    >
+                      {/* Preview Header */}
+                      <div className="flex items-center justify-between pb-1 mb-1.5 border-b border-slate-800 text-[10px]">
+                        <div className="flex items-center gap-1.5 truncate">
+                          <span className="font-mono font-bold px-1 py-0.5 rounded bg-indigo-600 text-white text-[9px]">
+                            #{index + 1}
+                          </span>
+                          <span className="font-bold text-slate-200 truncate max-w-[140px]">
+                            {slide.title}
+                          </span>
+                        </div>
+                        <span className="text-[9px] text-slate-400 font-medium shrink-0">
+                          {slide.elements.length} el
+                        </span>
+                      </div>
+
+                      {/* Scaled Preview Canvas */}
+                      <div
+                        className="relative w-full rounded-lg overflow-hidden border border-slate-800 shadow-inner bg-slate-950 flex items-center justify-center"
+                        style={{ height: "135px" }}
+                      >
+                        <div
+                          style={{
+                            position: "absolute",
+                            left: "50%",
+                            top: "50%",
+                            width: `${slideW}px`,
+                            height: `${slideH}px`,
+                            transform: `translate(-50%, -50%) scale(${240 / slideW})`,
+                            transformOrigin: "center center",
+                            background: getSlideBackground(slide),
+                          }}
+                        >
+                          {slide.elements.map((el) => {
+                            if (el.hidden) return null;
+                            return (
+                              <div
+                                key={el.id}
+                                style={{
+                                  position: "absolute",
+                                  left: `${el.x}px`,
+                                  top: `${el.y}px`,
+                                  width: `${el.width}px`,
+                                  height: `${el.height}px`,
+                                  zIndex: el.zIndex,
+                                  transform: [
+                                    el.rotation ? `rotate(${el.rotation}deg)` : "",
+                                    el.flipX ? "scaleX(-1)" : "",
+                                    el.flipY ? "scaleY(-1)" : "",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" ") || undefined,
+                                  opacity: el.opacity !== undefined ? el.opacity : 1,
+                                }}
+                              >
+                                <ElementRenderer
+                                  element={el}
+                                  isSelected={false}
+                                  isThumbnail={true}
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Notes Peek (if available) */}
+                      {slide.notes && slide.notes.trim() && (
+                        <div className="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-start gap-1 text-[9.5px] text-amber-300/90 leading-tight">
+                          <FileText className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
+                          <span className="italic truncate">{slide.notes}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
               </div>
             </div>
 

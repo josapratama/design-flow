@@ -13,6 +13,8 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
   const {
     type,
     content,
+    width,
+    height,
     fill,
     stroke,
     strokeWidth,
@@ -33,8 +35,30 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
 
   const { resolvedFontFamily, shadowClass, borderDashStyle, glassClass, fontClass } = computed;
 
+  // Dynamic font scaling to prevent text overflow inside shapes and cards
+  const calculateAutoFitFontSize = (baseFontSize: number, textLength: number, elWidth?: number, elHeight?: number) => {
+    if (!elWidth || !elHeight || elWidth <= 0 || elHeight <= 0 || !textLength) {
+      return baseFontSize;
+    }
+    const availableArea = elWidth * elHeight * 0.65;
+    const approxCharArea = 0.65 * baseFontSize * baseFontSize;
+    const requiredArea = textLength * approxCharArea;
+    if (requiredArea > availableArea) {
+      const scaleFactor = Math.sqrt(availableArea / requiredArea);
+      const scaledSize = Math.max(9, Math.floor(baseFontSize * scaleFactor));
+      return scaledSize;
+    }
+    return baseFontSize;
+  };
+
   const renderShapeContentOverlay = (extraPaddingBottom = 0) => {
     if (!content) return null;
+    const effectiveFontSize = calculateAutoFitFontSize(
+      fontSize || (type === 'triangle' || type === 'heart' ? 11 : 13),
+      content.length,
+      width,
+      height
+    );
     return (
       <div
         className={`absolute inset-0 flex items-center justify-center p-2.5 text-center overflow-hidden pointer-events-none select-none ${fontClass}`}
@@ -42,7 +66,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
           paddingBottom: extraPaddingBottom > 0 ? `${extraPaddingBottom}px` : undefined,
           fontFamily: resolvedFontFamily,
           color: color || '#ffffff',
-          fontSize: fontSize ? `${fontSize}px` : '13px',
+          fontSize: `${effectiveFontSize}px`,
           fontWeight: fontWeight === 'extrabold' ? 800 : fontWeight === 'bold' ? 700 : fontWeight === 'semibold' ? 600 : 500,
           fontStyle: fontStyle || undefined,
           textDecoration: textDecoration || undefined,
@@ -198,10 +222,10 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               fontWeight === 'extrabold'
                 ? 800
                 : fontWeight === 'bold'
-                ? 700
-                : fontWeight === 'semibold'
-                ? 600
-                : 400,
+                  ? 700
+                  : fontWeight === 'semibold'
+                    ? 600
+                    : 400,
             fontStyle: fontStyle || undefined,
             textDecoration: textDecoration || undefined,
             textTransform: textTransform || undefined,
@@ -299,10 +323,16 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
           content.includes('Rp ');
 
         if (!hasStructuredMarkers) {
+          const autoCardFontSize = calculateAutoFitFontSize(
+            fontSize || 14,
+            content.length,
+            width,
+            height
+          );
           return (
             <div
               className="text-sm font-medium leading-relaxed"
-              style={{ fontSize: fontSize ? `${fontSize}px` : undefined }}
+              style={{ fontSize: `${autoCardFontSize}px` }}
             >
               {content}
             </div>
@@ -445,13 +475,21 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
     }
 
     case 'rect':
-    default:
+    default: {
+      const autoRectFontSize = content
+        ? calculateAutoFitFontSize(fontSize || 14, content.length, width, height)
+        : 14;
       return (
         <div
           className={`w-full h-full p-4 overflow-hidden select-none border transition-all ${glassClass} ${shadowClass}`}
           style={{
             background: fill || 'linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%)',
-            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(99, 102, 241, 0.25)',
+            border:
+              stroke && stroke !== 'transparent' && strokeWidth !== 0
+                ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}`
+                : stroke === 'transparent' || strokeWidth === 0
+                  ? 'none'
+                  : '1px solid rgba(99, 102, 241, 0.25)',
             borderRadius: `${borderRadius !== undefined ? borderRadius : 18}px`,
             color: color || '#f8fafc',
             textAlign: textAlign || 'left',
@@ -461,12 +499,13 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
           {content && (
             <div
               className="text-sm font-medium leading-relaxed whitespace-pre-wrap"
-              style={{ fontSize: fontSize ? `${fontSize}px` : undefined }}
+              style={{ fontSize: `${autoRectFontSize}px` }}
             >
               {content}
             </div>
           )}
         </div>
       );
+    }
   }
 };
