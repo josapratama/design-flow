@@ -739,7 +739,10 @@ export const ElementLayoutTab: React.FC<ElementLayoutTabProps> = ({
               <option value="zoom-in">{t("inspector.animationZoomIn") || "Zoom In (Membesar Tajam)"}</option>
               <option value="bounce-in">{t("inspector.animationBounceIn") || "Bounce In (Pantulan Dinamis)"}</option>
               <option value="flip-in">{t("inspector.animationFlip3D") || "Flip 3D (Putaran Sumbu)"}</option>
+              <option value="rotate-in">{t("inspector.animationRotateIn") || "Rotate In (Putar Masuk)"}</option>
               <option value="pulse-glow">{t("inspector.animationPulseGlow") || "Pulse Glow (Denyut Pendaran)"}</option>
+              <option value="float-levitate">{t("inspector.animationFloatLevitate") || "Float Levitate (Melayang Halus)"}</option>
+              <option value="shimmer">{t("inspector.animationShimmer") || "Shimmer (Kilau Cahaya)"}</option>
             </select>
           </div>
 

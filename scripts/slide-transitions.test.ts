@@ -2,6 +2,8 @@ import { describe, it, expect } from 'bun:test';
 import {
   getTransitionInClass,
   getTransitionOutClass,
+  getDirectionAwareTransitionIn,
+  getDirectionAwareTransitionOut,
   resolveSlideTransitions,
   TRANSITION_IN_OPTIONS,
   TRANSITION_OUT_OPTIONS,
@@ -201,6 +203,47 @@ describe('Slide Transitions Engine (In & Out)', () => {
 
       const staggered = getStaggeredElements(elementsWithAnim, 'top-down', 0.2);
       expect(staggered[0].animation).toBe('slide-up');
+    });
+
+    it('supports new modern micro-animations (rotate-in, float-levitate, shimmer)', () => {
+      const modernElements: DesignElement[] = [
+        { ...sampleElements[0], id: 'rot-1', animation: 'rotate-in' },
+        { ...sampleElements[1], id: 'float-1', animation: 'float-levitate' },
+        { ...sampleElements[2], id: 'shim-1', animation: 'shimmer' },
+      ];
+
+      const staggered = getStaggeredElements(modernElements, 'top-down', 0.15);
+      expect(staggered[0].animation).toBe('rotate-in');
+      expect(staggered[1].animation).toBe('float-levitate');
+      expect(staggered[2].animation).toBe('shimmer');
+    });
+  });
+
+  describe('Direction-Aware & Reversible Slide Transitions', () => {
+    it('mirrors horizontal and vertical slide directions when navigating backward', () => {
+      expect(getDirectionAwareTransitionIn('slide-right', 'forward')).toBe('slide-right');
+      expect(getDirectionAwareTransitionIn('slide-right', 'backward')).toBe('slide-left');
+      expect(getDirectionAwareTransitionIn('slide-left', 'backward')).toBe('slide-right');
+      expect(getDirectionAwareTransitionIn('slide-up', 'backward')).toBe('slide-down');
+      expect(getDirectionAwareTransitionIn('slide-down', 'backward')).toBe('slide-up');
+
+      expect(getDirectionAwareTransitionOut('slide-left-out', 'forward')).toBe('slide-left-out');
+      expect(getDirectionAwareTransitionOut('slide-left-out', 'backward')).toBe('slide-right-out');
+      expect(getDirectionAwareTransitionOut('slide-up-out', 'backward')).toBe('slide-down-out');
+    });
+
+    it('produces reversed transition CSS classes when direction is backward', () => {
+      const inClsForward = getTransitionInClass('slide-right', 'forward');
+      const inClsBackward = getTransitionInClass('slide-right', 'backward');
+
+      expect(inClsForward).toBe('df-trans-slide-right-in');
+      expect(inClsBackward).toBe('df-trans-slide-left-in');
+
+      const outClsForward = getTransitionOutClass('slide-left-out', 'forward');
+      const outClsBackward = getTransitionOutClass('slide-left-out', 'backward');
+
+      expect(outClsForward).toBe('df-trans-slide-left-out');
+      expect(outClsBackward).toBe('df-trans-slide-right-out');
     });
   });
 });

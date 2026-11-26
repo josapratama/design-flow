@@ -1,8 +1,9 @@
 import { SlideTransitionIn, SlideTransitionOut, Slide, DesignElement } from '../types';
 
-export function getTransitionInClass(trans?: SlideTransitionIn): string {
-  if (!trans || trans === 'none') return '';
-  switch (trans) {
+export function getTransitionInClass(trans?: SlideTransitionIn, direction: 'forward' | 'backward' = 'forward'): string {
+  const resolvedTrans = getDirectionAwareTransitionIn(trans, direction);
+  if (!resolvedTrans || resolvedTrans === 'none') return '';
+  switch (resolvedTrans) {
     case 'slide':
     case 'slide-right':
       return 'df-trans-slide-right-in';
@@ -25,9 +26,10 @@ export function getTransitionInClass(trans?: SlideTransitionIn): string {
   }
 }
 
-export function getTransitionOutClass(trans?: SlideTransitionOut): string {
-  if (!trans || trans === 'none') return '';
-  switch (trans) {
+export function getTransitionOutClass(trans?: SlideTransitionOut, direction: 'forward' | 'backward' = 'forward'): string {
+  const resolvedTrans = getDirectionAwareTransitionOut(trans, direction);
+  if (!resolvedTrans || resolvedTrans === 'none') return '';
+  switch (resolvedTrans) {
     case 'slide-left-out':
       return 'df-trans-slide-left-out';
     case 'slide-right-out':
@@ -45,6 +47,52 @@ export function getTransitionOutClass(trans?: SlideTransitionOut): string {
     case 'fade-out':
     default:
       return 'df-trans-fade-out';
+  }
+}
+
+/**
+ * Automatically mirrors slide direction when navigating backward
+ */
+export function getDirectionAwareTransitionIn(
+  trans?: SlideTransitionIn,
+  direction: 'forward' | 'backward' = 'forward'
+): SlideTransitionIn {
+  if (!trans || trans === 'none' || direction === 'forward') return trans || 'none';
+  switch (trans) {
+    case 'slide':
+    case 'slide-right':
+      return 'slide-left';
+    case 'slide-left':
+      return 'slide-right';
+    case 'slide-vertical':
+    case 'slide-up':
+      return 'slide-down';
+    case 'slide-down':
+      return 'slide-up';
+    default:
+      return trans;
+  }
+}
+
+/**
+ * Automatically mirrors slide exit direction when navigating backward
+ */
+export function getDirectionAwareTransitionOut(
+  trans?: SlideTransitionOut,
+  direction: 'forward' | 'backward' = 'forward'
+): SlideTransitionOut {
+  if (!trans || trans === 'none' || direction === 'forward') return trans || 'none';
+  switch (trans) {
+    case 'slide-left-out':
+      return 'slide-right-out';
+    case 'slide-right-out':
+      return 'slide-left-out';
+    case 'slide-up-out':
+      return 'slide-down-out';
+    case 'slide-down-out':
+      return 'slide-up-out';
+    default:
+      return trans;
   }
 }
 
@@ -173,6 +221,16 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     inDuration: 0,
     outDuration: 0.3,
     description: 'Slide lama keluar meluncur, slide baru langsung tampil instan',
+  },
+  {
+    id: 'vertical-flow',
+    name: 'Aliran Vertikal (Scroll Flow)',
+    badge: 'Dinamis',
+    transitionIn: 'slide-up',
+    transitionOut: 'slide-up-out',
+    inDuration: 0.35,
+    outDuration: 0.28,
+    description: 'Slide meluncur naik ke atas secara berkesinambungan seperti lembar halaman modern',
   },
 ];
 

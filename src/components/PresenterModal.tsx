@@ -76,6 +76,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const [currentIndex, setCurrentIndex] = useState(initialSlideIndex);
   const [isNavigating, setIsNavigating] = useState(false);
   const [activeExitClass, setActiveExitClass] = useState('');
+  const [navDirection, setNavDirection] = useState<'forward' | 'backward'>('forward');
   // Prototype navigation history: slides visited through linkToSlideId hotspots,
   // so Backspace / Alt+← can return to where the user came from.
   const protoHistoryRef = useRef<number[]>([]);
@@ -805,14 +806,16 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     channelRef.current?.postMessage({ type: 'CONFETTI' });
   };
 
-  const goToSlide = (index: number) => {
+  const goToSlide = (index: number, explicitDirection?: 'forward' | 'backward') => {
     if (index >= 0 && index < slides.length && index !== currentIndex && !isNavigating) {
+      const dir: 'forward' | 'backward' = explicitDirection || (index < currentIndex ? 'backward' : 'forward');
+      setNavDirection(dir);
       setSlideDurations((prev) => ({
         ...prev,
         [currentIndex]: (prev[currentIndex] || 0) + slideSecondsElapsed,
       }));
       const { effectiveOut, outDuration: exitDur } = resolveSlideTransitions(currentSlide);
-      const exitCls = getTransitionOutClass(effectiveOut);
+      const exitCls = getTransitionOutClass(effectiveOut, dir);
 
       if (exitCls) {
         setIsNavigating(true);
@@ -845,13 +848,13 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   const goToNext = () => {
     if (currentIndex < slides.length - 1 && !isNavigating) {
-      goToSlide(currentIndex + 1);
+      goToSlide(currentIndex + 1, 'forward');
     }
   };
 
   const goToPrev = () => {
     if (currentIndex > 0 && !isNavigating) {
-      goToSlide(currentIndex - 1);
+      goToSlide(currentIndex - 1, 'backward');
     }
   };
 
@@ -1003,7 +1006,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       : t("presenter.speechEstimateSeconds", { sec: estimatedSpeechSeconds });
 
   const { effectiveIn, inDuration, outDuration } = resolveSlideTransitions(currentSlide);
-  const transitionInClass = getTransitionInClass(effectiveIn || (transitionEffect as any));
+  const transitionInClass = getTransitionInClass(effectiveIn || (transitionEffect as any), navDirection);
   const activeAnimClass = activeExitClass || transitionInClass;
 
   const isHudHidden = isControlsIdle && !isLaserActive && !isPenActive && !livePoll.isOpen;

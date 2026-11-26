@@ -168,7 +168,10 @@ export interface DesignElement {
   | "zoom-in"
   | "bounce-in"
   | "pulse-glow"
-  | "flip-in";
+  | "flip-in"
+  | "rotate-in"
+  | "float-levitate"
+  | "shimmer";
   animationDuration?: number; // e.g. 0.3, 0.6, 1.0 in seconds
   animationDelay?: number; // e.g. 0, 0.2, 0.5 in seconds
 

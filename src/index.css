@@ -424,6 +424,39 @@ html.light ::-webkit-scrollbar-thumb:hover {
   }
 }
 
+@keyframes dfRotateIn {
+  from {
+    opacity: 0;
+    transform: rotate(-18deg) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes dfFloatLevitate {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes dfShimmer {
+  0% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.22) drop-shadow(0 0 12px rgba(255, 255, 255, 0.45));
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
 /* Slide Transition Keyframes */
 @keyframes dfSlideVertical {
   from {
@@ -502,6 +535,18 @@ html.light ::-webkit-scrollbar-thumb:hover {
 
 .df-anim-pulse-glow {
   animation: dfPulseGlow 2.5s ease-in-out infinite;
+}
+
+.df-anim-rotate-in {
+  animation: dfRotateIn var(--df-anim-dur, 0.65s) cubic-bezier(0.16, 1, 0.3, 1) var(--df-anim-delay, 0s) both;
+}
+
+.df-anim-float-levitate {
+  animation: dfFloatLevitate var(--df-anim-dur, 3s) ease-in-out var(--df-anim-delay, 0s) infinite;
+}
+
+.df-anim-shimmer {
+  animation: dfShimmer var(--df-anim-dur, 2.2s) ease-in-out var(--df-anim-delay, 0s) infinite;
 }
 
 /* ==========================================================
