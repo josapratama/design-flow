@@ -498,6 +498,12 @@
     "animNone": "Statis (Tanpa Animasi)",
     "animNoneDesc": "Elemen langsung tampil tanpa efek gerak awal"
   },
+  "sessionRecovery": {
+    "draftFound": "Ditemukan draf sesi sebelumnya (tersimpan pukul {time}).",
+    "restoreBtn": "Pulihkan Sesi",
+    "dismissBtn": "Abaikan",
+    "restoredSuccess": "Sesi sebelumnya berhasil dipulihkan!"
+  },
   "versionHistory": {
     "title": "Riwayat Versi & Checkpoint",
     "createSnapshot": "Simpan Snapshot Baru",

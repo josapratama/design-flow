@@ -999,15 +999,38 @@ export default function App() {
     savedAt: string;
   } | null>(null);
 
-  // Check for auto-saved backup on initial mount
+  // Check for auto-saved backup on initial mount ONLY if it truly differs from the loaded project (real crash recovery)
   useEffect(() => {
     try {
+      if (typeof window === "undefined") return;
+      if (sessionStorage.getItem("designflow_dismissed_backup") === "true") return;
+
       const raw = localStorage.getItem("designflow_autosave_backup");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.project?.slides?.length && parsed?.savedAt) {
-          const timeStr = new Date(parsed.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          setRecoverableSession({ project: parsed.project, savedAt: timeStr });
+          const backupProj: DesignProject = parsed.project;
+
+          // Check if backup has real, meaningful differences from the currently active project
+          const isDifferentFromCurrent = () => {
+            if (!project || !project.slides || project.slides.length === 0) return true;
+            if (backupProj.slides.length !== project.slides.length) return true;
+            if (backupProj.title !== project.title) return true;
+
+            const backupElemCount = backupProj.slides.reduce((acc, s) => acc + (s.elements?.length || 0), 0);
+            const curElemCount = project.slides.reduce((acc, s) => acc + (s.elements?.length || 0), 0);
+            if (backupElemCount !== curElemCount) return true;
+
+            return JSON.stringify(backupProj.slides) !== JSON.stringify(project.slides);
+          };
+
+          if (isDifferentFromCurrent()) {
+            const timeStr = new Date(parsed.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            setRecoverableSession({ project: backupProj, savedAt: timeStr });
+          } else {
+            // Workspace already has these exact contents. Clean up redundant backup so it doesn't pop up again.
+            localStorage.removeItem("designflow_autosave_backup");
+          }
         }
       }
     } catch (e) {
@@ -1040,7 +1063,7 @@ export default function App() {
           <div className="flex items-center gap-2 text-xs">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
             <span>
-              Ditemukan draf sesi sebelumnya (tersimpan pukul <strong>{recoverableSession.savedAt}</strong>).
+              {t("sessionRecovery.draftFound", { time: recoverableSession.savedAt })}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -1049,12 +1072,15 @@ export default function App() {
               onClick={() => {
                 loadProjectData(recoverableSession.project);
                 setRecoverableSession(null);
-                setBridgeNotice("Sesi sebelumnya berhasil dipulihkan!");
+                try {
+                  localStorage.removeItem("designflow_autosave_backup");
+                } catch {}
+                setBridgeNotice(t("sessionRecovery.restoredSuccess"));
                 confetti({ particleCount: 50, spread: 60, origin: { y: 0.2 } });
               }}
               className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-all"
             >
-              Pulihkan Sesi
+              {t("sessionRecovery.restoreBtn")}
             </button>
             <button
               type="button"
@@ -1062,11 +1088,12 @@ export default function App() {
                 setRecoverableSession(null);
                 try {
                   localStorage.removeItem("designflow_autosave_backup");
+                  sessionStorage.setItem("designflow_dismissed_backup", "true");
                 } catch {}
               }}
               className="px-2.5 py-1 text-xs text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
             >
-              Abaikan
+              {t("sessionRecovery.dismissBtn")}
             </button>
           </div>
         </div>

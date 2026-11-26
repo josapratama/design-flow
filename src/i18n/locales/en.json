@@ -498,6 +498,12 @@
     "animNone": "Static (No Animation)",
     "animNoneDesc": "Element appears immediately without entrance movement"
   },
+  "sessionRecovery": {
+    "draftFound": "Previous session draft found (saved at {time}).",
+    "restoreBtn": "Restore Session",
+    "dismissBtn": "Dismiss",
+    "restoredSuccess": "Previous session successfully restored!"
+  },
   "versionHistory": {
     "title": "Version History & Checkpoints",
     "createSnapshot": "Save New Snapshot",

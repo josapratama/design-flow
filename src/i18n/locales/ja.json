@@ -488,6 +488,12 @@
     "animNone": "静止 (アニメーションなし)",
     "animNoneDesc": "アニメーションなしで即座に表示"
   },
+  "sessionRecovery": {
+    "draftFound": "以前のセッション下書きが見つかりました (保存時刻 {time})。",
+    "restoreBtn": "セッションを復元",
+    "dismissBtn": "無視",
+    "restoredSuccess": "以前のセッションが正常に復元されました！"
+  },
   "versionHistory": {
     "title": "バージョン履歴＆チェックポイント",
     "createSnapshot": "新しいスナップショットを保存",
