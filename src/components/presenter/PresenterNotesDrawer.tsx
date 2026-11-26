@@ -79,52 +79,58 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
         onClick={() => setShowNotes(false)}
         className="fixed inset-0 bg-black/60 z-30 sm:hidden animate-in fade-in"
       />
-      <aside className={`w-80 sm:w-88 border-l backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between shrink-0 fixed sm:static right-0 top-14 sm:top-0 bottom-0 z-30 sm:z-10 shadow-2xl sm:shadow-none animate-in slide-in-from-right duration-150 h-full overflow-y-auto ${
+      <aside className={`w-80 sm:w-88 border-l backdrop-blur-xl p-4 sm:p-5 flex flex-col justify-between shrink-0 fixed sm:static right-0 top-14 sm:top-0 bottom-0 z-30 sm:z-10 shadow-2xl sm:shadow-none animate-in slide-in-from-right duration-150 h-full overflow-y-auto overflow-x-hidden ${
         presenterTheme === 'light'
           ? 'bg-white/95 border-slate-200 text-slate-900'
           : 'bg-slate-900/95 border-slate-800/80 text-slate-100'
       }`}>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">{t("presenter.speakerNotes")}</span>
-                {speechEstimateBadge && (
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                    {speechEstimateBadge}
-                  </span>
-                )}
-              </div>
-              <h4 className={`text-sm font-bold mt-1 truncate ${presenterTheme === 'light' ? 'text-slate-900' : 'text-white'}`}>{currentSlide.title}</h4>
+        <div className="space-y-3.5">
+          {/* Header Baris 1: Meta Tag & Tombol Aksi */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 shrink-0">
+                {t("presenter.speakerNotes")}
+              </span>
+              {speechEstimateBadge && (
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 truncate">
+                  {speechEstimateBadge}
+                </span>
+              )}
             </div>
-            <div className="flex items-center gap-1.5">
+
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 onClick={downloadSpeakerNotes}
                 title={t("presenter.downloadNotesTooltip")}
-                className="px-2 py-1 hover:bg-slate-800/80 text-slate-400 hover:text-indigo-300 rounded-xl text-xs flex items-center gap-1.5 border border-slate-800/80 hover:border-indigo-500/40 transition-all shadow-xs"
+                className="p-1.5 hover:bg-slate-800/80 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center transition-colors border border-slate-800/80 shadow-xs"
               >
                 <FileDown className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="text-[10px] font-mono font-medium">{t("presenter.downloadMd")}</span>
               </button>
               {onPrintHandout && (
                 <button
                   type="button"
                   onClick={onPrintHandout}
                   title={t("presenter.printHandoutTooltip")}
-                  className="px-2 py-1 hover:bg-slate-800/80 text-slate-400 hover:text-indigo-300 rounded-xl text-xs flex items-center gap-1.5 border border-slate-800/80 hover:border-indigo-500/40 transition-all shadow-xs"
+                  className="p-1.5 hover:bg-slate-800/80 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center transition-colors border border-slate-800/80 shadow-xs"
                 >
                   <Printer className="w-3.5 h-3.5 text-indigo-400" />
-                  <span className="text-[10px] font-mono font-medium">{t("presenter.printHandout")}</span>
                 </button>
               )}
               <button
                 onClick={() => setShowNotes(false)}
                 title={t("presenter.closeNotes")}
-                className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
+                className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+          </div>
+
+          {/* Header Baris 2: Judul Slide Aktif */}
+          <div>
+            <h4 className={`text-sm font-bold truncate ${presenterTheme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+              {currentSlide.title}
+            </h4>
           </div>
 
           {/* Per-Slide Pacing Target Bar */}

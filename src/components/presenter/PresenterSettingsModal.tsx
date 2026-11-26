@@ -114,7 +114,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                 <span>{t('presenter.options')}</span>
               </h3>
               <p className="text-[11px] text-slate-400">
-                Kelola tema, panggung, durasi waktu, dan fitur presentasi
+                {t('presenter.settingsSubtitle')}
               </p>
             </div>
           </div>
@@ -139,7 +139,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
             }`}
           >
             <Palette className="w-3.5 h-3.5" />
-            <span>Tema & Layar</span>
+            <span>{t('presenter.tabTheme')}</span>
           </button>
 
           <button
@@ -152,7 +152,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Fitur & Interaksi</span>
+            <span>{t('presenter.tabTools')}</span>
           </button>
 
           <button
@@ -165,7 +165,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>Waktu & Transisi</span>
+            <span>{t('presenter.tabPlayback')}</span>
           </button>
         </div>
 
@@ -199,7 +199,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                     }`}
                   >
                     <Moon className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Mode Gelap</span>
+                    <span>{t('theme.dark')}</span>
                   </button>
                   <button
                     type="button"
@@ -213,7 +213,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                     }`}
                   >
                     <Sun className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Mode Terang</span>
+                    <span>{t('theme.light')}</span>
                   </button>
                 </div>
               </div>
@@ -226,7 +226,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                       <Palette className="w-4 h-4 text-indigo-400" />
                       <span className="text-xs font-bold text-slate-100">{t('presenter.stageColor')}</span>
                     </div>
-                    <span className="text-[10px] text-slate-400">Latar luar kanvas slide</span>
+                    <span className="text-[10px] text-slate-400">{t('presenter.stageColorDesc')}</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {stageColorOptions.map(sc => (
@@ -268,7 +268,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
               <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-100">{t('presenter.blankScreenFocus')}</span>
-                  <span className="text-[10px] text-slate-400">Alihkan fokus audiens ke Anda</span>
+                  <span className="text-[10px] text-slate-400">{t('presenter.blankFocusDesc')}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -311,7 +311,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-slate-100">{t('presenter.podium')} & Teleprompter</h4>
-                    <p className="text-[10px] text-slate-400">Tampilan mimbar pembicara dengan catatan besar</p>
+                    <p className="text-[10px] text-slate-400">{t('presenter.podiumDesc')}</p>
                   </div>
                 </div>
                 <button
@@ -323,7 +323,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                       : 'bg-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
-                  {isPodiumMode ? 'AKTIF' : 'NONAKTIF'}
+                  {isPodiumMode ? t('presenter.active') : t('presenter.inactive')}
                 </button>
               </div>
 
@@ -335,7 +335,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-slate-100">{t('presenter.recordAudio')}</h4>
-                    <p className="text-[10px] text-slate-400">Rekam latihan narasi suara sinkron per slide</p>
+                    <p className="text-[10px] text-slate-400">{t('presenter.recordAudioDesc')}</p>
                   </div>
                 </div>
                 <button
@@ -347,7 +347,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                       : 'bg-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
-                  {showAudioRecorder ? 'BUKA' : 'TUTUP'}
+                  {showAudioRecorder ? t('presenter.open') : t('common.close')}
                 </button>
               </div>
 
@@ -359,7 +359,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-slate-100">{t('presenter.livePoll')}</h4>
-                    <p className="text-[10px] text-slate-400">Voting interaktif langsung di layar audiens</p>
+                    <p className="text-[10px] text-slate-400">{t('presenter.livePollDesc')}</p>
                   </div>
                 </div>
                 <button
@@ -371,7 +371,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                       : 'bg-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
-                  {isPollOpen ? 'AKTIF' : 'NONAKTIF'}
+                  {isPollOpen ? t('presenter.active') : t('presenter.inactive')}
                 </button>
               </div>
 
@@ -383,8 +383,8 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                       <TrendingUp className="w-4 h-4" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-100">Evaluasi Pacing Latihan</h4>
-                      <p className="text-[10px] text-slate-400">Analisis ritme dan durasi bicara setiap slide</p>
+                      <h4 className="text-xs font-bold text-slate-100">{t('presenter.rehearsalReport')}</h4>
+                      <p className="text-[10px] text-slate-400">{t('presenter.rehearsalReportDesc')}</p>
                     </div>
                   </div>
                   <button
@@ -395,7 +395,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                     }}
                     className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/30 transition-colors"
                   >
-                    Buka Laporan
+                    {t('presenter.openReport')}
                   </button>
                 </div>
               )}
@@ -486,7 +486,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                   <Play className="w-4 h-4 text-indigo-400" />
                   <div>
                     <h4 className="text-xs font-bold text-slate-100">{t('presenter.autoPlay')}</h4>
-                    <p className="text-[10px] text-slate-400">Pergantian slide otomatis per durasi detik</p>
+                    <p className="text-[10px] text-slate-400">{t('presenter.autoPlayDesc')}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -526,7 +526,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                   )}
                   <div>
                     <h4 className="text-xs font-bold text-slate-100">{t('presenter.slideSoundEffect')}</h4>
-                    <p className="text-[10px] text-slate-400">Efek audio lembut saat berpindah slide</p>
+                    <p className="text-[10px] text-slate-400">{t('presenter.soundEffectDesc')}</p>
                   </div>
                 </div>
                 <button
@@ -538,7 +538,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                       : 'bg-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
-                  {!isSoundMuted ? 'AKTIF' : 'SENYAP'}
+                  {!isSoundMuted ? t('presenter.active') : t('presenter.muted')}
                 </button>
               </div>
             </div>
@@ -563,7 +563,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
             onClick={onClose}
             className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
           >
-            {t('common.done') || 'Selesai'}
+            {t('common.done')}
           </button>
         </div>
       </div>

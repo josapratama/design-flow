@@ -1018,7 +1018,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 df-presenter-stage ${
+      className={`fixed inset-0 z-50 df-presenter-stage overflow-hidden ${
         presenterTheme === 'dark'
           ? 'df-presenter-dark text-slate-100'
           : 'df-presenter-light text-slate-900'
@@ -1030,7 +1030,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       {/* Smart Presenter Pacing Progress Bar */}
       <div
         className="w-full h-1 bg-slate-900/60 relative z-50 overflow-hidden"
-        title={`Pacing: ${paceStatus === 'behind' ? 'Tertinggal (>30 dtk)' : paceStatus === 'warning' ? 'Mendekati batas alokasi slide' : 'Tepat Waktu'}`}
+        title={`Pacing: ${paceStatus === 'behind' ? t('presenter.pacingBehind') : paceStatus === 'warning' ? t('presenter.pacingWarning') : t('presenter.pacingOnTime')}`}
       >
         <div
           className={`h-full transition-all duration-500 ease-out ${

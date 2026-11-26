@@ -417,7 +417,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           {/* ======================================================== */}
           <button
             onClick={() => setIsSettingsModalOpen(true)}
-            title="Pengaturan Slideshow & Fitur Presentasi"
+            title={t('presenter.settingsTooltip')}
             className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 relative ${
               hasActiveSpecialOptions || isSettingsModalOpen
                 ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30'
@@ -425,7 +425,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Pengaturan</span>
+            <span className="hidden sm:inline">{t('presenter.settings')}</span>
             {hasActiveSpecialOptions && (
               <span className="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-slate-900 absolute -top-0.5 -right-0.5" />
             )}
