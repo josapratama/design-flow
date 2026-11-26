@@ -194,7 +194,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                 setTimerMode((prev) => (prev === 'countup' ? 'countdown' : 'countup'));
               }
             }}
-            title={targetMinutes > 0 ? `Klik untuk ganti mode (${timerMode === 'countdown' ? 'Countdown Sisa Waktu' : 'Stopwatch Hitung Maju'})` : 'Stopwatch'}
+            title={targetMinutes > 0 ? t("presenter.toggleTimerModeTooltip", { mode: timerMode === 'countdown' ? t("presenter.countDown") : t("presenter.countUp") }) : 'Stopwatch'}
             className="font-semibold hover:text-indigo-300 transition-colors flex items-center gap-1"
           >
             {timerMode === 'countdown' && targetMinutes > 0 && (
@@ -213,9 +213,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               }`}
             >
               {isTimeOver
-                ? "/ Habis"
+                ? `/ ${t("presenter.timeOver")}`
                 : timerMode === 'countdown'
-                  ? `(sisa ${Math.ceil(remainingSeconds / 60)}m)`
+                  ? t("presenter.remainingMinutes", { min: Math.ceil(remainingSeconds / 60) })
                   : isTimeWarning
                     ? `/ Sisa 20% (${targetMinutes}m)`
                     : `/ ${targetMinutes}m`}
@@ -448,15 +448,15 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                   <option value={10}>{t("presenter.target10m")}</option>
                   <option value={15}>{t("presenter.target15m")}</option>
                   <option value={20}>{t("presenter.target20m")}</option>
-                  <option value={30}>Target 30 Menit (Seminar/Webinar)</option>
-                  <option value={45}>Target 45 Menit (Kuliah/Presentasi Utama)</option>
-                  <option value={60}>Target 60 Menit (Workshop Penuh)</option>
+                  <option value={30}>{t("presenter.target30m")}</option>
+                  <option value={45}>{t("presenter.target45m")}</option>
+                  <option value={60}>{t("presenter.target60m")}</option>
                 </select>
               </div>
 
               {targetMinutes > 0 && (
                 <div className="space-y-1 px-2 pt-1">
-                  <label className="text-[10px] text-slate-400 font-semibold block">Tampilan Waktu</label>
+                  <label className="text-[10px] text-slate-400 font-semibold block">{t("presenter.timerDisplay")}</label>
                   <div className="grid grid-cols-2 gap-1">
                     <button
                       type="button"
@@ -467,7 +467,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                           : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
                       }`}
                     >
-                      Hitung Maju
+                      {t("presenter.countUp")}
                     </button>
                     <button
                       type="button"
@@ -478,7 +478,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                           : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
                       }`}
                     >
-                      Hitung Mundur
+                      {t("presenter.countDown")}
                     </button>
                   </div>
                 </div>

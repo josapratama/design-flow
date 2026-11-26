@@ -190,9 +190,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Rapikan Tipografi Elemen</span>
+                <span>{t("contextMenu.beautifyTypography")}</span>
               </span>
-              <kbd className="text-[10px] text-indigo-400 font-mono">Smart Quotes</kbd>
+              <kbd className="text-[10px] text-indigo-400 font-mono">{t("contextMenu.smartQuotes")}</kbd>
             </button>
           )}
 
@@ -206,9 +206,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
-                <span>Ganti Gambar...</span>
+                <span>{t("contextMenu.replaceImage")}</span>
               </span>
-              <kbd className="text-[10px] text-purple-400 font-mono">File Baru</kbd>
+              <kbd className="text-[10px] text-purple-400 font-mono">{t("contextMenu.newFile")}</kbd>
             </button>
           )}
 
@@ -644,7 +644,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
             >
               <PlusCircle className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Sisipkan Slide Baru Setelah Ini</span>
+              <span>{t("contextMenu.insertSlideAfter")}</span>
             </button>
           )}
 

@@ -64,8 +64,10 @@ import { applyAutoLayout, AutoLayoutConfig } from "./utils/autoLayout";
 import { useCollaboration } from "./hooks/useCollaboration";
 import { CollabCursors } from "./components/CollabCursors";
 import { beautifyText } from "./utils/smartTypography";
+import { useTranslation } from "./i18n/PolyglotContext";
 
 export default function App() {
+  const { t } = useTranslation();
   // If URL has ?mode=audience, render clean secondary projector screen
   if (
     typeof window !== "undefined" &&
@@ -206,7 +208,7 @@ export default function App() {
       const dataUrl = ev.target?.result as string;
       if (dataUrl) {
         updateElement(targetId, { imageUrl: dataUrl });
-        setBridgeNotice("🖼️ Gambar berhasil diperbarui!");
+        setBridgeNotice("🖼️ " + t("notifications.imageUpdated"));
         confetti({ particleCount: 25, spread: 45, origin: { y: 0.7 } });
       }
     };
@@ -1616,7 +1618,7 @@ export default function App() {
               const beautified = beautifyText(el.content);
               updateElement(el.id, { content: beautified });
               confetti({ particleCount: 30, spread: 45, origin: { y: 0.7 } });
-              setBridgeNotice("✨ Tipografi elemen berhasil dirapikan!");
+              setBridgeNotice("✨ " + t("notifications.typographyBeautified"));
             }
           }}
           onReplaceImage={handleTriggerReplaceImage}

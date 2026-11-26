@@ -343,7 +343,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             {/* Multi-Selection Checkmark Badge */}
             {isMultiSelected && (
               <div
-                title="Slide terseleksi"
+                title={t("slideStrip.slideSelected")}
                 className="absolute top-1.5 right-1.5 z-30 flex items-center justify-center w-4 h-4 rounded-full bg-cyan-500 text-white font-black text-[9px] shadow-md ring-2 ring-white dark:ring-slate-950 animate-in zoom-in-75 duration-100"
               >
                 ✓
@@ -427,7 +427,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-200">
                       <span className="flex items-center gap-1">
                         <Sparkles className="w-3 h-3 text-indigo-500" />
-                        <span>Transisi Slide</span>
+                        <span>{t("slideStrip.slideTransition")}</span>
                       </span>
                       <span className="text-[9px] font-mono text-slate-400">
                         #{index + 1}
@@ -482,7 +482,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                           }
                           className="w-3 h-3 rounded accent-indigo-600 text-indigo-600 cursor-pointer"
                         />
-                        <span>Terapkan ke semua</span>
+                        <span>{t("slideStrip.applyToAll")}</span>
                       </label>
                     </div>
                   </div>
@@ -572,7 +572,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 </span>
               ) : (
                 <span className="text-slate-400 dark:text-slate-500 opacity-60">
-                  Tanpa Transisi
+                  {t("slideStrip.noTransition")}
                 </span>
               )}
               <span>{slide.elements.length} el</span>
@@ -587,7 +587,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     e.stopPropagation();
                     onAddSlideAfter(slide.id);
                   }}
-                  title="Sisipkan slide baru tepat setelah slide ini"
+                  title={t("slideStrip.insertSlideAfter")}
                   className="p-1 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 rounded transition-colors"
                 >
                   <Plus className="w-3 h-3" />

@@ -330,6 +330,17 @@
     "target10m": "Target 10m",
     "target15m": "Target 15m (Seminar/Sidang)",
     "target20m": "Target 20m (Keynote)",
+    "target30m": "Target 30 Menit (Seminar/Webinar)",
+    "target45m": "Target 45 Menit (Kuliah/Presentasi Utama)",
+    "target60m": "Target 60 Menit (Workshop Penuh)",
+    "timerDisplay": "Tampilan Waktu",
+    "countUp": "Hitung Maju",
+    "countDown": "Hitung Mundur",
+    "timeOver": "Habis",
+    "remainingMinutes": "(sisa {min}m)",
+    "printHandout": "Cetak",
+    "printHandoutTooltip": "Cetak lembar catatan materi pembicara (Handout PDF / Cetak)",
+    "toggleTimerModeTooltip": "Klik untuk ganti mode ({mode})",
     "autoPlay": "Putar Otomatis",
     "slideSoundEffect": "Efek Suara Geser (M)",
     "blankScreenFocus": "Layar Kosong Fokus",
@@ -426,7 +437,12 @@
     "moveLeft": "Geser ke Kiri",
     "moveRight": "Geser ke Kanan",
     "duplicateSlide": "Duplikat Slide",
-    "deleteSlide": "Hapus Slide"
+    "deleteSlide": "Hapus Slide",
+    "insertSlideAfter": "Sisipkan slide baru tepat setelah slide ini",
+    "noTransition": "Tanpa Transisi",
+    "slideTransition": "Transisi Slide",
+    "applyToAll": "Terapkan ke semua",
+    "slideSelected": "Slide terseleksi"
   },
   "contextMenu": {
     "copyElement": "Salin Elemen",
@@ -451,7 +467,12 @@
     "addSlide": "Tambah Slide Baru",
     "duplicateSlide": "Duplikat Slide Ini",
     "slideSorter": "Pengatur Kisi Slide",
-    "exportDesign": "Ekspor Desain"
+    "exportDesign": "Ekspor Desain",
+    "insertSlideAfter": "Sisipkan Slide Baru Setelah Ini",
+    "replaceImage": "Ganti Gambar...",
+    "newFile": "File Baru",
+    "beautifyTypography": "Rapikan Tipografi Elemen",
+    "smartQuotes": "Smart Quotes"
   },
   "canvasViewport": {
     "guideTooltip": "Klik 2x untuk hapus",
@@ -532,5 +553,30 @@
   "export": {
     "title": "Ekspor Proyek Desain",
     "subtitle": "Pilih format ekspor sesuai kebutuhan Anda"
+  },
+  "shortcuts": {
+    "title": "Daftar Pintasan Keyboard (Shortcuts)",
+    "subtitle": "Tingkatkan efisiensi kerja desain Anda seperti di Figma & Canva",
+    "searchPlaceholder": "Cari pintasan keyboard... (contoh: zoom, kunci, teks, presentasi)",
+    "resultsCount": "{count} hasil",
+    "noResultsTitle": "Tidak ada pintasan yang cocok",
+    "noResultsDesc": "Tidak ditemukan pintasan keyboard dengan kata kunci \"{query}\"",
+    "clearSearch": "Hapus Pencarian",
+    "tip": "Tips: Anda juga dapat menekan tombol ? kapan saja untuk membuka panduan ini."
+  },
+  "notifications": {
+    "imageUpdated": "Gambar berhasil diperbarui!",
+    "typographyBeautified": "Tipografi elemen berhasil dirapikan!"
+  },
+  "guides": {
+    "slideCenter": "Tengah Slide ({px}px)",
+    "slideLeftEdge": "Tepi Kiri Slide (0px)",
+    "slideRightEdge": "Tepi Kanan Slide ({px}px)",
+    "slideTopEdge": "Tepi Atas Slide (0px)",
+    "slideBottomEdge": "Tepi Bawah Slide ({px}px)",
+    "slideCenterY": "Tengah Vertikal Slide ({px}px)",
+    "alignLeft": "Sejajar Kiri ({px}px)",
+    "alignRight": "Sejajar Kanan ({px}px)",
+    "alignCenter": "Sejajar Tengah ({px}px)"
   }
 }

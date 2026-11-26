@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { HelpCircle, X, Keyboard, Search } from 'lucide-react';
+import { useTranslation } from '../i18n/PolyglotContext';
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ interface ShortcutCategory {
 }
 
 export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
 
   if (!isOpen) return null;
@@ -150,8 +152,8 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               <Keyboard className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-100">Daftar Pintasan Keyboard (Shortcuts)</h3>
-              <p className="text-[11px] text-slate-400">Tingkatkan efisiensi kerja desain Anda seperti di Figma & Canva</p>
+              <h3 className="text-sm font-bold text-slate-100">{t("shortcuts.title")}</h3>
+              <p className="text-[11px] text-slate-400">{t("shortcuts.subtitle")}</p>
             </div>
           </div>
           <button
@@ -170,7 +172,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari pintasan keyboard... (contoh: zoom, kunci, teks, presentasi)"
+              placeholder={t("shortcuts.searchPlaceholder")}
               className="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500 transition-colors"
             />
             {searchQuery && (
@@ -184,7 +186,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             )}
           </div>
           <span className="text-[10px] font-mono px-2 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 shrink-0">
-            {totalMatching} hasil
+            {t("shortcuts.resultsCount", { count: totalMatching })}
           </span>
         </div>
 
@@ -195,15 +197,15 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 mb-2">
                 <Search className="w-5 h-5" />
               </div>
-              <p className="text-sm font-semibold text-slate-300">Tidak ada pintasan yang cocok</p>
+              <p className="text-sm font-semibold text-slate-300">{t("shortcuts.noResultsTitle")}</p>
               <p className="text-xs text-slate-500 mt-1">
-                Tidak ditemukan pintasan keyboard dengan kata kunci &quot;{searchQuery}&quot;
+                {t("shortcuts.noResultsDesc", { query: searchQuery })}
               </p>
               <button
                 onClick={() => setSearchQuery('')}
                 className="mt-3 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-indigo-400 rounded-lg text-xs font-medium transition-colors"
               >
-                Hapus Pencarian
+                {t("shortcuts.clearSearch")}
               </button>
             </div>
           ) : (
@@ -239,12 +241,12 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
 
         {/* Footer */}
         <div className="p-3 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Tips: Anda juga dapat menekan tombol <kbd className="px-1 py-0.5 bg-slate-800 rounded font-mono text-[10px]">?</kbd> kapan saja untuk membuka panduan ini.</span>
+          <span>{t("shortcuts.tip")}</span>
           <button
             onClick={onClose}
             className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold transition-colors"
           >
-            Tutup
+            {t("common.close")}
           </button>
         </div>
       </div>

@@ -330,6 +330,17 @@
     "target10m": "Target 10m",
     "target15m": "Target 15m (Seminar / Defense)",
     "target20m": "Target 20m (Keynote)",
+    "target30m": "Target 30 Min (Seminar/Webinar)",
+    "target45m": "Target 45 Min (Keynote/Lecture)",
+    "target60m": "Target 60 Min (Full Workshop)",
+    "timerDisplay": "Timer Display",
+    "countUp": "Count Up",
+    "countDown": "Count Down",
+    "timeOver": "Over",
+    "remainingMinutes": "({min}m left)",
+    "printHandout": "Print",
+    "printHandoutTooltip": "Print speaker handout and notes (Print / PDF)",
+    "toggleTimerModeTooltip": "Click to switch mode ({mode})",
     "autoPlay": "Auto-Play",
     "slideSoundEffect": "Slide Sound Effect (M)",
     "blankScreenFocus": "Blank Screen Focus",
@@ -426,7 +437,12 @@
     "moveLeft": "Move Left",
     "moveRight": "Move Right",
     "duplicateSlide": "Duplicate Slide",
-    "deleteSlide": "Delete Slide"
+    "deleteSlide": "Delete Slide",
+    "insertSlideAfter": "Insert new slide directly after this slide",
+    "noTransition": "No Transition",
+    "slideTransition": "Slide Transition",
+    "applyToAll": "Apply to all",
+    "slideSelected": "Slide selected"
   },
   "contextMenu": {
     "copyElement": "Copy Element",
@@ -451,7 +467,12 @@
     "addSlide": "Add New Slide",
     "duplicateSlide": "Duplicate This Slide",
     "slideSorter": "Slide Grid Sorter",
-    "exportDesign": "Export Design"
+    "exportDesign": "Export Design",
+    "insertSlideAfter": "Insert New Slide After This",
+    "replaceImage": "Replace Image...",
+    "newFile": "New File",
+    "beautifyTypography": "Beautify Element Typography",
+    "smartQuotes": "Smart Quotes"
   },
   "canvasViewport": {
     "guideTooltip": "Double-click to delete",
@@ -532,5 +553,30 @@
   "export": {
     "title": "Export Design Project",
     "subtitle": "Select export format according to your needs"
+  },
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "subtitle": "Boost your design productivity like Figma & Canva",
+    "searchPlaceholder": "Search keyboard shortcuts... (e.g. zoom, lock, text, presenter)",
+    "resultsCount": "{count} results",
+    "noResultsTitle": "No matching shortcuts",
+    "noResultsDesc": "No keyboard shortcuts found matching \"{query}\"",
+    "clearSearch": "Clear Search",
+    "tip": "Tip: You can also press ? at any time to open this guide."
+  },
+  "notifications": {
+    "imageUpdated": "Image updated successfully!",
+    "typographyBeautified": "Element typography beautified!"
+  },
+  "guides": {
+    "slideCenter": "Slide Center ({px}px)",
+    "slideLeftEdge": "Slide Left Edge (0px)",
+    "slideRightEdge": "Slide Right Edge ({px}px)",
+    "slideTopEdge": "Slide Top Edge (0px)",
+    "slideBottomEdge": "Slide Bottom Edge ({px}px)",
+    "slideCenterY": "Slide Vertical Center ({px}px)",
+    "alignLeft": "Align Left ({px}px)",
+    "alignRight": "Align Right ({px}px)",
+    "alignCenter": "Align Center ({px}px)"
   }
 }

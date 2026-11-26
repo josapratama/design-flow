@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { Copy, Lock, Unlock, Download } from "lucide-react";
 import { DesignElement } from "../types";
 import { soundEffects } from "../utils/audioEffects";
+import { useTranslation } from "../i18n/PolyglotContext";
 
 interface TransformHandlesProps {
   element: DesignElement;
@@ -54,6 +55,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
   onDuplicateSelected,
   onGuideLinesChange,
 }) => {
+  const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
   const [isAltDuplicating, setIsAltDuplicating] = useState(false);
@@ -345,15 +347,15 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         if (Math.abs(potentialCenterX - artboardMidX) <= 12) {
           finalDeltaX = Math.round(artboardMidX - bw / 2 - bx);
           guides.x = artboardMidX;
-          guides.labelX = `Tengah Slide (${artboardMidX}px)`;
+          guides.labelX = t("guides.slideCenter", { px: artboardMidX });
         } else if (Math.abs(curLeft) <= 8) {
           finalDeltaX = -bx;
           guides.x = 0;
-          guides.labelX = `Tepi Kiri Slide (0px)`;
+          guides.labelX = t("guides.slideLeftEdge");
         } else if (Math.abs(curRight - artboardWidth) <= 8) {
           finalDeltaX = artboardWidth - bw - bx;
           guides.x = artboardWidth;
-          guides.labelX = `Tepi Kanan Slide (${artboardWidth}px)`;
+          guides.labelX = t("guides.slideRightEdge", { px: artboardWidth });
         }
       }
 
@@ -486,15 +488,15 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         if (Math.abs(potentialCenterY - artboardMidY) <= 12) {
           finalDeltaY = Math.round(artboardMidY - bh / 2 - by);
           guides.y = artboardMidY;
-          guides.labelY = `Tengah Slide (${artboardMidY}px)`;
+          guides.labelY = t("guides.slideCenterY", { px: artboardMidY });
         } else if (Math.abs(curTop) <= 8) {
           finalDeltaY = -by;
           guides.y = 0;
-          guides.labelY = `Tepi Atas Slide (0px)`;
+          guides.labelY = t("guides.slideTopEdge");
         } else if (Math.abs(curBottom - artboardHeight) <= 8) {
           finalDeltaY = artboardHeight - bh - by;
           guides.y = artboardHeight;
-          guides.labelY = `Tepi Bawah Slide (${artboardHeight}px)`;
+          guides.labelY = t("guides.slideBottomEdge", { px: artboardHeight });
         }
       }
 

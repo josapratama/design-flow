@@ -111,11 +111,11 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 <button
                   type="button"
                   onClick={onPrintHandout}
-                  title="Cetak lembar catatan materi pembicara (Handout PDF / Cetak)"
+                  title={t("presenter.printHandoutTooltip")}
                   className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center gap-1 border border-slate-800 hover:border-indigo-500/40 transition-colors"
                 >
                   <Printer className="w-3.5 h-3.5 text-indigo-400" />
-                  <span className="text-[10px] font-mono">Cetak</span>
+                  <span className="text-[10px] font-mono">{t("presenter.printHandout")}</span>
                 </button>
               )}
               <button

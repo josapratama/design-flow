@@ -320,6 +320,17 @@
     "target10m": "目標 10分",
     "target15m": "目標 15分 (セミナー / 審査会)",
     "target20m": "目標 20分 (キーノート)",
+    "target30m": "目標 30分 (セミナー/ウェビナー)",
+    "target45m": "目標 45分 (講義/基調講演)",
+    "target60m": "目標 60分 (フルワークショップ)",
+    "timerDisplay": "タイマー表示",
+    "countUp": "カウントアップ",
+    "countDown": "カウントダウン",
+    "timeOver": "時間超過",
+    "remainingMinutes": "(残り{min}分)",
+    "printHandout": "印刷",
+    "printHandoutTooltip": "発表者配布資料とノートを印刷 (印刷 / PDF)",
+    "toggleTimerModeTooltip": "クリックしてモード切替 ({mode})",
     "autoPlay": "自動再生",
     "slideSoundEffect": "スライド効果音 (M)",
     "blankScreenFocus": "ブランク画面フォーカス",
@@ -416,7 +427,12 @@
     "moveLeft": "左へ移動",
     "moveRight": "右へ移動",
     "duplicateSlide": "スライドを複製",
-    "deleteSlide": "スライドを削除"
+    "deleteSlide": "スライドを削除",
+    "insertSlideAfter": "このスライドの直後に新しいスライドを挿入",
+    "noTransition": "トランジションなし",
+    "slideTransition": "スライド遷移",
+    "applyToAll": "すべてに適用",
+    "slideSelected": "選択されたスライド"
   },
   "contextMenu": {
     "copyElement": "要素をコピー",
@@ -441,7 +457,12 @@
     "addSlide": "新規スライドを追加",
     "duplicateSlide": "このスライドを複製",
     "slideSorter": "スライドグリッド管理",
-    "exportDesign": "デザインを出力"
+    "exportDesign": "デザインを出力",
+    "insertSlideAfter": "この後に新しいスライドを挿入",
+    "replaceImage": "画像を置換...",
+    "newFile": "新規ファイル",
+    "beautifyTypography": "要素のタイポグラフィを整形",
+    "smartQuotes": "スマートクォート"
   },
   "canvasViewport": {
     "guideTooltip": "ダブルクリックで削除",
@@ -522,5 +543,30 @@
   "export": {
     "title": "デザインプロジェクトのエクスポート",
     "subtitle": "用途に合わせてエクスポート形式を選択してください"
+  },
+  "shortcuts": {
+    "title": "キーボードショートカット一覧",
+    "subtitle": "FigmaやCanvaのようにデザインの作業効率を向上させます",
+    "searchPlaceholder": "ショートカットを検索... (例: ズーム、ロック、テキスト、プレゼンター)",
+    "resultsCount": "{count} 件の一致",
+    "noResultsTitle": "一致するショートカットがありません",
+    "noResultsDesc": "「{query}」に一致するキーボードショートカットは見つかりませんでした",
+    "clearSearch": "検索をクリア",
+    "tip": "ヒント: いつでも ? キーを押してこのガイドを開くことができます。"
+  },
+  "notifications": {
+    "imageUpdated": "画像が正常に更新されました！",
+    "typographyBeautified": "タイポグラフィが正常に整形されました！"
+  },
+  "guides": {
+    "slideCenter": "スライド中央 ({px}px)",
+    "slideLeftEdge": "スライド左端 (0px)",
+    "slideRightEdge": "スライド右端 ({px}px)",
+    "slideTopEdge": "スライド上端 (0px)",
+    "slideBottomEdge": "スライド下端 ({px}px)",
+    "slideCenterY": "スライド垂直中央 ({px}px)",
+    "alignLeft": "左揃え ({px}px)",
+    "alignRight": "右揃え ({px}px)",
+    "alignCenter": "中央揃え ({px}px)"
   }
 }
