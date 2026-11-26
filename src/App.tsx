@@ -1610,6 +1610,9 @@ export default function App() {
           onUpdateSlideTitle={(slideId, title) =>
             updateSlideSettings(slideId, { title })
           }
+          onUpdateSlideNotes={(slideId, notes) =>
+            updateSlideSettings(slideId, { notes })
+          }
           onOpenSlideSorter={() => setIsSlideSorterOpen(true)}
           onGenerateAgendaSlide={() => {
             soundEffects.playClick();

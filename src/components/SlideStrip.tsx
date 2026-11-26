@@ -24,6 +24,7 @@ import {
   Check,
   AlertCircle,
   Zap,
+  X,
 } from "lucide-react";
 
 // Thumbnail viewport bounds (in CSS px) used to cull elements that are clipped
@@ -108,6 +109,7 @@ interface SlideStripProps {
     applyToAll?: boolean,
   ) => void;
   onUpdateSlideTitle?: (slideId: string, newTitle: string) => void;
+  onUpdateSlideNotes?: (slideId: string, notes: string) => void;
   onOpenSlideSorter?: () => void;
   onGenerateAgendaSlide?: () => void;
   onDeleteMultipleSlides?: (slideIds: string[]) => void;
@@ -128,6 +130,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   onUpdateSlideTransition,
   onUpdateSlideFullTransition,
   onUpdateSlideTitle,
+  onUpdateSlideNotes,
   onOpenSlideSorter,
   onGenerateAgendaSlide,
   onDeleteMultipleSlides,
@@ -137,6 +140,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [tempTitle, setTempTitle] = useState("");
+  const [notesEditorSlideId, setNotesEditorSlideId] = useState<string | null>(null);
+  const [tempNotes, setTempNotes] = useState("");
   const [draggedSlideId, setDraggedSlideId] = useState<string | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [selectedSlideIds, setSelectedSlideIds] = useState<string[]>([]);
@@ -162,16 +167,17 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
     return effectiveIn === "none" || effectiveOut === "none";
   }).length;
 
-  // Close transition popover when clicking anywhere else
+  // Close transition popover and notes editor when clicking anywhere else
   React.useEffect(() => {
     const handleGlobalClick = () => {
       setTransitionPopoverSlideId(null);
+      setNotesEditorSlideId(null);
     };
-    if (transitionPopoverSlideId) {
+    if (transitionPopoverSlideId || notesEditorSlideId) {
       window.addEventListener("click", handleGlobalClick);
     }
     return () => window.removeEventListener("click", handleGlobalClick);
-  }, [transitionPopoverSlideId]);
+  }, [transitionPopoverSlideId, notesEditorSlideId]);
 
   // If collapsed, show a sleek mini status bar
   // Escape to clear multi-selection
@@ -253,7 +259,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   }
 
   return (
-    <div className="h-32 bg-slate-50/90 dark:bg-slate-950/90 border-t border-slate-200 dark:border-slate-800/80 px-3 sm:px-4 py-2 flex items-center gap-2.5 overflow-x-auto select-none shrink-0 z-10 backdrop-blur-md relative group/strip transition-all">
+    <div className="h-[136px] bg-slate-50/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800/80 px-3 sm:px-4 py-2 flex items-center gap-2.5 overflow-x-auto overflow-y-hidden select-none shrink-0 z-10 backdrop-blur-md relative group/strip transition-all">
       {selectedSlideIds.length > 0 && (
         <div className="absolute bottom-full left-0 right-0 mb-1 mx-2 p-2 bg-cyan-950 border border-cyan-500/50 rounded-xl flex items-center justify-between gap-2 text-xs shadow-lg z-20">
           <span className="text-cyan-300 font-semibold">
@@ -302,8 +308,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         const isMultiSelected = selectedSlideIds.includes(slide.id);
         const slideW = slide.width || 1920;
         const slideH = slide.height || 1080;
-        const cardInnerW = 146;
-        const thumbBoxH = 68;
+        const cardInnerW = 160;
+        const thumbBoxH = 58;
         const scaleFactor = Math.min(cardInnerW / slideW, thumbBoxH / slideH);
         const scaledW = Math.round(slideW * scaleFactor);
         const scaledH = Math.round(slideH * scaleFactor);
@@ -407,7 +413,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 onSelectSlide(slide.id);
               }
             }}
-            className={`group relative h-[122px] w-40 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
+            className={`group relative h-[116px] w-44 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 overflow-hidden ${
               dragOverIndex === index && draggedSlideId !== slide.id
                 ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
                 : isMultiSelected && isActive
@@ -470,60 +476,111 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       setTempTitle(slide.title);
                     }}
                     title={t("slideStrip.renameHint")}
-                    className="text-[10px] font-medium text-slate-800 dark:text-slate-300 truncate max-w-[70px] hover:text-indigo-600 dark:hover:text-white"
+                    className="text-[10px] font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[76px] hover:text-indigo-600 dark:hover:text-white cursor-text"
                   >
                     {slide.title}
                   </span>
                 )}
               </div>
 
-              {/* Status Icons: Transition Popover Trigger & Notes */}
+              {/* Status Icons: Transition Popover Trigger, Direct 1-Click Clear, & Notes Editor */}
               <div className="flex items-center gap-1 shrink-0 relative">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setTransitionPopoverSlideId(
-                      transitionPopoverSlideId === slide.id ? null : slide.id
-                    );
-                  }}
-                  title={transitionTooltip}
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0 ${
-                    hasBoth
-                      ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25"
-                      : hasIn
-                        ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 hover:bg-blue-500/25"
-                        : hasOut
-                          ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 hover:bg-purple-500/25"
-                          : "text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 hover:bg-amber-500/20"
-                  }`}
-                >
-                  {hasBoth ? (
-                    <>
-                      <span className="text-indigo-500 text-[9px]">✦</span>
-                      <span className="truncate max-w-[42px]" title={`Transisi Masuk: ${transInShort}`}>IN:{transInShort}</span>
-                      <span className="opacity-30">|</span>
-                      <span className="truncate max-w-[42px]" title={`Transisi Keluar: ${transOutShort}`}>OUT:{transOutShort}</span>
-                    </>
-                  ) : hasIn ? (
-                    <>
-                      <span className="text-blue-500 font-extrabold text-[8px]">📥</span>
-                      <span className="truncate max-w-[46px]" title={`Transisi Masuk: ${transInShort}`}>IN:{transInShort}</span>
-                      <span className="text-amber-500/80 dark:text-amber-400/80 font-normal text-[7px]" title="Transisi Keluar belum diatur">| OUT:—</span>
-                    </>
-                  ) : hasOut ? (
-                    <>
-                      <span className="text-amber-500/80 dark:text-amber-400/80 font-normal text-[7px]" title="Transisi Masuk belum diatur">IN:— |</span>
-                      <span className="text-purple-500 font-extrabold text-[8px]">📤</span>
-                      <span className="truncate max-w-[46px]" title={`Transisi Keluar: ${transOutShort}`}>OUT:{transOutShort}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-amber-500 font-black text-[9px]">○</span>
-                      <span>No Trans (In & Out: —)</span>
-                    </>
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setNotesEditorSlideId(null);
+                      setTransitionPopoverSlideId(
+                        transitionPopoverSlideId === slide.id ? null : slide.id
+                      );
+                    }}
+                    title={transitionTooltip}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-102 active:scale-95 shrink-0 ${
+                      hasBoth
+                        ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25"
+                        : hasIn
+                          ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 hover:bg-blue-500/25"
+                          : hasOut
+                            ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 hover:bg-purple-500/25"
+                            : "text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 hover:text-indigo-600 hover:border-indigo-400"
+                    }`}
+                  >
+                    {hasBoth ? (
+                      <>
+                        <span className="text-indigo-500 text-[9px]">✦</span>
+                        <span className="truncate max-w-[34px]" title={`Transisi Masuk: ${transInShort}`}>In:{transInShort}</span>
+                        <span className="opacity-30">|</span>
+                        <span className="truncate max-w-[34px]" title={`Transisi Keluar: ${transOutShort}`}>Out:{transOutShort}</span>
+                      </>
+                    ) : hasIn ? (
+                      <>
+                        <span className="text-blue-500 font-extrabold text-[8px]">📥</span>
+                        <span className="truncate max-w-[40px]" title={`Transisi Masuk: ${transInShort}`}>In:{transInShort}</span>
+                        <span className="text-amber-500/80 dark:text-amber-400/80 font-normal text-[7px]" title="Transisi Keluar belum diatur">| Out:—</span>
+                      </>
+                    ) : hasOut ? (
+                      <>
+                        <span className="text-amber-500/80 dark:text-amber-400/80 font-normal text-[7px]" title="Transisi Masuk belum diatur">In:— |</span>
+                        <span className="text-purple-500 font-extrabold text-[8px]">📤</span>
+                        <span className="truncate max-w-[40px]" title={`Transisi Keluar: ${transOutShort}`}>Out:{transOutShort}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-2.5 h-2.5 text-indigo-400" />
+                        <span>+ Transisi</span>
+                      </>
+                    )}
+                  </button>
+
+                  {/* Direct 1-Click Clear / Delete Transition Button */}
+                  {hasTransition && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onUpdateSlideFullTransition) {
+                          onUpdateSlideFullTransition(slide.id, {
+                            transition: "none",
+                            transitionIn: "none",
+                            transitionOut: "none",
+                          });
+                        } else if (onUpdateSlideTransition) {
+                          onUpdateSlideTransition(slide.id, "none");
+                        }
+                      }}
+                      title="Hapus Efek Transisi Slide Ini Langsung (Reset ke Cut)"
+                      className="p-0.5 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-500 transition-colors shrink-0"
+                    >
+                      <X className="w-2.5 h-2.5" />
+                    </button>
                   )}
-                </button>
+
+                  {/* Interactive Speaker Notes Button */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTransitionPopoverSlideId(null);
+                      setNotesEditorSlideId(
+                        notesEditorSlideId === slide.id ? null : slide.id
+                      );
+                      setTempNotes(slide.notes || "");
+                    }}
+                    title={
+                      slide.notes && slide.notes.trim()
+                        ? `Catatan Pembicara: "${slide.notes.slice(0, 60)}..." (Klik untuk edit)`
+                        : "Tambah Catatan Pembicara untuk Slide ini"
+                    }
+                    className={`p-0.5 rounded transition-all shrink-0 ${
+                      slide.notes && slide.notes.trim()
+                        ? "text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 ring-1 ring-amber-500/30"
+                        : "text-slate-400 hover:text-amber-500 hover:bg-slate-800 opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <FileText className="w-2.5 h-2.5" />
+                  </button>
+                </div>
 
                 {/* Quick Transition Picker Popover with In, Out & Preset Tabs */}
                 {transitionPopoverSlideId === slide.id && (
@@ -539,9 +596,57 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                           Transisi Slide #{index + 1}
                         </span>
                       </div>
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                        {hasBoth ? "In & Out Aktif" : hasIn ? "Hanya In" : hasOut ? "Hanya Out" : "Belum Ada"}
-                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onUpdateSlideFullTransition) {
+                              onUpdateSlideFullTransition(
+                                slide.id,
+                                {
+                                  transition: "fade",
+                                  transitionIn: "fade",
+                                  transitionOut: "fade-out",
+                                },
+                                applyToAllTransitions
+                              );
+                            }
+                          }}
+                          title="Pasang Fade Elegan Cepat (In & Out)"
+                          className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-[8.5px] font-semibold transition-colors"
+                        >
+                          ⚡ Fade
+                        </button>
+                        {hasTransition && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onUpdateSlideFullTransition) {
+                                onUpdateSlideFullTransition(
+                                  slide.id,
+                                  {
+                                    transition: "none",
+                                    transitionIn: "none",
+                                    transitionOut: "none",
+                                  },
+                                  applyToAllTransitions
+                                );
+                              }
+                            }}
+                            title="Hapus Efek Transisi (Reset ke Cut)"
+                            className="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[8.5px] font-semibold transition-colors"
+                          >
+                            ✕ Hapus
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setTransitionPopoverSlideId(null)}
+                          className="p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-200"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
 
                     {/* Status Summary Banner */}
@@ -742,14 +847,85 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   </div>
                 )}
 
-                {slide.notes && slide.notes.trim() ? (
-                  <span
-                    title={t("slideStrip.hasNotes")}
-                    className="text-amber-500 dark:text-amber-400 p-0.5 shrink-0"
+                {/* Quick Speaker Notes Editor Popover */}
+                {notesEditorSlideId === slide.id && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute bottom-full mb-1.5 right-0 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2.5 z-50 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
                   >
-                    <FileText className="w-2.5 h-2.5" />
-                  </span>
-                ) : null}
+                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-amber-500" />
+                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                          Catatan Pembicara · Slide #{index + 1}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold">
+                          {tempNotes.trim() ? `${tempNotes.trim().split(/\s+/).length} kata` : "Kosong"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setNotesEditorSlideId(null)}
+                          className="p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-200"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <textarea
+                      autoFocus
+                      value={tempNotes}
+                      onChange={(e) => setTempNotes(e.target.value)}
+                      placeholder="Tulis naskah atau poin bicara untuk presenter di slide ini..."
+                      rows={4}
+                      className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500 resize-none font-sans"
+                    />
+
+                    <div className="mt-2 flex items-center justify-between gap-1.5">
+                      {slide.notes && slide.notes.trim() ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onUpdateSlideNotes) {
+                              onUpdateSlideNotes(slide.id, "");
+                            }
+                            setTempNotes("");
+                            setNotesEditorSlideId(null);
+                          }}
+                          className="px-2 py-1 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 text-[10px] font-semibold transition-colors"
+                        >
+                          Hapus Catatan
+                        </button>
+                      ) : (
+                        <div />
+                      )}
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setNotesEditorSlideId(null)}
+                          className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-semibold transition-colors"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onUpdateSlideNotes) {
+                              onUpdateSlideNotes(slide.id, tempNotes.trim());
+                            }
+                            setNotesEditorSlideId(null);
+                          }}
+                          className="px-3 py-1 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-bold shadow-sm transition-colors"
+                        >
+                          Simpan Catatan
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -842,8 +1018,22 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               <span>{slide.elements.length} el</span>
             </div>
 
-            {/* Contextual Action Overlay on Hover (4 Icon Actions in Light & Dark Mode) */}
+            {/* Contextual Action Overlay on Hover (Light & Dark Mode) */}
             <div className="df-slide-action-pill absolute top-5 right-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 p-0.5 rounded-lg bg-white/95 dark:bg-slate-950/95 border border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md transition-all z-20">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setNotesEditorSlideId(null);
+                  setTransitionPopoverSlideId(
+                    transitionPopoverSlideId === slide.id ? null : slide.id
+                  );
+                }}
+                title={hasTransition ? "Ubah atau Atur Transisi Slide" : "Tambah Efek Transisi Slide"}
+                className="p-1 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 rounded transition-colors"
+              >
+                <Sparkles className="w-3 h-3" />
+              </button>
               {onAddSlideAfter && (
                 <button
                   type="button"
@@ -913,7 +1103,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         <button
           onClick={onAddSlide}
           title={t("slideStrip.addSlide")}
-          className="h-28 w-20 rounded-xl border border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1.5 transition-all group"
+          className="h-[114px] w-20 rounded-xl border border-dashed border-indigo-500/40 hover:border-indigo-400 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-400 hover:text-indigo-300 flex flex-col items-center justify-center gap-1.5 transition-all group shrink-0"
         >
           <div className="p-1.5 rounded-lg bg-indigo-500/20 group-hover:scale-110 transition-transform">
             <Plus className="w-4 h-4 text-indigo-300" />
@@ -921,8 +1111,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
           <span className="text-[10px] font-semibold text-slate-300 group-hover:text-white">{t("slideStrip.newSlide")}</span>
         </button>
 
-        <div className="flex flex-col gap-1.5 h-28 justify-center">
-          {incompleteSlidesCount > 0 && onUpdateSlideFullTransition && (
+        <div className="grid grid-cols-2 gap-1.5 h-[114px] w-[114px] shrink-0">
+          {onUpdateSlideFullTransition && (
             <button
               onClick={() => {
                 onUpdateSlideFullTransition(
@@ -935,11 +1125,21 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   true
                 );
               }}
-              title={`${incompleteSlidesCount} slide belum memiliki transisi Masuk atau Keluar lengkap. Klik untuk pasang Transisi Fade lembut (In & Out) ke semua slide sekaligus.`}
-              className="h-[50px] w-12 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs group"
+              title={
+                incompleteSlidesCount > 0
+                  ? `${incompleteSlidesCount} slide belum memiliki transisi Masuk atau Keluar lengkap. Klik untuk pasang Transisi Fade lembut (In & Out) ke semua slide sekaligus.`
+                  : "Pasang Transisi Fade (In & Out) seragam ke semua slide sekaligus."
+              }
+              className={`h-[54px] w-[54px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs group ${
+                incompleteSlidesCount > 0
+                  ? "border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                  : "border-indigo-500/30 bg-indigo-950/30 hover:bg-indigo-900/50 text-indigo-400"
+              }`}
             >
-              <Zap className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform" />
-              <span className="text-[7.5px] font-bold leading-tight">Fix Trans</span>
+              <Zap className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+              <span className="text-[7.5px] font-bold leading-tight">
+                {incompleteSlidesCount > 0 ? "Fix Trans" : "All Fade"}
+              </span>
             </button>
           )}
 
@@ -947,7 +1147,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             <button
               onClick={onGenerateAgendaSlide}
               title="Buat Slide Agenda Otomatis dari Judul Materi"
-              className="h-[50px] w-12 rounded-xl border border-indigo-500/30 bg-indigo-950/40 hover:bg-indigo-900/60 hover:border-indigo-400 text-indigo-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs"
+              className="h-[54px] w-[54px] rounded-xl border border-indigo-500/30 bg-indigo-950/40 hover:bg-indigo-900/60 hover:border-indigo-400 text-indigo-300 hover:text-white flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs"
             >
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
               <span className="text-[8.5px] font-bold">Agenda</span>
@@ -958,7 +1158,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             <button
               onClick={onOpenSlideSorter}
               title={t("slideStrip.openSorter")}
-              className="h-[50px] w-12 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-white flex flex-col items-center justify-center gap-0.5 transition-all"
+              className="h-[54px] w-[54px] rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-400 hover:text-white flex flex-col items-center justify-center gap-0.5 transition-all"
             >
               <LayoutGrid className="w-3.5 h-3.5 text-indigo-400" />
               <span className="text-[9px] font-medium">{t("slideStrip.grid")}</span>
@@ -968,7 +1168,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
           <button
             onClick={() => setIsCollapsed(true)}
             title={t("slideStrip.collapse")}
-            className="h-[50px] w-12 rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-500 hover:text-slate-300 flex flex-col items-center justify-center gap-0.5 transition-all"
+            className="h-[54px] w-[54px] rounded-xl border border-slate-800 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-700 text-slate-500 hover:text-slate-300 flex flex-col items-center justify-center gap-0.5 transition-all"
           >
             <ChevronDown className="w-3.5 h-3.5" />
             <span className="text-[9px]">{t("common.close")}</span>
