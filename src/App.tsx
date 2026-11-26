@@ -1596,6 +1596,17 @@ export default function App() {
               updateSlideSettings(slideId, { transition: transitionIn, transitionIn });
             }
           }}
+          onUpdateSlideFullTransition={(slideId, updates, applyToAll) => {
+            if (applyToAll) {
+              commitHistory();
+              setProject((prev) => ({
+                ...prev,
+                slides: prev.slides.map((s) => ({ ...s, ...updates })),
+              }));
+            } else {
+              updateSlideSettings(slideId, updates);
+            }
+          }}
           onUpdateSlideTitle={(slideId, title) =>
             updateSlideSettings(slideId, { title })
           }
@@ -1884,6 +1895,17 @@ export default function App() {
             onUpdateSlideTransition={(slideId, transitionIn) =>
               updateSlideSettings(slideId, { transition: transitionIn, transitionIn })
             }
+            onUpdateSlideFullTransition={(slideId, updates, applyToAll) => {
+              if (applyToAll) {
+                commitHistory();
+                setProject((prev) => ({
+                  ...prev,
+                  slides: prev.slides.map((s) => ({ ...s, ...updates })),
+                }));
+              } else {
+                updateSlideSettings(slideId, updates);
+              }
+            }}
           />
         </Suspense>
       )}

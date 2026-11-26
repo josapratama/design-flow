@@ -1,7 +1,12 @@
 import React, { useState } from "react";
 import { useTranslation } from "../i18n/PolyglotContext";
-import { Slide, SlideTransitionIn } from "../types";
+import { Slide, SlideTransitionIn, SlideTransitionOut } from "../types";
 import { getSlideBackground } from "../utils/slideStyle";
+import {
+  resolveSlideTransitions,
+  TRANSITION_IN_OPTIONS,
+  TRANSITION_OUT_OPTIONS,
+} from "../utils/slideTransitionUtils";
 import { ElementRenderer } from "./ElementRenderer";
 import {
   Plus,
@@ -17,6 +22,8 @@ import {
   ChevronUp,
   Sparkles,
   Check,
+  AlertCircle,
+  Zap,
 } from "lucide-react";
 
 // Thumbnail viewport bounds (in CSS px) used to cull elements that are clipped
@@ -24,6 +31,57 @@ import {
 // container's h-12 (height) and the w-36 card (width upper bound).
 const THUMB_VIEW_H = 48;
 const THUMB_VIEW_W = 144;
+
+export const TRANSITION_PRESET_PACKS = [
+  {
+    id: "fade-pack",
+    name: "Fade Elegan (In + Out)",
+    icon: "✦",
+    in: "fade" as SlideTransitionIn,
+    out: "fade-out" as SlideTransitionOut,
+    desc: "Memudar halus saat masuk dan keluar",
+  },
+  {
+    id: "slide-pack",
+    name: "Geser Horisontal (In + Out)",
+    icon: "➜",
+    in: "slide-right" as SlideTransitionIn,
+    out: "slide-left-out" as SlideTransitionOut,
+    desc: "Meluncur masuk dari kanan & keluar ke kiri",
+  },
+  {
+    id: "zoom-pack",
+    name: "Zoom Sinematik (In + Out)",
+    icon: "🔍",
+    in: "zoom" as SlideTransitionIn,
+    out: "zoom-out" as SlideTransitionOut,
+    desc: "Membesar saat masuk & mengecil saat keluar",
+  },
+  {
+    id: "cube-pack",
+    name: "3D Flip Cube (In + Out)",
+    icon: "🧊",
+    in: "flip-cube" as SlideTransitionIn,
+    out: "flip-cube-out" as SlideTransitionOut,
+    desc: "Efek putar 3D dinamis kubus",
+  },
+  {
+    id: "blur-pack",
+    name: "Cinematic Focus Blur",
+    icon: "🎬",
+    in: "blur-fade" as SlideTransitionIn,
+    out: "blur-fade-out" as SlideTransitionOut,
+    desc: "Fokus dari buram lalu memudar",
+  },
+  {
+    id: "cut-pack",
+    name: "Hapus Semua (Instan Cut)",
+    icon: "✕",
+    in: "none" as SlideTransitionIn,
+    out: "none" as SlideTransitionOut,
+    desc: "Ganti slide langsung tanpa animasi",
+  },
+];
 
 interface SlideStripProps {
   slides: Slide[];
@@ -42,6 +100,11 @@ interface SlideStripProps {
   onUpdateSlideTransition?: (
     slideId: string,
     transitionIn: SlideTransitionIn,
+    applyToAll?: boolean,
+  ) => void;
+  onUpdateSlideFullTransition?: (
+    slideId: string,
+    updates: Partial<Slide>,
     applyToAll?: boolean,
   ) => void;
   onUpdateSlideTitle?: (slideId: string, newTitle: string) => void;
@@ -63,6 +126,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   onMoveSlideToIndex,
   onMoveMultipleSlidesToIndex,
   onUpdateSlideTransition,
+  onUpdateSlideFullTransition,
   onUpdateSlideTitle,
   onOpenSlideSorter,
   onGenerateAgendaSlide,
@@ -77,6 +141,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [selectedSlideIds, setSelectedSlideIds] = useState<string[]>([]);
   const [transitionPopoverSlideId, setTransitionPopoverSlideId] = useState<string | null>(null);
+  const [popoverTab, setPopoverTab] = useState<"in" | "out" | "preset">("in");
   const [applyToAllTransitions, setApplyToAllTransitions] = useState(false);
 
   const QUICK_TRANSITIONS: { id: SlideTransitionIn; label: string; icon: string }[] = [
@@ -91,6 +156,11 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
 
   const activeIndex = slides.findIndex((s) => s.id === activeSlideId);
   const activeSlide = slides[activeIndex] || slides[0];
+
+  const incompleteSlidesCount = slides.filter((s) => {
+    const { effectiveIn, effectiveOut } = resolveSlideTransitions(s);
+    return effectiveIn === "none" || effectiveOut === "none";
+  }).length;
 
   // Close transition popover when clicking anywhere else
   React.useEffect(() => {
@@ -240,34 +310,43 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         const offsetX = Math.max(0, Math.round((cardInnerW - scaledW) / 2));
         const offsetY = Math.max(0, Math.round((thumbBoxH - scaledH) / 2));
 
-        // Transition detection & human-readable labels
-        const hasTransition = Boolean(
-          (slide.transitionIn && slide.transitionIn !== "none") ||
-          (slide.transitionOut && slide.transitionOut !== "none") ||
-          (slide.transition && slide.transition !== "none")
-        );
-        const rawTransIn = slide.transitionIn || slide.transition || "none";
-        const rawTransOut = slide.transitionOut || "none";
-        const transInLabel =
-          rawTransIn !== "none"
-            ? rawTransIn
-                .split("-")
-                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                .join(" ")
-            : "";
-        const transOutLabel =
-          rawTransOut !== "none"
-            ? rawTransOut
-                .split("-")
-                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                .join(" ")
-            : "";
+        // Transition detection & human-readable labels (In & Out separation)
+        const { effectiveIn, effectiveOut } = resolveSlideTransitions(slide);
+        const hasIn = effectiveIn !== "none";
+        const hasOut = effectiveOut !== "none";
+        const hasBoth = hasIn && hasOut;
+        const hasTransition = hasIn || hasOut;
 
-        const transitionTooltip = hasTransition
-          ? `Transisi Aktif: Masuk [${transInLabel || "Aktif"}]${
-              transOutLabel ? `, Keluar [${transOutLabel}]` : ""
-            }`
-          : "Slide ini belum memiliki efek transisi";
+        const inOpt = TRANSITION_IN_OPTIONS.find((o) => o.value === effectiveIn);
+        const outOpt = TRANSITION_OUT_OPTIONS.find((o) => o.value === effectiveOut);
+
+        const transInLabel = hasIn
+          ? (inOpt?.label.split(" ")[0] || effectiveIn.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "))
+          : "Tanpa In";
+        const transOutLabel = hasOut
+          ? (outOpt?.label.split(" ")[0] || effectiveOut.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "))
+          : "Tanpa Out";
+
+        const transInShort = hasIn
+          ? (inOpt?.label.split(" ")[0] || effectiveIn.replace("-", " "))
+          : "—";
+        const transOutShort = hasOut
+          ? (outOpt?.label.split(" ")[0] || effectiveOut.replace("-", " "))
+          : "—";
+
+        const transitionTooltip = [
+          `Status Transisi Slide #${index + 1} (${slide.title}):`,
+          `• 📥 Masuk (In): ${hasIn ? `${inOpt?.label || effectiveIn} (${slide.transitionInDuration || 0.35}s)` : "❌ Belum Diatur (Tanpa Efek / Cut)"}`,
+          `• 📤 Keluar (Out): ${hasOut ? `${outOpt?.label || effectiveOut} (${slide.transitionOutDuration || 0.3}s)` : "❌ Belum Diatur (Tanpa Efek / Cut)"}`,
+          hasBoth
+            ? "✓ Transisi Masuk & Keluar Lengkap"
+            : hasIn
+              ? "⚠️ Hanya Transisi Masuk yang aktif (Transisi Keluar belum diatur)"
+              : hasOut
+                ? "⚠️ Hanya Transisi Keluar yang aktif (Transisi Masuk belum diatur)"
+                : "⚠️ Slide ini belum memiliki efek transisi sama sekali (Cut Instan)",
+          "👉 Klik untuk ubah / lengkapi transisi",
+        ].join("\n");
 
         return (
           <div
@@ -408,68 +487,236 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       transitionPopoverSlideId === slide.id ? null : slide.id
                     );
                   }}
-                  title="Klik untuk ubah efek transisi slide ini dengan cepat"
-                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0 ${
-                    hasTransition
+                  title={transitionTooltip}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0 ${
+                    hasBoth
                       ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25"
-                      : "text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800/80 hover:text-slate-600 dark:hover:text-slate-300"
+                      : hasIn
+                        ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 hover:bg-blue-500/25"
+                        : hasOut
+                          ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 hover:bg-purple-500/25"
+                          : "text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 hover:bg-amber-500/20"
                   }`}
                 >
-                  {hasTransition ? `✦ ${transInLabel || "Aktif"}` : "○ No Trans"}
+                  {hasBoth ? (
+                    <>
+                      <span className="text-indigo-500 text-[9px]">✦</span>
+                      <span className="truncate max-w-[42px]" title={`Transisi Masuk: ${transInShort}`}>IN:{transInShort}</span>
+                      <span className="opacity-30">|</span>
+                      <span className="truncate max-w-[42px]" title={`Transisi Keluar: ${transOutShort}`}>OUT:{transOutShort}</span>
+                    </>
+                  ) : hasIn ? (
+                    <>
+                      <span className="text-blue-500 font-extrabold text-[8px]">📥</span>
+                      <span className="truncate max-w-[46px]" title={`Transisi Masuk: ${transInShort}`}>IN:{transInShort}</span>
+                      <span className="text-amber-500/80 dark:text-amber-400/80 font-normal text-[7px]" title="Transisi Keluar belum diatur">| OUT:—</span>
+                    </>
+                  ) : hasOut ? (
+                    <>
+                      <span className="text-amber-500/80 dark:text-amber-400/80 font-normal text-[7px]" title="Transisi Masuk belum diatur">IN:— |</span>
+                      <span className="text-purple-500 font-extrabold text-[8px]">📤</span>
+                      <span className="truncate max-w-[46px]" title={`Transisi Keluar: ${transOutShort}`}>OUT:{transOutShort}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-amber-500 font-black text-[9px]">○</span>
+                      <span>No Trans (In & Out: —)</span>
+                    </>
+                  )}
                 </button>
 
-                {/* Quick Transition Picker Popover */}
+                {/* Quick Transition Picker Popover with In, Out & Preset Tabs */}
                 {transitionPopoverSlideId === slide.id && (
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute bottom-full mb-1.5 right-0 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2 z-50 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
+                    className="absolute bottom-full mb-1.5 right-0 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2.5 z-50 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
                   >
-                    <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-700 dark:text-slate-200">
-                      <span className="flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-indigo-500" />
-                        <span>{t("slideStrip.slideTransition")}</span>
-                      </span>
-                      <span className="text-[9px] font-mono text-slate-400">
-                        #{index + 1}
+                    {/* Header with Title & Current Status */}
+                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-100 dark:border-slate-800">
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                          Transisi Slide #{index + 1}
+                        </span>
+                      </div>
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        {hasBoth ? "In & Out Aktif" : hasIn ? "Hanya In" : hasOut ? "Hanya Out" : "Belum Ada"}
                       </span>
                     </div>
 
-                    <div className="space-y-0.5 max-h-40 overflow-y-auto pr-0.5">
-                      {QUICK_TRANSITIONS.map((opt) => {
-                        const isCurSelected =
-                          (slide.transitionIn || slide.transition || "none") ===
-                          opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              if (onUpdateSlideTransition) {
-                                onUpdateSlideTransition(
-                                  slide.id,
-                                  opt.id,
-                                  applyToAllTransitions
-                                );
-                              }
-                              setTransitionPopoverSlideId(null);
-                            }}
-                            className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${
-                              isCurSelected
-                                ? "bg-indigo-600 text-white font-semibold"
-                                : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                            }`}
-                          >
-                            <span className="flex items-center gap-1.5 truncate">
-                              <span className="text-xs">{opt.icon}</span>
-                              <span>{opt.label}</span>
-                            </span>
-                            {isCurSelected && (
-                              <Check className="w-3 h-3 text-white shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
+                    {/* Status Summary Banner */}
+                    <div className="mb-2 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-[9px] flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        <span className="font-semibold text-slate-500 dark:text-slate-400">Status:</span>
+                        <span className={hasIn ? "text-blue-600 dark:text-blue-400 font-bold" : "text-amber-500 font-medium"}>
+                          IN: {hasIn ? transInShort : "Kosong"}
+                        </span>
+                        <span className="text-slate-300 dark:text-slate-600">|</span>
+                        <span className={hasOut ? "text-purple-600 dark:text-purple-400 font-bold" : "text-amber-500 font-medium"}>
+                          OUT: {hasOut ? transOutShort : "Kosong"}
+                        </span>
+                      </div>
                     </div>
+
+                    {/* Popover Navigation Tabs */}
+                    <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold mb-2">
+                      <button
+                        type="button"
+                        onClick={() => setPopoverTab("in")}
+                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${
+                          popoverTab === "in"
+                            ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm"
+                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        }`}
+                      >
+                        <span>📥 Masuk</span>
+                        {hasIn && <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPopoverTab("out")}
+                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${
+                          popoverTab === "out"
+                            ? "bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm"
+                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        }`}
+                      >
+                        <span>📤 Keluar</span>
+                        {hasOut && <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPopoverTab("preset")}
+                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${
+                          popoverTab === "preset"
+                            ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                        }`}
+                      >
+                        <span>⚡ Paket</span>
+                      </button>
+                    </div>
+
+                    {/* Tab 1: Transisi Masuk (In) */}
+                    {popoverTab === "in" && (
+                      <div className="space-y-0.5 max-h-44 overflow-y-auto pr-0.5">
+                        <div className="text-[8px] font-bold text-slate-400 uppercase tracking-wider px-1 pb-1">
+                          Pilih Efek Masuk (Entrance):
+                        </div>
+                        {TRANSITION_IN_OPTIONS.map((opt) => {
+                          const isSelected = effectiveIn === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                if (onUpdateSlideFullTransition) {
+                                  onUpdateSlideFullTransition(
+                                    slide.id,
+                                    { transition: opt.value, transitionIn: opt.value },
+                                    applyToAllTransitions
+                                  );
+                                } else if (onUpdateSlideTransition) {
+                                  onUpdateSlideTransition(slide.id, opt.value, applyToAllTransitions);
+                                }
+                              }}
+                              className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${
+                                isSelected
+                                  ? "bg-blue-600 text-white font-semibold"
+                                  : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              }`}
+                            >
+                              <span className="truncate">{opt.label}</span>
+                              {isSelected && <Check className="w-3 h-3 text-white shrink-0 ml-1" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Tab 2: Transisi Keluar (Out) */}
+                    {popoverTab === "out" && (
+                      <div className="space-y-0.5 max-h-44 overflow-y-auto pr-0.5">
+                        <div className="text-[8px] font-bold text-slate-400 uppercase tracking-wider px-1 pb-1">
+                          Pilih Efek Keluar (Exit):
+                        </div>
+                        {TRANSITION_OUT_OPTIONS.map((opt) => {
+                          const isSelected = effectiveOut === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                if (onUpdateSlideFullTransition) {
+                                  onUpdateSlideFullTransition(
+                                    slide.id,
+                                    { transitionOut: opt.value },
+                                    applyToAllTransitions
+                                  );
+                                }
+                              }}
+                              className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${
+                                isSelected
+                                  ? "bg-purple-600 text-white font-semibold"
+                                  : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              }`}
+                            >
+                              <span className="truncate">{opt.label}</span>
+                              {isSelected && <Check className="w-3 h-3 text-white shrink-0 ml-1" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Tab 3: Paket Preset Pasangan Lengkap */}
+                    {popoverTab === "preset" && (
+                      <div className="space-y-1 max-h-44 overflow-y-auto pr-0.5">
+                        <div className="text-[8px] font-bold text-slate-400 uppercase tracking-wider px-1 pb-0.5">
+                          Pasang Sepasang In & Out Sekaligus:
+                        </div>
+                        {TRANSITION_PRESET_PACKS.map((pack) => {
+                          const isMatch = effectiveIn === pack.in && effectiveOut === pack.out;
+                          return (
+                            <button
+                              key={pack.id}
+                              type="button"
+                              onClick={() => {
+                                if (onUpdateSlideFullTransition) {
+                                  onUpdateSlideFullTransition(
+                                    slide.id,
+                                    {
+                                      transition: pack.in,
+                                      transitionIn: pack.in,
+                                      transitionOut: pack.out,
+                                    },
+                                    applyToAllTransitions
+                                  );
+                                } else if (onUpdateSlideTransition) {
+                                  onUpdateSlideTransition(slide.id, pack.in, applyToAllTransitions);
+                                }
+                              }}
+                              className={`w-full text-left p-1.5 rounded-lg border transition-all ${
+                                isMatch
+                                  ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500/50 text-indigo-700 dark:text-indigo-300 font-semibold"
+                                  : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between text-[10px]">
+                                <span className="flex items-center gap-1 font-bold">
+                                  <span>{pack.icon}</span>
+                                  <span>{pack.name}</span>
+                                </span>
+                                {isMatch && <Check className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />}
+                              </div>
+                              <p className="text-[8px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                {pack.desc}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     {/* Apply to All Slides Option */}
                     <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
@@ -484,6 +731,13 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                         />
                         <span>{t("slideStrip.applyToAll")}</span>
                       </label>
+                      <button
+                        type="button"
+                        onClick={() => setTransitionPopoverSlideId(null)}
+                        className="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[9px] font-bold transition-all"
+                      >
+                        Tutup
+                      </button>
                     </div>
                   </div>
                 )}
@@ -560,21 +814,31 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               </div>
             </div>
 
-            {/* Micro Details Row: Ratio, Transition Status & Element Count */}
+            {/* Micro Details Row: Ratio, In/Out Transition Status & Element Count */}
             <div className="flex items-center justify-between text-[8px] text-slate-500 dark:text-slate-400 font-mono z-10 pointer-events-none">
               <span>{slide.presetName || "16:9"}</span>
-              {hasTransition ? (
-                <span
-                  className="text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-0.5"
-                  title={transitionTooltip}
-                >
-                  ✦ {transInLabel || "Transisi"}
-                </span>
-              ) : (
-                <span className="text-slate-400 dark:text-slate-500 opacity-60">
-                  {t("slideStrip.noTransition")}
-                </span>
-              )}
+              <span
+                className={`font-semibold flex items-center gap-0.5 ${
+                  hasBoth
+                    ? "text-indigo-600 dark:text-indigo-400"
+                    : hasIn
+                      ? "text-blue-600 dark:text-blue-400"
+                      : hasOut
+                        ? "text-purple-600 dark:text-purple-400"
+                        : "text-amber-500/80 dark:text-amber-400/80"
+                }`}
+                title={transitionTooltip}
+              >
+                {hasBoth ? (
+                  <>📥 {transInShort} · 📤 {transOutShort}</>
+                ) : hasIn ? (
+                  <>📥 {transInShort} · <span className="opacity-60 text-amber-500">📤 —</span></>
+                ) : hasOut ? (
+                  <><span className="opacity-60 text-amber-500">📥 —</span> · 📤 {transOutShort}</>
+                ) : (
+                  <span className="opacity-70 text-amber-500 dark:text-amber-400">Tanpa In & Out</span>
+                )}
+              </span>
               <span>{slide.elements.length} el</span>
             </div>
 
@@ -658,6 +922,27 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         </button>
 
         <div className="flex flex-col gap-1.5 h-28 justify-center">
+          {incompleteSlidesCount > 0 && onUpdateSlideFullTransition && (
+            <button
+              onClick={() => {
+                onUpdateSlideFullTransition(
+                  activeSlideId,
+                  {
+                    transition: "fade",
+                    transitionIn: "fade",
+                    transitionOut: "fade-out",
+                  },
+                  true
+                );
+              }}
+              title={`${incompleteSlidesCount} slide belum memiliki transisi Masuk atau Keluar lengkap. Klik untuk pasang Transisi Fade lembut (In & Out) ke semua slide sekaligus.`}
+              className="h-[50px] w-12 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs group"
+            >
+              <Zap className="w-3.5 h-3.5 text-amber-500 group-hover:scale-110 transition-transform" />
+              <span className="text-[7.5px] font-bold leading-tight">Fix Trans</span>
+            </button>
+          )}
+
           {onGenerateAgendaSlide && (
             <button
               onClick={onGenerateAgendaSlide}
