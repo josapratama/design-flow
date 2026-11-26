@@ -429,6 +429,54 @@ export default function App() {
         return;
       }
 
+      // 0.20 Fast Animation / Transition cycle: Alt+A
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        const ANIM_LIST = ['none', 'fade-in', 'slide-up', 'zoom-in', 'rotate-in', 'shimmer', 'bounce-in', 'float-levitate'];
+        const TRANS_LIST = ['fade', 'slide', 'slide-vertical', 'zoom', 'flip-cube', 'blur-fade'];
+
+        if (project.selectedElementIds.length > 0) {
+          const firstSelected = activeSlide.elements.find(el => project.selectedElementIds.includes(el.id));
+          const curAnim = firstSelected?.animation || 'none';
+          const nextIdx = (ANIM_LIST.indexOf(curAnim) + 1) % ANIM_LIST.length;
+          const nextAnim = ANIM_LIST[nextIdx];
+
+          setProject(prev => ({
+            ...prev,
+            slides: prev.slides.map(s =>
+              s.id === prev.activeSlideId
+                ? {
+                    ...s,
+                    elements: s.elements.map(el =>
+                      prev.selectedElementIds.includes(el.id)
+                        ? { ...el, animation: nextAnim as any }
+                        : el
+                    ),
+                  }
+                : s
+            ),
+          }));
+          soundEffects.playClick();
+          setBridgeNotice(`✨ Animasi Elemen: ${nextAnim} (Alt+A)`);
+        } else {
+          const curTrans = activeSlide.transitionIn || 'fade';
+          const nextIdx = (TRANS_LIST.indexOf(curTrans) + 1) % TRANS_LIST.length;
+          const nextTrans = TRANS_LIST[nextIdx];
+
+          setProject(prev => ({
+            ...prev,
+            slides: prev.slides.map(s =>
+              s.id === prev.activeSlideId
+                ? { ...s, transition: nextTrans as any, transitionIn: nextTrans as any }
+                : s
+            ),
+          }));
+          soundEffects.playClick();
+          setBridgeNotice(`🎬 Transisi Slide: ${nextTrans} (Alt+A)`);
+        }
+        return;
+      }
+
       // 0.21 Invert Selection: Ctrl+Shift+I / Cmd+Shift+I
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "i") {
         e.preventDefault();
@@ -1560,6 +1608,67 @@ export default function App() {
         onOpenCodeEditor={() => setIsCodeDrawerOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
         onSaveProject={saveProjectToFile}
+        onSetSlideTransition={(eff, applyAll) => {
+          if (applyAll) {
+            const currentTrans = activeSlide.transitionIn || 'fade';
+            setProject(prev => ({
+              ...prev,
+              slides: prev.slides.map(s => ({
+                ...s,
+                transition: currentTrans as any,
+                transitionIn: currentTrans as any,
+              })),
+            }));
+            setBridgeNotice(`✓ Efek transisi diterapkan ke seluruh ${project.slides.length} slide`);
+          } else {
+            setProject(prev => ({
+              ...prev,
+              slides: prev.slides.map(s =>
+                s.id === prev.activeSlideId
+                  ? { ...s, transition: eff as any, transitionIn: eff as any }
+                  : s
+              ),
+            }));
+            setBridgeNotice(`✓ Efek transisi slide diubah ke: ${eff}`);
+          }
+          soundEffects.playClick();
+          setIsCommandPaletteOpen(false);
+        }}
+        onSetElementAnimation={(anim) => {
+          if (project.selectedElementIds.length > 0) {
+            setProject(prev => ({
+              ...prev,
+              slides: prev.slides.map(s =>
+                s.id === prev.activeSlideId
+                  ? {
+                      ...s,
+                      elements: s.elements.map(el =>
+                        prev.selectedElementIds.includes(el.id)
+                          ? { ...el, animation: anim as any }
+                          : el
+                      ),
+                    }
+                  : s
+              ),
+            }));
+            setBridgeNotice(`✓ Animasi diubah ke: ${anim} (${project.selectedElementIds.length} elemen)`);
+          } else {
+            setProject(prev => ({
+              ...prev,
+              slides: prev.slides.map(s =>
+                s.id === prev.activeSlideId
+                  ? {
+                      ...s,
+                      elements: s.elements.map(el => ({ ...el, animation: anim as any })),
+                    }
+                  : s
+              ),
+            }));
+            setBridgeNotice(`✓ Animasi diubah ke: ${anim} (seluruh elemen slide)`);
+          }
+          soundEffects.playClick();
+          setIsCommandPaletteOpen(false);
+        }}
         elements={activeSlide.elements}
         onSelectElement={(id) => {
           handleSelectElementWithGroup(id, false);

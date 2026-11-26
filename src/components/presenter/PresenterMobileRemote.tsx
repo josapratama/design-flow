@@ -31,6 +31,8 @@ export const PresenterMobileRemote: React.FC = () => {
   const [isNotesExpanded, setIsNotesExpanded] = useState(true);
   const [notesFontSize, setNotesFontSize] = useState<'sm' | 'base' | 'lg'>('base');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [transitionEffect, setTransitionEffect] = useState<string>('fade');
+  const [showTransitionMenu, setShowTransitionMenu] = useState(false);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
   const channelRef = useRef<BroadcastChannel | null>(null);
@@ -69,6 +71,7 @@ export const PresenterMobileRemote: React.FC = () => {
         if (typeof d.totalSteps === 'number') setTotalSteps(d.totalSteps);
         if (typeof d.isClickToReveal === 'boolean') setIsClickToReveal(d.isClickToReveal);
         if (typeof d.secondsElapsed === 'number') setSecondsElapsed(d.secondsElapsed);
+        if (d.transitionEffect) setTransitionEffect(d.transitionEffect);
       }
     };
 
@@ -113,6 +116,22 @@ export const PresenterMobileRemote: React.FC = () => {
     triggerHaptic(25);
     showToast(`${emoji} Dikirim`);
     channelRef.current?.postMessage({ type: 'REMOTE_REACTION', emoji });
+  };
+
+  const handleSelectTransition = (effect: string) => {
+    triggerHaptic(30);
+    setTransitionEffect(effect);
+    channelRef.current?.postMessage({ type: 'REMOTE_SET_TRANSITION', effect });
+    const nameMap: Record<string, string> = {
+      fade: t('presenter.transFade'),
+      slide: t('presenter.transSlide'),
+      'slide-vertical': t('presenter.transSlideV'),
+      zoom: t('presenter.transZoom'),
+      'flip-cube': t('presenter.transFlip'),
+      'blur-fade': t('presenter.transBlur'),
+    };
+    showToast(`${t('presenter.transitionNotification')}: ${nameMap[effect] || effect}`);
+    setShowTransitionMenu(false);
   };
 
   const toggleFullscreen = () => {
@@ -304,6 +323,51 @@ export const PresenterMobileRemote: React.FC = () => {
         >
           <PartyPopper className="w-4 h-4" />
         </button>
+
+        {/* Quick Transition Switcher */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowTransitionMenu(prev => !prev)}
+            title={t('presenter.slideTransitionEffect')}
+            className={`p-2 rounded-xl transition-colors border ${
+              showTransitionMenu
+                ? 'bg-indigo-600/30 text-indigo-300 border-indigo-500/50'
+                : 'bg-slate-950 border-slate-800 text-indigo-400 hover:bg-slate-900'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+          </button>
+          {showTransitionMenu && (
+            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-2 z-50 flex flex-col gap-1 w-48 backdrop-blur-xl animate-in zoom-in-95">
+              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-0.5 border-b border-slate-800/80 mb-1">
+                {t('presenter.slideTransitionEffect')}
+              </div>
+              {[
+                { id: 'fade', label: t('presenter.transFade'), icon: '✨' },
+                { id: 'slide', label: t('presenter.transSlide'), icon: '↔️' },
+                { id: 'slide-vertical', label: t('presenter.transSlideV'), icon: '↕️' },
+                { id: 'zoom', label: t('presenter.transZoom'), icon: '🔍' },
+                { id: 'flip-cube', label: t('presenter.transFlip'), icon: '🎲' },
+                { id: 'blur-fade', label: t('presenter.transBlur'), icon: '🌫️' },
+              ].map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectTransition(opt.id)}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
+                    transitionEffect === opt.id
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'hover:bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span className="text-sm">{opt.icon}</span>
+                  <span className="truncate">{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Reactions */}
         {['👏', '🔥', '💡'].map(emoji => (

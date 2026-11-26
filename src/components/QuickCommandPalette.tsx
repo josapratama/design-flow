@@ -49,7 +49,9 @@ import {
   ListOrdered,
   Percent,
   ChevronRight,
+  RotateCcw,
 } from "lucide-react";
+import { useTranslation } from "../i18n/PolyglotContext";
 import { DesignElement, ElementType } from "../types";
 import { SMART_BLOCKS } from "../templates/smart-blocks";
 
@@ -72,6 +74,8 @@ interface QuickCommandPaletteProps {
   onSaveProject?: () => void;
   onOpenStats?: () => void;
   onAutoFixLayout?: () => void;
+  onSetSlideTransition?: (effect: string, applyToAll?: boolean) => void;
+  onSetElementAnimation?: (animation: string) => void;
   elements?: DesignElement[];
   onSelectElement?: (elementId: string) => void;
 }
@@ -104,9 +108,12 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
   onSaveProject,
   onOpenStats,
   onAutoFixLayout,
+  onSetSlideTransition,
+  onSetElementAnimation,
   elements,
   onSelectElement,
 }) => {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -300,6 +307,135 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
             category: "Aksi Studio",
             icon: <BarChart3 className="w-4 h-4 text-indigo-400" />,
             action: () => onOpenStats(),
+          },
+        ]
+      : []),
+    // Slide Transitions & Element Entrance Animations
+    ...(onSetSlideTransition
+      ? [
+          {
+            id: "trans-fade",
+            title: `${t("slideStrip.slideTransition")}: ${t("presenter.transFade")}`,
+            subtitle: t("quickCommand.transFadeDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Sparkles className="w-4 h-4 text-indigo-400" />,
+            action: () => onSetSlideTransition("fade"),
+          },
+          {
+            id: "trans-slide",
+            title: `${t("slideStrip.slideTransition")}: ${t("presenter.transSlide")}`,
+            subtitle: t("quickCommand.transSlideDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <MoveRight className="w-4 h-4 text-indigo-400" />,
+            action: () => onSetSlideTransition("slide"),
+          },
+          {
+            id: "trans-slide-vertical",
+            title: `${t("slideStrip.slideTransition")}: ${t("presenter.transSlideV")}`,
+            subtitle: t("quickCommand.transSlideVDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <ChevronRight className="w-4 h-4 text-indigo-400 -rotate-90" />,
+            action: () => onSetSlideTransition("slide-vertical"),
+          },
+          {
+            id: "trans-zoom",
+            title: `${t("slideStrip.slideTransition")}: ${t("presenter.transZoom")}`,
+            subtitle: t("quickCommand.transZoomDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Search className="w-4 h-4 text-indigo-400" />,
+            action: () => onSetSlideTransition("zoom"),
+          },
+          {
+            id: "trans-flip-cube",
+            title: `${t("slideStrip.slideTransition")}: ${t("presenter.transFlip")}`,
+            subtitle: t("quickCommand.transFlipDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <LayoutGrid className="w-4 h-4 text-indigo-400" />,
+            action: () => onSetSlideTransition("flip-cube"),
+          },
+          {
+            id: "trans-blur-fade",
+            title: `${t("slideStrip.slideTransition")}: ${t("presenter.transBlur")}`,
+            subtitle: t("quickCommand.transBlurDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Sparkles className="w-4 h-4 text-indigo-400" />,
+            action: () => onSetSlideTransition("blur-fade"),
+          },
+          {
+            id: "trans-apply-all",
+            title: t("quickCommand.applyTransitionAll"),
+            subtitle: t("quickCommand.applyTransitionAllDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Copy className="w-4 h-4 text-indigo-400" />,
+            action: () => onSetSlideTransition("current", true),
+          },
+        ]
+      : []),
+    ...(onSetElementAnimation
+      ? [
+          {
+            id: "anim-fade-in",
+            title: `${t("quickCommand.elementAnimation")}: Fade In`,
+            subtitle: t("quickCommand.animFadeInDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Sparkles className="w-4 h-4 text-purple-400" />,
+            action: () => onSetElementAnimation("fade-in"),
+          },
+          {
+            id: "anim-slide-up",
+            title: `${t("quickCommand.elementAnimation")}: Slide Up`,
+            subtitle: t("quickCommand.animSlideUpDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <MoveRight className="w-4 h-4 text-purple-400 -rotate-90" />,
+            action: () => onSetElementAnimation("slide-up"),
+          },
+          {
+            id: "anim-zoom-in",
+            title: `${t("quickCommand.elementAnimation")}: Zoom In`,
+            subtitle: t("quickCommand.animZoomInDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Search className="w-4 h-4 text-purple-400" />,
+            action: () => onSetElementAnimation("zoom-in"),
+          },
+          {
+            id: "anim-bounce-in",
+            title: `${t("quickCommand.elementAnimation")}: Bounce In`,
+            subtitle: t("quickCommand.animBounceInDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <TrendingUp className="w-4 h-4 text-purple-400" />,
+            action: () => onSetElementAnimation("bounce-in"),
+          },
+          {
+            id: "anim-rotate-in",
+            title: `${t("quickCommand.elementAnimation")}: Rotate In`,
+            subtitle: t("quickCommand.animRotateInDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <RotateCcw className="w-4 h-4 text-purple-400" />,
+            action: () => onSetElementAnimation("rotate-in"),
+          },
+          {
+            id: "anim-float-levitate",
+            title: `${t("quickCommand.elementAnimation")}: Float & Levitate`,
+            subtitle: t("quickCommand.animFloatDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Heart className="w-4 h-4 text-purple-400" />,
+            action: () => onSetElementAnimation("float-levitate"),
+          },
+          {
+            id: "anim-shimmer",
+            title: `${t("quickCommand.elementAnimation")}: Shimmer Glow`,
+            subtitle: t("quickCommand.animShimmerDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Sparkles className="w-4 h-4 text-purple-400" />,
+            action: () => onSetElementAnimation("shimmer"),
+          },
+          {
+            id: "anim-none",
+            title: `${t("quickCommand.elementAnimation")}: ${t("quickCommand.animNone")}`,
+            subtitle: t("quickCommand.animNoneDesc"),
+            category: t("quickCommand.transitionsAndAnimations"),
+            icon: <Minus className="w-4 h-4 text-slate-400" />,
+            action: () => onSetElementAnimation("none"),
           },
         ]
       : []),

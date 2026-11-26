@@ -30,7 +30,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-white">{t("presenter.keyboardShortcuts")}</h3>
-              <p className="text-[11px] text-slate-400">Pintasan keyboard cepat saat mode slideshow aktif</p>
+              <p className="text-[11px] text-slate-400">{t("presenter.shortcutsSubtitle")}</p>
             </div>
           </div>
           <button
@@ -43,7 +43,7 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
           <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800/80 space-y-1.5">
-            <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">Navigasi Slide</span>
+            <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">{t("presenter.navSlideHeader")}</span>
             <div className="flex justify-between items-center text-slate-300">
               <span>{t("presenter.nextSlide")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">Spasi / →</kbd>
@@ -53,11 +53,11 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">← / Backspace</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Slide Awal / Akhir</span>
+              <span>{t("presenter.startEndSlide")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">Home / End</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>Lompat ke Slide X</span>
+              <span>{t("presenter.jumpToSlideKey")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">0-9 + Enter</kbd>
             </div>
             <div className="flex justify-between items-center text-slate-300">
@@ -103,6 +103,10 @@ export const PresenterShortcutsHud: React.FC<PresenterShortcutsHudProps> = ({
             <div className="flex justify-between items-center text-slate-300">
               <span>{t("presenter.fullscreen")}</span>
               <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-rose-300">F / F11</kbd>
+            </div>
+            <div className="flex justify-between items-center text-slate-300">
+              <span>{t("presenter.changeTransition")}</span>
+              <kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-indigo-300">T / Shift+T</kbd>
             </div>
           </div>
 

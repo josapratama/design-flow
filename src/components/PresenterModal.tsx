@@ -70,7 +70,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       const next = prev === 'dark' ? 'light' : 'dark';
       try {
         localStorage.setItem('designflow_presenter_theme', next);
-      } catch {}
+      } catch { }
       setStageColor(next === 'dark' ? '#070a12' : '#e2e8f0');
       return next;
     });
@@ -123,6 +123,59 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const [transitionEffect, setTransitionEffect] = useState<
     'fade' | 'slide' | 'slide-vertical' | 'zoom' | 'flip-cube' | 'blur-fade'
   >('fade');
+  const remoteChannelRef = useRef<BroadcastChannel | null>(null);
+
+  const TRANSITIONS_LIST: Array<'fade' | 'slide' | 'slide-vertical' | 'zoom' | 'flip-cube' | 'blur-fade'> = [
+    'fade',
+    'slide',
+    'slide-vertical',
+    'zoom',
+    'flip-cube',
+    'blur-fade',
+  ];
+
+  const cycleTransitionEffect = useCallback((direction: 'forward' | 'backward' = 'forward') => {
+    const curIdx = TRANSITIONS_LIST.indexOf(transitionEffect);
+    const nextIdx =
+      direction === 'forward'
+        ? (curIdx + 1) % TRANSITIONS_LIST.length
+        : (curIdx - 1 + TRANSITIONS_LIST.length) % TRANSITIONS_LIST.length;
+    const nextEffect = TRANSITIONS_LIST[nextIdx];
+    setTransitionEffect(nextEffect);
+    soundEffects.playClick();
+
+    // Broadcast to Layar Audiens & Remote
+    channelRef.current?.postMessage({
+      type: 'SYNC_PROJECT',
+      slides,
+      currentIndex,
+      blankMode,
+      transitionEffect: nextEffect,
+    });
+    remoteChannelRef.current?.postMessage({
+      type: 'REMOTE_SYNC_STATE',
+      currentIndex,
+      totalSlides: slides.length,
+      title: slides[currentIndex]?.title || `Slide ${currentIndex + 1}`,
+      notes: slides[currentIndex]?.notes || '',
+      blankMode,
+      revealStep,
+      totalSteps: slides[currentIndex]?.elements?.filter(e => !e.hidden).length || 0,
+      isClickToReveal,
+      secondsElapsed,
+      transitionEffect: nextEffect,
+    });
+
+    const nameMap: Record<string, string> = {
+      fade: t('presenter.transFade'),
+      slide: t('presenter.transSlide'),
+      'slide-vertical': t('presenter.transSlideV'),
+      zoom: t('presenter.transZoom'),
+      'flip-cube': t('presenter.transFlip'),
+      'blur-fade': t('presenter.transBlur'),
+    };
+    setSoundToast(`${t('presenter.transitionNotification')}: ${nameMap[nextEffect] || nextEffect} [T]`);
+  }, [transitionEffect, slides, currentIndex, blankMode, revealStep, isClickToReveal, secondsElapsed, t]);
   const [notesFontSize, setNotesFontSize] = useState<'sm' | 'base' | 'lg' | 'xl'>('base');
   const [jumpBuffer, setJumpBuffer] = useState<string>('');
   const jumpTimerRef = useRef<any>(null);
@@ -278,7 +331,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         'designflow_audience_state',
         JSON.stringify({ slides, currentIndex, blankMode, transitionEffect })
       );
-    } catch {}
+    } catch { }
 
     channelRef.current.postMessage({
       type: 'SYNC_PROJECT',
@@ -787,6 +840,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         toggleFullscreen();
       } else if (e.key.toLowerCase() === 'm') {
         toggleSound();
+      } else if (e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        cycleTransitionEffect(e.shiftKey ? 'backward' : 'forward');
       }
     };
 
@@ -805,6 +861,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     isLaserActive,
     isPodiumMode,
     livePoll,
+    cycleTransitionEffect,
   ]);
 
   const toggleSound = () => {
@@ -937,6 +994,27 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         soundEffects.playPop();
       } else if (d.type === 'REMOTE_GO_TO_SLIDE' && typeof d.index === 'number') {
         goToSlide(d.index, d.index > currentIndex ? 'forward' : 'backward');
+      } else if (d.type === 'REMOTE_SET_TRANSITION' && d.effect) {
+        setTransitionEffect(d.effect);
+        soundEffects.playClick();
+        const nameMap: Record<string, string> = {
+          fade: t('presenter.transFade'),
+          slide: t('presenter.transSlide'),
+          'slide-vertical': t('presenter.transSlideV'),
+          zoom: t('presenter.transZoom'),
+          'flip-cube': t('presenter.transFlip'),
+          'blur-fade': t('presenter.transBlur'),
+        };
+        setSoundToast(`${t('presenter.transitionNotification')}: ${nameMap[d.effect] || d.effect}`);
+        channelRef.current?.postMessage({
+          type: 'SYNC_PROJECT',
+          slides,
+          currentIndex,
+          blankMode,
+          transitionEffect: d.effect,
+        });
+      } else if (d.type === 'REMOTE_CYCLE_TRANSITION') {
+        cycleTransitionEffect(d.direction || 'forward');
       }
     };
 
@@ -1100,8 +1178,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     wordCount === 0
       ? null
       : estimatedSpeechMinutes > 0
-      ? t("presenter.speechEstimateMinutes", { min: estimatedSpeechMinutes, sec: estimatedSpeechSeconds })
-      : t("presenter.speechEstimateSeconds", { sec: estimatedSpeechSeconds });
+        ? t("presenter.speechEstimateMinutes", { min: estimatedSpeechMinutes, sec: estimatedSpeechSeconds })
+        : t("presenter.speechEstimateSeconds", { sec: estimatedSpeechSeconds });
 
   const { effectiveIn, inDuration, outDuration } = resolveSlideTransitions(currentSlide);
   const transitionInClass = getTransitionInClass(effectiveIn || (transitionEffect as any), navDirection);
@@ -1119,13 +1197,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 df-presenter-stage overflow-hidden ${
-        presenterTheme === 'dark'
-          ? 'df-presenter-dark text-slate-100'
-          : 'df-presenter-light text-slate-900'
-      } flex flex-col select-none transition-colors duration-200 ${
-        isHudHidden ? 'cursor-none' : ''
-      }`}
+      className={`fixed inset-0 z-50 df-presenter-stage overflow-hidden ${presenterTheme === 'dark'
+        ? 'df-presenter-dark text-slate-100'
+        : 'df-presenter-light text-slate-900'
+        } flex flex-col select-none transition-colors duration-200 ${isHudHidden ? 'cursor-none' : ''
+        }`}
       style={{ backgroundColor: stageColor }}
     >
       {/* Smart Presenter Pacing Progress Bar */}
@@ -1134,13 +1210,12 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         title={`Pacing: ${paceStatus === 'behind' ? t('presenter.pacingBehind') : paceStatus === 'warning' ? t('presenter.pacingWarning') : t('presenter.pacingOnTime')}`}
       >
         <div
-          className={`h-full transition-all duration-500 ease-out ${
-            paceStatus === 'behind'
-              ? 'bg-rose-500 animate-pulse'
-              : paceStatus === 'warning'
-                ? 'bg-amber-400'
-                : 'bg-emerald-500'
-          }`}
+          className={`h-full transition-all duration-500 ease-out ${paceStatus === 'behind'
+            ? 'bg-rose-500 animate-pulse'
+            : paceStatus === 'warning'
+              ? 'bg-amber-400'
+              : 'bg-emerald-500'
+            }`}
           style={{ width: `${pacePercentage}%` }}
         />
       </div>
@@ -1263,9 +1338,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             onMouseLeave={handleMouseLeave}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className={`flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#070a12] relative overflow-hidden ${
-              isLaserActive ? 'cursor-none' : 'cursor-default'
-            }`}
+            className={`flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#070a12] relative overflow-hidden ${isLaserActive ? 'cursor-none' : 'cursor-default'
+              }`}
           >
             {/* Virtual Spotlight Mode */}
             {isSpotlightActive && (
@@ -1352,10 +1426,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 {(() => {
                   const elementsToRender = currentSlide.staggerAnimation
                     ? getStaggeredElements(
-                        currentSlide.elements,
-                        currentSlide.staggerOrder || 'top-down',
-                        currentSlide.staggerDelay || 0.15
-                      )
+                      currentSlide.elements,
+                      currentSlide.staggerOrder || 'top-down',
+                      currentSlide.staggerDelay || 0.15
+                    )
                     : currentSlide.elements;
 
                   return elementsToRender
@@ -1376,13 +1450,12 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                       return (
                         <div
                           key={effectiveEl.id}
-                          className={`absolute ${
-                            effectiveEl.linkToSlideId && !isPenActive
-                              ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm'
-                              : isInteractiveLive && !isPenActive
-                                ? 'cursor-pointer hover:ring-1 hover:ring-indigo-400/50 transition-all'
-                                : ''
-                          }`}
+                          className={`absolute ${effectiveEl.linkToSlideId && !isPenActive
+                            ? 'cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm'
+                            : isInteractiveLive && !isPenActive
+                              ? 'cursor-pointer hover:ring-1 hover:ring-indigo-400/50 transition-all'
+                              : ''
+                            }`}
                           onClick={(e) => {
                             if (isPenActive) return;
                             if (effectiveEl.linkToSlideId) {
@@ -1496,17 +1569,17 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                             transform: !isRevealed
                               ? 'translateY(16px) scale(0.96)'
                               : [
-                                  effectiveEl.rotation ? `rotate(${effectiveEl.rotation}deg)` : '',
-                                  effectiveEl.flipX ? 'scaleX(-1)' : '',
-                                  effectiveEl.flipY ? 'scaleY(-1)' : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' ') || undefined,
+                                effectiveEl.rotation ? `rotate(${effectiveEl.rotation}deg)` : '',
+                                effectiveEl.flipX ? 'scaleX(-1)' : '',
+                                effectiveEl.flipY ? 'scaleY(-1)' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ') || undefined,
                             opacity: !isRevealed
                               ? 0
                               : effectiveEl.opacity !== undefined
-                              ? effectiveEl.opacity
-                              : 1,
+                                ? effectiveEl.opacity
+                                : 1,
                             pointerEvents: !isRevealed ? 'none' : undefined,
                             transition: isClickToReveal
                               ? 'opacity 0.35s ease-out, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -1523,15 +1596,14 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 {project?.showSlideNumbers && !(project.skipCoverSlideNumber && currentIndex === 0) && (
                   <div
                     data-slide-number="true"
-                    className={`absolute pointer-events-none select-none z-20 px-3 py-1 rounded-full text-xs font-semibold tracking-wider backdrop-blur-md shadow-sm border ${
-                      project.slideNumberPosition === 'bottom-left'
-                        ? 'bottom-6 left-6'
-                        : project.slideNumberPosition === 'top-right'
+                    className={`absolute pointer-events-none select-none z-20 px-3 py-1 rounded-full text-xs font-semibold tracking-wider backdrop-blur-md shadow-sm border ${project.slideNumberPosition === 'bottom-left'
+                      ? 'bottom-6 left-6'
+                      : project.slideNumberPosition === 'top-right'
                         ? 'top-6 right-6'
                         : project.slideNumberPosition === 'bottom-center'
-                        ? 'bottom-6 left-1/2 -translate-x-1/2'
-                        : 'bottom-6 right-6'
-                    }`}
+                          ? 'bottom-6 left-1/2 -translate-x-1/2'
+                          : 'bottom-6 right-6'
+                      }`}
                     style={{
                       backgroundColor: 'rgba(15, 23, 42, 0.55)',
                       borderColor: 'rgba(255, 255, 255, 0.15)',
@@ -1550,9 +1622,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                   ref={penCanvasRef}
                   width={currentSlide.width}
                   height={currentSlide.height}
-                  className={`absolute inset-0 z-30 transition-opacity ${
-                    isPenActive ? 'cursor-crosshair pointer-events-auto' : 'pointer-events-none'
-                  }`}
+                  className={`absolute inset-0 z-30 transition-opacity ${isPenActive ? 'cursor-crosshair pointer-events-auto' : 'pointer-events-none'
+                    }`}
                   onPointerDown={handlePenPointerDown}
                   onPointerMove={handlePenPointerMove}
                   onPointerUp={handlePenPointerUp}
@@ -1656,6 +1727,40 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               isClickToReveal={isClickToReveal}
               revealStep={revealStep}
               totalRevealSteps={currentSlide.elements?.filter(e => !e.hidden).length || 0}
+              transitionEffect={transitionEffect}
+              onSelectTransition={(eff) => {
+                setTransitionEffect(eff);
+                channelRef.current?.postMessage({
+                  type: 'SYNC_PROJECT',
+                  slides,
+                  currentIndex,
+                  blankMode,
+                  transitionEffect: eff,
+                });
+                remoteChannelRef.current?.postMessage({
+                  type: 'REMOTE_SYNC_STATE',
+                  currentIndex,
+                  totalSlides: slides.length,
+                  title: currentSlide?.title || `Slide ${currentIndex + 1}`,
+                  notes: currentSlide?.notes || '',
+                  blankMode,
+                  revealStep,
+                  totalSteps: currentSlide?.elements?.filter(e => !e.hidden).length || 0,
+                  isClickToReveal,
+                  secondsElapsed,
+                  transitionEffect: eff,
+                });
+                const nameMap: Record<string, string> = {
+                  fade: t('presenter.transFade'),
+                  slide: t('presenter.transSlide'),
+                  'slide-vertical': t('presenter.transSlideV'),
+                  zoom: t('presenter.transZoom'),
+                  'flip-cube': t('presenter.transFlip'),
+                  'blur-fade': t('presenter.transBlur'),
+                };
+                setSoundToast(`${t('presenter.transitionNotification')}: ${nameMap[eff] || eff}`);
+              }}
+              onCycleTransition={() => cycleTransitionEffect('forward')}
             />
           </div>
 
