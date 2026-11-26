@@ -269,7 +269,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Focus className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Zoom ke Elemen</span>
+                <span>{t("contextMenu.zoomToSelection")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Shift+2</kbd>
             </button>
@@ -286,7 +286,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Boxes className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Kelompokkan Elemen</span>
+                <span>{t("contextMenu.group")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+G</kbd>
             </button>
@@ -302,7 +302,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Boxes className="w-3.5 h-3.5 text-amber-400" />
-                <span>Pisahkan Grup</span>
+                <span>{t("contextMenu.ungroup")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+G</kbd>
             </button>
@@ -321,7 +321,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               >
                 <span className="flex items-center gap-2">
                   <ArrowLeftRight className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Cermin Horisontal</span>
+                  <span>{t("contextMenu.flipHorizontal")}</span>
                 </span>
                 <span className="text-[10px] text-slate-500 font-mono">Flip X</span>
               </button>
@@ -335,7 +335,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               >
                 <span className="flex items-center gap-2">
                   <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Cermin Vertikal</span>
+                  <span>{t("contextMenu.flipVertical")}</span>
                 </span>
                 <span className="text-[10px] text-slate-500 font-mono">Flip Y</span>
               </button>
@@ -347,47 +347,47 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             <>
               <div className="my-1 border-t border-slate-800" />
               <div className="px-3 py-1 text-[9px] font-semibold text-slate-500 uppercase tracking-wider">
-                {selectedCount === 1 ? 'Perataan ke Kanvas' : `Perataan (${selectedCount} Elemen)`}
+                {selectedCount === 1 ? t("contextMenu.alignToCanvas") : t("contextMenu.alignSelected", { count: selectedCount })}
               </div>
               <div className="px-3 py-1 grid grid-cols-6 gap-1">
                 <button
                   onClick={() => { onAlign('left'); onClose(); }}
-                  title="Rata Kiri"
+                  title={t("contextMenu.alignLeft")}
                   className="p-1.5 hover:bg-slate-800 rounded flex justify-center text-slate-400 hover:text-white"
                 >
                   <AlignLeft className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => { onAlign('center'); onClose(); }}
-                  title="Rata Tengah Horisontal"
+                  title={t("contextMenu.alignCenterH")}
                   className="p-1.5 hover:bg-slate-800 rounded flex justify-center text-slate-400 hover:text-white"
                 >
                   <AlignCenter className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => { onAlign('right'); onClose(); }}
-                  title="Rata Kanan"
+                  title={t("contextMenu.alignRight")}
                   className="p-1.5 hover:bg-slate-800 rounded flex justify-center text-slate-400 hover:text-white"
                 >
                   <AlignRight className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => { onAlign('top'); onClose(); }}
-                  title="Rata Atas"
+                  title={t("contextMenu.alignTop")}
                   className="p-1.5 hover:bg-slate-800 rounded flex justify-center text-slate-400 hover:text-white"
                 >
                   <AlignStartVertical className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => { onAlign('middle'); onClose(); }}
-                  title="Rata Tengah Vertikal"
+                  title={t("contextMenu.alignMiddleV")}
                   className="p-1.5 hover:bg-slate-800 rounded flex justify-center text-slate-400 hover:text-white"
                 >
                   <AlignCenterVertical className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => { onAlign('bottom'); onClose(); }}
-                  title="Rata Bawah"
+                  title={t("contextMenu.alignBottom")}
                   className="p-1.5 hover:bg-slate-800 rounded flex justify-center text-slate-400 hover:text-white"
                 >
                   <AlignEndVertical className="w-3.5 h-3.5" />
@@ -397,19 +397,19 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               {/* Distribute Spacing Option for 3+ elements */}
               {selectedCount >= 3 && onDistribute && (
                 <div className="px-3 py-1 flex items-center justify-between gap-1 border-t border-slate-800/80 pt-1.5 mt-1">
-                  <span className="text-[10px] text-slate-500 font-semibold">Ratakan Spasi:</span>
+                  <span className="text-[10px] text-slate-500 font-semibold">{t("contextMenu.distributeSpacing")}</span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => { onDistribute('horizontal'); onClose(); }}
                       className="px-2 py-0.5 rounded bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white text-[10px] font-medium transition-colors"
                     >
-                      Horisontal
+                      {t("contextMenu.horizontal")}
                     </button>
                     <button
                       onClick={() => { onDistribute('vertical'); onClose(); }}
                       className="px-2 py-0.5 rounded bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white text-[10px] font-medium transition-colors"
                     >
-                      Vertikal
+                      {t("contextMenu.vertical")}
                     </button>
                   </div>
                 </div>
@@ -428,7 +428,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           >
             <span className="flex items-center gap-2">
               <ArrowUp className="w-3.5 h-3.5 text-sky-400" />
-              <span>Bawa Maju 1 Layer</span>
+              <span>{t("contextMenu.bringForward")}</span>
             </span>
             <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+]</kbd>
           </button>
@@ -442,7 +442,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           >
             <span className="flex items-center gap-2">
               <ArrowDown className="w-3.5 h-3.5 text-sky-400" />
-              <span>Kirim Mundur 1 Layer</span>
+              <span>{t("contextMenu.sendBackward")}</span>
             </span>
             <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+[</kbd>
           </button>
@@ -456,7 +456,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           >
             <span className="flex items-center gap-2">
               <BringToFront className="w-3.5 h-3.5 text-sky-400" />
-              <span>Bawa ke Paling Depan</span>
+              <span>{t("contextMenu.bringToFront")}</span>
             </span>
             <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+]</kbd>
           </button>
@@ -470,7 +470,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           >
             <span className="flex items-center gap-2">
               <SendToBack className="w-3.5 h-3.5 text-sky-400" />
-              <span>Kirim ke Paling Belakang</span>
+              <span>{t("contextMenu.sendToBack")}</span>
             </span>
             <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+[</kbd>
           </button>
@@ -486,12 +486,12 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
               {element.locked ? (
                 <>
                   <Unlock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Buka Kunci</span>
+                  <span>{t("contextMenu.unlock")}</span>
                 </>
               ) : (
                 <>
                   <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Kunci Elemen</span>
+                  <span>{t("contextMenu.lock")}</span>
                 </>
               )}
             </span>

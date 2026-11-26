@@ -135,7 +135,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 <span className={`w-2 h-2 rounded-full ${
                   isOvertime ? 'bg-rose-500 animate-ping' : isWarning ? 'bg-amber-400' : 'bg-emerald-400'
                 }`} />
-                Target Slide Ini: ~{targetSlideSeconds}s ({noteWords} kata)
+                {t("presenter.targetCurrentSlide", { sec: targetSlideSeconds, words: noteWords })}
               </span>
               <span className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
                 isOvertime
@@ -145,9 +145,9 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                   : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
               }`}>
                 {isOvertime
-                  ? `+${overtimeDelta}s Lewat`
+                  ? t("presenter.overtimeDelta", { sec: overtimeDelta })
                   : isWarning
-                  ? 'Hampir Batas'
+                  ? t("presenter.nearLimit")
                   : `${currentSlideSec}s / ${targetSlideSeconds}s`}
               </span>
             </div>
@@ -190,7 +190,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsMarkdownPreview(prev => !prev)}
-                  title={isMarkdownPreview ? "Beralih ke mode Edit teks catatan" : "Beralih ke tampilan format Markdown terstruktur"}
+                  title={isMarkdownPreview ? t("presenter.switchEditMode") : t("presenter.switchFormatMode")}
                   className={`px-1.5 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition-colors ${
                     isMarkdownPreview
                       ? 'bg-indigo-600 text-white shadow-xs'
@@ -198,7 +198,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                   }`}
                 >
                   {isMarkdownPreview ? <FileEdit className="w-3 h-3" /> : <Eye className="w-3 h-3 text-indigo-400" />}
-                  <span>{isMarkdownPreview ? "Edit" : "Format"}</span>
+                  <span>{isMarkdownPreview ? t("common.edit") : t("presenter.format")}</span>
                 </button>
               </div>
               <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5">

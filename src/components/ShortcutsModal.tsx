@@ -25,7 +25,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
 
   const categories: ShortcutCategory[] = [
     {
-      title: 'Kanvas & Navigasi',
+      title: t("shortcuts.catCanvasNav"),
       items: [
         { keys: ['Spasi', 'Drag'], description: 'Alat Tangan (Pan Kanvas bebas)' },
         { keys: ['Ctrl', 'Wheel'], description: 'Perbesar / Perkecil Kanvas (Zoom)' },
@@ -54,7 +54,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       ],
     },
     {
-      title: 'Manipulasi & Edit Elemen',
+      title: t("shortcuts.catManipulate"),
       items: [
         { keys: ['Double-Click Teks'], description: 'Edit teks langsung pada kanvas (WYSIWYG)' },
         { keys: ['Double-Click Interaktif'], description: 'Putar / ubah nilai komponen seketika (Toggle, Slider, Stepper, Radial KPI, Avatar)' },
@@ -77,7 +77,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       ],
     },
     {
-      title: 'Seleksi, Perataan & Kelompok',
+      title: t("shortcuts.catSelection"),
       items: [
         { keys: ['Ctrl', 'A'], description: 'Pilih semua elemen pada slide aktif' },
         { keys: ['Ctrl', 'Shift', 'I'], description: 'Balikkan seleksi elemen (Invert Selection)' },
@@ -93,7 +93,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       ],
     },
     {
-      title: 'Riwayat & Mode Presentasi',
+      title: t("shortcuts.catHistory"),
       items: [
         { keys: ['F5'], description: 'Mulai Mode Slideshow Presentasi Interaktif' },
         { keys: ['0-9', 'Enter'], description: 'Lompat langsung ke nomor slide tertentu saat Q&A (misal: 4 + Enter)' },

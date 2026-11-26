@@ -374,31 +374,31 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
             finalDeltaX = sibLeft - bx;
             guides.x = sibLeft;
             guides.isElementSnap = true;
-            guides.labelX = `Sejajar Kiri (${Math.round(sibLeft)}px)`;
+            guides.labelX = t("guides.alignLeft", { px: Math.round(sibLeft) });
             break;
           } else if (Math.abs(curRight - sibRight) <= snapThreshold) {
             finalDeltaX = sibRight - bw - bx;
             guides.x = sibRight;
             guides.isElementSnap = true;
-            guides.labelX = `Sejajar Kanan (${Math.round(sibRight)}px)`;
+            guides.labelX = t("guides.alignRight", { px: Math.round(sibRight) });
             break;
           } else if (Math.abs(curMidX - sibMidX) <= snapThreshold) {
             finalDeltaX = Math.round(sibMidX - bw / 2 - bx);
             guides.x = sibMidX;
             guides.isElementSnap = true;
-            guides.labelX = `Sejajar Tengah (${Math.round(sibMidX)}px)`;
+            guides.labelX = t("guides.alignCenter", { px: Math.round(sibMidX) });
             break;
           } else if (Math.abs(curLeft - sibRight) <= snapThreshold) {
             finalDeltaX = sibRight - bx;
             guides.x = sibRight;
             guides.isElementSnap = true;
-            guides.labelX = `Menempel Kanan (${Math.round(sibRight)}px)`;
+            guides.labelX = t("guides.snapRight", { px: Math.round(sibRight) });
             break;
           } else if (Math.abs(curRight - sibLeft) <= snapThreshold) {
             finalDeltaX = sibLeft - bw - bx;
             guides.x = sibLeft;
             guides.isElementSnap = true;
-            guides.labelX = `Menempel Kiri (${Math.round(sibLeft)}px)`;
+            guides.labelX = t("guides.snapLeft", { px: Math.round(sibLeft) });
             break;
           }
         }
@@ -416,19 +416,19 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
             finalDeltaX = g.pos - bx;
             guides.x = g.pos;
             guides.isElementSnap = true;
-            guides.labelX = `Pandu X: ${Math.round(g.pos)}px`;
+            guides.labelX = t("guides.guideX", { px: Math.round(g.pos) });
             break;
           } else if (Math.abs(curRight - g.pos) <= snapThreshold) {
             finalDeltaX = g.pos - bw - bx;
             guides.x = g.pos;
             guides.isElementSnap = true;
-            guides.labelX = `Pandu X: ${Math.round(g.pos)}px`;
+            guides.labelX = t("guides.guideX", { px: Math.round(g.pos) });
             break;
           } else if (Math.abs(curMidX - g.pos) <= snapThreshold) {
             finalDeltaX = Math.round(g.pos - bw / 2 - bx);
             guides.x = g.pos;
             guides.isElementSnap = true;
-            guides.labelX = `Pandu X: ${Math.round(g.pos)}px`;
+            guides.labelX = t("guides.guideX", { px: Math.round(g.pos) });
             break;
           }
         }
@@ -453,7 +453,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
               finalDeltaX = Math.round(lSib.x + lSib.width + equalGap - bx);
               guides.x = Math.round(bx + finalDeltaX);
               guides.isElementSnap = true;
-              guides.labelX = `↔ Jarak Sama (${equalGap}px) ↔`;
+              guides.labelX = `↔ ${t("guides.equalGapX", { px: equalGap })} ↔`;
               guides.equidistant = {
                 axis: "x",
                 gap: equalGap,
@@ -515,31 +515,31 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
             finalDeltaY = sibTop - by;
             guides.y = sibTop;
             guides.isElementSnap = true;
-            guides.labelY = `Sejajar Atas (${Math.round(sibTop)}px)`;
+            guides.labelY = t("guides.alignTop", { px: Math.round(sibTop) });
             break;
           } else if (Math.abs(curBottom - sibBottom) <= snapThreshold) {
             finalDeltaY = sibBottom - bh - by;
             guides.y = sibBottom;
             guides.isElementSnap = true;
-            guides.labelY = `Sejajar Bawah (${Math.round(sibBottom)}px)`;
+            guides.labelY = t("guides.alignBottom", { px: Math.round(sibBottom) });
             break;
           } else if (Math.abs(curMidY - sibMidY) <= snapThreshold) {
             finalDeltaY = Math.round(sibMidY - bh / 2 - by);
             guides.y = sibMidY;
             guides.isElementSnap = true;
-            guides.labelY = `Sejajar Tengah (${Math.round(sibMidY)}px)`;
+            guides.labelY = t("guides.alignCenter", { px: Math.round(sibMidY) });
             break;
           } else if (Math.abs(curTop - sibBottom) <= snapThreshold) {
             finalDeltaY = sibBottom - by;
             guides.y = sibBottom;
             guides.isElementSnap = true;
-            guides.labelY = `Menempel Bawah (${Math.round(sibBottom)}px)`;
+            guides.labelY = t("guides.snapBottom", { px: Math.round(sibBottom) });
             break;
           } else if (Math.abs(curBottom - sibTop) <= snapThreshold) {
             finalDeltaY = sibTop - bh - by;
             guides.y = sibTop;
             guides.isElementSnap = true;
-            guides.labelY = `Menempel Atas (${Math.round(sibTop)}px)`;
+            guides.labelY = t("guides.snapTop", { px: Math.round(sibTop) });
             break;
           }
         }
@@ -557,19 +557,19 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
             finalDeltaY = g.pos - by;
             guides.y = g.pos;
             guides.isElementSnap = true;
-            guides.labelY = `Pandu Y: ${Math.round(g.pos)}px`;
+            guides.labelY = t("guides.guideY", { px: Math.round(g.pos) });
             break;
           } else if (Math.abs(curBottom - g.pos) <= snapThreshold) {
             finalDeltaY = g.pos - bh - by;
             guides.y = g.pos;
             guides.isElementSnap = true;
-            guides.labelY = `Pandu Y: ${Math.round(g.pos)}px`;
+            guides.labelY = t("guides.guideY", { px: Math.round(g.pos) });
             break;
           } else if (Math.abs(curMidY - g.pos) <= snapThreshold) {
             finalDeltaY = Math.round(g.pos - bh / 2 - by);
             guides.y = g.pos;
             guides.isElementSnap = true;
-            guides.labelY = `Pandu Y: ${Math.round(g.pos)}px`;
+            guides.labelY = t("guides.guideY", { px: Math.round(g.pos) });
             break;
           }
         }
@@ -594,7 +594,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
               finalDeltaY = Math.round(tSib.y + tSib.height + equalGap - by);
               guides.y = Math.round(by + finalDeltaY);
               guides.isElementSnap = true;
-              guides.labelY = `↕ Jarak Sama (${equalGap}px) ↕`;
+              guides.labelY = `↕ ${t("guides.equalGapY", { px: equalGap })} ↕`;
               guides.equidistant = {
                 axis: "y",
                 gap: equalGap,
