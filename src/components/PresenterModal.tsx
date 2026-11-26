@@ -25,6 +25,7 @@ import {
   LivePollState,
   DEFAULT_POLL_STATE,
 } from './presenter/PresenterLivePollModal';
+import { PresenterRehearsalModal } from './presenter/PresenterRehearsalModal';
 
 interface PresenterModalProps {
   project?: DesignProject;
@@ -80,6 +81,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const protoHistoryRef = useRef<number[]>([]);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [slideSecondsElapsed, setSlideSecondsElapsed] = useState(0);
+  const [slideDurations, setSlideDurations] = useState<Record<number, number>>({});
+  const [showRehearsalModal, setShowRehearsalModal] = useState(false);
   const [targetMinutes, setTargetMinutes] = useState<number>(0);
   const [isTimerRunning, setIsTimerRunning] = useState(true);
   const [showNotes, setShowNotes] = useState(true);
@@ -718,6 +721,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   const goToSlide = (index: number) => {
     if (index >= 0 && index < slides.length && index !== currentIndex && !isNavigating) {
+      setSlideDurations((prev) => ({
+        ...prev,
+        [currentIndex]: (prev[currentIndex] || 0) + slideSecondsElapsed,
+      }));
       const { effectiveOut, outDuration: exitDur } = resolveSlideTransitions(currentSlide);
       const exitCls = getTransitionOutClass(effectiveOut);
 
@@ -1007,6 +1014,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         togglePresenterTheme={togglePresenterTheme}
         stageColor={stageColor}
         setStageColor={setStageColor}
+        onOpenRehearsalReport={() => setShowRehearsalModal(true)}
       />
 
       {/* Floating Audio Narration Recorder */}
@@ -1497,6 +1505,15 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           </div>
         ))}
       </div>
+
+      <PresenterRehearsalModal
+        isOpen={showRehearsalModal}
+        onClose={() => setShowRehearsalModal(false)}
+        slides={slides}
+        slideDurations={slideDurations}
+        totalSeconds={secondsElapsed}
+        projectTitle={projectTitle || project?.title || 'Presentasi'}
+      />
 
       <style>{`
         @keyframes floatUpAndFade {

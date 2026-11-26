@@ -45,7 +45,15 @@ export function parseMarkdownToProject(markdownContent: string): DesignProject {
   const slideHeight = 1080;
 
   for (let sIdx = 0; sIdx < rawSlideSections.length; sIdx++) {
-    const section = rawSlideSections[sIdx];
+    const rawSection = rawSlideSections[sIdx];
+
+    // Extract speaker notes if present: <!-- notes ... -->
+    let slideNotes: string | undefined = undefined;
+    const notesMatch = rawSection.match(/<!--\s*notes?\s*\n?([\s\S]*?)-->/i);
+    if (notesMatch) {
+      slideNotes = notesMatch[1].trim();
+    }
+    const section = rawSection.replace(/<!--\s*notes?\s*\n?[\s\S]*?-->/gi, "").trim();
     const lines = section.split("\n");
 
     const elements: DesignElement[] = [];
@@ -196,6 +204,57 @@ export function parseMarkdownToProject(markdownContent: string): DesignProject {
         continue;
       }
 
+      // Image: ![alt](url)
+      const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      if (imgMatch) {
+        flushTextBuffer();
+        const altText = imgMatch[1] || "Gambar";
+        const imgUrl = imgMatch[2];
+        elements.push({
+          id: genElementId(),
+          type: "image",
+          name: altText,
+          imageUrl: imgUrl,
+          x: 180,
+          y: cursorY,
+          width: 800,
+          height: 450,
+          borderRadius: 16,
+          zIndex: elements.length + 1,
+        });
+        cursorY += 480;
+        i++;
+        continue;
+      }
+
+      // Metric Card: - **Value** — Subtitle [Badge]
+      const metricMatch = trimmed.match(/^-\s*\*\*([^*]+)\*\*\s*—\s*([^[]+?)(?:\s*\[([^\]]+)\])?$/);
+      if (metricMatch) {
+        flushTextBuffer();
+        const val = metricMatch[1].trim();
+        const sub = metricMatch[2].trim();
+        const badge = metricMatch[3]?.trim();
+        elements.push({
+          id: genElementId(),
+          type: "metric-card",
+          name: sub || "Metric",
+          content: val,
+          subTitle: sub,
+          badgeText: badge,
+          x: 180,
+          y: cursorY,
+          width: 480,
+          height: 180,
+          fill: "#1e293b",
+          stroke: "#334155",
+          strokeWidth: 1,
+          zIndex: elements.length + 1,
+        });
+        cursorY += 210;
+        i++;
+        continue;
+      }
+
       // Regular text / bullet points
       if (trimmed.length > 0) {
         textBuffer.push(line);
@@ -215,6 +274,7 @@ export function parseMarkdownToProject(markdownContent: string): DesignProject {
       width: slideWidth,
       height: slideHeight,
       background: defaultBackground,
+      notes: slideNotes,
       elements,
     });
   }

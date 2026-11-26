@@ -77,6 +77,7 @@ interface PresenterTopBarProps {
   togglePresenterTheme?: () => void;
   stageColor?: string;
   setStageColor?: (color: string) => void;
+  onOpenRehearsalReport?: () => void;
 }
 
 export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
@@ -134,6 +135,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
   togglePresenterTheme,
   stageColor = '#070a12',
   setStageColor,
+  onOpenRehearsalReport,
 }) => {
   const { t } = useTranslation();
   const isTimeOver = targetMinutes > 0 && secondsElapsed >= targetMinutes * 60;
@@ -539,6 +541,22 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                       />
                     ))}
                   </div>
+                </div>
+              )}
+
+              {onOpenRehearsalReport && (
+                <div className="px-2 pt-1 border-t border-slate-800/80">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPresenterOptions(false);
+                      onOpenRehearsalReport();
+                    }}
+                    className="w-full py-1.5 px-2 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-white border border-indigo-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <span>📊</span>
+                    <span>Evaluasi Pacing Latihan</span>
+                  </button>
                 </div>
               )}
 

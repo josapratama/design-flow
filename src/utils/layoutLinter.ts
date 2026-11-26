@@ -12,7 +12,8 @@ export interface LayoutIssue {
     | 'NARROW_BADGE'
     | 'CONTRAST_DEFICIT'
     | 'BROKEN_LINK'
-    | 'DUPLICATE_STACK';
+    | 'DUPLICATE_STACK'
+    | 'ACCESSIBILITY_DEFICIT';
   severity: 'warning' | 'error' | 'info';
   message: string;
   suggestion: string;
@@ -38,21 +39,76 @@ function getHexLuminance(hex: string): number {
   return 128;
 }
 
+let cachedCanvasContext: CanvasRenderingContext2D | null = null;
+function getCanvasContext(): CanvasRenderingContext2D | null {
+  if (cachedCanvasContext) return cachedCanvasContext;
+  if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    try {
+      const canvas = document.createElement('canvas');
+      cachedCanvasContext = canvas.getContext('2d');
+    } catch {
+      cachedCanvasContext = null;
+    }
+  }
+  return cachedCanvasContext;
+}
+
 /**
- * Estimates required height for textual content given container width and font size
+ * Estimates required height for textual content given container width and font size.
+ * Utilizes Canvas 2D measureText when running in DOM for pixel-perfect word-wrapping,
+ * with reliable proportional heuristic fallback in headless/test environments.
  */
 export function estimateTextRequiredHeight(
   content: string,
   width: number,
   fontSize: number,
-  lineHeight: number = 1.3
+  lineHeight: number = 1.3,
+  fontFamily: string = 'Inter, sans-serif'
 ): number {
   if (!content || width <= 0) return 0;
-  // Average character width is ~0.52 to 0.56 of font-size for proportional sans fonts
+  const singleLineHeight = fontSize * lineHeight;
+  const paragraphs = content.split('\n');
+
+  const ctx = getCanvasContext();
+  if (ctx) {
+    try {
+      ctx.font = `${fontSize}px ${fontFamily}`;
+      let totalLines = 0;
+
+      for (const para of paragraphs) {
+        if (!para.trim()) {
+          totalLines += 1;
+          continue;
+        }
+
+        const words = para.split(/\s+/).filter(Boolean);
+        let currentLine = '';
+
+        for (const word of words) {
+          const testLine = currentLine ? `${currentLine} ${word}` : word;
+          const metrics = ctx.measureText(testLine);
+          if (metrics.width > width && currentLine) {
+            totalLines += 1;
+            currentLine = word;
+          } else {
+            currentLine = testLine;
+          }
+        }
+        if (currentLine) {
+          totalLines += 1;
+        }
+      }
+
+      return Math.ceil(totalLines * singleLineHeight);
+    } catch {
+      // Fallback below
+    }
+  }
+
+  // Proportional sans-serif fallback heuristic:
   const avgCharWidth = fontSize * 0.52;
   const charsPerLine = Math.max(1, Math.floor(width / avgCharWidth));
 
-  const paragraphs = content.split('\n');
   let totalLines = 0;
   for (const para of paragraphs) {
     if (para.length === 0) {
@@ -62,7 +118,6 @@ export function estimateTextRequiredHeight(
     }
   }
 
-  const singleLineHeight = fontSize * lineHeight;
   return Math.ceil(totalLines * singleLineHeight);
 }
 
@@ -98,7 +153,13 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
       const fontSize = el.fontSize || (el.type === 'heading' ? 36 : el.type === 'card' ? 18 : 20);
       const padding = el.type === 'card' || el.type === 'speech-bubble' ? 32 : 12;
       const effectiveW = Math.max(20, el.width - padding);
-      const estHeight = estimateTextRequiredHeight(el.content, effectiveW, fontSize, el.lineHeight || 1.3) + padding;
+      const estHeight = estimateTextRequiredHeight(
+        el.content,
+        effectiveW,
+        fontSize,
+        el.lineHeight || 1.3,
+        el.fontFamily || 'Inter, sans-serif'
+      ) + padding;
 
       if (estHeight > el.height * 1.2) {
         issues.push({
@@ -160,6 +221,31 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
         severity: 'error',
         message: `Elemen "${el.name || el.type}" menautkan ke slide yang sudah dihapus atau tidak valid (${el.linkToSlideId}).`,
         suggestion: 'Perbaiki tautan ke slide aktif terdekat atau bersihkan tautan rusak secara otomatis.',
+      });
+    }
+
+    // 6. Check Accessibility Deficit (Font size < 14px or missing image descriptive name)
+    if (['heading', 'text', 'quote'].includes(el.type) && el.fontSize && el.fontSize < 14) {
+      issues.push({
+        id: `a11y_font_${el.id}`,
+        slideId: slide.id,
+        elementId: el.id,
+        elementName: el.name || el.type,
+        type: 'ACCESSIBILITY_DEFICIT',
+        severity: 'warning',
+        message: `Ukuran font pada "${el.name || el.type}" (${el.fontSize}px) terlalu kecil untuk audiens presentasi (min 14px).`,
+        suggestion: 'Tingkatkan ukuran font minimal 14px agar mudah dibaca.',
+      });
+    } else if (el.type === 'image' && (!el.name || el.name.trim().toLowerCase() === 'image' || el.name.trim().toLowerCase() === 'gambar')) {
+      issues.push({
+        id: `a11y_img_${el.id}`,
+        slideId: slide.id,
+        elementId: el.id,
+        elementName: el.name || el.type,
+        type: 'ACCESSIBILITY_DEFICIT',
+        severity: 'info',
+        message: `Gambar tidak memiliki nama deskriptif atau teks alternatif (alt).`,
+        suggestion: 'Beri nama deskriptif pada gambar untuk mempermudah aksesibilitas dan navigasi layer.',
       });
     }
   });
@@ -317,7 +403,13 @@ export function autoFixSlide(slide: Slide, validSlideIds?: Set<string>): { fixed
       const fontSize = el.fontSize || (el.type === 'heading' ? 36 : el.type === 'card' ? 18 : 20);
       const padding = el.type === 'card' || el.type === 'speech-bubble' ? 32 : 12;
       const effectiveW = Math.max(20, el.width - padding);
-      const estHeight = estimateTextRequiredHeight(el.content, effectiveW, fontSize, el.lineHeight || 1.3) + padding;
+      const estHeight = estimateTextRequiredHeight(
+        el.content,
+        effectiveW,
+        fontSize,
+        el.lineHeight || 1.3,
+        el.fontFamily || 'Inter, sans-serif'
+      ) + padding;
       if (estHeight > el.height * 1.15) {
         const targetHeight = Math.ceil(estHeight + 8);
         const maxAvailableHeight = slideH - el.y - 20;
@@ -369,6 +461,16 @@ export function autoFixSlide(slide: Slide, validSlideIds?: Set<string>): { fixed
     // 5. Broken Slide Link Fix
     if (el.linkToSlideId && validSlideIds && !validSlideIds.has(el.linkToSlideId)) {
       delete (el as any).linkToSlideId;
+      fixCount++;
+    }
+
+    // 6. Accessibility Deficit Fix
+    if (['heading', 'text', 'quote'].includes(el.type) && el.fontSize && el.fontSize < 14) {
+      el.fontSize = 14;
+      fixCount++;
+    }
+    if (el.type === 'image' && (!el.name || el.name.trim().toLowerCase() === 'image' || el.name.trim().toLowerCase() === 'gambar')) {
+      el.name = 'Ilustrasi Slide';
       fixCount++;
     }
   });

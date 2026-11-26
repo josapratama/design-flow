@@ -125,6 +125,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <button
           onClick={onZoomOut}
           title={t("toolbar.zoomOut")}
+          aria-label={t("toolbar.zoomOut") || "Perkecil Tampilan"}
           className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
         >
           <ZoomOut className="w-3.5 h-3.5" />
@@ -137,6 +138,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               setShowViewMenu(false);
             }}
             title={t("toolbar.zoomPresets")}
+            aria-label={t("toolbar.zoomPresets") || "Pilihan Skala Zoom"}
             className="text-xs font-mono font-medium text-slate-300 px-2 py-1 hover:bg-slate-800 rounded-lg transition-colors"
           >
             {Math.round(scale * 100)}%
@@ -193,6 +195,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <button
           onClick={onZoomIn}
           title={t("toolbar.zoomIn")}
+          aria-label={t("toolbar.zoomIn") || "Perbesar Tampilan"}
           className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
         >
           <ZoomIn className="w-3.5 h-3.5" />
@@ -201,6 +204,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <button
           onClick={onResetZoom}
           title={t("toolbar.resetZoom")}
+          aria-label={t("toolbar.resetZoom") || "Pas ke Layar"}
           className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
         >
           <Maximize className="w-3.5 h-3.5" />
@@ -217,6 +221,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             setShowZoomMenu(false);
           }}
           title={t("toolbar.viewOptionsTooltip")}
+          aria-label={t("toolbar.viewOptions") || "Opsi Tampilan"}
           className={`px-2 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors ${
             showViewMenu || showGrid || showSafeMargin || snapToGrid || isZenMode
               ? 'bg-slate-800 text-indigo-300'
@@ -374,6 +379,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <button
               onClick={onGroup}
               title={t("toolbar.group")}
+              aria-label={t("toolbar.group") || "Kelompokkan Elemen"}
               className="p-1.5 hover:bg-emerald-600/20 text-emerald-400 rounded-xl transition-colors"
             >
               <Boxes className="w-3.5 h-3.5" />
@@ -385,6 +391,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <button
               onClick={onTidyUp}
               title={t("toolbar.tidyUp")}
+              aria-label={t("toolbar.tidyUp") || "Rapikan Posisi Elemen"}
               className="p-1.5 hover:bg-indigo-600/20 text-indigo-400 rounded-xl transition-colors flex items-center gap-1"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -396,6 +403,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <button
               onClick={onUngroup}
               title={t("toolbar.ungroup")}
+              aria-label={t("toolbar.ungroup") || "Pisahkan Grup"}
               className="p-1.5 hover:bg-amber-500/20 text-amber-400 rounded-xl transition-colors"
             >
               <Boxes className="w-3.5 h-3.5" />
@@ -406,6 +414,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           <button
             onClick={onDuplicateSelected}
             title={t("toolbar.duplicateSelected")}
+            aria-label={t("toolbar.duplicateSelected") || "Duplikat Elemen"}
             className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-colors"
           >
             <Copy className="w-3.5 h-3.5" />
@@ -415,6 +424,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           <button
             onClick={onDeleteSelected}
             title={t("toolbar.deleteSelected")}
+            aria-label={t("toolbar.deleteSelected") || "Hapus Elemen"}
             className="p-1.5 hover:bg-rose-500/20 text-rose-400 rounded-xl transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -427,6 +437,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       <button
         onClick={() => setIsToolbarCollapsed(true)}
         title={t("common.close")}
+        aria-label="Sembunyikan Bilah Alat"
         className="p-1.5 hover:bg-slate-800 text-slate-500 hover:text-slate-300 rounded-xl transition-colors"
       >
         <PanelLeftClose className="w-3.5 h-3.5" />

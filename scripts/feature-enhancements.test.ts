@@ -508,4 +508,88 @@ describe("Fitur 5: Executive Briefing Text Exporter", () => {
     expect(fixCount).toBeGreaterThan(0);
     expect(fixedSlide.elements[0].height).toBeGreaterThan(100);
   });
+
+  it("Fitur 3: Markdown parser roundtrip extracts notes, images, and metric cards", async () => {
+    const { parseMarkdownToProject } = await import("../src/utils/markdownSlideParser");
+
+    const sampleMd = `---
+title: "Deck Test"
+---
+
+# Slide Judul
+Deskripsi singkat presentasi.
+
+![Diagram Arsitektur](https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800)
+
+- **99.9%** — Ketersediaan Server [SLA]
+
+<!-- notes
+Ingatkan audiens tentang performa Q3.
+-->
+`;
+
+    const project = parseMarkdownToProject(sampleMd);
+    expect(project.slides.length).toBe(1);
+    const slide = project.slides[0];
+    expect(slide.title).toBe("Slide Judul");
+    expect(slide.notes).toContain("Ingatkan audiens tentang performa Q3.");
+
+    const imgEl = slide.elements.find((el) => el.type === "image");
+    expect(imgEl).toBeDefined();
+    expect(imgEl?.imageUrl).toBe("https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800");
+    expect(imgEl?.name).toBe("Diagram Arsitektur");
+
+    const metricEl = slide.elements.find((el) => el.type === "metric-card");
+    expect(metricEl).toBeDefined();
+    expect(metricEl?.content).toBe("99.9%");
+    expect(metricEl?.subTitle).toBe("Ketersediaan Server");
+    expect(metricEl?.badgeText).toBe("SLA");
+  });
+
+  it("Fitur 4: ACCESSIBILITY_DEFICIT linter rule and autoFixSlide repairs", async () => {
+    const { lintSlide, autoFixSlide } = await import("../src/utils/layoutLinter");
+
+    const testSlide: Slide = {
+      id: "s_a11y",
+      title: "A11y Test Slide",
+      width: 1920,
+      height: 1080,
+      background: "#090d16",
+      elements: [
+        {
+          id: "tiny_text",
+          type: "text",
+          content: "Teks yang sangat kecil",
+          fontSize: 10, // < 14px -> deficit
+          x: 100,
+          y: 100,
+          width: 300,
+          height: 50,
+        },
+        {
+          id: "unnamed_img",
+          type: "image",
+          name: "image", // generic name -> missing descriptive alt
+          src: "https://example.com/pic.jpg",
+          x: 100,
+          y: 200,
+          width: 400,
+          height: 300,
+        },
+      ],
+    };
+
+    const issues = lintSlide(testSlide);
+    const a11yIssues = issues.filter((iss) => iss.type === "ACCESSIBILITY_DEFICIT");
+    expect(a11yIssues.length).toBe(2);
+
+    const { fixedSlide, fixCount } = autoFixSlide(testSlide);
+    expect(fixCount).toBeGreaterThanOrEqual(2);
+
+    const fixedText = fixedSlide.elements.find((el) => el.id === "tiny_text");
+    expect(fixedText?.fontSize).toBeGreaterThanOrEqual(14);
+
+    const fixedImg = fixedSlide.elements.find((el) => el.id === "unnamed_img");
+    expect(fixedImg?.name).not.toBe("image");
+  });
 });

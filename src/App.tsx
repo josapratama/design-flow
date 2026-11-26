@@ -8,20 +8,33 @@ import { SlideStrip } from "./components/SlideStrip";
 import { getSharedProject } from "./utils/apiClient";
 import { detachSymbolPatch, resetOverridesPatch } from "./utils/symbols";
 import { CodeEditorDrawer } from "./components/CodeEditorDrawer";
-import { PresenterModal } from "./components/PresenterModal";
 const ExportModal = React.lazy(() =>
   import("./components/ExportModal").then((m) => ({ default: m.ExportModal })),
 );
-import { TemplatesModal } from "./components/TemplatesModal";
+const PresenterModal = React.lazy(() =>
+  import("./components/PresenterModal").then((m) => ({ default: m.PresenterModal })),
+);
+const TemplatesModal = React.lazy(() =>
+  import("./components/TemplatesModal").then((m) => ({ default: m.TemplatesModal })),
+);
+const SlideSorterModal = React.lazy(() =>
+  import("./components/SlideSorterModal").then((m) => ({ default: m.SlideSorterModal })),
+);
+const DeckStatsModal = React.lazy(() =>
+  import("./components/DeckStatsModal").then((m) => ({ default: m.DeckStatsModal })),
+);
+const VersionHistoryModal = React.lazy(() =>
+  import("./components/VersionHistoryModal").then((m) => ({ default: m.VersionHistoryModal })),
+);
+const CloudSyncModal = React.lazy(() =>
+  import("./components/CloudSyncModal").then((m) => ({ default: m.CloudSyncModal })),
+);
 import { Toolbar } from "./components/Toolbar";
 import { QuickCommandPalette } from "./components/QuickCommandPalette";
 import { ContextMenu } from "./components/ContextMenu";
 import { ShortcutsModal } from "./components/ShortcutsModal";
 import { FindReplaceModal } from "./components/FindReplaceModal";
-import { SlideSorterModal } from "./components/SlideSorterModal";
-import { DeckStatsModal } from "./components/DeckStatsModal";
-import { VersionHistoryModal } from "./components/VersionHistoryModal";
-import { DesignElement, Slide } from "./types";
+import { DesignElement, Slide, DesignProject } from "./types";
 import { preloadCoreFonts } from "./utils/fontLoader";
 import { AudienceScreen } from "./components/AudienceScreen";
 import { renderElementJSX } from "./engine/tailwind-exporter";
@@ -47,7 +60,6 @@ import {
 } from "lucide-react";
 import { soundEffects } from "./utils/audioEffects";
 import confetti from "canvas-confetti";
-import { CloudSyncModal } from "./components/CloudSyncModal";
 import { applyAutoLayout, AutoLayoutConfig } from "./utils/autoLayout";
 import { useCollaboration } from "./hooks/useCollaboration";
 import { CollabCursors } from "./components/CollabCursors";
@@ -859,8 +871,85 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [bridgeNotice]);
 
+  // Autosave & Crash Recovery State
+  const [recoverableSession, setRecoverableSession] = useState<{
+    project: DesignProject;
+    savedAt: string;
+  } | null>(null);
+
+  // Check for auto-saved backup on initial mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("designflow_autosave_backup");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.project?.slides?.length && parsed?.savedAt) {
+          const timeStr = new Date(parsed.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          setRecoverableSession({ project: parsed.project, savedAt: timeStr });
+        }
+      }
+    } catch (e) {
+      console.warn("Gagal membaca backup autosave:", e);
+    }
+  }, []);
+
+  // Debounced autosave project state every 2.5 seconds of inactivity
+  useEffect(() => {
+    if (!project || !project.slides || project.slides.length === 0) return;
+    const timer = setTimeout(() => {
+      try {
+        const payload = JSON.stringify({
+          project,
+          savedAt: new Date().toISOString(),
+        });
+        localStorage.setItem("designflow_autosave_backup", payload);
+      } catch (e) {
+        console.warn("Autosave storage quota exceeded or unavailable:", e);
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [project]);
+
   return (
     <div className="flex flex-col w-screen h-screen overflow-hidden bg-slate-950 text-slate-100 font-sans relative">
+      {/* Crash Recovery / Session Restore Banner */}
+      {recoverableSession && (
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-indigo-950/95 border border-indigo-500/50 text-indigo-100 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-top-4 duration-200">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            <span>
+              Ditemukan draf sesi sebelumnya (tersimpan pukul <strong>{recoverableSession.savedAt}</strong>).
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                loadProjectData(recoverableSession.project);
+                setRecoverableSession(null);
+                setBridgeNotice("Sesi sebelumnya berhasil dipulihkan!");
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.2 } });
+              }}
+              className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-all"
+            >
+              Pulihkan Sesi
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRecoverableSession(null);
+                try {
+                  localStorage.removeItem("designflow_autosave_backup");
+                } catch {}
+              }}
+              className="px-2.5 py-1 text-xs text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+            >
+              Abaikan
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* GuidePath Bridge Import Banner */}
       {bridgeNotice && (
         <div className="absolute top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-indigo-600/95 border border-indigo-400 text-white rounded-xl shadow-2xl backdrop-blur-md flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
@@ -1457,18 +1546,20 @@ export default function App() {
 
       {/* Modals */}
       {isPresenterOpen && (
-        <PresenterModal
-          project={project}
-          slides={project.slides}
-          projectTitle={project.title}
-          initialSlideIndex={project.slides.findIndex(
-            (s) => s.id === project.activeSlideId,
-          )}
-          onUpdateSlideNotes={(slideId, notes) =>
-            updateSlideSettings(slideId, { notes })
-          }
-          onClose={() => setIsPresenterOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <PresenterModal
+            project={project}
+            slides={project.slides}
+            projectTitle={project.title}
+            initialSlideIndex={project.slides.findIndex(
+              (s) => s.id === project.activeSlideId,
+            )}
+            onUpdateSlideNotes={(slideId, notes) =>
+              updateSlideSettings(slideId, { notes })
+            }
+            onClose={() => setIsPresenterOpen(false)}
+          />
+        </Suspense>
       )}
 
       {isExportOpen && (
@@ -1483,29 +1574,31 @@ export default function App() {
       )}
 
       {isTemplatesOpen && (
-        <TemplatesModal
-          initialTab={templateHubTab}
-          onSelectTemplate={(tmpl) => {
-            loadTemplate(tmpl);
-            requestAnimationFrame(() => {
-              handleZoomToFit(tmpl.slides[0]);
-            });
-          }}
-          onAppendTemplate={appendTemplateSlides}
-          onInsertSingleSlide={(slide, tmplName) => {
-            const added = insertSingleSlide(slide, tmplName);
-            requestAnimationFrame(() => {
-              handleZoomToFit(added);
-            });
-          }}
-          currentSlideCount={project.slides.length}
-          currentProject={project}
-          showToast={(msg) => setBridgeNotice(msg)}
-          onClose={() => {
-            setIsTemplatesOpen(false);
-            setTemplateHubTab('studio');
-          }}
-        />
+        <Suspense fallback={null}>
+          <TemplatesModal
+            initialTab={templateHubTab}
+            onSelectTemplate={(tmpl) => {
+              loadTemplate(tmpl);
+              requestAnimationFrame(() => {
+                handleZoomToFit(tmpl.slides[0]);
+              });
+            }}
+            onAppendTemplate={appendTemplateSlides}
+            onInsertSingleSlide={(slide, tmplName) => {
+              const added = insertSingleSlide(slide, tmplName);
+              requestAnimationFrame(() => {
+                handleZoomToFit(added);
+              });
+            }}
+            currentSlideCount={project.slides.length}
+            currentProject={project}
+            showToast={(msg) => setBridgeNotice(msg)}
+            onClose={() => {
+              setIsTemplatesOpen(false);
+              setTemplateHubTab('studio');
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Keyboard Shortcuts Cheat Sheet Modal */}
@@ -1531,73 +1624,85 @@ export default function App() {
       />
 
       {/* Visual Slide Sorter / Light Table Modal (Alt+S) */}
-      <SlideSorterModal
-        isOpen={isSlideSorterOpen}
-        slides={project.slides}
-        activeSlideId={project.activeSlideId}
-        onClose={() => setIsSlideSorterOpen(false)}
-        onSelectSlide={(slideId) =>
-          setProject((prev) => ({
-            ...prev,
-            activeSlideId: slideId,
-            selectedElementIds: [],
-          }))
-        }
-        onAddSlide={addSlide}
-        onDuplicateSlide={duplicateSlide}
-        onDeleteSlide={deleteSlide}
-        onReorderSlide={reorderSlide}
-        onMoveSlideToIndex={moveSlideToIndex}
-        onUpdateSlideTitle={(slideId, title) =>
-          updateSlideSettings(slideId, { title })
-        }
-        onReverseSlides={reverseSlidesOrder}
-        onBatchUpdateTransitions={batchUpdateSlideTransitions}
-        onUpdateSlideTransition={(slideId, transitionIn) =>
-          updateSlideSettings(slideId, { transition: transitionIn, transitionIn })
-        }
-      />
+      {isSlideSorterOpen && (
+        <Suspense fallback={null}>
+          <SlideSorterModal
+            isOpen={isSlideSorterOpen}
+            slides={project.slides}
+            activeSlideId={project.activeSlideId}
+            onClose={() => setIsSlideSorterOpen(false)}
+            onSelectSlide={(slideId) =>
+              setProject((prev) => ({
+                ...prev,
+                activeSlideId: slideId,
+                selectedElementIds: [],
+              }))
+            }
+            onAddSlide={addSlide}
+            onDuplicateSlide={duplicateSlide}
+            onDeleteSlide={deleteSlide}
+            onReorderSlide={reorderSlide}
+            onMoveSlideToIndex={moveSlideToIndex}
+            onUpdateSlideTitle={(slideId, title) =>
+              updateSlideSettings(slideId, { title })
+            }
+            onReverseSlides={reverseSlidesOrder}
+            onBatchUpdateTransitions={batchUpdateSlideTransitions}
+            onUpdateSlideTransition={(slideId, transitionIn) =>
+              updateSlideSettings(slideId, { transition: transitionIn, transitionIn })
+            }
+          />
+        </Suspense>
+      )}
 
       {/* Presentation Deck Stats & Pacing Inspector */}
-      <DeckStatsModal
-        isOpen={isStatsOpen}
-        project={project}
-        onClose={() => setIsStatsOpen(false)}
-        onSelectSlide={(slideId) =>
-          setProject((prev) => ({
-            ...prev,
-            activeSlideId: slideId,
-            selectedElementIds: [],
-          }))
-        }
-      />
+      {isStatsOpen && (
+        <Suspense fallback={null}>
+          <DeckStatsModal
+            isOpen={isStatsOpen}
+            project={project}
+            onClose={() => setIsStatsOpen(false)}
+            onSelectSlide={(slideId) =>
+              setProject((prev) => ({
+                ...prev,
+                activeSlideId: slideId,
+                selectedElementIds: [],
+              }))
+            }
+          />
+        </Suspense>
+      )}
 
       {/* Project Version History & Snapshots Modal */}
       {isVersionHistoryOpen && (
-        <VersionHistoryModal
-          project={project}
-          onRestoreVersion={(restoredSlides) => {
-            setProject((prev) => ({
-              ...prev,
-              slides: restoredSlides,
-              activeSlideId: restoredSlides[0]?.id || prev.activeSlideId,
-              selectedElementIds: [],
-            }));
-          }}
-          onClose={() => setIsVersionHistoryOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <VersionHistoryModal
+            project={project}
+            onRestoreVersion={(restoredSlides) => {
+              setProject((prev) => ({
+                ...prev,
+                slides: restoredSlides,
+                activeSlideId: restoredSlides[0]?.id || prev.activeSlideId,
+                selectedElementIds: [],
+              }));
+            }}
+            onClose={() => setIsVersionHistoryOpen(false)}
+          />
+        </Suspense>
       )}
 
       {/* Cloud Sync Modal */}
       {isCloudSyncOpen && (
-        <CloudSyncModal
-          isOpen={isCloudSyncOpen}
-          onClose={() => setIsCloudSyncOpen(false)}
-          currentProject={project}
-          onLoadProject={loadProjectData}
-          onCloudProjectIdChange={setCloudProjectId}
-          showToast={(msg) => setBridgeNotice(msg)}
-        />
+        <Suspense fallback={null}>
+          <CloudSyncModal
+            isOpen={isCloudSyncOpen}
+            onClose={() => setIsCloudSyncOpen(false)}
+            currentProject={project}
+            onLoadProject={loadProjectData}
+            onCloudProjectIdChange={setCloudProjectId}
+            showToast={(msg) => setBridgeNotice(msg)}
+          />
+        </Suspense>
       )}
     </div>
   );
