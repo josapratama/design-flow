@@ -98,30 +98,29 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
               <h4 className={`text-sm font-bold mt-1 truncate ${presenterTheme === 'light' ? 'text-slate-900' : 'text-white'}`}>{currentSlide.title}</h4>
             </div>
             <div className="flex items-center gap-1.5">
-
               <button
                 onClick={downloadSpeakerNotes}
                 title={t("presenter.downloadNotesTooltip")}
-                className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center gap-1 border border-slate-800 hover:border-indigo-500/40 transition-colors"
+                className="px-2 py-1 hover:bg-slate-800/80 text-slate-400 hover:text-indigo-300 rounded-xl text-xs flex items-center gap-1.5 border border-slate-800/80 hover:border-indigo-500/40 transition-all shadow-xs"
               >
                 <FileDown className="w-3.5 h-3.5 text-indigo-400" />
-                <span className="text-[10px] font-mono">{t("presenter.downloadMd")}</span>
+                <span className="text-[10px] font-mono font-medium">{t("presenter.downloadMd")}</span>
               </button>
               {onPrintHandout && (
                 <button
                   type="button"
                   onClick={onPrintHandout}
                   title={t("presenter.printHandoutTooltip")}
-                  className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center gap-1 border border-slate-800 hover:border-indigo-500/40 transition-colors"
+                  className="px-2 py-1 hover:bg-slate-800/80 text-slate-400 hover:text-indigo-300 rounded-xl text-xs flex items-center gap-1.5 border border-slate-800/80 hover:border-indigo-500/40 transition-all shadow-xs"
                 >
                   <Printer className="w-3.5 h-3.5 text-indigo-400" />
-                  <span className="text-[10px] font-mono">{t("presenter.printHandout")}</span>
+                  <span className="text-[10px] font-mono font-medium">{t("presenter.printHandout")}</span>
                 </button>
               )}
               <button
                 onClick={() => setShowNotes(false)}
                 title={t("presenter.closeNotes")}
-                className="p-1 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg lg:hidden"
+                className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-xl transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
