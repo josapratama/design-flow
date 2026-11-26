@@ -57,6 +57,13 @@ const ALL_ELEMENT_TYPES: ElementType[] = [
   "code-tabs",
   "radial-progress",
   "avatar-stack",
+  "countdown-timer",
+  "cart-preview",
+  "newsletter-box",
+  "trust-badges",
+  "feature-checklist",
+  "crypto-card",
+  "kanban-card",
 ];
 
 const ELEMENT_REGEX = new RegExp(

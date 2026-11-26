@@ -254,8 +254,163 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
         </div>
       );
 
+    case 'card': {
+      const renderCardBody = () => {
+        if (!content) return null;
+
+        const hasStructuredMarkers =
+          content.includes('\n') ||
+          content.includes('★') ||
+          content.includes('[ Tombol:') ||
+          content.includes('[ Masukkan') ||
+          content.includes('•') ||
+          content.includes('✓') ||
+          content.includes('☑') ||
+          content.includes('☐') ||
+          content.includes('🔒') ||
+          content.includes('Rp ');
+
+        if (!hasStructuredMarkers) {
+          return (
+            <div
+              className="text-sm font-medium leading-relaxed"
+              style={{ fontSize: fontSize ? `${fontSize}px` : undefined }}
+            >
+              {content}
+            </div>
+          );
+        }
+
+        const lines = content.split('\n').map(l => l.trim()).filter(Boolean);
+        return (
+          <div className="flex flex-col justify-between h-full gap-2 text-left">
+            <div className="space-y-1.5 flex-1 min-h-0 overflow-y-auto">
+              {lines.map((line, idx) => {
+                // Button marker: [ Tombol: Beli Sekarang ]
+                const buttonMatch = line.match(/^\[\s*Tombol:\s*(.+?)\s*\]$/i);
+                if (buttonMatch) {
+                  return (
+                    <div
+                      key={idx}
+                      className="w-full mt-2 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs text-center shadow-md shadow-indigo-600/30 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span>{buttonMatch[1]}</span>
+                      <Icons.ArrowRight className="w-3.5 h-3.5" />
+                    </div>
+                  );
+                }
+
+                // Input marker: [ Masukkan Email Anda... ]
+                const inputMatch = line.match(/^\[\s*Masukkan\s*(.+?)\s*\]$/i);
+                if (inputMatch) {
+                  return (
+                    <div
+                      key={idx}
+                      className="w-full h-8 px-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80 flex items-center gap-2 text-xs text-slate-400 my-1"
+                    >
+                      <Icons.Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <span className="truncate text-[11px]">{inputMatch[1]}</span>
+                    </div>
+                  );
+                }
+
+                // Star rating: ★★★★★ 5.0 RATING
+                if (line.includes('★')) {
+                  const ratingLabel = line.replace(/★/g, '').trim();
+                  return (
+                    <div key={idx} className="flex items-center gap-1.5 mb-1">
+                      <div className="flex items-center gap-0.5 text-amber-400">
+                        {[1, 2, 3, 4, 5].map(s => (
+                          <Icons.Star key={s} className="w-3.5 h-3.5 fill-amber-400" />
+                        ))}
+                      </div>
+                      {ratingLabel && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono">
+                          {ratingLabel}
+                        </span>
+                      )}
+                    </div>
+                  );
+                }
+
+                // Checkbox items: ☑ or ☐
+                if (line.startsWith('☑') || line.startsWith('☐')) {
+                  const isChecked = line.startsWith('☑');
+                  const cleanText = line.replace(/^[☑☐]\s*/, '');
+                  return (
+                    <div key={idx} className="flex items-center gap-2 text-xs text-slate-200">
+                      <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${isChecked ? 'bg-indigo-600 text-white' : 'border border-slate-600 bg-slate-800/80 text-transparent'}`}>
+                        <Icons.Check className={`w-3 h-3 stroke-[3] ${isChecked ? 'block' : 'opacity-0'}`} />
+                      </div>
+                      <span className={`leading-snug ${isChecked ? 'line-through text-slate-400' : 'text-slate-200 font-medium'}`}>{cleanText}</span>
+                    </div>
+                  );
+                }
+
+                // Bullet point or checkmark
+                if (line.startsWith('•') || line.startsWith('✓') || line.startsWith('-')) {
+                  const cleanText = line.replace(/^[•✓-]\s*/, '');
+                  return (
+                    <div key={idx} className="flex items-start gap-2 text-xs text-slate-200">
+                      <div className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <Icons.Check className="w-2.5 h-2.5 stroke-[3]" />
+                      </div>
+                      <span className="leading-snug">{cleanText}</span>
+                    </div>
+                  );
+                }
+
+                // Price line: Rp 1.499.000 / lisensi tahunan
+                if (/^Rp\s*[\d.,]+/i.test(line)) {
+                  const parts = line.split('/');
+                  return (
+                    <div key={idx} className="flex items-baseline gap-1 my-1">
+                      <span className="text-xl font-black text-white font-mono tracking-tight">{parts[0]?.trim()}</span>
+                      {parts[1] && <span className="text-[11px] text-slate-400">/{parts[1].trim()}</span>}
+                    </div>
+                  );
+                }
+
+                // First line as prominent heading if idx === 0
+                if (idx === 0) {
+                  return (
+                    <div key={idx} className="flex items-center justify-between pb-1 border-b border-slate-700/50">
+                      <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
+                        {line}
+                      </span>
+                    </div>
+                  );
+                }
+
+                // General line (quote or regular text)
+                return (
+                  <div key={idx} className="text-xs text-slate-300 leading-relaxed">
+                    {line}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      };
+
+      return (
+        <div
+          className={`w-full h-full p-4 overflow-hidden select-none border transition-all ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || '#1e293b',
+            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(255,255,255,0.06)',
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            color: color || '#f8fafc',
+            textAlign: textAlign || 'left',
+          }}
+        >
+          {renderCardBody()}
+        </div>
+      );
+    }
+
     case 'rect':
-    case 'card':
     default:
       return (
         <div

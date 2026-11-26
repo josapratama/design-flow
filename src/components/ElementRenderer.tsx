@@ -45,6 +45,13 @@ const UIKIT_TYPES = new Set([
   'code-tabs',
   'radial-progress',
   'avatar-stack',
+  'countdown-timer',
+  'cart-preview',
+  'newsletter-box',
+  'trust-badges',
+  'feature-checklist',
+  'crypto-card',
+  'kanban-card',
 ]);
 
 export const ElementRenderer: React.FC<ElementRendererProps> = ({ element, isThumbnail = false }) => {

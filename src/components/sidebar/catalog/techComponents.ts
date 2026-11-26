@@ -124,13 +124,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Dompet Kripto", 320, 180, {
-            content: "ETHEREUM WALLET\n\n2.485 ETH\n≈ Rp 124.250.000\n\n0x71C...39aB  •  Mainnet Aktif",
-            fill: "#0f172a",
-            stroke: "#6366f1",
-            strokeWidth: 2,
+          base("crypto-card", "Dompet Kripto", 340, 180, {
+            subTitle: "Ethereum (ETH / IDR)",
+            content: "Rp 124.250.000",
+            value: "+12.4% (24j)",
             borderRadius: 16,
-            shadow: "xl",
           })
         ),
     },
@@ -143,13 +141,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Ticker Saham", 340, 70, {
-            content: "NVDA  $138.25 (+4.82%) ▲  •  BBCA  Rp 10.150 (+1.25%) ▲",
-            fontSize: 13,
-            fontWeight: "bold",
+          base("metric-card", "Ticker Saham", 300, 140, {
+            subTitle: "BBCA • Bank Central Asia",
+            content: "Rp 10.150",
+            value: "up",
+            badgeText: "+1.25% hari ini",
             fill: "#064e3b",
             color: "#6ee7b7",
-            borderRadius: 10,
+            borderRadius: 14,
           })
         ),
     },
@@ -162,13 +161,12 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-sky-400",
       action: () =>
         add(
-          base("card", "Kartu Kredit Platinum", 340, 210, {
-            content: "PLATINUM BUSINESS\n\n•••• •••• •••• 8842\n\nVAL: 09/29        CHIP NFC",
-            fill: "rgba(15, 23, 42, 0.75)",
-            stroke: "rgba(56, 189, 248, 0.4)",
-            strokeWidth: 1.5,
-            borderRadius: 20,
-            shadow: "2xl",
+          base("credit-card", "Kartu Kredit Platinum", 340, 210, {
+            content: "•••• •••• •••• 8842",
+            subTitle: "ALEXANDER PRATAMA",
+            value: "09/29",
+            fill: "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)",
+            borderRadius: 18,
           })
         ),
     },
@@ -181,12 +179,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Riwayat Mutasi", 360, 80, {
-            content: "Transfer Masuk — PT Cloud Hosting\n+Rp 15.000.000  •  25 Nov 2026, 09:15 WIB (Berhasil)",
-            fill: "#1e293b",
-            borderRadius: 12,
-            stroke: "#334155",
-            strokeWidth: 1,
+          base("toast-notification", "Mutasi Rekening", 360, 76, {
+            subTitle: "Transfer Masuk • PT Cloud",
+            content: "+Rp 15.000.000 • Berhasil Diverifikasi",
+            value: "09:15 WIB",
+            fill: "#064e3b",
+            stroke: "#10b981",
+            strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -199,12 +199,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Alokasi Budget", 340, 160, {
-            content: "ALOKASI BELANJA BULANAN\n\n• Operasional & Server: 45%\n• Riset & AI Model: 35%\n• Pemasaran: 20%",
+          base("feature-checklist", "Alokasi Budget", 340, 160, {
+            subTitle: "ALOKASI BELANJA BULANAN",
+            content: "Operasional & Server: 45% | Riset & AI Model: 35% | Pemasaran & Outreach: 20%",
             fill: "#1e293b",
-            borderRadius: 16,
             stroke: "#f59e0b",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -217,12 +218,12 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Faktur Invoice", 320, 220, {
-            content: "FAKTUR #INV-2026-089\nStatus: LUNAS [PAID]\n\nTotal: Rp 4.500.000\nMetode: QRIS Dinamis\nTanggal: 25 Nov 2026",
+          base("card", "Faktur Invoice", 320, 200, {
+            content: "FAKTUR PEMBAYARAN #INV-2026-089\nStatus: LUNAS [TERVERIFIKASI]\nRp 4.500.000\nMetode: QRIS Dinamis Instan\nTanggal: 25 Nov 2026\n[ Tombol: Unduh Kuitansi PDF ]",
             fill: "#0f172a",
             stroke: "#10b981",
             strokeWidth: 2,
-            borderRadius: 14,
+            borderRadius: 16,
           })
         ),
     },
@@ -235,10 +236,15 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-violet-400",
       action: () =>
         add(
-          base("card", "Kurs Mata Uang", 300, 120, {
-            content: "KURS VALAS BI\n1 USD = Rp 16.240 (+0.15%)\n1 EUR = Rp 17.650 (-0.08%)",
-            fill: "#1e293b",
-            borderRadius: 12,
+          base("metric-card", "Kurs Valas BI", 300, 130, {
+            subTitle: "1 USD ke IDR",
+            content: "Rp 16.240",
+            value: "+0.15%",
+            badgeText: "1 EUR = Rp 17.650",
+            fill: "#0f172a",
+            stroke: "#8b5cf6",
+            strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -251,12 +257,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Target Dana", 300, 140, {
-            content: "TARGET DANA RISET 2026\n\nRp 75.000.000 / Rp 100.000.000\n[████████████░░░░] 75% Tercapai",
-            fill: "#1e293b",
+          base("radial-progress", "Target Dana", 260, 220, {
+            subTitle: "Dana Riset: Rp 75jt / Rp 100jt",
+            content: "75",
+            color: "#6366f1",
             borderRadius: 16,
-            stroke: "#6366f1",
-            strokeWidth: 1.5,
           })
         ),
     },
@@ -273,9 +278,10 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-purple-400",
       action: () =>
         add(
-          base("card", "Pesan Balasan AI", 420, 160, {
-            content: "🤖 DeepSeek-R1 Response:\n\n“Berdasarkan analisis arsitektur, integrasi WebRTC data-channel menghasilkan sinkronisasi sub-50ms tanpa beban polling server.”\n\n⚡ 248 tokens  •  142ms",
-            fill: "#1e1b4b",
+          base("chat-bubble", "Pesan Balasan AI", 420, 150, {
+            subTitle: "10:42 • DeepSeek-R1",
+            content: "Berdasarkan analisis arsitektur, integrasi WebRTC data-channel menghasilkan sinkronisasi sub-50ms tanpa beban polling server.",
+            fill: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
             stroke: "#818cf8",
             strokeWidth: 1.5,
             borderRadius: 16,
@@ -291,11 +297,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Prompt Playground", 380, 170, {
-            content: "PROMPT CONFIGURATION\nSystem: “Anda adalah Asisten Peneliti Ilmiah.”\n\nTemperature: 0.2  |  Top_P: 0.95\nMax Tokens: 4096  |  Model: Gemini 2.0 Flash",
+          base("code-snippet", "Prompt Playground", 380, 180, {
+            subTitle: "system_prompt_v2.py",
+            content: "# Konfigurasi Model AI\nmodel = gemini.GenerativeModel('gemini-2.0-flash')\nresponse = model.generate_content(\n    'Analisis arsitektur sistem.',\n    generation_config={'temperature': 0.2}\n)",
             fill: "#0f172a",
             stroke: "#f59e0b",
-            strokeWidth: 1.5,
             borderRadius: 14,
           })
         ),
@@ -309,12 +315,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-cyan-400",
       action: () =>
         add(
-          base("card", "Benchmarking AI", 360, 140, {
-            content: "BENCHMARK KECEPATAN INFERENSI\n\n• Gemini 2.0: 124 tokens/sec (Paling Cepat)\n• Llama-3.3-70B: 48 tokens/sec\n• DeepSeek-V3: 65 tokens/sec",
-            fill: "#1e293b",
-            borderRadius: 14,
+          base("kpi-gauge", "Benchmarking AI", 300, 190, {
+            subTitle: "Kecepatan Inferensi Gemini",
+            content: "94",
+            value: "124 tokens/s (Optimal)",
+            fill: "#0f172a",
             stroke: "#06b6d4",
-            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -327,10 +334,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Vector RAG Similarity", 340, 130, {
-            content: "VECTOR EMBEDDING MATCH\n\nQuery: “Metode pengujian White Box”\nSkor Kemiripan: 0.942 [Sangat Relevan]\nDatabase: ChromaDB Vector Index",
+          base("metric-card", "Kemiripan Vektor", 320, 130, {
+            subTitle: "Cosine Similarity (RAG)",
+            content: "0.942",
+            value: "Sangat Relevan",
+            badgeText: "ChromaDB Index",
             fill: "#064e3b",
-            color: "#6ee7b7",
+            stroke: "#10b981",
+            strokeWidth: 1.5,
             borderRadius: 14,
           })
         ),
@@ -362,12 +373,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-rose-400",
       action: () =>
         add(
-          base("card", "Spektrum Audio", 340, 100, {
-            content: "VOICE SYNTHESIS STREAM\n ▂▃▅▆▇██▇▆▅▃▂ ▂▃▅▆▇██▇▆▅▃ \nFrekuensi: 48kHz  •  Stereo HD",
-            fontSize: 13,
-            fill: "#1e293b",
-            color: "#f43f5e",
-            borderRadius: 12,
+          base("audio-player", "Spektrum Audio", 340, 85, {
+            subTitle: "Voice Synthesis Stream (48kHz)",
+            value: "01:24 / 03:00",
+            fill: "#0f172a",
+            stroke: "#f43f5e",
+            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -380,12 +392,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-pink-400",
       action: () =>
         add(
-          base("card", "Generasi Gambar", 320, 130, {
-            content: "IMAGE DIFFUSION IN PROGRESS\n\nPrompt: “Diagram arsitektur cloud 3D”\nLangkah: 28 / 30 (93% Selesai)",
-            fill: "#1e293b",
+          base("progress-bar", "Generasi Gambar", 340, 100, {
+            subTitle: "Image Diffusion (Langkah 28/30)",
+            content: "93",
+            fill: "linear-gradient(90deg, #ec4899 0%, #8b5cf6 100%)",
             borderRadius: 14,
-            stroke: "#ec4899",
-            strokeWidth: 1.5,
           })
         ),
     },
@@ -398,13 +409,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Fakta & Grounding", 340, 120, {
-            content: "METRIK VALIDITAS FAKTAIL\n\nSkor Grounding: 98.5% (Tinggi)\nRisiko Halusinasi: 1.5% (Aman / Lolos Verifikasi)",
+          base("kpi-gauge", "Fakta & Grounding", 300, 190, {
+            subTitle: "Validitas Faktail & Grounding",
+            content: "98",
+            value: "1.5% Halusinasi (Aman)",
             fill: "#0f172a",
-            color: "#34d399",
-            borderRadius: 12,
             stroke: "#10b981",
-            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -439,11 +450,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "API Endpoint", 380, 100, {
-            content: "GET /api/v1/sessions/1/milestones\nStatus: 200 OK  •  Durasi: 42ms  •  Ukuran: 12.4 KB",
+          base("code-snippet", "Endpoint REST API", 380, 110, {
+            subTitle: "GET /api/v1/sessions/1/milestones",
+            content: "{\n  \"status\": 200,\n  \"duration\": \"42ms\",\n  \"size\": \"12.4 KB\",\n  \"cached\": true\n}",
             fill: "#064e3b",
-            color: "#6ee7b7",
-            borderRadius: 10,
+            stroke: "#10b981",
+            strokeWidth: 1.5,
+            borderRadius: 12,
           })
         ),
     },
@@ -542,13 +555,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Pipeline CI/CD", 360, 120, {
-            content: "GITHUB ACTIONS WORKFLOW #412\n✓ Lint & Format: Lolos (12s)\n✓ Unit & E2E Test: Lolos (45s)\n✓ Production Deploy: Berhasil (22s)",
+          base("stepper", "Pipeline CI/CD", 380, 90, {
+            content: "1. Lint & Format | 2. Unit & E2E | 3. Deploy Prod",
+            value: "2",
+            subTitle: "Workflow #412: Berjalan Lancar",
             fill: "#0f172a",
-            color: "#6ee7b7",
-            borderRadius: 12,
             stroke: "#10b981",
             strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -565,12 +579,12 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Cohort Retention", 380, 150, {
-            content: "COHORT RETENTION HEATMAP\n\nW1: 100%  •  W2: 84%  •  W3: 72%  •  W4: 68%\nPengguna aktif bulanan terus meningkat stabil.",
-            fill: "#1e293b",
-            borderRadius: 14,
+          base("table", "Cohort Retention", 380, 160, {
+            content: "Cohort | M1 | M2 | M3\nAgustus | 100% | 84% | 72%\nSeptember | 100% | 88% | -\nOktober | 100% | - | -",
+            fill: "#0f172a",
             stroke: "#6366f1",
             strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -583,10 +597,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Corong Konversi", 360, 140, {
-            content: "SALES CONVERSION FUNNEL\n\n1. Kunjungan Web: 24.500 (100%)\n2. Pendaftaran Uji Coba: 3.200 (13%)\n3. Berlangganan Berbayar: 820 (3.3%)",
+          base("feature-checklist", "Corong Konversi", 360, 160, {
+            subTitle: "SALES CONVERSION FUNNEL",
+            content: "1. Kunjungan Web: 24.500 (100%) | 2. Pendaftaran Demo: 3.200 (13%) | 3. Berlangganan: 820 (3.3%)",
             fill: "#1e293b",
-            borderRadius: 12,
+            stroke: "#f59e0b",
+            strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -599,11 +616,15 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Metrik Delta KPI", 320, 130, {
-            content: "+34.2% PERTUMBUHAN\n\nTotal Ekspor Slide: 18.420 Berkas\nBulan Ini vs Bulan Lalu (+4.200)",
-            fill: "#064e3b",
-            color: "#6ee7b7",
-            borderRadius: 14,
+          base("metric-card", "Metrik Delta KPI", 320, 140, {
+            subTitle: "Total Ekspor Slide",
+            content: "18.420 Berkas",
+            value: "+34.2%",
+            badgeText: "+4.200 bln ini",
+            fill: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)",
+            stroke: "#10b981",
+            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -616,13 +637,15 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "NPS Kepuasan", 300, 120, {
-            content: "NET PROMOTER SCORE (NPS)\nSkor: +78 [Kategori Sangat Unggul]\n92% Promoters  •  8% Passives",
+          base("kpi-gauge", "NPS Kepuasan", 300, 180, {
+            subTitle: "Net Promoter Score (NPS)",
+            content: "78",
+            value: "+78 (Sangat Unggul)",
+            badgeText: "92% Promoters",
             fill: "#0f172a",
-            color: "#34d399",
-            borderRadius: 14,
             stroke: "#10b981",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -635,11 +658,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-cyan-400",
       action: () =>
         add(
-          base("card", "Grafik Batang Komparatif", 360, 150, {
-            content: "REALISASI VS TARGET (Q3)\n\nJuli:    [████████░] 85%\nAgustus: [██████████] 102%\nSept:    [███████████] 115%",
-            fontSize: 13,
-            fill: "#1e293b",
-            color: "#38bdf8",
+          base("poll-card", "Target vs Realisasi", 360, 160, {
+            subTitle: "Realisasi Target Q3 2026",
+            content: "Juli (85%) | Agustus (102%) | September (115%)",
+            value: "Target Terlampaui 107%",
+            fill: "#0f172a",
+            stroke: "#06b6d4",
+            strokeWidth: 1.5,
             borderRadius: 14,
           })
         ),
@@ -653,12 +678,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-purple-400",
       action: () =>
         add(
-          base("card", "Milestone Target", 320, 110, {
-            content: "MILESTONE: TAHAP PENGUJIAN\nBatas Waktu: 15 Desember 2026\nStatus: Selesai Tepat Waktu ✓",
+          base("timeline-item", "Milestone Target", 320, 120, {
+            subTitle: "15 Des 2026 • Selesai Tepat Waktu",
+            name: "Tahap Pengujian & Audit",
+            content: "Audit keamanan sistem dan pengujian stres beban tinggi.",
             fill: "#1e293b",
-            borderRadius: 12,
             stroke: "#a855f7",
             strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -671,11 +698,15 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-teal-400",
       action: () =>
         add(
-          base("card", "Monitor Latensi", 280, 110, {
-            content: "RESPONS SERVER (P99)\n42ms [Sangat Cepat]\nP50: 18ms  •  P95: 35ms",
+          base("metric-card", "Monitor Latensi", 280, 130, {
+            subTitle: "Respons Server (P99)",
+            content: "42ms",
+            value: "Sangat Cepat",
+            badgeText: "P50: 18ms",
             fill: "#0f172a",
-            color: "#2dd4bf",
-            borderRadius: 12,
+            stroke: "#2dd4bf",
+            strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -708,12 +739,15 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Kartu Produk", 340, 240, {
-            content: "PAKET PRO ENTERPRISE\n\nRp 1.499.000 / lisensi tahunan\n\n• Kanvas tanpa batas\n• Ekspor PPTX Asli & Video 4K\n• Kolaborasi Realtime Tim\n\n[ Tombol: Beli Sekarang ]",
-            fill: "#0f172a",
+          base("pricing-card", "Kartu Produk", 320, 360, {
+            subTitle: "Paket Pro Enterprise",
+            content: "Rp 1.499.000",
+            value: "/ tahun",
+            badgeText: "POPULER",
+            fill: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)",
             stroke: "#6366f1",
             strokeWidth: 2,
-            borderRadius: 16,
+            borderRadius: 18,
           })
         ),
     },
@@ -726,12 +760,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Ulasan Pelanggan", 360, 160, {
-            content: "★★★★★ 5.0 RATING\n\n“Aplikasi ini menghemat waktu pembuatan slide sidang skripsi saya hingga 70%. Alurnya sangat intuitif!”\n\n— Rian Pratama, Mahasiswa Teknik",
+          base("testimonial-card", "Ulasan Pelanggan", 360, 180, {
+            content: "Aplikasi ini menghemat waktu pembuatan slide sidang skripsi saya hingga 70%. Alurnya sangat intuitif!",
+            name: "Rian Pratama",
+            subTitle: "Mahasiswa Teknik Komputer",
             fill: "#1e293b",
-            borderRadius: 16,
             stroke: "#f59e0b",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -744,13 +780,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-rose-400",
       action: () =>
         add(
-          base("card", "Hitung Mundur Promo", 320, 110, {
-            content: "FLASH SALE BERAKHIR DALAM\n04 Jam : 25 Menit : 18 Detik\nGunakan kupon: DISKONKILAT",
-            fill: "#881337",
-            color: "#fecdd3",
-            borderRadius: 12,
+          base("countdown-timer", "Hitung Mundur Promo", 340, 140, {
+            subTitle: "FLASH SALE BERAKHIR DALAM",
+            content: "04:25:18",
+            value: "DISKONKILAT",
+            fill: "linear-gradient(135deg, #1f1224 0%, #3f1025 100%)",
             stroke: "#f43f5e",
             strokeWidth: 2,
+            borderRadius: 16,
           })
         ),
     },
@@ -763,10 +800,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-blue-400",
       action: () =>
         add(
-          base("card", "Keranjang Mini", 320, 140, {
-            content: "KERANJANG (2 ITEM)\n\n• 1x Lisensi Studio Pro: Rp 149.000\n• 1x Paket Template AI: Rp 49.000\nTotal: Rp 198.000",
-            fill: "#1e293b",
-            borderRadius: 12,
+          base("cart-preview", "Keranjang Mini", 340, 160, {
+            subTitle: "Keranjang Belanja (2 Item)",
+            content: "1x Lisensi Studio Pro: Rp 149.000 | 1x Paket Template AI: Rp 49.000",
+            value: "Rp 198.000",
+            fill: "#0f172a",
+            stroke: "#3b82f6",
+            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -779,12 +820,12 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-violet-400",
       action: () =>
         add(
-          base("card", "Matriks Fitur", 380, 160, {
-            content: "FITUR                 FREE    PRO\nEkspor PPTX Asli       ✓       ✓\nVideo WebM 4K          ✕       ✓\nKolaborasi Realtime    ✕       ✓\nAI Smart Blocks        2x      Unlimited",
-            fontSize: 12,
-            fontFamily: "mono",
-            fill: "#1e293b",
-            borderRadius: 14,
+          base("table", "Matriks Fitur", 380, 190, {
+            content: "Fitur | Free | Pro\nEkspor PPTX Asli | ✓ | ✓\nVideo WebM 4K | ✕ | ✓\nKolaborasi Realtime | ✕ | ✓\nAI Smart Blocks | 2x | Unlimited",
+            fill: "#0f172a",
+            stroke: "#8b5cf6",
+            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -797,15 +838,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Trust Badges", 360, 90, {
-            content: "🔒 SSL 256-Bit  •  🛡️ Garansi 30 Hari  •  💳 QRIS & Visa",
-            fontSize: 14,
-            fontWeight: "bold",
+          base("trust-badges", "Trust Badges", 380, 76, {
             fill: "#0f172a",
-            color: "#6ee7b7",
-            borderRadius: 12,
             stroke: "#10b981",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -818,12 +855,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-cyan-400",
       action: () =>
         add(
-          base("card", "Keunggulan Layanan", 340, 150, {
-            content: "KENAPA MEMILIH KAMI:\n\n✓ Kecepatan rendering sub-milidetik\n✓ Ekspor multi-format tanpa watermark\n✓ Dukungan pelanggan prioritas 24/7",
-            fill: "#1e293b",
-            borderRadius: 14,
+          base("feature-checklist", "Keunggulan Layanan", 340, 170, {
+            subTitle: "KENAPA MEMILIH KAMI",
+            content: "Kecepatan rendering sub-milidetik | Ekspor multi-format tanpa watermark | Dukungan pelanggan prioritas 24/7",
+            fill: "#0f172a",
             stroke: "#06b6d4",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -836,12 +874,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Langganan Buletin", 340, 130, {
-            content: "DAPATKAN TIPS DESAIN PRESENTASI\n\n[ Masukkan Email Anda... ]\n[ Tombol: Berlangganan Gratis ]",
-            fill: "#1e1b4b",
-            borderRadius: 14,
+          base("newsletter-box", "Langganan Buletin", 360, 140, {
+            subTitle: "Dapatkan Tips Desain Presentasi",
+            content: "Update mingguan teknik visual slide & template gratis.",
+            value: "Masukkan email bisnis Anda...",
+            fill: "linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)",
             stroke: "#6366f1",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -858,12 +898,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Utas Komentar", 360, 150, {
-            content: "💬 DISKUSI TIM PENGEMBANG\n\nJosa: “Grafik perbandingan di slide 3 perlu diperjelas warnanya.”\nTiwi: “Sudah diperbarui dengan palet kontras tinggi! ✓”",
-            fill: "#1e293b",
-            borderRadius: 14,
+          base("chat-bubble", "Utas Diskusi", 340, 130, {
+            subTitle: "Tiwi Pratio • Lead Designer",
+            content: "Grafik di slide 3 sudah diperbarui dengan palet kontras tinggi!",
+            value: "14:20",
+            fill: "#1e1b4b",
             stroke: "#6366f1",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -876,10 +918,12 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("badge-shape", "Bukti Sosial", 280, 38, {
-            content: "👥 Dipercaya 50.000+ Tim Riset",
+          base("avatar-stack", "Bukti Sosial", 280, 56, {
+            subTitle: "Dipercaya 50.000+ Tim Riset",
+            content: "Rian, Tiwi, Josa, Sarah, Budi",
             fill: "#064e3b",
-            color: "#6ee7b7",
+            stroke: "#10b981",
+            strokeWidth: 1.5,
             borderRadius: 9999,
           })
         ),
@@ -893,12 +937,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-purple-400",
       action: () =>
         add(
-          base("card", "Speaker Panggung", 300, 120, {
-            content: "🎙️ PEMBICARA UTAMA\nDr. Hendra Wijaya, M.Kom.\nTopik: Kecerdasan Artifisial Modern",
-            fill: "#1e293b",
-            borderRadius: 14,
+          base("testimonial-card", "Speaker Panggung", 340, 150, {
+            name: "Dr. Hendra Wijaya, M.Kom.",
+            subTitle: "Keynote Speaker • AI Research",
+            content: "Topik Pembahasan: Kecerdasan Artifisial Generatif dalam Edukasi Modern.",
+            fill: "#1e1b4b",
             stroke: "#a855f7",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -911,11 +957,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-cyan-400",
       action: () =>
         add(
-          base("card", "Hasil Polling", 340, 130, {
-            content: "HASIL LIVE POLLING AUDIENS\n\nPilihan A (Setuju):   [████████░░] 74%\nPilihan B (Tidak):    [███░░░░░░░] 26%\nTotal 182 Suara Masuk",
+          base("poll-card", "Hasil Polling", 340, 160, {
+            subTitle: "Apakah alur slide sudah jelas?",
+            content: "Sangat Jelas (74%) | Perlu Ringkasan (26%)",
+            value: "182 suara audiens",
             fill: "#0f172a",
-            color: "#38bdf8",
-            borderRadius: 12,
+            stroke: "#38bdf8",
+            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -928,12 +977,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-sky-400",
       action: () =>
         add(
-          base("card", "Profil Penulis", 340, 160, {
-            content: "BIODATA PENELITI\n\nNama: Tiwi Pratio\nInstitusi: Program Studi Teknik Informatika\nBidang Minat: Machine Learning & OCR",
-            fill: "#1e293b",
-            borderRadius: 16,
+          base("testimonial-card", "Profil Penulis", 340, 160, {
+            name: "Tiwi Pratio",
+            subTitle: "Teknik Informatika • Peneliti Utama",
+            content: "Fokus penelitian: Deep Learning, Computer Vision, dan Visual Computing.",
+            fill: "#0c4a6e",
             stroke: "#38bdf8",
             strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
@@ -946,12 +997,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Notifikasi Sistem", 340, 80, {
-            content: "🔔 Dokumen presentasi berhasil disinkronkan ke cloud!\n2 menit yang lalu",
+          base("toast-notification", "Notifikasi Sistem", 340, 76, {
+            subTitle: "Sinkronisasi Berhasil",
+            content: "Dokumen presentasi telah dicadangkan ke cloud.",
+            value: "2 mnt lalu",
             fill: "#1e293b",
-            borderRadius: 12,
             stroke: "#f59e0b",
             strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -964,12 +1017,15 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Tugas Kanban", 300, 130, {
-            content: "TUGAS: Refactor Renderer Engine\nPrioritas: TINGGI [P1]\nDitugaskan ke: @josa\nStatus: Sedang Dikerjakan ⚡",
+          base("kanban-card", "Tugas Kanban", 320, 140, {
+            subTitle: "FRONTEND CORE",
+            content: "Refactor Renderer Engine & Smooth Zoom",
+            value: "3 / 4 Subtask",
+            badgeText: "HIGH P1",
             fill: "#1e293b",
-            borderRadius: 12,
             stroke: "#6366f1",
             strokeWidth: 1.5,
+            borderRadius: 14,
           })
         ),
     },
@@ -1019,12 +1075,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Mode Tampilan", 280, 80, {
-            content: "TEMA: [🌙 Mode Gelap Aktif] / [☀️ Terang]",
-            fontSize: 13,
+          base("segmented-control", "Mode Tampilan", 280, 52, {
+            content: "🌙 Gelap | ☀️ Terang",
+            value: "🌙 Gelap",
             fill: "#0f172a",
-            color: "#fcd34d",
-            borderRadius: 10,
+            stroke: "#f59e0b",
+            strokeWidth: 1.5,
+            borderRadius: 12,
           })
         ),
     },

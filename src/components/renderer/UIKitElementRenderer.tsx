@@ -1534,6 +1534,319 @@ async function processPipeline(input: Tensor) {
       );
     }
 
+    case "countdown-timer": {
+      const titleText = subTitle || "FLASH SALE BERAKHIR DALAM";
+      const timerStr = content || "04:25:18";
+      const parts = timerStr.split(":").map(s => s.trim());
+      const hours = parts[0] || "04";
+      const mins = parts[1] || "25";
+      const secs = parts[2] || "18";
+      const coupon = value || "DISKONKILAT";
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col justify-between border select-none relative overflow-hidden ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "linear-gradient(135deg, #1f1224 0%, #3f1025 100%)",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#f43f5e"),
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-300">
+              <Icons.Flame className="w-4 h-4 text-rose-400 animate-pulse" />
+              <span>{titleText}</span>
+            </div>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-500/40">
+              DISKON 50%
+            </span>
+          </div>
+          <div className="flex items-center justify-center gap-2 my-1">
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-10 rounded-lg bg-black/60 border border-rose-500/30 flex items-center justify-center font-mono text-lg font-black text-white shadow-inner">
+                {hours}
+              </div>
+              <span className="text-[9px] font-medium text-rose-300/80 mt-1 uppercase">Jam</span>
+            </div>
+            <span className="text-rose-400 font-bold text-lg -mt-3">:</span>
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-10 rounded-lg bg-black/60 border border-rose-500/30 flex items-center justify-center font-mono text-lg font-black text-white shadow-inner">
+                {mins}
+              </div>
+              <span className="text-[9px] font-medium text-rose-300/80 mt-1 uppercase">Menit</span>
+            </div>
+            <span className="text-rose-400 font-bold text-lg -mt-3">:</span>
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-10 rounded-lg bg-black/60 border border-rose-500/30 flex items-center justify-center font-mono text-lg font-black text-rose-300 shadow-inner animate-pulse">
+                {secs}
+              </div>
+              <span className="text-[9px] font-medium text-rose-300/80 mt-1 uppercase">Detik</span>
+            </div>
+          </div>
+          <div className="pt-2 border-t border-rose-500/20 flex items-center justify-between text-[11px]">
+            <span className="text-rose-200/80">Kupon: <code className="bg-rose-950/80 px-1.5 py-0.5 rounded font-mono font-bold text-rose-200 border border-rose-800">{coupon}</code></span>
+            <span className="text-[10px] text-rose-300 font-semibold flex items-center gap-1">
+              <Icons.Copy className="w-3 h-3" /> Salin
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    case "cart-preview": {
+      const titleText = subTitle || "Keranjang Belanja (2 Item)";
+      const rawItems = (content || "1x Lisensi Studio Pro: Rp 149.000 | 1x Paket Template AI: Rp 49.000")
+        .split("|")
+        .map(s => s.trim())
+        .filter(Boolean);
+      const totalText = value || "Rp 198.000";
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col justify-between border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#3b82f6"),
+          }}
+        >
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="flex items-center gap-2">
+              <div className="p-1 rounded-lg bg-blue-500/10 text-blue-400">
+                <Icons.ShoppingBag className="w-3.5 h-3.5" />
+              </div>
+              <span className="text-xs font-bold text-white truncate">{titleText}</span>
+            </div>
+            <span className="text-[10px] font-mono text-blue-400 font-semibold">{rawItems.length} Produk</span>
+          </div>
+          <div className="space-y-1.5 my-1">
+            {rawItems.map((item, idx) => {
+              const parts = item.split(":");
+              const name = parts[0]?.trim().replace(/^[-•]\s*/, "") || item;
+              const price = parts[1]?.trim() || "";
+              return (
+                <div key={idx} className="flex items-center justify-between text-xs py-0.5">
+                  <span className="text-slate-300 truncate text-[11px] flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
+                    <span className="truncate">{name}</span>
+                  </span>
+                  {price && <span className="font-mono text-slate-200 font-semibold text-[11px] shrink-0 ml-2">{price}</span>}
+                </div>
+              );
+            })}
+          </div>
+          <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider">Total</span>
+              <span className="font-mono text-xs font-bold text-white">{totalText}</span>
+            </div>
+            <div className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-[11px] flex items-center gap-1 shadow-md shadow-blue-600/30">
+              <span>Checkout</span>
+              <Icons.ArrowRight className="w-3 h-3" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    case "newsletter-box": {
+      const headline = subTitle || "Dapatkan Tips Desain Presentasi";
+      const desc = content || "Update mingguan teknik visual slide & template gratis.";
+      const placeholderText = value || "Ketik email bisnis Anda...";
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col justify-between border select-none relative overflow-hidden ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#6366f1"),
+          }}
+        >
+          <div className="flex items-start gap-2.5">
+            <div className="p-2 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 shrink-0">
+              <Icons.Mail className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-white leading-tight mb-0.5 truncate">
+                {headline}
+              </div>
+              <div className="text-[10.5px] text-slate-400 leading-snug line-clamp-2">
+                {desc}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 mt-2">
+            <div className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-xs text-slate-400">
+              <Icons.Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span className="truncate text-[11px]">{placeholderText}</span>
+            </div>
+            <div className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-md shadow-indigo-600/30">
+              Berlangganan
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    case "trust-badges": {
+      const badges = [
+        { icon: Icons.Lock, title: "SSL 256-Bit", sub: "Terkunci & Aman" },
+        { icon: Icons.ShieldCheck, title: "Garansi 30 Hari", sub: "100% Uang Kembali" },
+        { icon: Icons.CreditCard, title: "QRIS & Kartu", sub: "Proses Otomatis" },
+      ];
+      return (
+        <div
+          className={`w-full h-full p-2.5 flex items-center justify-between gap-2 border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#10b981"),
+          }}
+        >
+          {badges.map((b, idx) => {
+            const Icon = b.icon;
+            return (
+              <div
+                key={idx}
+                className="flex-1 h-full px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-emerald-500/20 flex items-center gap-2"
+              >
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                  <Icon className="w-3.5 h-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-white truncate leading-tight">
+                    {b.title}
+                  </div>
+                  <div className="text-[9px] text-emerald-300/80 truncate leading-tight">
+                    {b.sub}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    case "feature-checklist": {
+      const heading = subTitle || "KENAPA MEMILIH KAMI";
+      const rawChecklist = (content || "Kecepatan rendering sub-milidetik | Ekspor multi-format tanpa watermark | Dukungan pelanggan prioritas 24/7")
+        .split(/[\n|]/)
+        .map(s => s.trim().replace(/^[•✓-]\s*/, ""))
+        .filter(Boolean);
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col justify-between border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#06b6d4"),
+          }}
+        >
+          <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-800">
+            <div className="p-1 rounded-md bg-cyan-500/15 text-cyan-400">
+              <Icons.CheckSquare className="w-3.5 h-3.5" />
+            </div>
+            <span className="text-xs font-bold text-white uppercase tracking-wider">{heading}</span>
+          </div>
+          <div className="space-y-2 flex-1 flex flex-col justify-center">
+            {rawChecklist.map((it, idx) => (
+              <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-200">
+                <div className="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <Icons.Check className="w-3 h-3 stroke-[2.5]" />
+                </div>
+                <span className="leading-snug">{it}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    case "crypto-card": {
+      const coinName = subTitle || "Bitcoin (BTC / IDR)";
+      const coinPrice = content || "Rp 1.482.500.000";
+      const changePct = value || "+8.42% (24j)";
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col justify-between border select-none relative overflow-hidden ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "linear-gradient(135deg, #171717 0%, #2e1065 100%)",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#8b5cf6"),
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold font-mono text-sm">
+                ₿
+              </div>
+              <div>
+                <div className="text-xs font-bold text-white">{coinName}</div>
+                <div className="text-[10px] text-slate-400">Dompet Terhubung</div>
+              </div>
+            </div>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+              <Icons.TrendingUp className="w-3 h-3" />
+              <span>{changePct}</span>
+            </span>
+          </div>
+          <div className="my-2">
+            <div className="text-[10px] text-purple-300/80 uppercase tracking-wider font-semibold">Estimasi Saldo</div>
+            <div className="text-xl font-black text-white font-mono tracking-tight">{coinPrice}</div>
+          </div>
+          <div className="flex items-center gap-2 pt-2 border-t border-purple-500/20">
+            <div className="flex-1 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] text-center shadow-sm">
+              Kirim
+            </div>
+            <div className="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-purple-200 font-bold text-[11px] text-center border border-purple-500/30">
+              Terima
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    case "kanban-card": {
+      const taskTitle = content || "Finalisasi Desain Wireframe & Navigasi Mobile";
+      const tag = subTitle || "FITUR UTAMA";
+      const progress = value || "3 / 4 Subtask";
+      return (
+        <div
+          className={`w-full h-full p-4 flex flex-col justify-between border select-none ${glassClass} ${shadowClass}`}
+          style={{
+            background: fill || "#0f172a",
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 14}px`,
+            ...getElementBorderStyle(stroke, strokeWidth, borderDashStyle, "#6366f1"),
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase tracking-wider">
+              {tag}
+            </span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30">
+              PRIORITAS TINGGI
+            </span>
+          </div>
+          <div className="text-xs font-semibold text-slate-100 my-1 line-clamp-2 leading-relaxed">
+            {taskTitle}
+          </div>
+          <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+            <span className="text-slate-400 flex items-center gap-1 font-mono text-[10px]">
+              <Icons.CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{progress}</span>
+            </span>
+            <div className="flex -space-x-1.5">
+              <div className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-slate-900">
+                RP
+              </div>
+              <div className="w-5 h-5 rounded-full bg-cyan-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-slate-900">
+                AI
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     default:
       return null;
   }

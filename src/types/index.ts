@@ -141,7 +141,14 @@ export type ElementType =
   | "stepper"
   | "code-tabs"
   | "radial-progress"
-  | "avatar-stack";
+  | "avatar-stack"
+  | "countdown-timer"
+  | "cart-preview"
+  | "newsletter-box"
+  | "trust-badges"
+  | "feature-checklist"
+  | "crypto-card"
+  | "kanban-card";
 
 export interface DesignElement {
   id: string;
