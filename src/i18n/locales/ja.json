@@ -443,7 +443,14 @@
     "colorYellow": "黄",
     "colorLabel": "色",
     "noNotesForSlide": "(このスライドの発表者ノートはありません)",
-    "printDoc": "印刷 (Ctrl+P)"
+    "printDoc": "印刷 (Ctrl+P)",
+    "connected": "接続完了",
+    "connecting": "接続中...",
+    "slide": "スライド",
+    "step": "ステップ",
+    "nextStep": "次のステップ",
+    "pocketSpeakerNotes": "ポケット原稿ノート",
+    "revealStepTooltip": "順次表示: 要素 {{current}} / {{total}}"
   },
   "versionHistory": {
     "title": "バージョン履歴＆チェックポイント",

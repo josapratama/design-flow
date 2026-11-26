@@ -46,24 +46,6 @@ export const PresenterRemoteModal: React.FC<PresenterRemoteModalProps> = ({
     } catch {}
   }, [isOpen, remoteUrl]);
 
-  // Broadcast Channel listener for incoming smartphone commands
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const channel = new BroadcastChannel('designflow_remote_channel');
-
-    channel.onmessage = (event) => {
-      if (event.data?.type === 'REMOTE_NEXT') {
-        onNextSlide();
-      } else if (event.data?.type === 'REMOTE_PREV') {
-        onPrevSlide();
-      }
-    };
-
-    return () => {
-      channel.close();
-    };
-  }, [onNextSlide, onPrevSlide]);
-
   if (!isOpen) return null;
 
   const handleCopyLink = () => {

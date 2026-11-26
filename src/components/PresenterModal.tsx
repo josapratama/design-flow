@@ -675,9 +675,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         e.preventDefault();
         const target = parseInt(jumpBuffer, 10);
         if (target >= 1 && target <= slides.length) {
-          clearPenCanvas();
-          setCurrentIndex(target - 1);
-          soundEffects.playSlideTransition();
+          const targetIdx = target - 1;
+          goToSlide(targetIdx, targetIdx > currentIndex ? 'forward' : 'backward');
         }
         setJumpBuffer('');
         clearTimeout(jumpTimerRef.current);
@@ -697,13 +696,13 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         goToPrev();
       } else if (e.key === 'Home') {
-        clearPenCanvas();
-        setCurrentIndex(0);
-        soundEffects.playSlideTransition();
+        if (currentIndex !== 0) {
+          goToSlide(0, 'backward');
+        }
       } else if (e.key === 'End') {
-        clearPenCanvas();
-        setCurrentIndex(slides.length - 1);
-        soundEffects.playSlideTransition();
+        if (currentIndex !== slides.length - 1) {
+          goToSlide(slides.length - 1, 'forward');
+        }
       } else if (e.key.toLowerCase() === 'b' || e.key === '.') {
         setBlankMode(prev => {
           const next = prev === 'black' ? 'none' : 'black';
@@ -889,6 +888,73 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       goToSlide(currentIndex - 1, 'backward');
     }
   };
+
+  // Persistent two-way BroadcastChannel for Smartphone Remote controller
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const remoteChannel = new BroadcastChannel('designflow_remote_channel');
+
+    const broadcastStateToRemote = () => {
+      const curSlide = slides[currentIndex] || slides[0];
+      const nonHidden = curSlide?.elements?.filter(e => !e.hidden) || [];
+      remoteChannel.postMessage({
+        type: 'REMOTE_SYNC_STATE',
+        currentIndex,
+        totalSlides: slides.length,
+        title: curSlide?.title || `Slide ${currentIndex + 1}`,
+        notes: curSlide?.notes || '',
+        blankMode,
+        revealStep,
+        totalSteps: nonHidden.length,
+        isClickToReveal,
+        secondsElapsed,
+      });
+    };
+
+    broadcastStateToRemote();
+
+    remoteChannel.onmessage = (event) => {
+      const d = event.data;
+      if (!d) return;
+
+      if (d.type === 'REMOTE_NEXT') {
+        goToNext();
+      } else if (d.type === 'REMOTE_PREV') {
+        goToPrev();
+      } else if (d.type === 'REMOTE_REQUEST_SYNC') {
+        broadcastStateToRemote();
+      } else if (d.type === 'REMOTE_CONFETTI') {
+        triggerCelebration();
+      } else if (d.type === 'REMOTE_BLANK_MODE') {
+        setBlankMode(prev => {
+          const next = prev === d.mode ? 'none' : d.mode;
+          channelRef.current?.postMessage({ type: 'BLANK_MODE', mode: next });
+          return next;
+        });
+      } else if (d.type === 'REMOTE_REACTION' && d.emoji) {
+        triggerFloatingReaction(d.emoji);
+        channelRef.current?.postMessage({ type: 'REACTION', emoji: d.emoji });
+        soundEffects.playPop();
+      } else if (d.type === 'REMOTE_GO_TO_SLIDE' && typeof d.index === 'number') {
+        goToSlide(d.index, d.index > currentIndex ? 'forward' : 'backward');
+      }
+    };
+
+    return () => {
+      remoteChannel.close();
+    };
+  }, [
+    currentIndex,
+    slides,
+    blankMode,
+    revealStep,
+    isClickToReveal,
+    secondsElapsed,
+    goToNext,
+    goToPrev,
+    goToSlide,
+    triggerCelebration,
+  ]);
 
   const formatTimer = (totalSeconds: number) => {
     const m = Math.floor(totalSeconds / 60);
@@ -1587,6 +1653,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               isAutoPlay={isAutoPlay}
               onToggleAutoPlay={() => setIsAutoPlay(!isAutoPlay)}
               autoPlayRemaining={autoPlayRemaining}
+              isClickToReveal={isClickToReveal}
+              revealStep={revealStep}
+              totalRevealSteps={currentSlide.elements?.filter(e => !e.hidden).length || 0}
             />
           </div>
 

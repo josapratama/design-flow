@@ -1,0 +1,360 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from '../../i18n/PolyglotContext';
+import {
+  Smartphone,
+  ChevronLeft,
+  ChevronRight,
+  Wifi,
+  PartyPopper,
+  Tv,
+  FileText,
+  Volume2,
+  Sparkles,
+  Maximize2,
+  Minimize2,
+  ChevronUp,
+  ChevronDown,
+} from 'lucide-react';
+
+export const PresenterMobileRemote: React.FC = () => {
+  const { t } = useTranslation();
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [totalSlides, setTotalSlides] = useState(1);
+  const [title, setTitle] = useState('');
+  const [notes, setNotes] = useState('');
+  const [blankMode, setBlankMode] = useState<'none' | 'black' | 'white'>('none');
+  const [revealStep, setRevealStep] = useState(1);
+  const [totalSteps, setTotalSteps] = useState(0);
+  const [isClickToReveal, setIsClickToReveal] = useState(false);
+  const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isNotesExpanded, setIsNotesExpanded] = useState(true);
+  const [notesFontSize, setNotesFontSize] = useState<'sm' | 'base' | 'lg'>('base');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+
+  const channelRef = useRef<BroadcastChannel | null>(null);
+
+  const triggerHaptic = (ms = 35) => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      try {
+        navigator.vibrate(ms);
+      } catch {}
+    }
+  };
+
+  const showToast = (msg: string) => {
+    setFeedbackToast(msg);
+    setTimeout(() => setFeedbackToast(null), 1500);
+  };
+
+  // Connect to persistent remote channel
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const channel = new BroadcastChannel('designflow_remote_channel');
+    channelRef.current = channel;
+
+    channel.onmessage = (event) => {
+      const d = event.data;
+      if (!d) return;
+
+      if (d.type === 'REMOTE_SYNC_STATE') {
+        setIsConnected(true);
+        if (typeof d.currentIndex === 'number') setCurrentIndex(d.currentIndex);
+        if (typeof d.totalSlides === 'number') setTotalSlides(d.totalSlides);
+        if (d.title !== undefined) setTitle(d.title);
+        if (d.notes !== undefined) setNotes(d.notes);
+        if (d.blankMode) setBlankMode(d.blankMode);
+        if (typeof d.revealStep === 'number') setRevealStep(d.revealStep);
+        if (typeof d.totalSteps === 'number') setTotalSteps(d.totalSteps);
+        if (typeof d.isClickToReveal === 'boolean') setIsClickToReveal(d.isClickToReveal);
+        if (typeof d.secondsElapsed === 'number') setSecondsElapsed(d.secondsElapsed);
+      }
+    };
+
+    // Request immediate sync from active slideshow
+    channel.postMessage({ type: 'REMOTE_REQUEST_SYNC' });
+
+    const pingInterval = setInterval(() => {
+      channel.postMessage({ type: 'REMOTE_REQUEST_SYNC' });
+    }, 3000);
+
+    return () => {
+      clearInterval(pingInterval);
+      channel.close();
+      channelRef.current = null;
+    };
+  }, []);
+
+  const handleNext = () => {
+    triggerHaptic(40);
+    channelRef.current?.postMessage({ type: 'REMOTE_NEXT' });
+  };
+
+  const handlePrev = () => {
+    triggerHaptic(30);
+    channelRef.current?.postMessage({ type: 'REMOTE_PREV' });
+  };
+
+  const handleConfetti = () => {
+    triggerHaptic(50);
+    showToast('🎉 Confetti!');
+    channelRef.current?.postMessage({ type: 'REMOTE_CONFETTI' });
+  };
+
+  const handleBlankMode = (mode: 'black' | 'white') => {
+    triggerHaptic(35);
+    const nextMode = blankMode === mode ? 'none' : mode;
+    setBlankMode(nextMode);
+    channelRef.current?.postMessage({ type: 'REMOTE_BLANK_MODE', mode });
+  };
+
+  const handleReaction = (emoji: string) => {
+    triggerHaptic(25);
+    showToast(`${emoji} Dikirim`);
+    channelRef.current?.postMessage({ type: 'REMOTE_REACTION', emoji });
+  };
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
+
+  const formatTimer = (totalSeconds: number) => {
+    const m = Math.floor(totalSeconds / 60);
+    const s = totalSeconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="fixed inset-0 bg-[#080c14] text-slate-100 flex flex-col justify-between p-4 sm:p-6 overflow-hidden select-none touch-manipulation font-sans">
+      {/* Top Header Bar */}
+      <header className="flex items-center justify-between pb-3 border-b border-slate-800/80 shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="p-2 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
+            <Smartphone className="w-4 h-4" />
+          </div>
+          <div>
+            <h1 className="text-xs font-bold text-slate-100 uppercase tracking-wider">
+              {t('presenter.smartphoneRemote')}
+            </h1>
+            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                }`}
+              />
+              <span>{isConnected ? t('presenter.connected') : t('presenter.connecting')}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Live Timer Pill */}
+          <div className="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono font-bold text-indigo-300">
+            {formatTimer(secondsElapsed)}
+          </div>
+
+          {/* Fullscreen Button */}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Slide Info Card */}
+      <div className="my-auto space-y-3 py-2">
+        <div className="p-4 rounded-3xl bg-slate-900/80 border border-slate-800/90 shadow-2xl space-y-2 backdrop-blur-md">
+          <div className="flex items-center justify-between">
+            {/* Slide Index Badge */}
+            <span className="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono font-extrabold tracking-wide">
+              {t('presenter.slide')} {currentIndex + 1} / {totalSlides}
+            </span>
+
+            {/* Sub-step indicator */}
+            {isClickToReveal && totalSteps > 1 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[11px] font-mono font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+                <span>{t('presenter.step')} {Math.min(revealStep, totalSteps)}/{totalSteps}</span>
+              </span>
+            )}
+          </div>
+
+          <h2 className="text-base sm:text-lg font-bold text-white line-clamp-2 leading-snug">
+            {title || `Slide ${currentIndex + 1}`}
+          </h2>
+        </div>
+
+        {/* Pocket Teleprompter Notes Accordion */}
+        <div className="rounded-3xl bg-slate-900/60 border border-slate-800/80 shadow-xl overflow-hidden transition-all">
+          <div
+            onClick={() => setIsNotesExpanded(prev => !prev)}
+            className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800/60 flex items-center justify-between cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <FileText className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-xs font-bold text-slate-200">
+                {t('presenter.pocketSpeakerNotes')}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {/* Font Sizer */}
+              {isNotesExpanded && (
+                <div
+                  onClick={e => e.stopPropagation()}
+                  className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg px-2 py-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (notesFontSize === 'lg') setNotesFontSize('base');
+                      else if (notesFontSize === 'base') setNotesFontSize('sm');
+                    }}
+                    className="text-[10px] text-slate-400 hover:text-white font-bold px-1"
+                  >
+                    A-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (notesFontSize === 'sm') setNotesFontSize('base');
+                      else if (notesFontSize === 'base') setNotesFontSize('lg');
+                    }}
+                    className="text-[10px] text-slate-400 hover:text-white font-bold px-1"
+                  >
+                    A+
+                  </button>
+                </div>
+              )}
+              {isNotesExpanded ? (
+                <ChevronUp className="w-4 h-4 text-slate-400" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              )}
+            </div>
+          </div>
+
+          {isNotesExpanded && (
+            <div
+              className={`p-4 max-h-40 overflow-y-auto leading-relaxed select-text text-slate-300 font-sans ${
+                notesFontSize === 'sm'
+                  ? 'text-xs'
+                  : notesFontSize === 'base'
+                  ? 'text-sm'
+                  : 'text-base font-medium'
+              }`}
+            >
+              {notes.trim() ? (
+                notes
+              ) : (
+                <span className="italic text-slate-500 text-xs">
+                  {t('presenter.noNotesForSlide')}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Quick Stage Tools Toolbar */}
+      <div className="flex items-center justify-between gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800/80 mb-3 shrink-0 shadow-lg">
+        {/* Black Screen */}
+        <button
+          type="button"
+          onClick={() => handleBlankMode('black')}
+          className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-colors ${
+            blankMode === 'black'
+              ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/30'
+              : 'bg-slate-950 text-slate-300 hover:text-white'
+          }`}
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-black border border-slate-700" />
+          <span>{t('presenter.blackScreenBtn')}</span>
+        </button>
+
+        {/* White Screen */}
+        <button
+          type="button"
+          onClick={() => handleBlankMode('white')}
+          className={`flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition-colors ${
+            blankMode === 'white'
+              ? 'bg-purple-600 text-white font-bold shadow-md shadow-purple-600/30'
+              : 'bg-slate-950 text-slate-300 hover:text-white'
+          }`}
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-300" />
+          <span>{t('presenter.whiteScreenBtn')}</span>
+        </button>
+
+        {/* Confetti */}
+        <button
+          type="button"
+          onClick={handleConfetti}
+          title={t('presenter.celebrationConfetti')}
+          className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 transition-colors"
+        >
+          <PartyPopper className="w-4 h-4" />
+        </button>
+
+        {/* Reactions */}
+        {['👏', '🔥', '💡'].map(emoji => (
+          <button
+            key={emoji}
+            type="button"
+            onClick={() => handleReaction(emoji)}
+            className="p-2 rounded-xl bg-slate-950 text-base hover:scale-110 active:scale-95 transition-transform"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+
+      {/* Massive Ergonomic Touch Buttons */}
+      <div className="flex items-center gap-3 h-24 sm:h-28 shrink-0">
+        {/* Previous Button */}
+        <button
+          type="button"
+          onClick={handlePrev}
+          disabled={currentIndex === 0}
+          className="w-1/3 h-full rounded-3xl bg-slate-800/90 hover:bg-slate-700/90 active:bg-slate-700 active:scale-95 disabled:opacity-30 border border-slate-700/80 text-white font-bold flex flex-col items-center justify-center gap-1 transition-all shadow-xl"
+        >
+          <ChevronLeft className="w-8 h-8 text-slate-300" />
+          <span className="text-xs uppercase tracking-wider text-slate-400">
+            {t('presenter.advanceBackward')}
+          </span>
+        </button>
+
+        {/* Next Button (Primary Action) */}
+        <button
+          type="button"
+          onClick={handleNext}
+          disabled={currentIndex === totalSlides - 1 && (!isClickToReveal || revealStep >= totalSteps)}
+          className="w-2/3 h-full rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:from-indigo-700 active:to-violet-700 active:scale-95 disabled:opacity-30 text-white font-extrabold flex flex-col items-center justify-center gap-1 transition-all shadow-2xl shadow-indigo-600/40 border border-indigo-400/40"
+        >
+          <ChevronRight className="w-9 h-9 text-white" />
+          <span className="text-xs uppercase tracking-widest text-indigo-100">
+            {isClickToReveal && totalSteps > 1 && revealStep < totalSteps
+              ? `${t('presenter.nextStep')} (${revealStep}/${totalSteps})`
+              : t('presenter.advanceForward')}
+          </span>
+        </button>
+      </div>
+
+      {/* Toast Overlay */}
+      {feedbackToast && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-slate-900 border border-indigo-500/80 text-white text-xs font-bold rounded-2xl shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+          {feedbackToast}
+        </div>
+      )}
+    </div>
+  );
+};

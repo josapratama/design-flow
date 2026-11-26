@@ -453,7 +453,14 @@
     "colorYellow": "Yellow",
     "colorLabel": "Color",
     "noNotesForSlide": "(No speaker notes for this slide)",
-    "printDoc": "Print Document (Ctrl+P)"
+    "printDoc": "Print Document (Ctrl+P)",
+    "connected": "Connected",
+    "connecting": "Connecting...",
+    "slide": "Slide",
+    "step": "Step",
+    "nextStep": "Next Step",
+    "pocketSpeakerNotes": "Pocket Speaker Notes",
+    "revealStepTooltip": "Click-to-reveal: Step {{current}} of {{total}} elements"
   },
   "versionHistory": {
     "title": "Version History & Checkpoints",

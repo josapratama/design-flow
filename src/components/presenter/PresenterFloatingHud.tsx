@@ -21,6 +21,9 @@ interface PresenterFloatingHudProps {
   isAutoPlay?: boolean;
   onToggleAutoPlay?: () => void;
   autoPlayRemaining?: number;
+  isClickToReveal?: boolean;
+  revealStep?: number;
+  totalRevealSteps?: number;
 }
 
 export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
@@ -42,6 +45,9 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
   isAutoPlay = false,
   onToggleAutoPlay,
   autoPlayRemaining = 5,
+  isClickToReveal = false,
+  revealStep = 1,
+  totalRevealSteps = 0,
 }) => {
   const { t } = useTranslation();
   return (
@@ -72,6 +78,17 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
           {currentIndex + 1} / {totalSlides}
         </span>
       </button>
+
+      {/* Sub-step Click-to-Reveal Status Indicator */}
+      {isClickToReveal && totalRevealSteps > 1 && (
+        <span
+          title={t('presenter.revealStepTooltip', { current: Math.min(revealStep, totalRevealSteps), total: totalRevealSteps })}
+          className="px-2 py-0.5 rounded-lg bg-purple-500/20 border border-purple-500/40 text-[10px] font-mono font-bold text-purple-300 flex items-center gap-1 shadow-xs"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+          <span>{Math.min(revealStep, totalRevealSteps)}/{totalRevealSteps}</span>
+        </span>
+      )}
       <button
         onClick={goToNext}
         disabled={currentIndex === totalSlides - 1}

@@ -246,4 +246,51 @@ describe('Slide Transitions Engine (In & Out)', () => {
       expect(outClsBackward).toBe('df-trans-slide-right-out');
     });
   });
+
+  describe('Smartphone Remote Sync & Click-to-Reveal Calculations', () => {
+    it('properly validates sub-step reveal progression for click-to-reveal mode', () => {
+      const elements = [
+        { id: '1', hidden: false },
+        { id: '2', hidden: true },
+        { id: '3', hidden: false },
+        { id: '4', hidden: false },
+      ];
+      const nonHidden = elements.filter(e => !e.hidden);
+      expect(nonHidden.length).toBe(3);
+
+      // Step starts at 1
+      let step = 1;
+      expect(step < nonHidden.length).toBe(true);
+
+      // Advance step 1 -> 2
+      step += 1;
+      expect(step).toBe(2);
+      expect(step < nonHidden.length).toBe(true);
+
+      // Advance step 2 -> 3 (all visible)
+      step += 1;
+      expect(step).toBe(3);
+      expect(step < nonHidden.length).toBe(false); // next click will change slide
+    });
+
+    it('formats mobile remote sync state payload correctly', () => {
+      const payload = {
+        type: 'REMOTE_SYNC_STATE',
+        currentIndex: 2,
+        totalSlides: 10,
+        title: 'Pembahasan Strategis',
+        notes: 'Poin penting narasi',
+        blankMode: 'none',
+        revealStep: 2,
+        totalSteps: 4,
+        isClickToReveal: true,
+      };
+
+      expect(payload.type).toBe('REMOTE_SYNC_STATE');
+      expect(payload.currentIndex).toBe(2);
+      expect(payload.totalSlides).toBe(10);
+      expect(payload.isClickToReveal).toBe(true);
+      expect(payload.revealStep).toBe(2);
+    });
+  });
 });

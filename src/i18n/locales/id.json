@@ -453,7 +453,14 @@
     "colorYellow": "Kuning",
     "colorLabel": "Warna",
     "noNotesForSlide": "(Tidak ada catatan untuk slide ini)",
-    "printDoc": "Cetak Dokumen (Ctrl+P)"
+    "printDoc": "Cetak Dokumen (Ctrl+P)",
+    "connected": "Terkoneksi",
+    "connecting": "Menghubungkan...",
+    "slide": "Slide",
+    "step": "Langkah",
+    "nextStep": "Langkah Lanjut",
+    "pocketSpeakerNotes": "Catatan Naskah Pembicara",
+    "revealStepTooltip": "Kemunculan bertahap: Langkah {{current}} dari {{total}} elemen"
   },
   "versionHistory": {
     "title": "Riwayat Versi & Checkpoint",

@@ -37,6 +37,7 @@ import { FindReplaceModal } from "./components/FindReplaceModal";
 import { DesignElement, Slide, DesignProject } from "./types";
 import { preloadCoreFonts } from "./utils/fontLoader";
 import { AudienceScreen } from "./components/AudienceScreen";
+import { PresenterMobileRemote } from "./components/presenter/PresenterMobileRemote";
 import { renderElementJSX } from "./engine/tailwind-exporter";
 import {
   copyElementStyle,
@@ -74,6 +75,14 @@ export default function App() {
     window.location.search.includes("mode=audience")
   ) {
     return <AudienceScreen />;
+  }
+
+  // If URL has ?remote=1, render dedicated mobile smartphone controller
+  if (
+    typeof window !== "undefined" &&
+    window.location.search.includes("remote=1")
+  ) {
+    return <PresenterMobileRemote />;
   }
 
   const {
