@@ -203,8 +203,10 @@ export const EXPLODABLE_TYPES = [
   "kanban-card",
 ] as const;
 
-export function isExplodable(type: string): boolean {
-  return (EXPLODABLE_TYPES as readonly string[]).includes(type);
+export function isExplodable(type: string, element?: DesignElement): boolean {
+  if ((EXPLODABLE_TYPES as readonly string[]).includes(type)) return true;
+  if (type === "card" && element?.content && (element.content.includes("\n") || element.content.includes("[ Tombol:"))) return true;
+  return false;
 }
 
 export function explodePricingCard(el: DesignElement): DesignElement[] {
@@ -1899,9 +1901,111 @@ export function explodeKanbanCard(el: DesignElement): DesignElement[] {
   ];
 }
 
+export function explodeStructuredCard(el: DesignElement): DesignElement[] {
+  const g = genGroupId();
+  const z = el.zIndex || 1;
+  const p = 16;
+  const w = Math.max(100, el.width - p * 2);
+  const out: DesignElement[] = [
+    make(
+      {
+        type: "rect",
+        name: el.name ? `${el.name} (Background)` : "Card Background",
+        x: el.x,
+        y: el.y,
+        width: el.width,
+        height: el.height,
+        fill: el.fill || "#0f172a",
+        stroke: el.stroke || "#334155",
+        strokeWidth: el.strokeWidth || 1.5,
+        borderRadius: el.borderRadius ?? 16,
+      },
+      g,
+      z,
+    ),
+  ];
+
+  const lines = (el.content || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  let curY = el.y + p;
+
+  lines.forEach((line, idx) => {
+    const btnMatch = line.match(/^\[\s*Tombol:\s*(.+?)\s*\]$/i);
+    if (btnMatch) {
+      out.push(
+        make(
+          {
+            type: "button",
+            name: "Tombol Aksi",
+            x: el.x + p,
+            y: curY + 4,
+            width: w,
+            height: 38,
+            content: btnMatch[1],
+            fill: "#4f46e5",
+            color: "#ffffff",
+            borderRadius: 12,
+            fontSize: 12,
+            fontWeight: "bold",
+          },
+          g,
+          z + 1 + idx,
+        ),
+      );
+      curY += 46;
+      return;
+    }
+
+    if (idx === 0) {
+      out.push(
+        make(
+          {
+            type: "heading",
+            name: "Judul Kartu",
+            x: el.x + p,
+            y: curY,
+            width: w,
+            height: 24,
+            content: line,
+            fontSize: 13,
+            fontWeight: "bold",
+            color: "#818cf8",
+          },
+          g,
+          z + 1 + idx,
+        ),
+      );
+      curY += 28;
+      return;
+    }
+
+    out.push(
+      make(
+        {
+          type: "text",
+          name: `Baris ${idx + 1}`,
+          x: el.x + p,
+          y: curY,
+          width: w,
+          height: 22,
+          content: line,
+          fontSize: 12,
+          color: "#cbd5e1",
+        },
+        g,
+        z + 1 + idx,
+      ),
+    );
+    curY += 24;
+  });
+
+  return out;
+}
+
 /** Dispatch to the right exploder for any supported compound component. */
 export function explodeCompound(el: DesignElement): DesignElement[] | null {
   switch (el.type) {
+    case "card":
+      return explodeStructuredCard(el);
     case "pricing-card":
       return explodePricingCard(el);
     case "testimonial-card":

@@ -53,6 +53,7 @@ interface PresenterFloatingHudProps {
   onToggleLaser?: () => void;
   isSpotlightActive?: boolean;
   onToggleSpotlight?: () => void;
+  secondsElapsed?: number;
 }
 
 export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
@@ -91,6 +92,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
   onToggleLaser,
   isSpotlightActive = false,
   onToggleSpotlight,
+  secondsElapsed,
 }) => {
   const { t } = useTranslation();
   const [showTransitionMenu, setShowTransitionMenu] = useState(false);
@@ -135,6 +137,21 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
           {currentIndex + 1} / {totalSlides}
         </span>
       </button>
+
+      {/* Realtime Elapsed Presenter Stopwatch */}
+      {typeof secondsElapsed === 'number' && (
+        <span
+          title="Waktu Berjalan Presentasi (Detik/Menit)"
+          className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-lg border flex items-center gap-1 select-none shadow-xs ${
+            isLight
+              ? 'bg-slate-100 border-slate-300 text-slate-800'
+              : 'bg-slate-850 border-slate-700/80 text-amber-400'
+          }`}
+        >
+          <span className="text-[10px]">⏱️</span>
+          <span>{`${Math.floor(secondsElapsed / 60)}:${(secondsElapsed % 60).toString().padStart(2, '0')}`}</span>
+        </span>
+      )}
 
       {/* Sub-step Click-to-Reveal Status Indicator */}
       {isClickToReveal && totalRevealSteps > 1 && (

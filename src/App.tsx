@@ -1237,6 +1237,20 @@ export default function App() {
             onCursorLeave={sendCursorLeave}
             onCommitHistory={commitHistory}
             onDuplicateSelected={duplicateSelectedElements}
+            onExplodeElement={(elementId, replacementElements) => {
+              commitHistory();
+              const idx = activeSlide.elements.findIndex((el) => el.id === elementId);
+              if (idx === -1) return;
+              const newElements = [...activeSlide.elements];
+              newElements.splice(idx, 1, ...replacementElements);
+              updateSlideSettings(activeSlide.id, { elements: newElements });
+              setProject((prev) => ({
+                ...prev,
+                selectedElementIds: replacementElements.map((r) => r.id),
+              }));
+              soundEffects.playClick();
+              setBridgeNotice("✓ Komponen berhasil dipecah ke elemen asli!");
+            }}
             slideNumberInfo={{
               current: Math.max(1, project.slides.findIndex((s) => s.id === project.activeSlideId) + 1),
               total: Math.max(1, project.slides.length),
@@ -1431,6 +1445,8 @@ export default function App() {
             onGroup={groupSelectedElements}
             onUngroup={ungroupSelectedElements}
             onTidyUp={tidyUpSelectedElements}
+            onAlign={alignSelectedElement}
+            onDistribute={distributeSelectedElements}
             onInvertSelection={invertSelection}
             onToggleLockSelected={toggleLockSelected}
             onToggleHideSelected={toggleHideSelected}

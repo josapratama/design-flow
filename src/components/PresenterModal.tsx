@@ -1859,6 +1859,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 }
                 setTimeout(() => setSoundToast(null), 1200);
               }}
+              secondsElapsed={secondsElapsed}
             />
           </div>
 

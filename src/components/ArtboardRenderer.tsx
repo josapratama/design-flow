@@ -38,6 +38,10 @@ interface ArtboardRendererProps {
     position?: "bottom-right" | "bottom-left" | "top-right" | "bottom-center";
     skipCover?: boolean;
   };
+  onExplodeElement?: (
+    elementId: string,
+    replacementElements: DesignElement[],
+  ) => void;
   allSlides?: Slide[];
   onNavigateSlide?: (slideId: string) => void;
 }
@@ -61,6 +65,7 @@ export const ArtboardRenderer = forwardRef<
       onMoveSelectedLive,
       onCommitHistory,
       onDuplicateSelected,
+      onExplodeElement,
       onContextMenuElement,
       slideNumberInfo,
       allSlides,
@@ -429,6 +434,7 @@ export const ArtboardRenderer = forwardRef<
                     onMoveSelectedLive={onMoveSelectedLive}
                     onCommitHistory={onCommitHistory}
                     onDuplicateSelected={onDuplicateSelected}
+                    onExplodeElement={onExplodeElement}
                     onGuideLinesChange={setGuideLines}
                   />
                 )}

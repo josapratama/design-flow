@@ -1105,5 +1105,67 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
           })
         ),
     },
+    {
+      id: "bento-feature-showcase",
+      cat: "ecommerce",
+      name: "Bento Fitur Unggulan (Glow)",
+      desc: "Kartu bento grid modern bergradasi dengan icon & tag",
+      icon: Sparkles,
+      color: "text-indigo-400",
+      action: () =>
+        add(
+          base("pricing-card", "Bento Fitur AI", 360, 240, {
+            subTitle: "GENERATIF & REALTIME",
+            content: "Model AI Multimodal",
+            value: "v2.4",
+            badgeText: "BARU",
+            fill: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #311042 100%)",
+            stroke: "#a855f7",
+            strokeWidth: 2,
+            borderRadius: 20,
+          })
+        ),
+    },
+    {
+      id: "speaker-keynote-badge",
+      cat: "social",
+      name: "Profil Pembicara Utama",
+      desc: "Bio speaker dengan avatar, gelar & kontak",
+      icon: Users,
+      color: "text-cyan-400",
+      action: () =>
+        add(
+          base("testimonial-card", "Profil Pembicara", 360, 190, {
+            name: "Dr. Tiwi Pratama, M.Cs.",
+            subTitle: "Dosen Pembimbing & Peneliti AI",
+            content: "Fokus riset: Optimasi model pembelajaran mesin terdistribusi untuk pengolahan citra medis dan multimodal.",
+            fill: "linear-gradient(145deg, #090d16 0%, #1e293b 100%)",
+            stroke: "#06b6d4",
+            strokeWidth: 2,
+            borderRadius: 18,
+          })
+        ),
+    },
+    {
+      id: "stat-metric-ring",
+      cat: "analytics",
+      name: "Capaian KPI & Skor Akurasi",
+      desc: "Kartu metrik performa tinggi dengan tren positif",
+      icon: TrendingUp,
+      color: "text-emerald-400",
+      action: () =>
+        add(
+          base("metric-card", "Capaian KPI", 320, 180, {
+            name: "Akurasi Model Final",
+            content: "98.8%",
+            subTitle: "Evaluasi pada 120.000 sampel data uji",
+            badgeText: "+14.2% YoY",
+            fill: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)",
+            stroke: "#10b981",
+            strokeWidth: 2,
+            borderRadius: 18,
+          })
+        ),
+    },
   ];
 }

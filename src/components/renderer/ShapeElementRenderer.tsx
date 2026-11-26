@@ -292,7 +292,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
                   return (
                     <div
                       key={idx}
-                      className="w-full mt-2 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs text-center shadow-md shadow-indigo-600/30 flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full mt-2.5 py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-bold text-xs text-center shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-1.5 cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
                     >
                       <span>{buttonMatch[1]}</span>
                       <Icons.ArrowRight className="w-3.5 h-3.5" />
@@ -351,11 +351,11 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
                 if (line.startsWith('•') || line.startsWith('✓') || line.startsWith('-')) {
                   const cleanText = line.replace(/^[•✓-]\s*/, '');
                   return (
-                    <div key={idx} className="flex items-start gap-2 text-xs text-slate-200">
-                      <div className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <div key={idx} className="flex items-center gap-2 text-[11px] text-slate-200 py-0.5">
+                      <div className="w-4 h-4 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
                         <Icons.Check className="w-2.5 h-2.5 stroke-[3]" />
                       </div>
-                      <span className="leading-snug">{cleanText}</span>
+                      <span className="leading-snug font-medium">{cleanText}</span>
                     </div>
                   );
                 }
@@ -364,9 +364,9 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
                 if (/^Rp\s*[\d.,]+/i.test(line)) {
                   const parts = line.split('/');
                   return (
-                    <div key={idx} className="flex items-baseline gap-1 my-1">
-                      <span className="text-xl font-black text-white font-mono tracking-tight">{parts[0]?.trim()}</span>
-                      {parts[1] && <span className="text-[11px] text-slate-400">/{parts[1].trim()}</span>}
+                    <div key={idx} className="flex items-baseline gap-1.5 my-1.5">
+                      <span className="text-2xl font-black text-white font-mono tracking-tight drop-shadow-sm">{parts[0]?.trim()}</span>
+                      {parts[1] && <span className="text-[10px] text-slate-400 font-medium">/{parts[1].trim()}</span>}
                     </div>
                   );
                 }
@@ -374,9 +374,12 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
                 // First line as prominent heading if idx === 0
                 if (idx === 0) {
                   return (
-                    <div key={idx} className="flex items-center justify-between pb-1 border-b border-slate-700/50">
-                      <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
+                    <div key={idx} className="flex items-center justify-between pb-1.5 mb-1 border-b border-indigo-500/20">
+                      <span className="text-xs font-black uppercase tracking-wider bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
                         {line}
+                      </span>
+                      <span className="text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                        PRO
                       </span>
                     </div>
                   );
@@ -398,11 +401,12 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
         <div
           className={`w-full h-full p-4 overflow-hidden select-none border transition-all ${glassClass} ${shadowClass}`}
           style={{
-            background: fill || '#1e293b',
-            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(255,255,255,0.06)',
-            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            background: fill || 'linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%)',
+            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(99, 102, 241, 0.25)',
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 18}px`,
             color: color || '#f8fafc',
             textAlign: textAlign || 'left',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
           }}
         >
           {renderCardBody()}
@@ -416,11 +420,12 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
         <div
           className={`w-full h-full p-4 overflow-hidden select-none border transition-all ${glassClass} ${shadowClass}`}
           style={{
-            background: fill || '#1e293b',
-            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(255,255,255,0.06)',
-            borderRadius: `${borderRadius !== undefined ? borderRadius : 16}px`,
+            background: fill || 'linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%)',
+            border: stroke ? `${strokeWidth || 1}px ${borderDashStyle} ${stroke}` : '1px solid rgba(99, 102, 241, 0.25)',
+            borderRadius: `${borderRadius !== undefined ? borderRadius : 18}px`,
             color: color || '#f8fafc',
             textAlign: textAlign || 'left',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
           }}
         >
           {content && (

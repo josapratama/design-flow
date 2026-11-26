@@ -20,6 +20,14 @@ import {
   EyeOff,
   Type,
   Sparkles,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignStartVertical,
+  AlignCenterVertical,
+  AlignEndVertical,
+  AlignHorizontalDistributeCenter,
+  AlignVerticalDistributeCenter,
 } from 'lucide-react';
 
 interface ToolbarProps {
@@ -56,6 +64,8 @@ interface ToolbarProps {
   onToggleLockSelected?: () => void;
   onToggleHideSelected?: () => void;
   onBeautifyTypography?: () => void;
+  onAlign?: (alignment: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
+  onDistribute?: (axis: "horizontal" | "vertical") => void;
   onDeleteSelected: () => void;
   onDuplicateSelected: () => void;
 }
@@ -90,6 +100,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onToggleLockSelected,
   onToggleHideSelected,
   onBeautifyTypography,
+  onAlign,
+  onDistribute,
   onDeleteSelected,
   onDuplicateSelected,
 }) => {
@@ -385,6 +397,82 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       {hasSelectedElements && (
         <>
           <div className="h-4 w-[1px] bg-slate-800 mx-1" />
+
+          {/* Multi-Element Alignment & Distribution Toolbar */}
+          {selectedCount > 1 && onAlign && (
+            <div className="flex items-center gap-0.5 px-1 py-0.5 rounded-xl bg-slate-900/90 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => onAlign("left")}
+                title="Rata Kiri"
+                className="p-1 hover:bg-slate-800 hover:text-white text-slate-400 rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onAlign("center")}
+                title="Rata Tengah Horizontal"
+                className="p-1 hover:bg-slate-800 hover:text-white text-slate-400 rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignCenter className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onAlign("right")}
+                title="Rata Kanan"
+                className="p-1 hover:bg-slate-800 hover:text-white text-slate-400 rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignRight className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-3.5 bg-slate-800 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => onAlign("top")}
+                title="Rata Atas"
+                className="p-1 hover:bg-slate-800 hover:text-white text-slate-400 rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignStartVertical className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onAlign("middle")}
+                title="Rata Tengah Vertikal"
+                className="p-1 hover:bg-slate-800 hover:text-white text-slate-400 rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignCenterVertical className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onAlign("bottom")}
+                title="Rata Bawah"
+                className="p-1 hover:bg-slate-800 hover:text-white text-slate-400 rounded-lg transition-colors cursor-pointer"
+              >
+                <AlignEndVertical className="w-3.5 h-3.5" />
+              </button>
+              {onDistribute && (
+                <>
+                  <div className="w-px h-3.5 bg-slate-800 mx-0.5" />
+                  <button
+                    type="button"
+                    onClick={() => onDistribute("horizontal")}
+                    title="Bagi Jarak Rata Horizontal"
+                    className="p-1 hover:bg-slate-800 text-cyan-400 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <AlignHorizontalDistributeCenter className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDistribute("vertical")}
+                    title="Bagi Jarak Rata Vertikal"
+                    className="p-1 hover:bg-slate-800 text-cyan-400 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <AlignVerticalDistributeCenter className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Group / Ungroup */}
           {selectedCount > 1 && onGroup && (

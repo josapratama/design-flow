@@ -46,6 +46,10 @@ interface CanvasViewportProps {
     skipCover?: boolean;
   };
   allSlides?: Slide[];
+  onExplodeElement?: (
+    elementId: string,
+    replacementElements: DesignElement[],
+  ) => void;
   onNavigateSlide?: (slideId: string) => void;
 }
 
@@ -77,6 +81,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onCursorLeave,
   slideNumberInfo,
   allSlides,
+  onExplodeElement,
   onNavigateSlide,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -571,6 +576,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           onMoveSelectedLive={onMoveSelectedLive}
           onCommitHistory={onCommitHistory}
           onDuplicateSelected={onDuplicateSelected}
+          onExplodeElement={onExplodeElement}
           onContextMenuElement={onContextMenuElement}
           slideNumberInfo={slideNumberInfo}
           allSlides={allSlides}

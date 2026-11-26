@@ -1,8 +1,9 @@
 import React, { useState, useRef } from "react";
-import { Copy, Lock, Unlock, Download } from "lucide-react";
+import { Copy, Lock, Unlock, Download, Sparkles } from "lucide-react";
 import { DesignElement } from "../types";
 import { soundEffects } from "../utils/audioEffects";
 import { useTranslation } from "../i18n/PolyglotContext";
+import { isExplodable, explodeCompound } from "../utils/componentExploder";
 
 interface TransformHandlesProps {
   element: DesignElement;
@@ -22,6 +23,10 @@ interface TransformHandlesProps {
   ) => void;
   onCommitHistory: () => void;
   onDuplicateSelected?: () => void;
+  onExplodeElement?: (
+    elementId: string,
+    replacementElements: DesignElement[],
+  ) => void;
   onGuideLinesChange?: (
     guides: {
       x?: number;
@@ -53,6 +58,7 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
   onMoveSelectedLive,
   onCommitHistory,
   onDuplicateSelected,
+  onExplodeElement,
   onGuideLinesChange,
 }) => {
   const { t } = useTranslation();
@@ -865,6 +871,24 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
         )}
         {!isDragging && !resizingDims && (
           <div className="flex items-center gap-1 pl-1 border-l border-slate-700">
+            {onExplodeElement && isExplodable(element.type, element) && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  soundEffects.playClick();
+                  const replacements = explodeCompound(element);
+                  if (replacements && replacements.length > 0) {
+                    onExplodeElement(element.id, replacements);
+                  }
+                }}
+                title="💥 Pisahkan Elemen (Ungroup / Explode ke elemen satuan yang bebas diedit)"
+                className="px-1.5 py-0.5 rounded bg-gradient-to-r from-indigo-500/25 to-purple-500/25 hover:from-indigo-500/40 hover:to-purple-500/40 text-indigo-300 hover:text-white border border-indigo-400/40 text-[9.5px] font-bold flex items-center gap-1 transition-all cursor-pointer shadow-xs mr-0.5"
+              >
+                <span>💥</span>
+                <span>Pisahkan</span>
+              </button>
+            )}
             {onDuplicateSelected && (
               <button
                 type="button"
