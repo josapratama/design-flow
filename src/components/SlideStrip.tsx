@@ -30,6 +30,7 @@ interface SlideStripProps {
   activeSlideId: string;
   onSelectSlide: (slideId: string) => void;
   onAddSlide: () => void;
+  onAddSlideAfter?: (slideId: string) => void;
   onDuplicateSlide: (slideId: string) => void;
   onDeleteSlide: (slideId: string) => void;
   onReorderSlide: (
@@ -55,6 +56,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   activeSlideId,
   onSelectSlide,
   onAddSlide,
+  onAddSlideAfter,
   onDuplicateSlide,
   onDeleteSlide,
   onReorderSlide,
@@ -578,6 +580,19 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
 
             {/* Contextual Action Overlay on Hover (4 Icon Actions in Light & Dark Mode) */}
             <div className="df-slide-action-pill absolute top-5 right-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 p-0.5 rounded-lg bg-white/95 dark:bg-slate-950/95 border border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md transition-all z-20">
+              {onAddSlideAfter && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAddSlideAfter(slide.id);
+                  }}
+                  title="Sisipkan slide baru tepat setelah slide ini"
+                  className="p-1 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 rounded transition-colors"
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              )}
               {index > 0 && (
                 <button
                   onClick={(e) => {

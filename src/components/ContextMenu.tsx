@@ -75,6 +75,8 @@ interface ContextMenuProps {
   hasCopiedStyle?: boolean;
   onCopyJSX?: () => void;
   onBeautifyTypographyElement?: (element: DesignElement) => void;
+  onAddSlideAfter?: () => void;
+  onReplaceImage?: (element: DesignElement) => void;
 }
 
 export const ContextMenu: React.FC<ContextMenuProps> = ({
@@ -112,6 +114,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   hasCopiedStyle,
   onCopyJSX,
   onBeautifyTypographyElement,
+  onAddSlideAfter,
+  onReplaceImage,
 }) => {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -189,6 +193,22 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                 <span>Rapikan Tipografi Elemen</span>
               </span>
               <kbd className="text-[10px] text-indigo-400 font-mono">Smart Quotes</kbd>
+            </button>
+          )}
+
+          {element.type === 'image' && onReplaceImage && (
+            <button
+              onClick={() => {
+                onReplaceImage(element);
+                onClose();
+              }}
+              className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
+                <span>Ganti Gambar...</span>
+              </span>
+              <kbd className="text-[10px] text-purple-400 font-mono">File Baru</kbd>
             </button>
           )}
 
@@ -612,6 +632,19 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             >
               <PlusCircle className="w-3.5 h-3.5 text-sky-400" />
               <span>{t("contextMenu.addSlide")}</span>
+            </button>
+          )}
+
+          {onAddSlideAfter && (
+            <button
+              onClick={() => {
+                onAddSlideAfter();
+                onClose();
+              }}
+              className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            >
+              <PlusCircle className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Sisipkan Slide Baru Setelah Ini</span>
             </button>
           )}
 

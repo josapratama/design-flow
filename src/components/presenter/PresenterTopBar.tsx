@@ -138,8 +138,13 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
   onOpenRehearsalReport,
 }) => {
   const { t } = useTranslation();
+  const [timerMode, setTimerMode] = React.useState<'countup' | 'countdown'>('countup');
   const isTimeOver = targetMinutes > 0 && secondsElapsed >= targetMinutes * 60;
   const isTimeWarning = targetMinutes > 0 && !isTimeOver && secondsElapsed >= targetMinutes * 60 * 0.8;
+  const remainingSeconds = targetMinutes > 0 ? Math.max(0, targetMinutes * 60 - secondsElapsed) : 0;
+  const displayedTime = timerMode === 'countdown' && targetMinutes > 0
+    ? formatTimer(remainingSeconds)
+    : formatTimer(secondsElapsed);
 
   return (
     <header
@@ -182,7 +187,21 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               <Play className="w-3.5 h-3.5 text-emerald-400" />
             )}
           </button>
-          <span className="font-semibold">{formatTimer(secondsElapsed)}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (targetMinutes > 0) {
+                setTimerMode((prev) => (prev === 'countup' ? 'countdown' : 'countup'));
+              }
+            }}
+            title={targetMinutes > 0 ? `Klik untuk ganti mode (${timerMode === 'countdown' ? 'Countdown Sisa Waktu' : 'Stopwatch Hitung Maju'})` : 'Stopwatch'}
+            className="font-semibold hover:text-indigo-300 transition-colors flex items-center gap-1"
+          >
+            {timerMode === 'countdown' && targetMinutes > 0 && (
+              <span className="text-[10px] text-amber-400 font-bold">⏳</span>
+            )}
+            <span>{displayedTime}</span>
+          </button>
           {targetMinutes > 0 && (
             <span
               className={`text-[10px] font-semibold px-1 py-0.2 rounded hidden sm:inline ${
@@ -195,9 +214,11 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             >
               {isTimeOver
                 ? "/ Habis"
-                : isTimeWarning
-                  ? `/ Sisa 20% (${targetMinutes}m)`
-                  : `/ ${targetMinutes}m`}
+                : timerMode === 'countdown'
+                  ? `(sisa ${Math.ceil(remainingSeconds / 60)}m)`
+                  : isTimeWarning
+                    ? `/ Sisa 20% (${targetMinutes}m)`
+                    : `/ ${targetMinutes}m`}
             </span>
           )}
           <button
@@ -427,8 +448,41 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                   <option value={10}>{t("presenter.target10m")}</option>
                   <option value={15}>{t("presenter.target15m")}</option>
                   <option value={20}>{t("presenter.target20m")}</option>
+                  <option value={30}>Target 30 Menit (Seminar/Webinar)</option>
+                  <option value={45}>Target 45 Menit (Kuliah/Presentasi Utama)</option>
+                  <option value={60}>Target 60 Menit (Workshop Penuh)</option>
                 </select>
               </div>
+
+              {targetMinutes > 0 && (
+                <div className="space-y-1 px-2 pt-1">
+                  <label className="text-[10px] text-slate-400 font-semibold block">Tampilan Waktu</label>
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setTimerMode('countup')}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-medium border transition-colors ${
+                        timerMode === 'countup'
+                          ? 'bg-indigo-600 text-white border-indigo-500'
+                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      Hitung Maju
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTimerMode('countdown')}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-medium border transition-colors ${
+                        timerMode === 'countdown'
+                          ? 'bg-indigo-600 text-white border-indigo-500'
+                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      Hitung Mundur
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-1 px-2">
                 <label className="text-[10px] text-slate-400 font-semibold block">Efek Transisi Slide</label>

@@ -1,5 +1,5 @@
-import React from 'react';
-import { HelpCircle, X, Keyboard } from 'lucide-react';
+import React, { useState } from 'react';
+import { HelpCircle, X, Keyboard, Search } from 'lucide-react';
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -17,6 +17,8 @@ interface ShortcutCategory {
 }
 
 export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose }) => {
+  const [searchQuery, setSearchQuery] = useState('');
+
   if (!isOpen) return null;
 
   const categories: ShortcutCategory[] = [
@@ -118,6 +120,26 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
     },
   ];
 
+  const query = searchQuery.trim().toLowerCase();
+  const filteredCategories = categories
+    .map((cat) => {
+      const matchingItems = cat.items.filter((item) => {
+        if (!query) return true;
+        return (
+          item.description.toLowerCase().includes(query) ||
+          item.keys.some((k) => k.toLowerCase().includes(query)) ||
+          cat.title.toLowerCase().includes(query)
+        );
+      });
+      return {
+        ...cat,
+        items: matchingItems,
+      };
+    })
+    .filter((cat) => cat.items.length > 0);
+
+  const totalMatching = filteredCategories.reduce((acc, cat) => acc + cat.items.length, 0);
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-8 select-none">
       <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto">
@@ -140,35 +162,79 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           </button>
         </div>
 
+        {/* Quick Search Bar */}
+        <div className="p-3 bg-slate-950/60 border-b border-slate-800/80 flex items-center gap-2 shrink-0">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari pintasan keyboard... (contoh: zoom, kunci, teks, presentasi)"
+              className="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500 transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <span className="text-[10px] font-mono px-2 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 shrink-0">
+            {totalMatching} hasil
+          </span>
+        </div>
+
         {/* Shortcuts Categories Grid */}
         <div className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto space-y-5 text-xs">
-          {categories.map((cat, idx) => (
-            <div key={idx} className="space-y-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 block border-b border-slate-800 pb-1">
-                {cat.title}
-              </span>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {cat.items.map((item, itemIdx) => (
-                  <div
-                    key={itemIdx}
-                    className="p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-2"
-                  >
-                    <span className="text-slate-300 text-[11px] truncate">{item.description}</span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {item.keys.map((k, kIdx) => (
-                        <kbd
-                          key={kIdx}
-                          className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono text-[10px] font-semibold shadow-sm"
-                        >
-                          {k}
-                        </kbd>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+          {totalMatching === 0 ? (
+            <div className="py-12 flex flex-col items-center justify-center text-center">
+              <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 mb-2">
+                <Search className="w-5 h-5" />
               </div>
+              <p className="text-sm font-semibold text-slate-300">Tidak ada pintasan yang cocok</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Tidak ditemukan pintasan keyboard dengan kata kunci &quot;{searchQuery}&quot;
+              </p>
+              <button
+                onClick={() => setSearchQuery('')}
+                className="mt-3 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-indigo-400 rounded-lg text-xs font-medium transition-colors"
+              >
+                Hapus Pencarian
+              </button>
             </div>
-          ))}
+          ) : (
+            filteredCategories.map((cat, idx) => (
+              <div key={idx} className="space-y-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 block border-b border-slate-800 pb-1">
+                  {cat.title} ({cat.items.length})
+                </span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {cat.items.map((item, itemIdx) => (
+                    <div
+                      key={itemIdx}
+                      className="p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-2"
+                    >
+                      <span className="text-slate-300 text-[11px] truncate">{item.description}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {item.keys.map((k, kIdx) => (
+                          <kbd
+                            key={kIdx}
+                            className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono text-[10px] font-semibold shadow-sm"
+                          >
+                            {k}
+                          </kbd>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Footer */}

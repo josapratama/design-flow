@@ -324,6 +324,92 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     confetti({ particleCount: 40, spread: 45, origin: { y: 0.6 } });
   };
 
+  const printSpeakerHandout = () => {
+    const title = projectTitle || project?.title || 'Presentasi';
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const escapeLocalHtml = (str: string) => {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    };
+
+    const slidesHtml = slides
+      .map((s, idx) => {
+        const noteHtml =
+          s.notes && s.notes.trim()
+            ? escapeLocalHtml(s.notes).replace(/\n/g, '<br/>')
+            : '<em style="color: #94a3b8;">(Tidak ada catatan untuk slide ini)</em>';
+        return `
+        <div class="slide-handout-row">
+          <div class="slide-meta">
+            <span class="slide-badge">Slide ${idx + 1}</span>
+            <h3 class="slide-title">${escapeLocalHtml(s.title || `Slide ${idx + 1}`)}</h3>
+            <div class="slide-stats">${s.elements.length} elemen | Preset: ${escapeLocalHtml(s.presetName || '16:9')}</div>
+          </div>
+          <div class="slide-notes-box">
+            <div class="notes-header">Catatan Pembicara:</div>
+            <div class="notes-body">${noteHtml}</div>
+          </div>
+        </div>
+      `;
+      })
+      .join('');
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html lang="id">
+      <head>
+        <meta charset="UTF-8">
+        <title>Handout Pembicara - ${escapeLocalHtml(title)}</title>
+        <style>
+          * { box-sizing: border-box; margin: 0; padding: 0; }
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 32px; color: #1e293b; background: #ffffff; }
+          .handout-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-end; }
+          .handout-header h1 { font-size: 22px; font-weight: 800; color: #0f172a; }
+          .handout-header p { font-size: 12px; color: #64748b; margin-top: 4px; }
+          .btn-print { background: #6366f1; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; }
+          .slide-handout-row { display: grid; grid-template-columns: 240px 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid #e2e8f0; page-break-inside: avoid; }
+          .slide-badge { display: inline-block; font-size: 11px; font-weight: 700; background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
+          .slide-title { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+          .slide-stats { font-size: 11px; color: #94a3b8; font-family: monospace; }
+          .slide-notes-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; }
+          .notes-header { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6366f1; margin-bottom: 8px; }
+          .notes-body { font-size: 13px; line-height: 1.6; color: #334155; }
+          @media print {
+            .btn-print { display: none; }
+            body { padding: 12mm 15mm; }
+            .slide-handout-row { page-break-inside: avoid; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="handout-header">
+          <div>
+            <h1>${escapeLocalHtml(title)}</h1>
+            <p>Handout Naskah Pembicara (${slides.length} Slide) | DesignFlow Studio</p>
+          </div>
+          <button class="btn-print" onclick="window.print()">Cetak Dokumen (Ctrl+P)</button>
+        </div>
+        <div class="handout-content">
+          ${slidesHtml}
+        </div>
+        <script>
+          window.onload = function() {
+            setTimeout(function() { window.print(); }, 250);
+          };
+        </script>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
   const redrawCanvasStrokes = () => {
     const canvas = penCanvasRef.current;
     if (!canvas) return;
@@ -1464,6 +1550,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             speechEstimateBadge={speechEstimateBadge}
             setIsPodiumMode={setIsPodiumMode}
             downloadSpeakerNotes={downloadSpeakerNotes}
+            onPrintHandout={printSpeakerHandout}
             isTeleprompterRunning={isTeleprompterRunning}
             setIsTeleprompterRunning={setIsTeleprompterRunning}
             teleprompterSpeed={teleprompterSpeed}

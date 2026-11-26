@@ -946,6 +946,40 @@ export function useDesignStore() {
     [project.mode, project.slides.length, pushHistory],
   );
 
+  const addSlideAfter = useCallback(
+    (targetSlideId: string, presetName?: string) => {
+      const targetIndex = project.slides.findIndex((s) => s.id === targetSlideId);
+      const referenceSlide = targetIndex !== -1 ? project.slides[targetIndex] : null;
+      const preset =
+        PRESET_SIZES.find((p) => p.name === presetName) ||
+        (referenceSlide?.presetName ? PRESET_SIZES.find((p) => p.name === referenceSlide.presetName) : null) ||
+        PRESET_SIZES[0];
+      const newSlide: Slide = {
+        id: genSlideId(),
+        title: `Slide ${project.slides.length + 1}`,
+        background: referenceSlide?.background || (project.mode === "slide" ? "#0f172a" : "#ffffff"),
+        elements: [],
+        width: referenceSlide?.width || preset.width,
+        height: referenceSlide?.height || preset.height,
+        presetName: referenceSlide?.presetName || preset.name,
+      };
+
+      setProject((prev) => {
+        pushHistory(prev.slides);
+        const newSlides = [...prev.slides];
+        const insertIdx = targetIndex !== -1 ? targetIndex + 1 : newSlides.length;
+        newSlides.splice(insertIdx, 0, newSlide);
+        return {
+          ...prev,
+          slides: newSlides,
+          activeSlideId: newSlide.id,
+          selectedElementIds: [],
+        };
+      });
+    },
+    [project.mode, project.slides, pushHistory],
+  );
+
   const duplicateSlide = useCallback(
     (slideId: string) => {
       const target = project.slides.find((s) => s.id === slideId);
@@ -1952,6 +1986,7 @@ export function useDesignStore() {
     deselectAllElements,
     reorderSelectedElement,
     addSlide,
+    addSlideAfter,
     duplicateSlide,
     deleteSlide,
     deleteSlides,

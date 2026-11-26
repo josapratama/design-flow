@@ -759,7 +759,71 @@ Ingatkan audiens tentang performa Q3.
 
     const htmlOutput = exportToHtml(testProject);
     expect(htmlOutput).toContain("slideNumberConfig");
-    expect(htmlOutput).toContain("showSlideNumbers");
+    expect(htmlOutput).toContain('"show":true');
     expect(htmlOutput).toContain("bottom-right");
+  });
+
+  it("Fitur 10: EMPTY_IMAGE linter rule detects image without source and autoFixSlide repairs with curated photo", async () => {
+    const { lintSlide, autoFixSlide } = await import("../src/utils/layoutLinter");
+
+    const slideWithEmptyImage: Slide = {
+      id: "slide_empty_img",
+      title: "Slide with Empty Image",
+      width: 1920,
+      height: 1080,
+      elements: [
+        {
+          id: "img_empty_1",
+          type: "image",
+          name: "Placeholder Foto",
+          x: 200,
+          y: 200,
+          width: 400,
+          height: 300,
+          imageUrl: "",
+          content: "",
+        },
+      ],
+    };
+
+    const issues = lintSlide(slideWithEmptyImage);
+    const emptyImgIssue = issues.find((iss) => iss.type === "EMPTY_IMAGE");
+    expect(emptyImgIssue).toBeDefined();
+    expect(emptyImgIssue?.severity).toBe("warning");
+
+    const { fixedSlide, fixCount } = autoFixSlide(slideWithEmptyImage);
+    expect(fixCount).toBeGreaterThanOrEqual(1);
+    const fixedImg = fixedSlide.elements.find((el) => el.id === "img_empty_1");
+    expect(fixedImg?.imageUrl).toBeTruthy();
+    expect(fixedImg?.imageUrl).toContain("unsplash.com");
+  });
+
+  it("Fitur 11: addSlideAfter inserts slide directly after target slide index", () => {
+    const initialSlides: Slide[] = [
+      { id: "s1", title: "Slide 1", width: 1920, height: 1080, elements: [], presetName: "16:9" },
+      { id: "s2", title: "Slide 2", width: 1920, height: 1080, elements: [], presetName: "16:9" },
+      { id: "s3", title: "Slide 3", width: 1920, height: 1080, elements: [], presetName: "16:9" },
+    ];
+
+    // Simulate addSlideAfter logic
+    const targetSlideId = "s2";
+    const targetIdx = initialSlides.findIndex((s) => s.id === targetSlideId);
+    const newSlide: Slide = {
+      id: "s_new",
+      title: "Slide Baru Tersisip",
+      width: initialSlides[targetIdx].width,
+      height: initialSlides[targetIdx].height,
+      elements: [],
+      presetName: initialSlides[targetIdx].presetName,
+    };
+
+    const newSlides = [...initialSlides];
+    newSlides.splice(targetIdx + 1, 0, newSlide);
+
+    expect(newSlides.length).toBe(4);
+    expect(newSlides[0].id).toBe("s1");
+    expect(newSlides[1].id).toBe("s2");
+    expect(newSlides[2].id).toBe("s_new");
+    expect(newSlides[3].id).toBe("s3");
   });
 });

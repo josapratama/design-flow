@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Eye,
   FileEdit,
+  Printer,
 } from 'lucide-react';
 import { ElementRenderer } from '../ElementRenderer';
 import { getSlideBackground } from '../../utils/slideStyle';
@@ -23,6 +24,7 @@ interface PresenterNotesDrawerProps {
   speechEstimateBadge: string | null;
   setIsPodiumMode: (mode: boolean) => void;
   downloadSpeakerNotes: () => void;
+  onPrintHandout?: () => void;
   isTeleprompterRunning: boolean;
   setIsTeleprompterRunning: (running: boolean) => void;
   teleprompterSpeed: number;
@@ -45,6 +47,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
   speechEstimateBadge,
   setIsPodiumMode,
   downloadSpeakerNotes,
+  onPrintHandout,
   isTeleprompterRunning,
   setIsTeleprompterRunning,
   teleprompterSpeed,
@@ -104,6 +107,17 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 <FileDown className="w-3.5 h-3.5 text-indigo-400" />
                 <span className="text-[10px] font-mono">{t("presenter.downloadMd")}</span>
               </button>
+              {onPrintHandout && (
+                <button
+                  type="button"
+                  onClick={onPrintHandout}
+                  title="Cetak lembar catatan materi pembicara (Handout PDF / Cetak)"
+                  className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-300 rounded-lg text-xs flex items-center gap-1 border border-slate-800 hover:border-indigo-500/40 transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5 text-indigo-400" />
+                  <span className="text-[10px] font-mono">Cetak</span>
+                </button>
+              )}
               <button
                 onClick={() => setShowNotes(false)}
                 title={t("presenter.closeNotes")}

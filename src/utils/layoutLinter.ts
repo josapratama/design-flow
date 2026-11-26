@@ -15,7 +15,8 @@ export interface LayoutIssue {
     | 'DUPLICATE_STACK'
     | 'ACCESSIBILITY_DEFICIT'
     | 'DUPLICATE_SLIDE_TITLE'
-    | 'IMAGE_TEXT_CONTRAST';
+    | 'IMAGE_TEXT_CONTRAST'
+    | 'EMPTY_IMAGE';
   severity: 'warning' | 'error' | 'info';
   message: string;
   suggestion: string;
@@ -248,6 +249,19 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
         severity: 'info',
         message: `Gambar tidak memiliki nama deskriptif atau teks alternatif (alt).`,
         suggestion: 'Beri nama deskriptif pada gambar untuk mempermudah aksesibilitas dan navigasi layer.',
+      });
+    }
+
+    if (el.type === 'image' && (!el.imageUrl || !el.imageUrl.trim()) && (!el.content || !el.content.trim())) {
+      issues.push({
+        id: `empty_img_${el.id}`,
+        slideId: slide.id,
+        elementId: el.id,
+        elementName: el.name || 'Kotak Gambar',
+        type: 'EMPTY_IMAGE',
+        severity: 'warning',
+        message: `Elemen gambar "${el.name || 'Kotak Gambar'}" tidak memiliki sumber file foto (kosong).`,
+        suggestion: 'Pasang URL gambar atau unggah foto agar elemen tidak tampil kosong saat dipresentasikan.',
       });
     }
   });
@@ -545,6 +559,13 @@ export function autoFixSlide(slide: Slide, validSlideIds?: Set<string>): { fixed
         el.shadow = 'lg';
         fixCount++;
       }
+    }
+
+    // 8. Empty Image Fix: populate default curated stock photo
+    if (el.type === 'image' && (!el.imageUrl || !el.imageUrl.trim()) && (!el.content || !el.content.trim())) {
+      el.imageUrl = 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=800&auto=format&fit=crop';
+      if (!el.name || el.name === 'image') el.name = 'Foto Latar Abstrak';
+      fixCount++;
     }
   });
 

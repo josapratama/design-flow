@@ -110,6 +110,7 @@ export default function App() {
     propagateSymbolUpdate,
     reorderSelectedElement,
     addSlide,
+    addSlideAfter,
     duplicateSlide,
     deleteSlide,
     deleteSlides,
@@ -183,6 +184,35 @@ export default function App() {
     y: number;
     element: DesignElement | null;
   } | null>(null);
+
+  // Hidden file input for Replace Image action from Context Menu
+  const replaceImageTargetIdRef = useRef<string | null>(null);
+  const replaceImageFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleTriggerReplaceImage = (element: DesignElement) => {
+    replaceImageTargetIdRef.current = element.id;
+    if (replaceImageFileInputRef.current) {
+      replaceImageFileInputRef.current.value = "";
+      replaceImageFileInputRef.current.click();
+    }
+  };
+
+  const handleReplaceImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = replaceImageTargetIdRef.current;
+    if (!file || !targetId) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string;
+      if (dataUrl) {
+        updateElement(targetId, { imageUrl: dataUrl });
+        setBridgeNotice("🖼️ Gambar berhasil diperbarui!");
+        confetti({ particleCount: 25, spread: 45, origin: { y: 0.7 } });
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
 
   const artboardRef = useRef<HTMLDivElement>(null);
 
@@ -1465,6 +1495,7 @@ export default function App() {
             }))
           }
           onAddSlide={addSlide}
+          onAddSlideAfter={addSlideAfter}
           onDuplicateSlide={duplicateSlide}
           onDeleteSlide={deleteSlide}
           onDeleteMultipleSlides={deleteSlides}
@@ -1545,6 +1576,7 @@ export default function App() {
           onSelectAll={selectAllElements}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onAddSlide={addSlide}
+          onAddSlideAfter={() => addSlideAfter(project.activeSlideId)}
           onDuplicateSlide={() => duplicateSlide(project.activeSlideId)}
           onToggleSafeMargin={() => setShowSafeMargin((prev) => !prev)}
           onAlign={alignSelectedElement}
@@ -1587,6 +1619,7 @@ export default function App() {
               setBridgeNotice("✨ Tipografi elemen berhasil dirapikan!");
             }
           }}
+          onReplaceImage={handleTriggerReplaceImage}
           onCopyJSX={() => {
             if (contextMenu.element) {
               const jsx = renderElementJSX(contextMenu.element);
@@ -1757,6 +1790,14 @@ export default function App() {
           />
         </Suspense>
       )}
+      {/* Hidden file input for Replace Image from Context Menu */}
+      <input
+        type="file"
+        ref={replaceImageFileInputRef}
+        onChange={handleReplaceImageFileChange}
+        accept="image/*"
+        className="hidden"
+      />
     </div>
   );
 }

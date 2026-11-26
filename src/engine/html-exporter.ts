@@ -21,17 +21,17 @@ export function generateStandaloneHtmlPresentation(
       const base =
         el.type === "qr-code"
           ? {
-              ...el,
-              meta: {
-                ...(el.meta || {}),
-                qrDataUri: getQrCodeUrl(
-                  el.content || "https://designflow.app",
-                  300,
-                  el.color || "#000000",
-                  el.fill || "#ffffff",
-                ),
-              },
-            }
+            ...el,
+            meta: {
+              ...(el.meta || {}),
+              qrDataUri: getQrCodeUrl(
+                el.content || "https://designflow.app",
+                300,
+                el.color || "#000000",
+                el.fill || "#ffffff",
+              ),
+            },
+          }
           : el;
       // Pre-resolve the CSS font-family stack at build time so the exported
       // slideshow renders the exact same fonts as the canvas. The exported HTML
@@ -79,8 +79,8 @@ export function generateStandaloneHtmlPresentation(
   const fontLink =
     allGoogleFonts.length > 0
       ? `  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${allGoogleFonts
-          .map((spec) => `family=${encodeURIComponent(spec)}`)
-          .join("&")}&display=swap">\n`
+        .map((spec) => `family=${encodeURIComponent(spec)}`)
+        .join("&")}&display=swap">\n`
       : "";
 
   return `<!DOCTYPE html>
@@ -728,3 +728,5 @@ function escapeHtml(str: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
+
+export const exportToHtml = generateStandaloneHtmlPresentation;
