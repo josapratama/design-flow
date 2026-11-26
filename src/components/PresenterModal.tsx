@@ -26,6 +26,8 @@ import {
   DEFAULT_POLL_STATE,
 } from './presenter/PresenterLivePollModal';
 import { PresenterRehearsalModal } from './presenter/PresenterRehearsalModal';
+import { PresenterWebcamOverlay } from './presenter/PresenterWebcamOverlay';
+import { PresenterRemoteModal } from './presenter/PresenterRemoteModal';
 
 interface PresenterModalProps {
   project?: DesignProject;
@@ -73,10 +75,23 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       return next;
     });
   }, []);
+  // Lock body overflow while presenter modal is mounted to prevent horizontal/vertical browser scrollbars
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
   const [currentIndex, setCurrentIndex] = useState(initialSlideIndex);
   const [isNavigating, setIsNavigating] = useState(false);
   const [activeExitClass, setActiveExitClass] = useState('');
   const [navDirection, setNavDirection] = useState<'forward' | 'backward'>('forward');
+  const [isWebcamActive, setIsWebcamActive] = useState(false);
+  const [isRemoteModalOpen, setIsRemoteModalOpen] = useState(false);
+  const [isClickToReveal, setIsClickToReveal] = useState(false);
+  const [revealStep, setRevealStep] = useState(1);
   // Prototype navigation history: slides visited through linkToSlideId hotspots,
   // so Backspace / Alt+← can return to where the user came from.
   const protoHistoryRef = useRef<number[]>([]);
@@ -345,7 +360,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         const noteHtml =
           s.notes && s.notes.trim()
             ? escapeLocalHtml(s.notes).replace(/\n/g, '<br/>')
-            : '<em style="color: #94a3b8;">(Tidak ada catatan untuk slide ini)</em>';
+            : `<em style="color: #94a3b8;">${escapeLocalHtml(t('presenter.noNotesForSlide'))}</em>`;
         return `
         <div class="slide-handout-row">
           <div class="slide-meta">
@@ -354,7 +369,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             <div class="slide-stats">${s.elements.length} elemen | Preset: ${escapeLocalHtml(s.presetName || '16:9')}</div>
           </div>
           <div class="slide-notes-box">
-            <div class="notes-header">Catatan Pembicara:</div>
+            <div class="notes-header">${escapeLocalHtml(t('presenter.speakerNotes'))}:</div>
             <div class="notes-body">${noteHtml}</div>
           </div>
         </div>
@@ -395,7 +410,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             <h1>${escapeLocalHtml(title)}</h1>
             <p>Handout Naskah Pembicara (${slides.length} Slide) | DesignFlow Studio</p>
           </div>
-          <button class="btn-print" onclick="window.print()">Cetak Dokumen (Ctrl+P)</button>
+          <button class="btn-print" onclick="window.print()">${escapeLocalHtml(t('presenter.printDoc'))}</button>
         </div>
         <div class="handout-content">
           ${slidesHtml}
@@ -823,6 +838,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setTimeout(() => {
           clearPenCanvas();
           setCurrentIndex(index);
+          setRevealStep(1);
           setActiveExitClass('');
           setIsNavigating(false);
           soundEffects.playSlideTransition();
@@ -835,6 +851,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       } else {
         clearPenCanvas();
         setCurrentIndex(index);
+        setRevealStep(1);
         setActiveExitClass('');
         soundEffects.playSlideTransition();
         channelRef.current?.postMessage({ type: 'SLIDE_CHANGE', index });
@@ -847,13 +864,28 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   };
 
   const goToNext = () => {
+    if (isClickToReveal) {
+      const nonHiddenElements = currentSlide.elements?.filter(e => !e.hidden) || [];
+      if (revealStep < nonHiddenElements.length) {
+        setRevealStep(prev => prev + 1);
+        soundEffects.playClick();
+        return;
+      }
+    }
     if (currentIndex < slides.length - 1 && !isNavigating) {
+      setRevealStep(1);
       goToSlide(currentIndex + 1, 'forward');
     }
   };
 
   const goToPrev = () => {
+    if (isClickToReveal && revealStep > 1) {
+      setRevealStep(prev => prev - 1);
+      soundEffects.playClick();
+      return;
+    }
     if (currentIndex > 0 && !isNavigating) {
+      setRevealStep(1);
       goToSlide(currentIndex - 1, 'backward');
     }
   };
@@ -1104,6 +1136,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         stageColor={stageColor}
         setStageColor={setStageColor}
         onOpenRehearsalReport={() => setShowRehearsalModal(true)}
+        isWebcamActive={isWebcamActive}
+        setIsWebcamActive={setIsWebcamActive}
+        onOpenRemoteModal={() => setIsRemoteModalOpen(true)}
+        isClickToReveal={isClickToReveal}
+        setIsClickToReveal={setIsClickToReveal}
       />
 
       {/* Floating Audio Narration Recorder */}
@@ -1259,8 +1296,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                     .slice()
                     .filter(el => !el.hidden)
                     .sort((a, b) => a.zIndex - b.zIndex)
-                    .map(el => {
+                    .map((el, elIdx) => {
                       const effectiveEl = { ...el, ...(liveInteractiveOverrides[el.id] || {}) };
+                      const isRevealed = !isClickToReveal || elIdx < revealStep;
                       const isInteractiveLive = [
                         'toggle',
                         'segmented-control',
@@ -1389,15 +1427,24 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                             width: `${effectiveEl.width}px`,
                             height: `${effectiveEl.height}px`,
                             zIndex: effectiveEl.zIndex,
-                            transform:
-                              [
-                                effectiveEl.rotation ? `rotate(${effectiveEl.rotation}deg)` : '',
-                                effectiveEl.flipX ? 'scaleX(-1)' : '',
-                                effectiveEl.flipY ? 'scaleY(-1)' : '',
-                              ]
-                                .filter(Boolean)
-                                .join(' ') || undefined,
-                            opacity: effectiveEl.opacity !== undefined ? effectiveEl.opacity : 1,
+                            transform: !isRevealed
+                              ? 'translateY(16px) scale(0.96)'
+                              : [
+                                  effectiveEl.rotation ? `rotate(${effectiveEl.rotation}deg)` : '',
+                                  effectiveEl.flipX ? 'scaleX(-1)' : '',
+                                  effectiveEl.flipY ? 'scaleY(-1)' : '',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ') || undefined,
+                            opacity: !isRevealed
+                              ? 0
+                              : effectiveEl.opacity !== undefined
+                              ? effectiveEl.opacity
+                              : 1,
+                            pointerEvents: !isRevealed ? 'none' : undefined,
+                            transition: isClickToReveal
+                              ? 'opacity 0.35s ease-out, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)'
+                              : undefined,
                           }}
                         >
                           <ElementRenderer element={effectiveEl} isSelected={false} />
@@ -1497,11 +1544,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             {/* Quick Slide Number Jump HUD Overlay */}
             {jumpBuffer && (
               <div className="absolute top-8 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 bg-slate-900/95 border-2 border-indigo-500 text-white rounded-2xl shadow-2xl backdrop-blur-md flex items-center gap-3 animate-in zoom-in-95 duration-100">
-                <span className="text-xs text-indigo-300 font-medium">Lompat ke Slide:</span>
+                <span className="text-xs text-indigo-300 font-medium">{t('presenter.jumpToSlide')}</span>
                 <span className="font-mono font-extrabold text-xl tracking-wider text-white bg-indigo-600/40 px-3 py-0.5 rounded-lg border border-indigo-500/50">
                   {jumpBuffer}
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono">(Tekan Enter)</span>
+                <span className="text-[10px] text-slate-400 font-mono">{t('presenter.pressEnter')}</span>
               </div>
             )}
 
@@ -1603,6 +1650,22 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         slideDurations={slideDurations}
         totalSeconds={secondsElapsed}
         projectTitle={projectTitle || project?.title || 'Presentasi'}
+      />
+
+      {/* Presenter Webcam Picture-in-Picture Floating Head */}
+      <PresenterWebcamOverlay
+        isActive={isWebcamActive}
+        onClose={() => setIsWebcamActive(false)}
+      />
+
+      {/* Offline Smartphone Remote Navigation Modal */}
+      <PresenterRemoteModal
+        isOpen={isRemoteModalOpen}
+        onClose={() => setIsRemoteModalOpen(false)}
+        currentIndex={currentIndex}
+        totalSlides={slides.length}
+        onPrevSlide={goToPrev}
+        onNextSlide={goToNext}
       />
 
       <style>{`

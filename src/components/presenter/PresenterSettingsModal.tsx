@@ -17,6 +17,9 @@ import {
   Play,
   Layers,
   Check,
+  Camera,
+  Smartphone,
+  ListOrdered,
 } from 'lucide-react';
 
 export interface PresenterSettingsModalProps {
@@ -51,6 +54,11 @@ export interface PresenterSettingsModalProps {
   onTogglePoll: () => void;
   onOpenRehearsalReport?: () => void;
   setShowHelpOverlay: (show: boolean) => void;
+  isWebcamActive: boolean;
+  setIsWebcamActive: (active: boolean) => void;
+  onOpenRemoteModal: () => void;
+  isClickToReveal: boolean;
+  setIsClickToReveal: (active: boolean) => void;
 }
 
 export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
@@ -82,6 +90,11 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
   onTogglePoll,
   onOpenRehearsalReport,
   setShowHelpOverlay,
+  isWebcamActive,
+  setIsWebcamActive,
+  onOpenRemoteModal,
+  isClickToReveal,
+  setIsClickToReveal,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'theme' | 'tools' | 'playback'>('theme');
@@ -372,6 +385,77 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                   }`}
                 >
                   {isPollOpen ? t('presenter.active') : t('presenter.inactive')}
+                </button>
+              </div>
+
+              {/* Presenter Picture-in-Picture Webcam */}
+              <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+                    <Camera className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-100">{t('presenter.webcamPip')}</h4>
+                    <p className="text-[10px] text-slate-400">{t('presenter.webcamPipDesc')}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsWebcamActive(!isWebcamActive)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    isWebcamActive
+                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {isWebcamActive ? t('presenter.active') : t('presenter.inactive')}
+                </button>
+              </div>
+
+              {/* Smartphone Remote Control (QR Code) */}
+              <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-sky-500/10 text-sky-400">
+                    <Smartphone className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-100">{t('presenter.smartphoneRemote')}</h4>
+                    <p className="text-[10px] text-slate-400">{t('presenter.smartphoneRemoteDesc')}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenRemoteModal();
+                  }}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600/20 text-sky-300 hover:bg-sky-600/30 border border-sky-500/30 transition-colors"
+                >
+                  {t('presenter.openRemote')}
+                </button>
+              </div>
+
+              {/* Click-to-Reveal (Step-by-Step Sub-step animations) */}
+              <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
+                    <ListOrdered className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-100">{t('presenter.clickToReveal')}</h4>
+                    <p className="text-[10px] text-slate-400">{t('presenter.clickToRevealDesc')}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsClickToReveal(!isClickToReveal)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    isClickToReveal
+                      ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
+                      : 'bg-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {isClickToReveal ? t('presenter.active') : t('presenter.inactive')}
                 </button>
               </div>
 

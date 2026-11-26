@@ -250,7 +250,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                     : 'text-lg font-medium'
                 }`}
               >
-                {renderMarkdownNotes(currentSlide.notes || '')}
+                {renderMarkdownNotes(currentSlide.notes || '', t("presenter.noNotesForSlide"))}
               </div>
             ) : (
               <textarea
@@ -392,9 +392,9 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
 /**
  * Parses markdown notes into styled JSX elements for presentation readability.
  */
-function renderMarkdownNotes(raw: string) {
+function renderMarkdownNotes(raw: string, emptyPlaceholder?: string) {
   if (!raw.trim()) {
-    return <span className="italic text-slate-500 text-xs">Belum ada catatan pembicara untuk slide ini.</span>;
+    return <span className="italic text-slate-500 text-xs">{emptyPlaceholder || '(Tidak ada catatan)'}</span>;
   }
   const lines = raw.split('\n');
   return (

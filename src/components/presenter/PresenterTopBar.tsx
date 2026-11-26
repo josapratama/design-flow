@@ -74,6 +74,11 @@ interface PresenterTopBarProps {
   stageColor?: string;
   setStageColor?: (color: string) => void;
   onOpenRehearsalReport?: () => void;
+  isWebcamActive: boolean;
+  setIsWebcamActive: (active: boolean) => void;
+  onOpenRemoteModal: () => void;
+  isClickToReveal: boolean;
+  setIsClickToReveal: (active: boolean) => void;
 }
 
 export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
@@ -132,6 +137,11 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
   stageColor = '#070a12',
   setStageColor,
   onOpenRehearsalReport,
+  isWebcamActive,
+  setIsWebcamActive,
+  onOpenRemoteModal,
+  isClickToReveal,
+  setIsClickToReveal,
 }) => {
   const { t } = useTranslation();
   const [timerMode, setTimerMode] = useState<'countup' | 'countdown'>('countup');
@@ -210,7 +220,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                   ? t('presenter.toggleTimerModeTooltip', {
                       mode: timerMode === 'countdown' ? t('presenter.countDown') : t('presenter.countUp'),
                     })
-                  : 'Stopwatch'
+                  : t('presenter.stopwatch')
               }
               className="font-bold hover:text-indigo-300 transition-colors flex items-center gap-1 text-xs tabular-nums"
             >
@@ -257,7 +267,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               })}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping" />
-              <span>Auto ({autoPlayRemaining}s)</span>
+              <span>{t('presenter.autoCountdown', { sec: autoPlayRemaining })}</span>
             </div>
           )}
         </div>
@@ -286,14 +296,14 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             {isLaserActive && (
               <div className="absolute top-full mt-2 left-0 bg-slate-900 border border-slate-800 rounded-xl p-1.5 shadow-2xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
                 {[
-                  { color: '#f43f5e', name: 'Merah' },
-                  { color: '#38bdf8', name: 'Cyan' },
-                  { color: '#10b981', name: 'Hijau' },
+                  { color: '#f43f5e', name: t('presenter.colorRed') },
+                  { color: '#38bdf8', name: t('presenter.colorCyan') },
+                  { color: '#10b981', name: t('presenter.colorGreen') },
                 ].map(c => (
                   <button
                     key={c.color}
                     onClick={() => setLaserColor(c.color)}
-                    title={`Laser ${c.name}`}
+                    title={`${t('presenter.laser')} ${c.name}`}
                     className={`w-4 h-4 rounded-full border transition-transform ${
                       laserColor === c.color
                         ? 'scale-125 border-white ring-2 ring-white/50'
@@ -326,14 +336,14 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             {isPenActive && (
               <div className="absolute top-full mt-2 left-0 bg-slate-900 border border-slate-800 rounded-xl p-1.5 shadow-2xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
                 {[
-                  { color: '#f43f5e', name: 'Merah' },
-                  { color: '#38bdf8', name: 'Cyan' },
-                  { color: '#facc15', name: 'Kuning' },
+                  { color: '#f43f5e', name: t('presenter.colorRed') },
+                  { color: '#38bdf8', name: t('presenter.colorCyan') },
+                  { color: '#facc15', name: t('presenter.colorYellow') },
                 ].map(c => (
                   <button
                     key={c.color}
                     onClick={() => setPenColor(c.color)}
-                    title={`Warna ${c.name}`}
+                    title={`${t('presenter.colorLabel')} ${c.name}`}
                     className={`w-4 h-4 rounded-full border transition-transform ${
                       penColor === c.color
                         ? 'scale-125 border-white ring-2 ring-white/50'
@@ -483,6 +493,11 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
         onTogglePoll={onTogglePoll}
         onOpenRehearsalReport={onOpenRehearsalReport}
         setShowHelpOverlay={setShowHelpOverlay}
+        isWebcamActive={isWebcamActive}
+        setIsWebcamActive={setIsWebcamActive}
+        onOpenRemoteModal={onOpenRemoteModal}
+        isClickToReveal={isClickToReveal}
+        setIsClickToReveal={setIsClickToReveal}
       />
     </>
   );

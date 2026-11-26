@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
 import { Slide } from '../../types';
 import {
@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronLeft,
   PartyPopper,
+  FlipHorizontal,
 } from 'lucide-react';
 import { ElementRenderer } from '../ElementRenderer';
 import { getSlideBackground } from '../../utils/slideStyle';
@@ -69,6 +70,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
   slideSecondsElapsed = 0,
 }) => {
   const { t } = useTranslation();
+  const [isMirrored, setIsMirrored] = useState(false);
 
   const noteWords = (currentSlide.notes || '').trim().split(/\s+/).filter(Boolean).length;
   const targetSlideSeconds = Math.max(30, Math.round((noteWords / 130) * 60) + (noteWords > 0 ? 10 : 30));
@@ -137,10 +139,10 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                     }`}
                   >
                     {isPodiumOver
-                      ? "🚨 Waktu Habis"
+                      ? t("presenter.timeUpPodium")
                       : isPodiumWarning
-                        ? `⏱️ Sisa 20% (${targetMinutes}m)`
-                        : `Target ${targetMinutes}m`}
+                        ? t("presenter.warningPodium", { min: targetMinutes })
+                        : t("presenter.targetMinutesPodium", { min: targetMinutes })}
                   </span>
                 )}
               </div>
@@ -225,6 +227,20 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                   A+
                 </button>
               </div>
+              {/* Teleprompter Mirror Mode for Beam Splitter Glass */}
+              <button
+                type="button"
+                onClick={() => setIsMirrored(m => !m)}
+                title={t("presenter.mirrorTeleprompterTooltip")}
+                className={`px-2 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                  isMirrored
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-950 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                }`}
+              >
+                <FlipHorizontal className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{t("presenter.mirrorTeleprompter")}</span>
+              </button>
               <button
                 onClick={downloadSpeakerNotes}
                 title={t("presenter.downloadNotesTooltip")}
@@ -242,7 +258,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                 <span className={`w-2 h-2 rounded-full ${
                   isOvertime ? 'bg-rose-500 animate-ping' : isWarning ? 'bg-amber-400' : 'bg-emerald-400'
                 }`} />
-                Target Pacing Slide: ~{targetSlideSeconds}s ({noteWords} kata naskah)
+                {t("presenter.targetPacingSlide", { sec: targetSlideSeconds, words: noteWords })}
               </span>
               <span className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded ${
                 isOvertime
@@ -252,9 +268,9 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
                   : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
               }`}>
                 {isOvertime
-                  ? `+${overtimeDelta}s Terlewat`
+                  ? t("presenter.overtimeDelta", { sec: overtimeDelta })
                   : isWarning
-                  ? 'Hampir Batas'
+                  ? t("presenter.nearLimit")
                   : `${currentSlideSec}s / ${targetSlideSeconds}s`}
               </span>
             </div>
@@ -275,6 +291,7 @@ export const PresenterPodiumMode: React.FC<PresenterPodiumModeProps> = ({
               value={currentSlide.notes || ''}
               onChange={e => onUpdateSlideNotes?.(currentSlide.id, e.target.value)}
               placeholder={t("presenter.notesPlaceholder")}
+              style={{ transform: isMirrored ? 'scaleX(-1)' : undefined }}
               className={`w-full h-full bg-transparent border-none focus:outline-none text-slate-100 placeholder-slate-600 leading-relaxed resize-none font-sans ${
                 notesFontSize === 'sm'
                   ? 'text-base'
