@@ -909,7 +909,19 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       autoFocus
                       value={tempNotes}
                       onChange={(e) => setTempNotes(e.target.value)}
-                      placeholder="Tulis naskah atau poin bicara untuk presenter di slide ini..."
+                      onKeyDown={(e) => {
+                        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                          e.preventDefault();
+                          if (onUpdateSlideNotes) {
+                            onUpdateSlideNotes(slide.id, tempNotes.trim());
+                          }
+                          setNotesEditorSlideId(null);
+                        } else if (e.key === "Escape") {
+                          e.preventDefault();
+                          setNotesEditorSlideId(null);
+                        }
+                      }}
+                      placeholder="Tulis naskah atau poin bicara untuk presenter di slide ini... (Ctrl+Enter untuk simpan)"
                       rows={4}
                       className="w-full text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500 resize-none font-sans"
                     />

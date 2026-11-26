@@ -552,6 +552,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const undoPenStroke = () => {
     if (strokesRef.current.length === 0) return;
     strokesRef.current.pop();
+    if (currentSlide?.id) {
+      slideDoodlesRef.current[currentSlide.id] = [...strokesRef.current];
+    }
     redrawCanvasStrokes();
     broadcastStrokes(strokesRef.current);
   };

@@ -33,6 +33,32 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
 
   const { resolvedFontFamily, shadowClass, borderDashStyle, glassClass, fontClass } = computed;
 
+  const renderShapeContentOverlay = (extraPaddingBottom = 0) => {
+    if (!content) return null;
+    return (
+      <div
+        className={`absolute inset-0 flex items-center justify-center p-2.5 text-center overflow-hidden pointer-events-none select-none ${fontClass}`}
+        style={{
+          paddingBottom: extraPaddingBottom > 0 ? `${extraPaddingBottom}px` : undefined,
+          fontFamily: resolvedFontFamily,
+          color: color || '#ffffff',
+          fontSize: fontSize ? `${fontSize}px` : '13px',
+          fontWeight: fontWeight === 'extrabold' ? 800 : fontWeight === 'bold' ? 700 : fontWeight === 'semibold' ? 600 : 500,
+          fontStyle: fontStyle || undefined,
+          textDecoration: textDecoration || undefined,
+          textTransform: textTransform || undefined,
+          textAlign: textAlign || 'center',
+          letterSpacing: letterSpacing !== undefined ? `${letterSpacing}px` : undefined,
+          lineHeight: lineHeight !== undefined ? lineHeight : 1.25,
+          wordBreak: 'break-word',
+          textShadow: '0 1px 2px rgba(0,0,0,0.4)',
+        }}
+      >
+        {renderRichInlineText(content)}
+      </div>
+    );
+  };
+
   switch (type) {
     case 'badge-shape': {
       return (
@@ -55,7 +81,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
 
     case 'triangle':
       return (
-        <div className={`w-full h-full select-none ${shadowClass}`}>
+        <div className={`w-full h-full select-none relative ${shadowClass}`}>
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <polygon
               points="50,0 100,100 0,100"
@@ -64,12 +90,13 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               strokeWidth={strokeWidth || 0}
             />
           </svg>
+          {renderShapeContentOverlay(4)}
         </div>
       );
 
     case 'star':
       return (
-        <div className={`w-full h-full select-none ${shadowClass}`}>
+        <div className={`w-full h-full select-none relative ${shadowClass}`}>
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <polygon
               points="50,2 62,38 100,38 69,60 81,96 50,74 19,96 31,60 0,38 38,38"
@@ -78,12 +105,13 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               strokeWidth={strokeWidth || 0}
             />
           </svg>
+          {renderShapeContentOverlay(0)}
         </div>
       );
 
     case 'arrow':
       return (
-        <div className={`w-full h-full select-none ${shadowClass}`}>
+        <div className={`w-full h-full select-none relative ${shadowClass}`}>
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <polygon
               points="0,35 60,35 60,10 100,50 60,90 60,65 0,65"
@@ -92,12 +120,13 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               strokeWidth={strokeWidth || 0}
             />
           </svg>
+          {renderShapeContentOverlay(0)}
         </div>
       );
 
     case 'hexagon':
       return (
-        <div className={`w-full h-full select-none ${shadowClass}`}>
+        <div className={`w-full h-full select-none relative ${shadowClass}`}>
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <polygon
               points="50,2 95,25 95,75 50,98 5,75 5,25"
@@ -106,12 +135,13 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               strokeWidth={strokeWidth || 0}
             />
           </svg>
+          {renderShapeContentOverlay(0)}
         </div>
       );
 
     case 'heart':
       return (
-        <div className={`w-full h-full select-none ${shadowClass}`}>
+        <div className={`w-full h-full select-none relative ${shadowClass}`}>
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path
               d="M50 88 C20 62 4 44 4 26 C4 12 14 2 28 2 C37 2 45 7 50 15 C55 7 63 2 72 2 C86 2 96 12 96 26 C96 44 80 62 50 88 Z"
@@ -120,12 +150,13 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               strokeWidth={strokeWidth || 0}
             />
           </svg>
+          {renderShapeContentOverlay(6)}
         </div>
       );
 
     case 'diamond':
       return (
-        <div className={`w-full h-full select-none ${shadowClass}`}>
+        <div className={`w-full h-full select-none relative ${shadowClass}`}>
           <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <polygon
               points="50,2 98,50 50,98 2,50"
@@ -134,6 +165,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               strokeWidth={strokeWidth || 0}
             />
           </svg>
+          {renderShapeContentOverlay(0)}
         </div>
       );
 
@@ -148,11 +180,7 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
               strokeWidth={strokeWidth || 1}
             />
           </svg>
-          {content && (
-            <div className="absolute inset-0 pb-3 flex items-center justify-center p-3 text-center text-xs font-medium text-slate-100 overflow-hidden">
-              {content}
-            </div>
-          )}
+          {renderShapeContentOverlay(12)}
         </div>
       );
 
