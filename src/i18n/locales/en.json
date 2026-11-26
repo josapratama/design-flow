@@ -469,9 +469,15 @@
     "changeTransition": "Cycle Slide Transition",
     "blackScreenBtn": "Black Screen",
     "whiteScreenBtn": "White Screen",
-    "quickTransition": "Quick Transition"
+    "quickTransition": "Quick Transition",
+    "darkCinemaTheme": "Dark Cinema",
+    "lightStudioTheme": "Light Studio",
+    "targetMinutesLabel": "{{min}} min"
   },
   "quickCommand": {
+    "studioActions": "Studio Actions",
+    "invertSlideTheme": "Invert Slide Theme (Dark ⇄ Light)",
+    "invertSlideThemeDesc": "Swap background & text color palette between dark and light modes",
     "transitionsAndAnimations": "Transitions & Animations",
     "elementAnimation": "Element Animation",
     "applyTransitionAll": "Apply Transition to All Slides",

@@ -249,10 +249,9 @@ export const QuickCommandPalette: React.FC<QuickCommandPaletteProps> = ({
       ? [
           {
             id: "action-invert-theme",
-            title: "Invert Tema Slide (Gelap ⇄ Terang)",
-            subtitle:
-              "Tukar palet warna latar & teks slide antara mode gelap dan terang",
-            category: "Aksi Studio",
+            title: t("quickCommand.invertSlideTheme"),
+            subtitle: t("quickCommand.invertSlideThemeDesc"),
+            category: t("quickCommand.studioActions"),
             icon: <SunMoon className="w-4 h-4 text-amber-400" />,
             action: () => onInvertSlideTheme(),
           },

@@ -196,7 +196,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                     <span className="text-xs font-bold text-slate-100">{t('presenter.theme')}</span>
                   </div>
                   <span className="text-[10px] font-mono text-slate-400">
-                    {presenterTheme === 'dark' ? 'Dark Cinema' : 'Light Studio'}
+                    {presenterTheme === 'dark' ? t('presenter.darkCinemaTheme') : t('presenter.lightStudioTheme')}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -323,7 +323,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                     <Tv className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-100">{t('presenter.podium')} & Teleprompter</h4>
+                    <h4 className="text-xs font-bold text-slate-100">{t('presenter.podiumTitle')}</h4>
                     <p className="text-[10px] text-slate-400">{t('presenter.podiumDesc')}</p>
                   </div>
                 </div>
@@ -494,7 +494,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                 <label className="text-xs font-bold text-slate-100 flex items-center justify-between">
                   <span>{t('presenter.targetTimeLimit')}</span>
                   <span className="text-[10px] text-indigo-400 font-mono">
-                    {targetMinutes > 0 ? `${targetMinutes} menit` : t('presenter.freeStopwatch')}
+                    {targetMinutes > 0 ? t('presenter.targetMinutesLabel', { min: targetMinutes }) : t('presenter.freeStopwatch')}
                   </span>
                 </label>
                 <select
@@ -595,7 +595,7 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                         : 'bg-slate-800 text-slate-400 hover:text-white'
                     }`}
                   >
-                    {isAutoPlay ? 'ON' : 'OFF'}
+                    {isAutoPlay ? t('presenter.active') : t('presenter.inactive')}
                   </button>
                 </div>
               </div>

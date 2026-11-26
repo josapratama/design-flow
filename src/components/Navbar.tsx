@@ -298,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <History className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                   <div className="flex-1 flex items-center justify-between">
-                    <span>Riwayat Versi</span>
+                    <span>{t("versionHistory.title")}</span>
                     <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                       Snapshots
                     </span>

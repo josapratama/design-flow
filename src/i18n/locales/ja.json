@@ -459,9 +459,15 @@
     "changeTransition": "スライド効果の切り替え",
     "blackScreenBtn": "黒画面",
     "whiteScreenBtn": "白画面",
-    "quickTransition": "クイック切り替え"
+    "quickTransition": "クイック切り替え",
+    "darkCinemaTheme": "シネマダーク",
+    "lightStudioTheme": "スタジオライト",
+    "targetMinutesLabel": "{{min}} 分"
   },
   "quickCommand": {
+    "studioActions": "スタジオアクション",
+    "invertSlideTheme": "スライドテーマ反転 (ダーク ⇄ ライト)",
+    "invertSlideThemeDesc": "背景とテキストのカラーパレットをダークモードとライトモードで切り替え",
     "transitionsAndAnimations": "切り替えとアニメーション",
     "elementAnimation": "要素アニメーション",
     "applyTransitionAll": "全スライドに切り替え効果を適用",

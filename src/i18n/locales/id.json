@@ -469,9 +469,15 @@
     "changeTransition": "Ganti Efek Transisi",
     "blackScreenBtn": "Layar Hitam",
     "whiteScreenBtn": "Layar Putih",
-    "quickTransition": "Transisi Cepat"
+    "quickTransition": "Transisi Cepat",
+    "darkCinemaTheme": "Sinema Gelap",
+    "lightStudioTheme": "Studio Terang",
+    "targetMinutesLabel": "{{min}} menit"
   },
   "quickCommand": {
+    "studioActions": "Aksi Studio",
+    "invertSlideTheme": "Invert Tema Slide (Gelap ⇄ Terang)",
+    "invertSlideThemeDesc": "Tukar palet warna latar & teks slide antara mode gelap dan terang",
     "transitionsAndAnimations": "Transisi & Animasi",
     "elementAnimation": "Animasi Elemen",
     "applyTransitionAll": "Terapkan Transisi ke Seluruh Slide",
