@@ -106,7 +106,7 @@ export const SidebarComponentsTab: React.FC<SidebarComponentsTabProps> = ({
       <div className="grid grid-cols-3 gap-1.5 pb-2">
         {filtered.map((comp) => (
           <button
-            key={comp.id}
+            key={`${comp.cat}-${comp.id}`}
             onClick={comp.action}
             title={comp.desc}
             className={`p-2 rounded-xl flex flex-col items-center gap-1.5 transition-all text-center group active:scale-95 shadow-2xs relative ${

@@ -989,7 +989,7 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
         ),
     },
     {
-      id: "notification-item",
+      id: "tech-toast-notification",
       cat: "social",
       name: "Pop-up Notifikasi",
       desc: "Notifikasi sistem interaktif",
