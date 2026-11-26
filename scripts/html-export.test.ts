@@ -51,3 +51,65 @@ test("HTML export respects custom slidesToExport subset", () => {
   expect(decoded.length).toBe(1);
   expect(decoded[0].id).toBe(project.slides[1].id);
 });
+
+test("HTML export embedded script parses without any JavaScript syntax errors", () => {
+  const project = makeProject();
+  // Include wallpaper with blur & overlay, and special compound elements
+  project.slides[0].wallpaper = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809";
+  project.slides[0].wallpaperBlur = 10;
+  project.slides[0].wallpaperOverlay = 0.4;
+  project.slides[0].elements.push({
+    id: "metric-1",
+    type: "metric-card" as any,
+    x: 100,
+    y: 100,
+    width: 250,
+    height: 140,
+    content: "98.6%",
+    subTitle: "Akurasi Top-1",
+    badgeText: "+4.2% vs baseline",
+    value: "up",
+  });
+  project.slides[0].elements.push({
+    id: "table-1",
+    type: "table" as any,
+    x: 400,
+    y: 100,
+    width: 300,
+    height: 180,
+    content: "Metode | Akurasi | F1-Score\nCNN Baseline | 91.2% | 0.89\nProposed | 98.6% | 0.97",
+  });
+
+  const html = generateStandaloneHtmlPresentation(project);
+  const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+  expect(scriptMatch).not.toBeNull();
+
+  // Validate script syntax by compiling it with new Function()
+  let syntaxError = null;
+  try {
+    new Function(scriptMatch![1]);
+  } catch (err: any) {
+    syntaxError = err.message;
+  }
+  expect(syntaxError).toBeNull();
+});
+
+test("HTML export renders metric-card, table, and animation CSS classes", () => {
+  const project = makeProject();
+  project.slides[0].elements.push({
+    id: "anim-el",
+    type: "text",
+    x: 50,
+    y: 50,
+    width: 200,
+    height: 50,
+    content: "Animated Text",
+    animation: "slide-up",
+    animationDuration: 0.8,
+    animationDelay: 0.2,
+  });
+
+  const html = generateStandaloneHtmlPresentation(project);
+  expect(html).toContain("df-anim-slide-up");
+  expect(html).toContain("@keyframes dfSlideUp");
+});
