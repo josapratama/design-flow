@@ -1338,7 +1338,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             onMouseLeave={handleMouseLeave}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className={`flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#070a12] relative overflow-hidden ${isLaserActive ? 'cursor-none' : 'cursor-default'
+            style={{ backgroundColor: stageColor }}
+            className={`flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden transition-colors duration-200 ${isLaserActive ? 'cursor-none' : 'cursor-default'
               }`}
           >
             {/* Virtual Spotlight Mode */}
@@ -1703,6 +1704,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             {/* Floating Navigation Controls Capsule */}
             <PresenterFloatingHud
               isHidden={isHudHidden}
+              presenterTheme={presenterTheme}
               currentIndex={currentIndex}
               totalSlides={slides.length}
               goToPrev={goToPrev}

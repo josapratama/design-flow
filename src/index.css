@@ -279,39 +279,20 @@ html.light ::-webkit-scrollbar-thumb:hover {
 
 /* 2. Presenter Mode: Studio Light Stage */
 .df-presenter-stage.df-presenter-light {
-  color: #0f172a !important;
+  color: #0f172a;
 }
-.df-presenter-light header,
-.df-presenter-light aside,
-.df-presenter-light .bg-slate-900,
-.df-presenter-light .bg-slate-900\/95,
-.df-presenter-light .bg-slate-900\/90 {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+.df-presenter-light header {
+  background-color: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  border-color: #e2e8f0;
 }
-.df-presenter-light .bg-slate-950 {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-}
-.df-presenter-light .text-slate-100,
-.df-presenter-light .text-slate-200,
-.df-presenter-light .text-slate-300 {
-  color: #0f172a !important;
-}
-.df-presenter-light .text-slate-400,
-.df-presenter-light .text-slate-500 {
-  color: #475569 !important;
-}
-.df-presenter-light .border-slate-800,
-.df-presenter-light .border-slate-800\/80 {
-  border-color: #e2e8f0 !important;
+.df-presenter-light aside {
+  background-color: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  border-color: #e2e8f0;
 }
 .df-presenter-light textarea {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+  color: #0f172a;
 }
 
 

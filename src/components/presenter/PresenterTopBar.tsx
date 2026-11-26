@@ -144,6 +144,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
   setIsClickToReveal,
 }) => {
   const { t } = useTranslation();
+  const isLight = presenterTheme === 'light';
   const [timerMode, setTimerMode] = useState<'countup' | 'countdown'>('countup');
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
@@ -171,17 +172,23 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
         {/* ======================================================== */}
         <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
           {/* Slide Indicator Badge */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/80 border border-slate-800/80 shrink-0 shadow-xs">
+          <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl shrink-0 shadow-xs border ${
+            isLight
+              ? 'bg-slate-100/90 border-slate-200 text-indigo-700'
+              : 'bg-slate-950/80 border-slate-800/80 text-indigo-300'
+          }`}>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-            <span className="text-xs font-mono font-bold text-indigo-300">
-              {currentIndex + 1} <span className="text-slate-500 font-normal">/</span> {totalSlides}
+            <span className={`text-xs font-mono font-bold ${isLight ? 'text-indigo-600' : 'text-indigo-300'}`}>
+              {currentIndex + 1} <span className={isLight ? 'text-slate-400 font-normal' : 'text-slate-500 font-normal'}>/</span> {totalSlides}
             </span>
           </div>
 
           {/* Slide Title (Truncated on smaller devices) */}
           <span
             title={slideTitle}
-            className="text-xs font-medium text-slate-300 truncate max-w-[100px] sm:max-w-[160px] md:max-w-xs hidden sm:inline"
+            className={`text-xs font-medium truncate max-w-[100px] sm:max-w-[160px] md:max-w-xs hidden sm:inline ${
+              isLight ? 'text-slate-700' : 'text-slate-300'
+            }`}
           >
             {slideTitle}
           </span>
@@ -190,21 +197,29 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           <div
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono border transition-all ${
               isTimeOver
-                ? 'bg-rose-950/80 border-rose-500 text-rose-200 ring-2 ring-rose-500/40 animate-pulse font-bold'
+                ? isLight
+                  ? 'bg-rose-50 border-rose-300 text-rose-700 ring-2 ring-rose-400/30 font-bold'
+                  : 'bg-rose-950/80 border-rose-500 text-rose-200 ring-2 ring-rose-500/40 animate-pulse font-bold'
                 : isTimeWarning
-                ? 'bg-amber-950/80 border-amber-500 text-amber-200 ring-1 ring-amber-500/30 font-semibold'
+                ? isLight
+                  ? 'bg-amber-50 border-amber-300 text-amber-800 ring-1 ring-amber-400/30 font-semibold'
+                  : 'bg-amber-950/80 border-amber-500 text-amber-200 ring-1 ring-amber-500/30 font-semibold'
+                : isLight
+                ? 'bg-slate-100/90 border-slate-200 text-slate-800'
                 : 'bg-slate-950/80 border-slate-800/80 text-slate-200'
             }`}
           >
             <button
               onClick={() => setIsTimerRunning(!isTimerRunning)}
               title={isTimerRunning ? t('presenter.pauseTimer') : t('presenter.resumeTimer')}
-              className="text-slate-400 hover:text-white p-0.5 rounded transition-colors"
+              className={`p-0.5 rounded transition-colors ${
+                isLight ? 'text-slate-500 hover:text-slate-900' : 'text-slate-400 hover:text-white'
+              }`}
             >
               {isTimerRunning ? (
-                <Pause className="w-3.5 h-3.5 text-amber-400" />
+                <Pause className="w-3.5 h-3.5 text-amber-500" />
               ) : (
-                <Play className="w-3.5 h-3.5 text-emerald-400" />
+                <Play className="w-3.5 h-3.5 text-emerald-500" />
               )}
             </button>
 
@@ -222,10 +237,12 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                     })
                   : t('presenter.stopwatch')
               }
-              className="font-bold hover:text-indigo-300 transition-colors flex items-center gap-1 text-xs tabular-nums"
+              className={`font-bold transition-colors flex items-center gap-1 text-xs tabular-nums ${
+                isLight ? 'hover:text-indigo-600 text-slate-800' : 'hover:text-indigo-300 text-slate-200'
+              }`}
             >
               {timerMode === 'countdown' && targetMinutes > 0 && (
-                <span className="text-[10px] text-amber-400">⏳</span>
+                <span className="text-[10px] text-amber-500">⏳</span>
               )}
               <span>{displayedTime}</span>
             </button>
@@ -234,10 +251,10 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               <span
                 className={`text-[10px] font-semibold px-1 py-0.2 rounded hidden sm:inline ${
                   isTimeOver
-                    ? 'bg-rose-500/30 text-rose-300'
+                    ? isLight ? 'bg-rose-100 text-rose-700' : 'bg-rose-500/30 text-rose-300'
                     : isTimeWarning
-                    ? 'bg-amber-500/20 text-amber-300'
-                    : 'text-slate-400'
+                    ? isLight ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/20 text-amber-300'
+                    : isLight ? 'text-slate-500' : 'text-slate-400'
                 }`}
               >
                 {isTimeOver
@@ -251,7 +268,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             <button
               onClick={() => setSecondsElapsed(0)}
               title={t('presenter.resetStopwatchTooltip')}
-              className="text-slate-500 hover:text-slate-300 ml-0.5 p-0.5 rounded transition-colors"
+              className={`ml-0.5 p-0.5 rounded transition-colors ${
+                isLight ? 'text-slate-400 hover:text-slate-700' : 'text-slate-500 hover:text-slate-300'
+              }`}
             >
               <RotateCcw className="w-3 h-3" />
             </button>
@@ -260,13 +279,17 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           {/* Auto-Play Live Countdown Badge */}
           {isAutoPlay && (
             <div
-              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono border bg-indigo-500/15 border-indigo-500/40 text-indigo-300"
+              className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono border ${
+                isLight
+                  ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                  : 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300'
+              }`}
               title={t('presenter.autoPlayActiveTooltip', {
                 interval: autoPlayInterval,
                 remaining: autoPlayRemaining,
               })}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping" />
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping" />
               <span>{t('presenter.autoCountdown', { sec: autoPlayRemaining })}</span>
             </div>
           )}
@@ -275,7 +298,11 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
         {/* ======================================================== */}
         {/* CENTER SECTION: INTERACTIVE ANNOTATION ISLAND (3 TOOLS)  */}
         {/* ======================================================== */}
-        <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-950/70 border border-slate-800/80 shadow-inner">
+        <div className={`flex items-center gap-1 p-1 rounded-2xl border shadow-inner ${
+          isLight
+            ? 'bg-slate-100/90 border-slate-200'
+            : 'bg-slate-950/70 border-slate-800/80'
+        }`}>
           {/* Laser Pointer Mode */}
           <div className="relative">
             <button
@@ -286,7 +313,11 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               title={t('presenter.laser')}
               className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 isLaserActive
-                  ? 'bg-rose-500/20 border border-rose-500/80 text-rose-300 shadow-sm shadow-rose-500/20 font-bold'
+                  ? isLight
+                    ? 'bg-rose-100 border border-rose-300 text-rose-700 font-bold shadow-xs'
+                    : 'bg-rose-500/20 border border-rose-500/80 text-rose-300 shadow-sm shadow-rose-500/20 font-bold'
+                  : isLight
+                  ? 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
@@ -294,7 +325,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               <span className="hidden md:inline">{t('presenter.laser')}</span>
             </button>
             {isLaserActive && (
-              <div className="absolute top-full mt-2 left-0 bg-slate-900 border border-slate-800 rounded-xl p-1.5 shadow-2xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+              <div className={`absolute top-full mt-2 left-0 rounded-xl p-1.5 shadow-2xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100 border ${
+                isLight ? 'bg-white/95 border-slate-200 shadow-xl' : 'bg-slate-900 border-slate-800'
+              }`}>
                 {[
                   { color: '#f43f5e', name: t('presenter.colorRed') },
                   { color: '#38bdf8', name: t('presenter.colorCyan') },
@@ -306,7 +339,7 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                     title={`${t('presenter.laser')} ${c.name}`}
                     className={`w-4 h-4 rounded-full border transition-transform ${
                       laserColor === c.color
-                        ? 'scale-125 border-white ring-2 ring-white/50'
+                        ? 'scale-125 border-white ring-2 ring-indigo-400/50'
                         : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: c.color }}
@@ -327,6 +360,8 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 isPenActive
                   ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/30'
+                  : isLight
+                  ? 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
@@ -334,7 +369,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
               <span className="hidden md:inline">{t('presenter.pen')}</span>
             </button>
             {isPenActive && (
-              <div className="absolute top-full mt-2 left-0 bg-slate-900 border border-slate-800 rounded-xl p-1.5 shadow-2xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+              <div className={`absolute top-full mt-2 left-0 rounded-xl p-1.5 shadow-2xl flex items-center gap-1.5 z-40 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100 border ${
+                isLight ? 'bg-white/95 border-slate-200 shadow-xl' : 'bg-slate-900 border-slate-800'
+              }`}>
                 {[
                   { color: '#f43f5e', name: t('presenter.colorRed') },
                   { color: '#38bdf8', name: t('presenter.colorCyan') },
@@ -346,24 +383,28 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
                     title={`${t('presenter.colorLabel')} ${c.name}`}
                     className={`w-4 h-4 rounded-full border transition-transform ${
                       penColor === c.color
-                        ? 'scale-125 border-white ring-2 ring-white/50'
+                        ? 'scale-125 border-white ring-2 ring-indigo-400/50'
                         : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                     style={{ backgroundColor: c.color }}
                   />
                 ))}
-                <div className="h-3.5 w-[1px] bg-slate-800 mx-0.5" />
+                <div className={`h-3.5 w-[1px] mx-0.5 ${isLight ? 'bg-slate-200' : 'bg-slate-800'}`} />
                 <button
                   onClick={undoPenStroke}
                   title={t('presenter.undoStroke')}
-                  className="p-1 hover:bg-slate-800 text-slate-400 hover:text-indigo-400 rounded transition-colors"
+                  className={`p-1 rounded transition-colors ${
+                    isLight ? 'hover:bg-slate-100 text-slate-500 hover:text-indigo-600' : 'hover:bg-slate-800 text-slate-400 hover:text-indigo-400'
+                  }`}
                 >
                   <Undo2 className="w-3 h-3" />
                 </button>
                 <button
                   onClick={clearPenCanvas}
                   title={t('presenter.clearCanvas')}
-                  className="p-1 hover:bg-slate-800 text-slate-400 hover:text-rose-400 rounded transition-colors"
+                  className={`p-1 rounded transition-colors ${
+                    isLight ? 'hover:bg-slate-100 text-slate-500 hover:text-rose-600' : 'hover:bg-slate-800 text-slate-400 hover:text-rose-400'
+                  }`}
                 >
                   <Eraser className="w-3 h-3" />
                 </button>
@@ -383,11 +424,15 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             title={t('presenter.spotlight')}
             className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
               isSpotlightActive
-                ? 'bg-amber-500/20 border border-amber-500/80 text-amber-300 shadow-sm shadow-amber-500/20 font-bold'
+                ? isLight
+                  ? 'bg-amber-100 border border-amber-300 text-amber-800 font-bold shadow-xs'
+                  : 'bg-amber-500/20 border border-amber-500/80 text-amber-300 shadow-sm shadow-amber-500/20 font-bold'
+                : isLight
+                ? 'text-slate-600 hover:text-slate-900 hover:bg-white'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
-            <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+            <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
             <span className="hidden md:inline">{t('presenter.spotlight')}</span>
           </button>
         </div>
@@ -402,11 +447,15 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             title={showNotes ? t('presenter.hideNotes') : t('presenter.showNotes')}
             className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
               showNotes
-                ? 'bg-indigo-600/20 border-indigo-500/60 text-indigo-300 shadow-sm font-bold'
+                ? isLight
+                  ? 'bg-indigo-50 border-indigo-200 text-indigo-700 shadow-xs font-bold'
+                  : 'bg-indigo-600/20 border-indigo-500/60 text-indigo-300 shadow-sm font-bold'
+                : isLight
+                ? 'bg-slate-100/90 border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70'
                 : 'bg-slate-950/80 border-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+            <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
             <span className="hidden md:inline">
               {showNotes ? t('presenter.hideNotes') : t('presenter.showNotes')}
             </span>
@@ -416,9 +465,13 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           <button
             onClick={openAudienceWindow}
             title={t('presenter.audienceScreen')}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-800/80 bg-slate-950/80 text-slate-300 hover:text-white hover:bg-slate-800"
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
+              isLight
+                ? 'bg-slate-100/90 border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70'
+                : 'bg-slate-950/80 border-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-800'
+            }`}
           >
-            <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-indigo-500" />
             <span className="hidden xl:inline">{t('presenter.audienceScreen')}</span>
           </button>
 
@@ -431,13 +484,17 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
             className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 relative ${
               hasActiveSpecialOptions || isSettingsModalOpen
                 ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30'
+                : isLight
+                ? 'bg-slate-100/90 border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70'
                 : 'bg-slate-950/80 border-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-800'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('presenter.settings')}</span>
             {hasActiveSpecialOptions && (
-              <span className="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-slate-900 absolute -top-0.5 -right-0.5" />
+              <span className={`w-2 h-2 rounded-full bg-amber-400 absolute -top-0.5 -right-0.5 ${
+                isLight ? 'ring-2 ring-white' : 'ring-2 ring-slate-900'
+              }`} />
             )}
           </button>
 
@@ -445,7 +502,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           <button
             onClick={toggleFullscreen}
             title={t('presenter.fullscreen')}
-            className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800/80 transition-colors"
+            className={`p-2 rounded-xl transition-colors ${
+              isLight ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+            }`}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -454,7 +513,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
           <button
             onClick={onClose}
             title={t('presenter.exit')}
-            className="p-2 text-slate-400 hover:text-rose-400 rounded-xl hover:bg-rose-500/10 transition-colors ml-0.5"
+            className={`p-2 rounded-xl transition-colors ml-0.5 ${
+              isLight ? 'text-slate-500 hover:text-rose-600 hover:bg-rose-50' : 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/10'
+            }`}
           >
             <X className="w-4 h-4" />
           </button>
