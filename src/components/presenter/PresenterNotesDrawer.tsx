@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
 import { Slide } from '../../types';
 import {
@@ -8,6 +8,8 @@ import {
   Play,
   Pause,
   ChevronRight,
+  Eye,
+  FileEdit,
 } from 'lucide-react';
 import { ElementRenderer } from '../ElementRenderer';
 import { getSlideBackground } from '../../utils/slideStyle';
@@ -56,6 +58,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
   slideSecondsElapsed = 0,
 }) => {
   const { t } = useTranslation();
+  const [isMarkdownPreview, setIsMarkdownPreview] = useState(false);
   if (!showNotes) return null;
 
   const noteWords = (currentSlide.notes || '').trim().split(/\s+/).filter(Boolean).length;
@@ -169,6 +172,20 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                     {teleprompterSpeed}x
                   </button>
                 )}
+                {/* Markdown View Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setIsMarkdownPreview(prev => !prev)}
+                  title={isMarkdownPreview ? "Beralih ke mode Edit teks catatan" : "Beralih ke tampilan format Markdown terstruktur"}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition-colors ${
+                    isMarkdownPreview
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-950 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                  }`}
+                >
+                  {isMarkdownPreview ? <FileEdit className="w-3 h-3" /> : <Eye className="w-3 h-3 text-indigo-400" />}
+                  <span>{isMarkdownPreview ? "Edit" : "Format"}</span>
+                </button>
               </div>
               <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5">
                 <button
@@ -196,25 +213,47 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 </button>
               </div>
             </div>
-            <textarea
-              ref={notesTextareaRef}
-              value={currentSlide.notes || ''}
-              onChange={e => onUpdateSlideNotes?.(currentSlide.id, e.target.value)}
-              placeholder={t("presenter.notesPlaceholder")}
-              className={`w-full border focus:border-indigo-500 rounded-xl p-3 outline-none leading-relaxed min-h-[170px] resize-none font-sans transition-colors ${
-                presenterTheme === 'light'
-                  ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
-                  : 'bg-slate-950 border-slate-800 text-slate-200 placeholder-slate-500'
-              } ${
-                notesFontSize === 'sm'
-                  ? 'text-xs'
-                  : notesFontSize === 'base'
-                  ? 'text-sm'
-                  : notesFontSize === 'lg'
-                  ? 'text-base'
-                  : 'text-lg font-medium'
-              }`}
-            />
+
+            {isMarkdownPreview ? (
+              <div
+                ref={notesTextareaRef as any}
+                className={`w-full border rounded-xl p-3 leading-relaxed min-h-[170px] max-h-[280px] overflow-y-auto font-sans select-text transition-colors ${
+                  presenterTheme === 'light'
+                    ? 'bg-slate-50 border-slate-200 text-slate-900'
+                    : 'bg-slate-950 border-slate-800 text-slate-200'
+                } ${
+                  notesFontSize === 'sm'
+                    ? 'text-xs'
+                    : notesFontSize === 'base'
+                    ? 'text-sm'
+                    : notesFontSize === 'lg'
+                    ? 'text-base'
+                    : 'text-lg font-medium'
+                }`}
+              >
+                {renderMarkdownNotes(currentSlide.notes || '')}
+              </div>
+            ) : (
+              <textarea
+                ref={notesTextareaRef}
+                value={currentSlide.notes || ''}
+                onChange={e => onUpdateSlideNotes?.(currentSlide.id, e.target.value)}
+                placeholder={t("presenter.notesPlaceholder")}
+                className={`w-full border focus:border-indigo-500 rounded-xl p-3 outline-none leading-relaxed min-h-[170px] resize-none font-sans transition-colors ${
+                  presenterTheme === 'light'
+                    ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
+                    : 'bg-slate-950 border-slate-800 text-slate-200 placeholder-slate-500'
+                } ${
+                  notesFontSize === 'sm'
+                    ? 'text-xs'
+                    : notesFontSize === 'base'
+                    ? 'text-sm'
+                    : notesFontSize === 'lg'
+                    ? 'text-base'
+                    : 'text-lg font-medium'
+                }`}
+              />
+            )}
           </div>
         </div>
 
@@ -330,3 +369,73 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
     </>
   );
 };
+
+/**
+ * Parses markdown notes into styled JSX elements for presentation readability.
+ */
+function renderMarkdownNotes(raw: string) {
+  if (!raw.trim()) {
+    return <span className="italic text-slate-500 text-xs">Belum ada catatan pembicara untuk slide ini.</span>;
+  }
+  const lines = raw.split('\n');
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={idx} className="h-1" />;
+        if (trimmed.startsWith('# ')) {
+          return (
+            <h3 key={idx} className="font-bold text-indigo-400 text-sm mt-1">
+              {trimmed.replace(/^#\s+/, '')}
+            </h3>
+          );
+        }
+        if (trimmed.startsWith('## ')) {
+          return (
+            <h4 key={idx} className="font-semibold text-emerald-400 text-xs mt-1">
+              {trimmed.replace(/^##\s+/, '')}
+            </h4>
+          );
+        }
+        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+          const bulletContent = trimmed.replace(/^[-*]\s+/, '');
+          return (
+            <div key={idx} className="flex items-start gap-1.5 ml-1">
+              <span className="text-indigo-400 font-bold leading-relaxed shrink-0">•</span>
+              <span>{formatInlineMarkdown(bulletContent)}</span>
+            </div>
+          );
+        }
+        return <p key={idx} className="leading-relaxed">{formatInlineMarkdown(trimmed)}</p>;
+      })}
+    </div>
+  );
+}
+
+function formatInlineMarkdown(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={i} className="font-bold text-white bg-indigo-500/20 px-1 rounded">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return (
+        <em key={i} className="italic text-amber-300">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return (
+        <code key={i} className="font-mono text-[11px] bg-slate-800 text-cyan-300 px-1 py-0.5 rounded">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}

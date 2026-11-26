@@ -140,6 +140,11 @@ export default function App() {
     invertActiveSlideTheme,
     updateActiveSlideElements,
     generateAgendaSlide,
+    invertSelection,
+    toggleLockSelected,
+    toggleHideSelected,
+    beautifyActiveSlideTypography,
+    beautifyAllSlidesTypography,
   } = useDesignStore();
 
   const [isCodeDrawerOpen, setIsCodeDrawerOpen] = useState(false);
@@ -376,9 +381,33 @@ export default function App() {
       }
 
       // 0.2 Select All: Ctrl+A / Cmd+A
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "a") {
         e.preventDefault();
         selectAllElements();
+        return;
+      }
+
+      // 0.21 Invert Selection: Ctrl+Shift+I / Cmd+Shift+I
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        invertSelection();
+        soundEffects.playClick();
+        return;
+      }
+
+      // 0.22 Batch Lock / Unlock: Ctrl+Shift+L / Cmd+Shift+L
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        toggleLockSelected();
+        soundEffects.playClick();
+        return;
+      }
+
+      // 0.23 Batch Hide / Unhide: Ctrl+Shift+H / Cmd+Shift+H
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        toggleHideSelected();
+        soundEffects.playClick();
         return;
       }
 
@@ -762,6 +791,9 @@ export default function App() {
     deselectAllElements,
     reorderSelectedElement,
     toggleLockElement,
+    invertSelection,
+    toggleLockSelected,
+    toggleHideSelected,
     reorderSlide,
     project.activeSlideId,
   ]);
@@ -1282,6 +1314,18 @@ export default function App() {
             onGroup={groupSelectedElements}
             onUngroup={ungroupSelectedElements}
             onTidyUp={tidyUpSelectedElements}
+            onInvertSelection={invertSelection}
+            onToggleLockSelected={toggleLockSelected}
+            onToggleHideSelected={toggleHideSelected}
+            onBeautifyTypography={() => {
+              const changed = beautifyActiveSlideTypography();
+              if (changed > 0) {
+                confetti({ particleCount: 40, spread: 45, origin: { y: 0.8 } });
+                setBridgeNotice(`✨ Berhasil merapikan tipografi pada ${changed} elemen teks!`);
+              } else {
+                setBridgeNotice("Tipografi slide sudah rapi dan profesional.");
+              }
+            }}
             onDeleteSelected={deleteSelectedElements}
             onDuplicateSelected={duplicateSelectedElements}
           />

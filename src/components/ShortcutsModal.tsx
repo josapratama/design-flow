@@ -76,6 +76,9 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
       title: 'Seleksi, Perataan & Kelompok',
       items: [
         { keys: ['Ctrl', 'A'], description: 'Pilih semua elemen pada slide aktif' },
+        { keys: ['Ctrl', 'Shift', 'I'], description: 'Balikkan seleksi elemen (Invert Selection)' },
+        { keys: ['Ctrl', 'Shift', 'L'], description: 'Kunci / buka kunci elemen terpilih (Batch Lock)' },
+        { keys: ['Ctrl', 'Shift', 'H'], description: 'Sembunyikan / tampilkan elemen terpilih (Batch Hide)' },
         { keys: ['Escape'], description: 'Batalkan seluruh seleksi (Deselect All)' },
         { keys: ['Ctrl', 'G'], description: 'Kelompokkan elemen terpilih (Group)' },
         { keys: ['Ctrl', 'Shift', 'G'], description: 'Pisahkan kelompok elemen (Ungroup)' },

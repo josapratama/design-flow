@@ -374,6 +374,27 @@ export const ArtboardRenderer = forwardRef<
                   );
                 })()}
 
+                {/* External Web Link Indicator Badge on Canvas */}
+                {element.linkUrl && !isEditing && (
+                  <a
+                    href={element.linkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-export-ignore="true"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      soundEffects.playClick();
+                    }}
+                    title={`Buka tautan web eksternal: ${element.linkUrl}`}
+                    className={`absolute -top-3 z-30 flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-600 hover:bg-cyan-500 border border-cyan-400 text-white shadow-xl text-[10px] font-mono font-bold cursor-pointer select-none backdrop-blur-sm transition-all hover:scale-105 active:scale-95 no-underline ${
+                      element.linkToSlideId ? "-right-16" : "-right-2"
+                    }`}
+                  >
+                    <span>🌐</span>
+                    <span className="truncate max-w-[80px]">Web</span>
+                  </a>
+                )}
+
                 {/* Animation Indicator Badge on Canvas */}
                 {element.animation &&
                   element.animation !== "none" &&

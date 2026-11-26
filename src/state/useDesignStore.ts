@@ -17,6 +17,10 @@ import { computeSymbolPropagation } from "../utils/symbols";
 import { autoFixSlide, autoFixAllSlides } from "../utils/layoutLinter";
 import { evaluateContrast } from "../utils/colorContrast";
 import { generateSmartAgendaSlide } from "../utils/agendaGenerator";
+import {
+  beautifySlideTypography,
+  beautifyProjectTypography,
+} from "../utils/smartTypography";
 
 const AUTOSAVE_STORAGE_KEY = "designflow_project_state_v1";
 const UNDO_STORAGE_KEY = "designflow_undo_history_v1";
@@ -1713,6 +1717,87 @@ export function useDesignStore() {
     return count;
   }, [project.slides, pushHistory]);
 
+  // Invert Selection: Select all visible unlocked elements on the active slide not currently selected
+  const invertSelection = useCallback(() => {
+    if (!activeSlide) return;
+    const currentSelected = new Set(project.selectedElementIds);
+    const inverted = activeSlide.elements
+      .filter((el) => !currentSelected.has(el.id) && !el.hidden)
+      .map((el) => el.id);
+    setProject((prev) => ({ ...prev, selectedElementIds: inverted }));
+  }, [activeSlide, project.selectedElementIds]);
+
+  // Batch toggle lock on all selected elements
+  const toggleLockSelected = useCallback(() => {
+    if (project.selectedElementIds.length === 0 || !activeSlide) return;
+    pushHistory(project.slides);
+    const selected = activeSlide.elements.filter((el) =>
+      project.selectedElementIds.includes(el.id),
+    );
+    const allLocked = selected.every((el) => el.locked);
+    const targetState = !allLocked;
+
+    updateActiveSlide((slide) => ({
+      ...slide,
+      elements: slide.elements.map((el) => {
+        if (project.selectedElementIds.includes(el.id)) {
+          return { ...el, locked: targetState };
+        }
+        return el;
+      }),
+    }));
+  }, [project.selectedElementIds, activeSlide, pushHistory, updateActiveSlide]);
+
+  // Batch toggle hide on all selected elements
+  const toggleHideSelected = useCallback(() => {
+    if (project.selectedElementIds.length === 0 || !activeSlide) return;
+    pushHistory(project.slides);
+    const selected = activeSlide.elements.filter((el) =>
+      project.selectedElementIds.includes(el.id),
+    );
+    const allHidden = selected.every((el) => el.hidden);
+    const targetState = !allHidden;
+
+    updateActiveSlide((slide) => ({
+      ...slide,
+      elements: slide.elements.map((el) => {
+        if (project.selectedElementIds.includes(el.id)) {
+          return { ...el, hidden: targetState };
+        }
+        return el;
+      }),
+    }));
+  }, [project.selectedElementIds, activeSlide, pushHistory, updateActiveSlide]);
+
+  // Beautify typography on the active slide
+  const beautifyActiveSlideTypography = useCallback((): number => {
+    pushHistory(project.slides);
+    let count = 0;
+    setProject((prev) => {
+      const slide = prev.slides.find((s) => s.id === prev.activeSlideId);
+      if (!slide) return prev;
+      const { slide: fixed, changedCount } = beautifySlideTypography(slide);
+      count = changedCount;
+      const newSlides = prev.slides.map((s) =>
+        s.id === prev.activeSlideId ? fixed : s,
+      );
+      return { ...prev, slides: newSlides };
+    });
+    return count;
+  }, [project.slides, pushHistory]);
+
+  // Beautify typography across all slides in the project
+  const beautifyAllSlidesTypography = useCallback((): number => {
+    pushHistory(project.slides);
+    let count = 0;
+    setProject((prev) => {
+      const { project: fixedProject, totalChanged } = beautifyProjectTypography(prev);
+      count = totalChanged;
+      return fixedProject;
+    });
+    return count;
+  }, [project.slides, pushHistory]);
+
   // Invert active slide background & element colors (Dark ⇄ Light)
   const invertActiveSlideTheme = useCallback(() => {
     if (!activeSlide) return;
@@ -1896,5 +1981,10 @@ export function useDesignStore() {
     applyLayoutAutoFixToAllSlides,
     harmonizeContrastAllSlides,
     invertActiveSlideTheme,
+    invertSelection,
+    toggleLockSelected,
+    toggleHideSelected,
+    beautifyActiveSlideTypography,
+    beautifyAllSlidesTypography,
   };
 }

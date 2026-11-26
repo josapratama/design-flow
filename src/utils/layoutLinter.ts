@@ -13,7 +13,8 @@ export interface LayoutIssue {
     | 'CONTRAST_DEFICIT'
     | 'BROKEN_LINK'
     | 'DUPLICATE_STACK'
-    | 'ACCESSIBILITY_DEFICIT';
+    | 'ACCESSIBILITY_DEFICIT'
+    | 'DUPLICATE_SLIDE_TITLE';
   severity: 'warning' | 'error' | 'info';
   message: string;
   suggestion: string;
@@ -314,6 +315,26 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
           }
         }
       }
+    }
+  }
+
+  // 7. Check Duplicate Slide Title across the deck
+  if (allSlides && allSlides.length > 1 && slide.title && slide.title.trim()) {
+    const cleanTitle = slide.title.trim().toLowerCase();
+    const otherWithSameTitle = allSlides.find(
+      (s) => s.id !== slide.id && s.title && s.title.trim().toLowerCase() === cleanTitle,
+    );
+    if (otherWithSameTitle) {
+      const otherIndex = allSlides.findIndex((s) => s.id === otherWithSameTitle.id);
+      issues.push({
+        id: `dup_title_${slide.id}`,
+        slideId: slide.id,
+        elementName: slide.title,
+        type: 'DUPLICATE_SLIDE_TITLE',
+        severity: 'info',
+        message: `Judul slide "${slide.title}" sama persis dengan Slide ${otherIndex + 1}.`,
+        suggestion: 'Bedakan judul antar slide untuk memperjelas topik dan memudahkan audiens mengikuti alur materi.',
+      });
     }
   }
 

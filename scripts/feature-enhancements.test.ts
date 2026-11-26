@@ -592,4 +592,96 @@ Ingatkan audiens tentang performa Q3.
     const fixedImg = fixedSlide.elements.find((el) => el.id === "unnamed_img");
     expect(fixedImg?.name).not.toBe("image");
   });
+
+  it("Fitur 5: Smart Typographic Beautifier formats quotes, dashes, fractions, and ellipses", async () => {
+    const { beautifyText, beautifySlideTypography, beautifyProjectTypography } = await import(
+      "../src/utils/smartTypography"
+    );
+
+    // Test inline beautify
+    const raw = '"Halo Dunia" -- ini adalah tes... 1/2 porsi, jangan lupa (c) 2026 dan it\'s great';
+    const formatted = beautifyText(raw);
+
+    expect(formatted).toContain("“Halo Dunia”");
+    expect(formatted).toContain("—");
+    expect(formatted).toContain("…");
+    expect(formatted).toContain("½");
+    expect(formatted).toContain("©");
+    expect(formatted).toContain("it’s");
+
+    // Test slide beautify
+    const testSlide: Slide = {
+      id: "s_typo",
+      title: 'Judul "Slide"',
+      width: 1920,
+      height: 1080,
+      elements: [
+        {
+          id: "el_t1",
+          type: "heading",
+          content: 'Peluang "Pasar" -- Q3... 1/4 bagian',
+          x: 100,
+          y: 100,
+          width: 500,
+          height: 80,
+        },
+      ],
+    };
+
+    const { slide: fixedSlide, changedCount } = beautifySlideTypography(testSlide);
+    expect(changedCount).toBeGreaterThan(0);
+    expect(fixedSlide.title).toBe("Judul “Slide”");
+    expect(fixedSlide.elements[0].content).toContain("“Pasar”");
+    expect(fixedSlide.elements[0].content).toContain("—");
+    expect(fixedSlide.elements[0].content).toContain("¼");
+    expect(fixedSlide.elements[0].content).toContain("…");
+  });
+
+  it("Fitur 6: DUPLICATE_SLIDE_TITLE detects identical slide titles across deck", async () => {
+    const { lintSlide } = await import("../src/utils/layoutLinter");
+
+    const slides: Slide[] = [
+      {
+        id: "s1",
+        title: "Tinjauan Proyek",
+        width: 1920,
+        height: 1080,
+        elements: [],
+      },
+      {
+        id: "s2",
+        title: "Tinjauan Proyek", // duplicate title
+        width: 1920,
+        height: 1080,
+        elements: [],
+      },
+    ];
+
+    const issues = lintSlide(slides[1], slides);
+    const dupIssue = issues.find((iss) => iss.type === "DUPLICATE_SLIDE_TITLE");
+    expect(dupIssue).toBeDefined();
+    expect(dupIssue?.severity).toBe("info");
+    expect(dupIssue?.message).toContain("Tinjauan Proyek");
+  });
+
+  it("Fitur 7: Batch invert selection and toggle lock/hide operations", () => {
+    const elements: DesignElement[] = [
+      { id: "e1", type: "heading", x: 0, y: 0, width: 100, height: 50, zIndex: 1, locked: false, hidden: false },
+      { id: "e2", type: "text", x: 0, y: 50, width: 100, height: 50, zIndex: 2, locked: false, hidden: false },
+      { id: "e3", type: "rect", x: 0, y: 100, width: 100, height: 50, zIndex: 3, locked: true, hidden: false },
+    ];
+
+    // Simulate invert selection on e1
+    const selectedIds = ["e1"];
+    const inverted = elements.filter((el) => !selectedIds.includes(el.id) && !el.hidden).map((el) => el.id);
+    expect(inverted).toEqual(["e2", "e3"]);
+
+    // Simulate batch toggle lock on e1 & e2
+    const targetIds = ["e1", "e2"];
+    const allLocked = elements.filter((el) => targetIds.includes(el.id)).every((el) => el.locked);
+    expect(allLocked).toBe(false);
+    const lockedElements = elements.map((el) => (targetIds.includes(el.id) ? { ...el, locked: true } : el));
+    expect(lockedElements.find((e) => e.id === "e1")?.locked).toBe(true);
+    expect(lockedElements.find((e) => e.id === "e2")?.locked).toBe(true);
+  });
 });

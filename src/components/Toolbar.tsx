@@ -16,6 +16,10 @@ import {
   Boxes,
   SlidersHorizontal,
   Check,
+  Lock,
+  EyeOff,
+  Type,
+  Sparkles,
 } from 'lucide-react';
 
 interface ToolbarProps {
@@ -48,6 +52,10 @@ interface ToolbarProps {
   onGroup?: () => void;
   onUngroup?: () => void;
   onTidyUp?: () => void;
+  onInvertSelection?: () => void;
+  onToggleLockSelected?: () => void;
+  onToggleHideSelected?: () => void;
+  onBeautifyTypography?: () => void;
   onDeleteSelected: () => void;
   onDuplicateSelected: () => void;
 }
@@ -78,6 +86,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onGroup,
   onUngroup,
   onTidyUp,
+  onInvertSelection,
+  onToggleLockSelected,
+  onToggleHideSelected,
+  onBeautifyTypography,
   onDeleteSelected,
   onDuplicateSelected,
 }) => {
@@ -410,6 +422,30 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             </button>
           )}
 
+          {/* Toggle Lock Batch */}
+          {onToggleLockSelected && (
+            <button
+              onClick={onToggleLockSelected}
+              title="Kunci / Buka Kunci Terpilih (Ctrl+Shift+L)"
+              aria-label="Kunci atau Buka Kunci Elemen Terpilih"
+              className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-colors"
+            >
+              <Lock className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          {/* Toggle Hide Batch */}
+          {onToggleHideSelected && (
+            <button
+              onClick={onToggleHideSelected}
+              title="Sembunyikan / Tampilkan Terpilih (Ctrl+Shift+H)"
+              aria-label="Sembunyikan atau Tampilkan Elemen Terpilih"
+              className="p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl transition-colors"
+            >
+              <EyeOff className="w-3.5 h-3.5" />
+            </button>
+          )}
+
           {/* Duplicate */}
           <button
             onClick={onDuplicateSelected}
@@ -428,6 +464,22 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             className="p-1.5 hover:bg-rose-500/20 text-rose-400 rounded-xl transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </>
+      )}
+
+      {/* Smart Typographic Beautifier */}
+      {onBeautifyTypography && (
+        <>
+          <div className="h-4 w-[1px] bg-slate-800 my-auto mx-0.5" />
+          <button
+            onClick={onBeautifyTypography}
+            title="Rapikan Tipografi Slide (Petik pintar, em-dash, pecahan, elipsis)"
+            aria-label="Rapikan Tipografi Slide"
+            className="p-1.5 hover:bg-indigo-600/20 text-indigo-400 rounded-xl transition-colors flex items-center gap-1"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline text-[10px] font-semibold">Tipografi</span>
           </button>
         </>
       )}

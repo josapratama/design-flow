@@ -112,6 +112,24 @@ export async function exportArtboardToImage(
 
   const link = document.createElement("a");
   link.download = `${fileName}.${format}`;
+
+  if (format === "svg" && typeof Blob !== "undefined" && typeof URL !== "undefined") {
+    let svgContent = "";
+    if (dataUrl.includes("base64,")) {
+      svgContent = atob(dataUrl.split("base64,")[1]);
+    } else if (dataUrl.includes(",")) {
+      svgContent = decodeURIComponent(dataUrl.split(",")[1]);
+    } else {
+      svgContent = dataUrl;
+    }
+    const blob = new Blob([svgContent], { type: "image/svg+xml;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    link.href = objectUrl;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    return;
+  }
+
   link.href = dataUrl;
   link.click();
 }
