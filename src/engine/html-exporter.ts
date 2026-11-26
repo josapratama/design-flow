@@ -404,6 +404,57 @@ ${fontLink}  <style>
           innerContent = '<img src="' + escapeHtml(el.imageUrl) + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />';
         } else if (el.type === 'button') {
           innerContent = '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:' + (el.color || '#ffffff') + ';font-weight:bold;font-size:14px;' + fontStyle + '">' + escapeHtml(el.content || '') + '</div>';
+        } else if (el.type === 'card') {
+          const rawLines = (el.content || '').split('\\n').map(l => l.trim()).filter(Boolean);
+          const linesHtml = rawLines.map((line, idx) => {
+            const btnMatch = line.match(/^\\[\\s*Tombol:\\s*(.+?)\\s*\\]$/i);
+            if (btnMatch) {
+              return '<div style="width:100%;margin-top:8px;padding:7px 12px;border-radius:10px;background:linear-gradient(90deg,#4f46e5,#6366f1);color:#fff;font-weight:700;font-size:12px;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 12px rgba(79,70,229,0.3);">' +
+                '<span>' + escapeHtml(btnMatch[1]) + '</span><span>→</span></div>';
+            }
+            const inputMatch = line.match(/^\\[\\s*Masukkan\\s*(.+?)\\s*\\]$/i);
+            if (inputMatch) {
+              return '<div style="width:100%;height:32px;padding:0 10px;border-radius:8px;background:rgba(15,23,42,0.9);border:1px solid rgba(51,65,85,0.8);display:flex;align-items:center;gap:8px;font-size:11px;color:#94a3b8;margin:4px 0;">' +
+                '<span>🔍</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(inputMatch[1]) + '</span></div>';
+            }
+            if (line.includes('★')) {
+              const ratingLabel = line.replace(/★/g, '').trim();
+              return '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
+                '<span style="color:#f59e0b;letter-spacing:1px;font-size:13px;">★★★★★</span>' +
+                (ratingLabel ? '<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(245,158,11,0.15);color:#fcd34d;font-family:monospace;">' + escapeHtml(ratingLabel) + '</span>' : '') +
+                '</div>';
+            }
+            if (line.startsWith('☑') || line.startsWith('☐')) {
+              const isChecked = line.startsWith('☑');
+              const cleanText = line.replace(/^[☑☐]\\s*/, '');
+              return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#e2e8f0;margin:3px 0;">' +
+                '<div style="width:16px;height:16px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;' +
+                (isChecked ? 'background:#4f46e5;color:#fff;' : 'border:1px solid #475569;background:rgba(30,41,59,0.8);color:transparent;') + '">' + (isChecked ? '✓' : '') + '</div>' +
+                '<span style="' + (isChecked ? 'text-decoration:line-through;color:#94a3b8;' : 'color:#f1f5f9;font-weight:500;') + '">' + escapeHtml(cleanText) + '</span></div>';
+            }
+            if (line.startsWith('•') || line.startsWith('✓') || line.startsWith('-')) {
+              const cleanText = line.replace(/^[•✓-]\\s*/, '');
+              return '<div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#e2e8f0;padding:2px 0;">' +
+                '<div style="width:16px;height:16px;border-radius:9999px;background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.4);color:#34d399;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;flex-shrink:0;">✓</div>' +
+                '<span style="font-weight:500;line-height:1.3;">' + escapeHtml(cleanText) + '</span></div>';
+            }
+            if (/^Rp\\s*[\\d.,]+/i.test(line)) {
+              const parts = line.split('/');
+              return '<div style="display:flex;align-items:baseline;gap:6px;margin:6px 0;">' +
+                '<span style="font-size:20px;font-weight:900;color:#ffffff;font-family:monospace;letter-spacing:-0.02em;">' + escapeHtml(parts[0]?.trim() || '') + '</span>' +
+                (parts[1] ? '<span style="font-size:10px;color:#94a3b8;font-weight:500;">/' + escapeHtml(parts[1].trim()) + '</span>' : '') +
+                '</div>';
+            }
+            if (idx === 0) {
+              return '<div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:5px;margin-bottom:4px;border-bottom:1px solid rgba(99,102,241,0.2);">' +
+                '<span style="font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:0.05em;color:#818cf8;">' + escapeHtml(line) + '</span>' +
+                (el.badgeText ? '<span style="font-size:9px;font-weight:800;padding:2px 6px;border-radius:9999px;background:rgba(99,102,241,0.2);color:#a5b4fc;border:1px solid rgba(99,102,241,0.4);">' + escapeHtml(el.badgeText) + '</span>' : '') +
+                '</div>';
+            }
+            return '<div style="font-size:12px;color:#cbd5e1;line-height:1.45;">' + escapeHtml(line) + '</div>';
+          }).join('');
+          innerContent = '<div style="width:100%;height:100%;padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;overflow:hidden;">' +
+            '<div style="display:flex;flex-direction:column;gap:5px;flex:1;overflow:hidden;">' + linesHtml + '</div></div>';
         } else if (el.type === 'metric-card') {
           const trendColor = el.value === 'down' ? '#f43f5e' : el.value === 'neutral' ? '#94a3b8' : '#10b981';
           const badgeHtml = el.badgeText

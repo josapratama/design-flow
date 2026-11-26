@@ -378,9 +378,11 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
                       <span className="text-xs font-black uppercase tracking-wider bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">
                         {line}
                       </span>
-                      <span className="text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                        PRO
-                      </span>
+                      {element.badgeText && (
+                        <span className="text-[8px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                          {element.badgeText}
+                        </span>
+                      )}
                     </div>
                   );
                 }
