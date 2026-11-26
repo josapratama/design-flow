@@ -66,6 +66,7 @@ import { useCollaboration } from "./hooks/useCollaboration";
 import { CollabCursors } from "./components/CollabCursors";
 import { beautifyText } from "./utils/smartTypography";
 import { useTranslation } from "./i18n/PolyglotContext";
+import { explodeCompound } from "./utils/componentExploder";
 
 export default function App() {
   const { t } = useTranslation();
@@ -233,6 +234,26 @@ export default function App() {
 
   const selectedElement =
     selectedElements.length > 0 ? selectedElements[0] : null;
+
+  const handleExplodeElement = React.useCallback(
+    (element: DesignElement) => {
+      const replacements = explodeCompound(element);
+      if (!replacements || replacements.length === 0) return;
+      commitHistory();
+      const idx = activeSlide.elements.findIndex((el) => el.id === element.id);
+      if (idx === -1) return;
+      const newElements = [...activeSlide.elements];
+      newElements.splice(idx, 1, ...replacements);
+      updateSlideSettings(activeSlide.id, { elements: newElements });
+      setProject((prev) => ({
+        ...prev,
+        selectedElementIds: replacements.map((r) => r.id),
+      }));
+      soundEffects.playClick();
+      setBridgeNotice("✓ Komponen berhasil dipecah ke elemen asli!");
+    },
+    [activeSlide, commitHistory, updateSlideSettings, setProject],
+  );
 
   // Group-aware element selection helper
   const handleSelectElementWithGroup = React.useCallback(
@@ -1751,6 +1772,7 @@ export default function App() {
           onToggleHide={toggleHideElement}
           onDelete={deleteSelectedElements}
           onSelectAll={selectAllElements}
+          onExplodeElement={handleExplodeElement}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           onAddSlide={addSlide}
           onAddSlideAfter={() => addSlideAfter(project.activeSlideId)}

@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { DesignElement } from '../types';
 import { useTranslation } from '../i18n/PolyglotContext';
+import { isExplodable } from '../utils/componentExploder';
 
 interface ContextMenuProps {
   x: number;
@@ -77,6 +78,7 @@ interface ContextMenuProps {
   onBeautifyTypographyElement?: (element: DesignElement) => void;
   onAddSlideAfter?: () => void;
   onReplaceImage?: (element: DesignElement) => void;
+  onExplodeElement?: (element: DesignElement) => void;
 }
 
 export const ContextMenu: React.FC<ContextMenuProps> = ({
@@ -116,6 +118,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onBeautifyTypographyElement,
   onAddSlideAfter,
   onReplaceImage,
+  onExplodeElement,
 }) => {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -305,6 +308,23 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                 <span>{t("contextMenu.ungroup")}</span>
               </span>
               <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+Shift+G</kbd>
+            </button>
+          )}
+
+          {/* Explode / Ungroup Compound Component */}
+          {element && onExplodeElement && isExplodable(element.type, element) && (
+            <button
+              onClick={() => {
+                onExplodeElement(element);
+                onClose();
+              }}
+              className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-amber-500/10 text-amber-300 hover:text-amber-200 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span className="font-semibold">Pisahkan Komponen</span>
+              </span>
+              <kbd className="text-[10px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono font-bold">💥 Explode</kbd>
             </button>
           )}
 
