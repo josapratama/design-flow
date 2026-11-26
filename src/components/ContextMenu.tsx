@@ -35,6 +35,7 @@ import {
   EyeOff,
   Paintbrush,
   CopyCheck,
+  Sparkles,
 } from 'lucide-react';
 import { DesignElement } from '../types';
 import { useTranslation } from '../i18n/PolyglotContext';
@@ -73,6 +74,7 @@ interface ContextMenuProps {
   onPasteStyle?: () => void;
   hasCopiedStyle?: boolean;
   onCopyJSX?: () => void;
+  onBeautifyTypographyElement?: (element: DesignElement) => void;
 }
 
 export const ContextMenu: React.FC<ContextMenuProps> = ({
@@ -109,6 +111,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onPasteStyle,
   hasCopiedStyle,
   onCopyJSX,
+  onBeautifyTypographyElement,
 }) => {
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -172,6 +175,22 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             </span>
             <kbd className="text-[10px] text-slate-500 font-mono">Ctrl+D</kbd>
           </button>
+
+          {onBeautifyTypographyElement && element.content && (
+            <button
+              onClick={() => {
+                onBeautifyTypographyElement(element);
+                onClose();
+              }}
+              className="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Rapikan Tipografi Elemen</span>
+              </span>
+              <kbd className="text-[10px] text-indigo-400 font-mono">Smart Quotes</kbd>
+            </button>
+          )}
 
           {onCopyStyle && (
             <button

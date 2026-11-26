@@ -684,4 +684,82 @@ Ingatkan audiens tentang performa Q3.
     expect(lockedElements.find((e) => e.id === "e1")?.locked).toBe(true);
     expect(lockedElements.find((e) => e.id === "e2")?.locked).toBe(true);
   });
+
+  it("Fitur 8: IMAGE_TEXT_CONTRAST detects unprotected text on images and auto-fixes with shadow", async () => {
+    const { lintSlide, autoFixSlide } = await import("../src/utils/layoutLinter");
+
+    const slideWithImageAndText: Slide = {
+      id: "s_img_txt",
+      title: "Hero Slide",
+      width: 1920,
+      height: 1080,
+      elements: [
+        {
+          id: "img_hero",
+          type: "image",
+          x: 100,
+          y: 100,
+          width: 800,
+          height: 500,
+          zIndex: 1,
+        },
+        {
+          id: "txt_hero",
+          type: "heading",
+          content: "Teks di atas gambar",
+          x: 150,
+          y: 200,
+          width: 600,
+          height: 100,
+          color: "#ffffff",
+          fill: "transparent",
+          shadow: "none",
+          zIndex: 2,
+        },
+      ],
+    };
+
+    const issues = lintSlide(slideWithImageAndText);
+    const contrastIssue = issues.find((iss) => iss.type === "IMAGE_TEXT_CONTRAST");
+    expect(contrastIssue).toBeDefined();
+    expect(contrastIssue?.severity).toBe("warning");
+
+    const { fixedSlide, fixCount } = autoFixSlide(slideWithImageAndText);
+    expect(fixCount).toBeGreaterThan(0);
+    const fixedText = fixedSlide.elements.find((el) => el.id === "txt_hero");
+    expect(fixedText?.shadow).toBe("lg");
+  });
+
+  it("Fitur 9: exportToHtml embeds slide number configuration and badges", async () => {
+    const { exportToHtml } = await import("../src/engine/html-exporter");
+
+    const testProject: DesignProject = {
+      id: "proj_html_num",
+      title: "Deck Slide Number HTML",
+      mode: "slide",
+      showSlideNumbers: true,
+      slideNumberFormat: "current_total",
+      slideNumberPosition: "bottom-right",
+      skipCoverSlideNumber: false,
+      slides: [
+        {
+          id: "slide_1",
+          title: "Cover Slide",
+          width: 1920,
+          height: 1080,
+          elements: [],
+        },
+      ],
+      activeSlideId: "slide_1",
+      selectedElementIds: [],
+      scale: 1,
+      panX: 0,
+      panY: 0,
+    };
+
+    const htmlOutput = exportToHtml(testProject);
+    expect(htmlOutput).toContain("slideNumberConfig");
+    expect(htmlOutput).toContain("showSlideNumbers");
+    expect(htmlOutput).toContain("bottom-right");
+  });
 });

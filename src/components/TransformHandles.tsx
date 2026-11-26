@@ -335,16 +335,25 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       // Sibling set for magnetic snapping is derived in captureBase() above.
 
       // 1. Magnetic Snapping on X Axis
-      // 1a. Artboard Center X
+      // 1a. Artboard Center X & Canvas Edges (Left & Right)
       if (artboardWidth) {
         const potentialCenterX = bx + finalDeltaX + bw / 2;
         const artboardMidX = Math.round(artboardWidth / 2);
+        const curLeft = bx + finalDeltaX;
+        const curRight = curLeft + bw;
+
         if (Math.abs(potentialCenterX - artboardMidX) <= 12) {
-          finalDeltaX = Math.round(
-            artboardMidX - bw / 2 - bx,
-          );
+          finalDeltaX = Math.round(artboardMidX - bw / 2 - bx);
           guides.x = artboardMidX;
-          guides.labelX = `Tengah Kanvas (${artboardMidX}px)`;
+          guides.labelX = `Tengah Slide (${artboardMidX}px)`;
+        } else if (Math.abs(curLeft) <= 8) {
+          finalDeltaX = -bx;
+          guides.x = 0;
+          guides.labelX = `Tepi Kiri Slide (0px)`;
+        } else if (Math.abs(curRight - artboardWidth) <= 8) {
+          finalDeltaX = artboardWidth - bw - bx;
+          guides.x = artboardWidth;
+          guides.labelX = `Tepi Kanan Slide (${artboardWidth}px)`;
         }
       }
 
@@ -467,16 +476,25 @@ export const TransformHandles: React.FC<TransformHandlesProps> = ({
       }
 
       // 2. Magnetic Snapping on Y Axis
-      // 2a. Artboard Center Y
+      // 2a. Artboard Center Y & Canvas Edges (Top & Bottom)
       if (artboardHeight) {
         const potentialCenterY = by + finalDeltaY + bh / 2;
         const artboardMidY = Math.round(artboardHeight / 2);
+        const curTop = by + finalDeltaY;
+        const curBottom = curTop + bh;
+
         if (Math.abs(potentialCenterY - artboardMidY) <= 12) {
-          finalDeltaY = Math.round(
-            artboardMidY - bh / 2 - by,
-          );
+          finalDeltaY = Math.round(artboardMidY - bh / 2 - by);
           guides.y = artboardMidY;
-          guides.labelY = `Tengah Kanvas (${artboardMidY}px)`;
+          guides.labelY = `Tengah Slide (${artboardMidY}px)`;
+        } else if (Math.abs(curTop) <= 8) {
+          finalDeltaY = -by;
+          guides.y = 0;
+          guides.labelY = `Tepi Atas Slide (0px)`;
+        } else if (Math.abs(curBottom - artboardHeight) <= 8) {
+          finalDeltaY = artboardHeight - bh - by;
+          guides.y = artboardHeight;
+          guides.labelY = `Tepi Bawah Slide (${artboardHeight}px)`;
         }
       }
 

@@ -54,6 +54,13 @@ export function generateStandaloneHtmlPresentation(
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 
+  const slideNumberConfigJson = JSON.stringify({
+    show: project.showSlideNumbers ?? false,
+    format: project.slideNumberFormat ?? "current_total",
+    position: project.slideNumberPosition ?? "bottom-right",
+    skipCover: project.skipCoverSlideNumber ?? true,
+  });
+
   // Resolve each element's font (alias or named) to its FontOption so the export
   // loads the exact same Google Fonts as the canvas — including aliases
   // (sans/serif/mono) and correctly-cased family names. The raw font id (e.g.
@@ -252,6 +259,7 @@ ${fontLink}  <style>
 
   <script>
     const slides = ${slidesDataJson};
+    const slideNumberConfig = ${slideNumberConfigJson};
     let currentIndex = 0;
     let blankMode = 'none';
     let showNotes = false;
@@ -541,6 +549,30 @@ ${fontLink}  <style>
         const interactiveAttrs = el.linkToSlideId ? ' data-link-slide="' + el.linkToSlideId + '" style="' + style + '; cursor: pointer;"' : ' style="' + style + '"';
         html += '<div class="slide-element"' + interactiveAttrs + '>' + innerContent + '</div>';
       });
+
+      // Dynamic Slide Number Badge
+      if (slideNumberConfig.show) {
+        const isCover = index === 0;
+        if (!isCover || !slideNumberConfig.skipCover) {
+          let numText = '';
+          const cur = index + 1;
+          const tot = slides.length;
+          if (slideNumberConfig.format === 'number_only') numText = String(cur);
+          else if (slideNumberConfig.format === 'fraction') numText = cur + ' / ' + tot;
+          else if (slideNumberConfig.format === 'dot_prefix') numText = '• ' + cur;
+          else numText = cur + ' / ' + tot;
+
+          const posStyles = {
+            'bottom-right': 'bottom: 28px; right: 36px;',
+            'bottom-left': 'bottom: 28px; left: 36px;',
+            'bottom-center': 'bottom: 28px; left: 50%; transform: translateX(-50%);',
+            'top-right': 'top: 28px; right: 36px;',
+            'top-left': 'top: 28px; left: 36px;',
+          }[slideNumberConfig.position || 'bottom-right'] || 'bottom: 28px; right: 36px;';
+
+          html += '<div style="position:absolute;' + posStyles + 'font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:700;padding:3px 10px;border-radius:9999px;background:rgba(15,23,42,0.65);color:#e2e8f0;border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(8px);z-index:9000;pointer-events:none;user-select:none;">' + escapeHtml(numText) + '</div>';
+        }
+      }
 
       // Smooth slide appearance
       wrapper.style.opacity = '0';

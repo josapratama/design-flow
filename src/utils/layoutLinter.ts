@@ -14,7 +14,8 @@ export interface LayoutIssue {
     | 'BROKEN_LINK'
     | 'DUPLICATE_STACK'
     | 'ACCESSIBILITY_DEFICIT'
-    | 'DUPLICATE_SLIDE_TITLE';
+    | 'DUPLICATE_SLIDE_TITLE'
+    | 'IMAGE_TEXT_CONTRAST';
   severity: 'warning' | 'error' | 'info';
   message: string;
   suggestion: string;
@@ -315,6 +316,38 @@ export function lintSlide(slide: Slide, allSlides?: Slide[]): LayoutIssue[] {
           }
         }
       }
+
+      // Check Text directly on Image without background or shadow protection
+      const isTextA = ['heading', 'text', 'quote'].includes(a.type);
+      const isImageB = ['image', 'avatar'].includes(b.type);
+      const isTextB = ['heading', 'text', 'quote'].includes(b.type);
+      const isImageA = ['image', 'avatar'].includes(a.type);
+
+      if ((isTextA && isImageB) || (isTextB && isImageA)) {
+        const textEl = isTextA ? a : b;
+        const imgEl = isTextA ? b : a;
+        const overlapX = Math.min(textEl.x + textEl.width, imgEl.x + imgEl.width) - Math.max(textEl.x, imgEl.x);
+        const overlapY = Math.min(textEl.y + textEl.height, imgEl.y + imgEl.height) - Math.max(textEl.y, imgEl.y);
+
+        if (overlapX > 40 && overlapY > 20) {
+          const hasProtection =
+            (textEl.fill && textEl.fill !== 'transparent') ||
+            (textEl.shadow && textEl.shadow !== 'none');
+
+          if (!hasProtection) {
+            issues.push({
+              id: `img_contrast_${textEl.id}_${imgEl.id}`,
+              slideId: slide.id,
+              elementId: textEl.id,
+              elementName: textEl.name || textEl.type,
+              type: 'IMAGE_TEXT_CONTRAST',
+              severity: 'warning',
+              message: `Teks "${textEl.name || textEl.type}" berada di atas gambar tanpa bayangan atau latar pelindung.`,
+              suggestion: 'Tambahkan efek bayangan (Drop Shadow) agar teks terbaca jelas di atas gambar.',
+            });
+          }
+        }
+      }
     }
   }
 
@@ -493,6 +526,25 @@ export function autoFixSlide(slide: Slide, validSlideIds?: Set<string>): { fixed
     if (el.type === 'image' && (!el.name || el.name.trim().toLowerCase() === 'image' || el.name.trim().toLowerCase() === 'gambar')) {
       el.name = 'Ilustrasi Slide';
       fixCount++;
+    }
+
+    // 7. Image Text Contrast Fix: add drop shadow
+    if (
+      ['heading', 'text', 'quote'].includes(el.type) &&
+      (!el.fill || el.fill === 'transparent') &&
+      (!el.shadow || el.shadow === 'none')
+    ) {
+      const hasImageUnderneath = elements.some(
+        (other) =>
+          other.id !== el.id &&
+          ['image', 'avatar'].includes(other.type) &&
+          Math.min(el.x + el.width, other.x + other.width) - Math.max(el.x, other.x) > 40 &&
+          Math.min(el.y + el.height, other.y + other.height) - Math.max(el.y, other.y) > 20,
+      );
+      if (hasImageUnderneath) {
+        el.shadow = 'lg';
+        fixCount++;
+      }
     }
   });
 

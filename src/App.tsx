@@ -63,6 +63,7 @@ import confetti from "canvas-confetti";
 import { applyAutoLayout, AutoLayoutConfig } from "./utils/autoLayout";
 import { useCollaboration } from "./hooks/useCollaboration";
 import { CollabCursors } from "./components/CollabCursors";
+import { beautifyText } from "./utils/smartTypography";
 
 export default function App() {
   // If URL has ?mode=audience, render clean secondary projector screen
@@ -1578,6 +1579,14 @@ export default function App() {
             }
           }}
           hasCopiedStyle={hasCopiedStyle()}
+          onBeautifyTypographyElement={(el) => {
+            if (el.content) {
+              const beautified = beautifyText(el.content);
+              updateElement(el.id, { content: beautified });
+              confetti({ particleCount: 30, spread: 45, origin: { y: 0.7 } });
+              setBridgeNotice("✨ Tipografi elemen berhasil dirapikan!");
+            }
+          }}
           onCopyJSX={() => {
             if (contextMenu.element) {
               const jsx = renderElementJSX(contextMenu.element);
