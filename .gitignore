@@ -12,11 +12,15 @@ dist
 dist-ssr
 *.local
 
-# Backend database (SQLite — runtime data, not source)
+# Backend database & backups (SQLite — runtime data, not source)
 server/designflow.db
 server/designflow.db-shm
 server/designflow.db-wal
 server/designflow.db-*
+server/backups/*
+!server/backups/.gitkeep
+server/uploads/*
+!server/uploads/.gitkeep
 
 # Editor directories and files
 .vscode/*

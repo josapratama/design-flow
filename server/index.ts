@@ -13,6 +13,7 @@ import {
   pruneOldActivityLogs,
   vacuumIncremental,
   checkDbIntegrity,
+  restoreDatabaseFromBackup,
   db,
   genId,
 } from "./db";
@@ -446,6 +447,20 @@ const server = Bun.serve({
       }
     }
 
+    else if (path.startsWith("/api/admin/backups/") && path.endsWith("/restore") && req.method === "POST") {
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        const filename = path.replace("/api/admin/backups/", "").replace("/restore", "");
+        try {
+          const result = restoreDatabaseFromBackup(filename);
+          response = json(result, 200, reqOrigin);
+        } catch (err: any) {
+          response = json({ error: err.message || "Gagal memulihkan basis data" }, 500, reqOrigin);
+        }
+      }
+    }
+
     // ── Projects (Active, Trash, Versioning, Activities, Shared, Bundle) ──
     else if (path.startsWith("/api/projects") || path.startsWith("/api/shared")) {
       response = await handleProjects(req, path);
@@ -546,6 +561,18 @@ const server = Bun.serve({
       try {
         data = JSON.parse(raw.toString());
       } catch {
+        return;
+      }
+
+      // Handle heartbeat ping / pong latency calculation
+      if (data.type === "PING") {
+        ws.send(
+          JSON.stringify({
+            type: "PONG",
+            clientTime: data.clientTime ?? data.t ?? null,
+            serverTime: Date.now(),
+          }),
+        );
         return;
       }
 

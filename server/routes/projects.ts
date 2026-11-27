@@ -16,6 +16,44 @@ function tokenFrom(req: Request) {
   return req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
 }
 
+// In-memory failed attempts tracker for password-protected shares: key -> { count, lockedUntil }
+const shareFailedAttempts = new Map<string, { count: number; lockedUntil: number }>();
+
+function clientIpFrom(req: Request): string {
+  return (
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    req.headers.get("x-real-ip") ||
+    "127.0.0.1"
+  );
+}
+
+function checkShareLockout(key: string): { locked: boolean; retryAfterSeconds: number } {
+  const entry = shareFailedAttempts.get(key);
+  if (!entry) return { locked: false, retryAfterSeconds: 0 };
+  const now = Date.now();
+  if (entry.lockedUntil > now) {
+    return { locked: true, retryAfterSeconds: Math.ceil((entry.lockedUntil - now) / 1000) };
+  }
+  if (entry.lockedUntil > 0 && entry.lockedUntil <= now) {
+    shareFailedAttempts.delete(key);
+  }
+  return { locked: false, retryAfterSeconds: 0 };
+}
+
+function recordShareFailedAttempt(key: string) {
+  const now = Date.now();
+  const entry = shareFailedAttempts.get(key) || { count: 0, lockedUntil: 0 };
+  entry.count++;
+  if (entry.count >= 5) {
+    entry.lockedUntil = now + 15 * 60 * 1000; // 15 minutes lockout
+  }
+  shareFailedAttempts.set(key, entry);
+}
+
+function resetShareFailedAttempts(key: string) {
+  shareFailedAttempts.delete(key);
+}
+
 function getUserInfo(token: string | null) {
   if (!token) return { userId: null, username: null };
   const user = verifyToken(token);
@@ -591,6 +629,56 @@ export async function handleProjects(
     return json({ ok: true, message: "Proyek dipindahkan ke tempat sampah." });
   }
 
+  // ── POST /api/projects/:id/duplicate — Server-side instant project clone (1ms)
+  const duplicateMatch = path.match(/^\/api\/projects\/([^/]+)\/duplicate$/);
+  if (req.method === "POST" && duplicateMatch) {
+    if (!userId) return json({ error: "Unauthorized" }, 401);
+    const sourceId = duplicateMatch[1];
+    const sourceProject = db
+      .prepare("SELECT * FROM projects WHERE id = ?")
+      .get(sourceId) as any;
+    if (!sourceProject || sourceProject.is_deleted === 1) return json({ error: "Proyek tidak ditemukan" }, 404);
+    if (sourceProject.user_id !== userId) return json({ error: "Unauthorized" }, 401);
+
+    const newId = genId("proj");
+    const newShareId = genId("share");
+    const newTitle = `${sourceProject.title} (Salinan)`;
+    const now = Math.floor(Date.now() / 1000);
+
+    let projectData: any = {};
+    try {
+      projectData = JSON.parse(sourceProject.data_json);
+      projectData.id = newId;
+      projectData.title = newTitle;
+    } catch {
+      projectData = { title: newTitle, slides: [] };
+    }
+
+    db.prepare(`
+      INSERT INTO projects (id, user_id, title, data_json, share_id, thumbnail_url, view_count, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(newId, userId, newTitle, JSON.stringify(projectData), newShareId, sourceProject.thumbnail_url, now, now);
+
+    // Initial version for duplicated project
+    const verId = genId("ver");
+    db.prepare(`
+      INSERT INTO project_versions (id, project_id, version_num, title, data_json, created_at)
+      VALUES (?, ?, 1, 'Versi Awal (Duplikasi)', ?, ?)
+    `).run(verId, newId, JSON.stringify(projectData), now);
+
+    logActivity(newId, userId, username, "PROJECT_DUPLICATED", `Menduplikasi proyek dari "${sourceProject.title}"`);
+
+    return json({
+      ok: true,
+      id: newId,
+      title: newTitle,
+      share_id: newShareId,
+      thumbnail_url: sourceProject.thumbnail_url,
+      created_at: now,
+      updated_at: now,
+    });
+  }
+
   // ── Protected & Shared Link Routes ──────────────────────────────────────────
 
   // POST /api/shared/:shareId/unlock — verify password and unlock protected project
@@ -614,11 +702,27 @@ export async function handleProjects(
     } catch { }
 
     const password = body.password || "";
+    const clientIp = clientIpFrom(req);
+    const lockoutKey = `${clientIp}_${shareId}`;
+    const lockout = checkShareLockout(lockoutKey);
+    if (lockout.locked) {
+      return json(
+        {
+          error: `Terlalu banyak percobaan sandi salah. Tautan ini dikunci sementara selama ${Math.ceil(lockout.retryAfterSeconds / 60)} menit.`,
+          locked: true,
+          retryAfterSeconds: lockout.retryAfterSeconds,
+        },
+        429,
+      );
+    }
+
     if (project.share_password_hash) {
       const match = Bun.password.verifySync(password, project.share_password_hash);
       if (!match) {
+        recordShareFailedAttempt(lockoutKey);
         return json({ error: "Kata sandi salah.", is_password_protected: true }, 401);
       }
+      resetShareFailedAttempts(lockoutKey);
     }
 
     const viewStats = recordProjectView(shareId);
@@ -663,14 +767,29 @@ export async function handleProjects(
           title: project.title,
         }, 401);
       }
+      const clientIp = clientIpFrom(req);
+      const lockoutKey = `${clientIp}_${shareId}`;
+      const lockout = checkShareLockout(lockoutKey);
+      if (lockout.locked) {
+        return json(
+          {
+            error: `Terlalu banyak percobaan sandi salah. Tautan ini dikunci sementara selama ${Math.ceil(lockout.retryAfterSeconds / 60)} menit.`,
+            locked: true,
+            retryAfterSeconds: lockout.retryAfterSeconds,
+          },
+          429,
+        );
+      }
       const match = Bun.password.verifySync(passHeader, project.share_password_hash);
       if (!match) {
+        recordShareFailedAttempt(lockoutKey);
         return json({
           error: "Kata sandi salah.",
           is_password_protected: true,
           title: project.title,
         }, 401);
       }
+      resetShareFailedAttempts(lockoutKey);
     }
 
     const viewStats = recordProjectView(shareId);

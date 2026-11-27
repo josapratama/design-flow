@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { mkdirSync, statSync, readdirSync, unlinkSync } from "fs";
+import { mkdirSync, statSync, readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync } from "fs";
 
 const db = new Database("server/designflow.db", { create: true });
 db.exec(`
@@ -243,8 +243,70 @@ export function deleteBackupFile(filename: string): boolean {
     throw new Error("Nama berkas backup tidak valid.");
   }
   const filePath = `server/backups/${filename}`;
-  unlinkSync(filePath);
-  return true;
+  try {
+    unlinkSync(filePath);
+    return true;
+  } catch (err: any) {
+    if (err.code === "EBUSY" || err.code === "EPERM") {
+      try {
+        if (typeof (Bun as any).gc === "function") (Bun as any).gc(true);
+        unlinkSync(filePath);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    throw err;
+  }
+}
+
+export function restoreDatabaseFromBackup(filename: string): { ok: boolean; message: string; backupFilename: string } {
+  if (filename.includes("/") || filename.includes("\\") || filename.includes("..") || !filename.endsWith(".db")) {
+    throw new Error("Nama berkas cadangan tidak valid.");
+  }
+  const backupPath = `server/backups/${filename}`;
+  if (!existsSync(backupPath)) {
+    throw new Error("Berkas cadangan tidak ditemukan.");
+  }
+
+  // 1. Verify integrity of the backup file first
+  const testDb = new Database(backupPath, { readonly: true });
+  try {
+    const checkRow = testDb.prepare("PRAGMA quick_check;").get() as any;
+    const checkResult = checkRow ? Object.values(checkRow)[0] : "unknown";
+    if (checkResult !== "ok") {
+      throw new Error(`Berkas cadangan rusak (quick_check: ${checkResult})`);
+    }
+  } finally {
+    testDb.close();
+  }
+
+  // 2. Perform safe restore using ATTACH DATABASE inside SQLite
+  // This avoids any Windows file lock issues (EBUSY) because SQLite handles the copy internally!
+  db.exec(`
+    ATTACH DATABASE '${backupPath}' AS source_backup;
+    PRAGMA foreign_keys = OFF;
+    DELETE FROM activity_logs;
+    INSERT INTO activity_logs SELECT * FROM source_backup.activity_logs;
+    DELETE FROM project_versions;
+    INSERT INTO project_versions SELECT * FROM source_backup.project_versions;
+    DELETE FROM templates;
+    INSERT INTO templates SELECT * FROM source_backup.templates;
+    DELETE FROM projects;
+    INSERT INTO projects SELECT * FROM source_backup.projects;
+    DELETE FROM users;
+    INSERT INTO users SELECT * FROM source_backup.users;
+    PRAGMA foreign_keys = ON;
+    DETACH DATABASE source_backup;
+  `);
+
+  checkpointDb();
+
+  return {
+    ok: true,
+    message: `Basis data berhasil dipulihkan secara aman dari ${filename}`,
+    backupFilename: filename,
+  };
 }
 
 export function getDbStats() {

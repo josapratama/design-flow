@@ -12,6 +12,7 @@ import {
   vacuumIncremental,
   pruneOldActivityLogs,
   checkDbIntegrity,
+  restoreDatabaseFromBackup,
   genId,
 } from "../server/db";
 import { registerUser, verifyToken, getUserIdFromToken } from "../server/auth";
@@ -684,5 +685,118 @@ describe("DesignFlow Server & Backend Functionality", () => {
       const shareData = (await shareRes.json()) as any;
       expect(shareData._meta.viewCount).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it("Server-Side Project Duplication: instantly clones project with initial version", async () => {
+    const user = registerUser(`dup_user_${Date.now()}`);
+    const headers = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // 1. Create original project
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        title: "Master Pitch Deck",
+        slides: [{ id: "slide_original", elements: [] }],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const { id: origId } = (await createRes.json()) as any;
+
+    // 2. Duplicate via server endpoint
+    const dupReq = new Request(`http://localhost:4000/api/projects/${origId}/duplicate`, {
+      method: "POST",
+      headers,
+    });
+    const dupRes = await handleProjects(dupReq, `/api/projects/${origId}/duplicate`);
+    expect(dupRes.status).toBe(200);
+    const dupData = (await dupRes.json()) as any;
+    expect(dupData.ok).toBe(true);
+    expect(dupData.id).toBeDefined();
+    expect(dupData.id).not.toBe(origId);
+    expect(dupData.title).toBe("Master Pitch Deck (Salinan)");
+    expect(dupData.share_id).toBeDefined();
+
+    // Verify both projects exist in DB
+    const listReq = new Request("http://localhost:4000/api/projects", { method: "GET", headers });
+    const listRes = await handleProjects(listReq, "/api/projects");
+    const listData = (await listRes.json()) as any;
+    const titles = listData.projects.map((p: any) => p.title);
+    expect(titles).toContain("Master Pitch Deck");
+    expect(titles).toContain("Master Pitch Deck (Salinan)");
+  });
+
+  it("Brute-Force Guard: locks out after 5 consecutive incorrect passwords with 429", async () => {
+    const user = registerUser(`brute_guard_user_${Date.now()}`);
+    const headers = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // 1. Create project with protected password
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        title: "Top Secret Presentation",
+        slides: [],
+        share_password: "SuperSecretPassword123",
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const createJson = (await createRes.json()) as any;
+    const shareId = createJson.shareId || createJson.share_id;
+    expect(shareId).toBeDefined();
+
+    const unlockHeaders = {
+      "Content-Type": "application/json",
+      "X-Forwarded-For": `203.0.113.${Math.floor(Math.random() * 200 + 10)}`, // unique test IP
+    };
+
+    // 2. Submit 5 wrong passwords
+    for (let i = 0; i < 5; i++) {
+      const wrongReq = new Request(`http://localhost:4000/api/shared/${shareId}/unlock`, {
+        method: "POST",
+        headers: unlockHeaders,
+        body: JSON.stringify({ password: `WrongAttempt_${i}` }),
+      });
+      const wrongRes = await handleProjects(wrongReq, `/api/shared/${shareId}/unlock`);
+      if (i < 4) {
+        expect(wrongRes.status).toBe(401);
+      } else {
+        // 5th failed attempt triggers lockout
+        expect(wrongRes.status).toBe(401);
+      }
+    }
+
+    // 3. 6th attempt should be blocked with 429 Too Many Attempts
+    const lockedReq = new Request(`http://localhost:4000/api/shared/${shareId}/unlock`, {
+      method: "POST",
+      headers: unlockHeaders,
+      body: JSON.stringify({ password: "SuperSecretPassword123" }), // even with right password, locked out!
+    });
+    const lockedRes = await handleProjects(lockedReq, `/api/shared/${shareId}/unlock`);
+    expect(lockedRes.status).toBe(429);
+    const lockedBody = (await lockedRes.json()) as any;
+    expect(lockedBody.locked).toBe(true);
+    expect(lockedBody.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it("Disaster Recovery: creates snapshot and restores database safely", () => {
+    // 1. Create a known snapshot
+    const backup = backupDatabase();
+    expect(backup.filename).toBeDefined();
+    expect(backup.size).toBeGreaterThan(0);
+
+    // 2. Perform restore from that snapshot
+    const restoreRes = restoreDatabaseFromBackup(backup.filename);
+    expect(restoreRes.ok).toBe(true);
+    expect(restoreRes.backupFilename).toBe(backup.filename);
+
+    // 3. Clean up backup file
+    deleteBackupFile(backup.filename);
   });
 });
