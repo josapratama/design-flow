@@ -207,6 +207,21 @@ export async function updateProject(
   }
 }
 
+export async function patchProjectElement(
+  projectId: string,
+  elementId: string,
+  patch: Record<string, any>,
+): Promise<{ ok: boolean; elementId: string; patch: Record<string, any> }> {
+  try {
+    return await api(`/api/projects/${projectId}/element/${elementId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ patch }),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
 export async function deleteProject(id: string): Promise<void> {
   try {
     await api(`/api/projects/${id}`, { method: "DELETE" });
@@ -242,6 +257,36 @@ export async function permanentDeleteProject(id: string): Promise<void> {
 export async function emptyTrash(): Promise<void> {
   try {
     await api("/api/projects/trash/empty", { method: "POST" });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+// ── Portable Project Bundle (.dflow) ─────────────────────────────────────────
+
+export interface ProjectBundleData {
+  version: string;
+  exportedAt: number;
+  project: any;
+  assets: Record<string, string>;
+}
+
+export async function exportProjectBundle(projectId: string): Promise<ProjectBundleData> {
+  try {
+    return await api(`/api/projects/${projectId}/bundle`);
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function importProjectBundle(
+  bundleData: { project: any; assets?: Record<string, string> },
+): Promise<{ ok: boolean; id: string; shareId: string; title: string; assetsImported: number }> {
+  try {
+    return await api("/api/projects/import-bundle", {
+      method: "POST",
+      body: JSON.stringify(bundleData),
+    });
   } catch (e) {
     throw normNetworkError(e);
   }
@@ -359,6 +404,35 @@ export async function uploadMediaFile(
     };
   } catch (err) {
     throw normNetworkError(err);
+  }
+}
+
+export async function getUploadStorageStats(
+  adminSecret?: string,
+): Promise<{ ok: boolean; stats: any }> {
+  try {
+    const headers: Record<string, string> = {};
+    if (adminSecret) headers["X-Admin-Secret"] = adminSecret;
+    return await api("/api/admin/uploads/stats", { headers });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function cleanupOrphanUploadsApi(
+  dryRun = false,
+  adminSecret?: string,
+): Promise<{ ok: boolean; dryRun: boolean; deletedFiles: string[]; freedBytes: number; remainingFiles: number }> {
+  try {
+    const headers: Record<string, string> = {};
+    if (adminSecret) headers["X-Admin-Secret"] = adminSecret;
+    return await api("/api/admin/uploads/cleanup", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ dryRun }),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
   }
 }
 

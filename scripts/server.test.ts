@@ -388,6 +388,98 @@ describe("DesignFlow Server & Backend Functionality", () => {
     }
   });
 
+  it("Delta Element Patching: patches specific element without full deck rewrite", async () => {
+    const user = registerUser(`delta_user_${Date.now()}`);
+    const authHeaders = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // 1. Create project with multiple elements
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: "Delta Test Deck",
+        slides: [
+          {
+            id: "s1",
+            elements: [
+              { id: "el_box", type: "rect", fill: "#ffffff", x: 10, y: 20 },
+              { id: "el_txt", type: "text", content: "Original Text" },
+            ],
+          },
+        ],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const { id: projId } = (await createRes.json()) as any;
+
+    // 2. Patch specific element
+    const patchReq = new Request(`http://localhost:4000/api/projects/${projId}/element/el_box`, {
+      method: "PATCH",
+      headers: authHeaders,
+      body: JSON.stringify({ fill: "#ff0000", x: 150 }),
+    });
+    const patchRes = await handleProjects(patchReq, `/api/projects/${projId}/element/el_box`);
+    expect(patchRes.status).toBe(200);
+
+    // 3. Fetch project and verify element updated
+    const getReq = new Request(`http://localhost:4000/api/projects/${projId}`, {
+      method: "GET",
+      headers: authHeaders,
+    });
+    const getRes = await handleProjects(getReq, `/api/projects/${projId}`);
+    const updatedProj = (await getRes.json()) as any;
+    const box = updatedProj.slides[0].elements.find((e: any) => e.id === "el_box");
+    expect(box.fill).toBe("#ff0000");
+    expect(box.x).toBe(150);
+    expect(box.y).toBe(20); // preserved original prop
+  });
+
+  it("Portable Project Bundle: exports bundle and imports cleanly with assets", async () => {
+    const user = registerUser(`bundle_user_${Date.now()}`);
+    const authHeaders = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // 1. Create project
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: "Master Keynote Deck",
+        slides: [{ id: "slide_master", elements: [] }],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const { id: projId } = (await createRes.json()) as any;
+
+    // 2. Export bundle
+    const exportReq = new Request(`http://localhost:4000/api/projects/${projId}/bundle`, {
+      method: "GET",
+      headers: authHeaders,
+    });
+    const exportRes = await handleProjects(exportReq, `/api/projects/${projId}/bundle`);
+    expect(exportRes.status).toBe(200);
+    const bundleData = (await exportRes.json()) as any;
+    expect(bundleData.version).toBe("2.3.0");
+    expect(bundleData.project.title).toBe("Master Keynote Deck");
+
+    // 3. Import bundle
+    const importReq = new Request("http://localhost:4000/api/projects/import-bundle", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify(bundleData),
+    });
+    const importRes = await handleProjects(importReq, "/api/projects/import-bundle");
+    expect(importRes.status).toBe(200);
+    const importResult = (await importRes.json()) as any;
+    expect(importResult.id).toBeDefined();
+    expect(importResult.title).toContain("Master Keynote Deck");
+  });
+
   it("Media Upload: processes multipart/form-data image and returns static URL", async () => {
     const fakeImageBuffer = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]); // PNG header
     const blob = new Blob([fakeImageBuffer], { type: "image/png" });

@@ -1,5 +1,6 @@
 import { db, genId, logActivity, getProjectActivities } from "../db";
-import { getUserIdFromToken, verifyToken } from "../auth";
+import { verifyToken } from "../auth";
+import { existsSync, readFileSync, writeFileSync } from "fs";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -98,6 +99,66 @@ export async function handleProjects(
     return json({ ok: true, message: "Tempat sampah berhasil dikosongkan." });
   }
 
+  // ── POST /api/projects/import-bundle — import portable .dflow bundle
+  if (req.method === "POST" && path === "/api/projects/import-bundle") {
+    if (!userId) return json({ error: "Unauthorized" }, 401);
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Body tidak valid" }, 400);
+    }
+
+    const bundleProject = body.project;
+    if (!bundleProject) return json({ error: "Paket proyek tidak valid" }, 400);
+
+    // Import referenced assets to server/uploads/
+    let assetsImported = 0;
+    if (body.assets && typeof body.assets === "object") {
+      for (const [filename, base64Data] of Object.entries(body.assets)) {
+        if (!filename.includes("/") && !filename.includes("\\") && !filename.includes("..")) {
+          const dest = `server/uploads/${filename}`;
+          if (!existsSync(dest)) {
+            try {
+              const buf = Buffer.from(base64Data as string, "base64");
+              writeFileSync(dest, buf);
+              assetsImported++;
+            } catch {}
+          }
+        }
+      }
+    }
+
+    const id = genId("proj");
+    const shareId = genId("share");
+    const title = bundleProject.title ? `${bundleProject.title} (Impor)` : "Proyek Impor";
+    const now = Math.floor(Date.now() / 1000);
+
+    db.prepare(`
+      INSERT INTO projects (
+        id, user_id, title, data_json, share_id, thumbnail_url,
+        is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(id, userId, title, JSON.stringify(bundleProject), shareId, bundleProject.thumbnail_url ?? null, now, now);
+
+    // Create Initial Version
+    const verId = genId("ver");
+    db.prepare(`
+      INSERT INTO project_versions (id, project_id, version_num, title, data_json, created_at)
+      VALUES (?, ?, 1, 'Versi Awal Impor', ?, ?)
+    `).run(verId, id, JSON.stringify(bundleProject), now);
+
+    logActivity(id, userId, username, "PROJECT_IMPORTED", `Mengimpor paket proyek "${title}"`);
+
+    return json({
+      ok: true,
+      id,
+      shareId,
+      title,
+      assetsImported,
+    });
+  }
+
   // ── POST /api/projects — create new project
   if (req.method === "POST" && path === "/api/projects") {
     if (!userId) return json({ error: "Unauthorized" }, 401);
@@ -139,6 +200,114 @@ export async function handleProjects(
     logActivity(id, userId, username, "PROJECT_CREATED", `Membuat proyek baru "${title}"`);
 
     return json({ id, shareId, title, thumbnailUrl, versionId: verId });
+  }
+
+  // ── GET /api/projects/:id/bundle — export portable .dflow bundle
+  const bundleMatch = path.match(/^\/api\/projects\/([^/]+)\/bundle$/);
+  if (req.method === "GET" && bundleMatch) {
+    if (!userId) return json({ error: "Unauthorized" }, 401);
+    const projectId = bundleMatch[1];
+    const project = db.prepare("SELECT * FROM projects WHERE id = ?").get(projectId) as any;
+    if (!project || project.is_deleted === 1) return json({ error: "Not found" }, 404);
+    if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
+
+    const projectData = JSON.parse(project.data_json);
+    const referencedFiles = new Set<string>();
+    const regex = /\/uploads\/([a-zA-Z0-9_\-\.]+)/g;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(project.data_json)) !== null) {
+      referencedFiles.add(match[1]);
+    }
+
+    const assets: Record<string, string> = {};
+    for (const file of referencedFiles) {
+      const p = `server/uploads/${file}`;
+      if (existsSync(p)) {
+        try {
+          const buf = readFileSync(p);
+          assets[file] = buf.toString("base64");
+        } catch {}
+      }
+    }
+
+    const bundlePayload = {
+      version: "2.3.0",
+      exportedAt: Date.now(),
+      project: {
+        ...projectData,
+        title: project.title,
+        thumbnail_url: project.thumbnail_url,
+      },
+      assets,
+    };
+
+    const res = new Response(JSON.stringify(bundlePayload, null, 2), {
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Disposition": `attachment; filename="${project.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_bundle.dflow"`,
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+    return res;
+  }
+
+  // ── PATCH /api/projects/:id/element/:elId — Granular Delta Element Patching
+  const patchElementMatch = path.match(/^\/api\/projects\/([^/]+)\/element\/([^/]+)$/);
+  if (req.method === "PATCH" && patchElementMatch) {
+    if (!userId) return json({ error: "Unauthorized" }, 401);
+    const projectId = patchElementMatch[1];
+    const elId = patchElementMatch[2];
+
+    const project = db.prepare("SELECT * FROM projects WHERE id = ?").get(projectId) as any;
+    if (!project || project.is_deleted === 1) return json({ error: "Not found" }, 404);
+    if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
+
+    let patchBody: any;
+    try {
+      patchBody = await req.json();
+    } catch {
+      return json({ error: "Payload JSON tidak valid" }, 400);
+    }
+
+    const patch = patchBody.patch || patchBody;
+    const projectData = JSON.parse(project.data_json);
+    let elementFound = false;
+
+    // Search in slides[].elements[]
+    if (Array.isArray(projectData.slides)) {
+      for (const slide of projectData.slides) {
+        if (Array.isArray(slide.elements)) {
+          const el = slide.elements.find((e: any) => e.id === elId);
+          if (el) {
+            Object.assign(el, patch);
+            elementFound = true;
+            break;
+          }
+        }
+      }
+    }
+
+    // Also check root elements[] if any
+    if (!elementFound && Array.isArray(projectData.elements)) {
+      const el = projectData.elements.find((e: any) => e.id === elId);
+      if (el) {
+        Object.assign(el, patch);
+        elementFound = true;
+      }
+    }
+
+    if (!elementFound) {
+      return json({ error: `Elemen dengan ID '${elId}' tidak ditemukan.` }, 404);
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare("UPDATE projects SET data_json = ?, updated_at = ? WHERE id = ?").run(
+      JSON.stringify(projectData),
+      now,
+      projectId,
+    );
+
+    return json({ ok: true, elementId: elId, patch });
   }
 
   // ── POST /api/projects/:id/restore — restore from trash

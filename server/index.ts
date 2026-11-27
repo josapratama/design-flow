@@ -1,7 +1,7 @@
 import { registerUser, verifyToken } from "./auth";
 import { handleProjects } from "./routes/projects";
 import { handleTemplates } from "./routes/templates";
-import { handleUpload } from "./routes/upload";
+import { handleUpload, getUploadStats, cleanupOrphanUploads } from "./routes/upload";
 import { seedMarketplace } from "./seedMarketplace";
 import {
   checkpointDb,
@@ -29,13 +29,17 @@ const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
   : null;
 
+/** HTTP request metrics tracking for Prometheus */
+let totalHttpRequests = 0;
+const httpRequestsByStatus: Record<string, number> = {};
+
 /** Active collaboration rooms: projectId → connected websockets */
-const collabRooms = new Map<string, Set<{ ws: any; userId: string; lastSeen: number }>>();
+const collabRooms = new Map<string, Set<{ ws: any; userId: string; role?: string; lastSeen: number }>>();
 
 /** Real-time element-level locks: projectId → (elementId → { userId, username, lockedAt }) */
 const projectLocks = new Map<string, Map<string, { userId: string; username: string; lockedAt: number }>>();
 
-/** Cursor message throttling map: userId → last sent timestamp */
+/** Message throttling map: key → last sent timestamp */
 const userCursorThrottle = new Map<string, number>();
 
 // ── Rate limiter (simple in-memory token bucket per IP) ─────────────────────
@@ -56,7 +60,6 @@ function checkRateLimit(ip: string): boolean {
 }
 
 function cors(res: Response, reqOrigin?: string | null): Response {
-  // CORS origin checking
   let originToSet = "*";
   if (ALLOWED_ORIGINS && reqOrigin) {
     if (ALLOWED_ORIGINS.includes(reqOrigin)) {
@@ -69,7 +72,7 @@ function cors(res: Response, reqOrigin?: string | null): Response {
   res.headers.set("Access-Control-Allow-Origin", originToSet);
   res.headers.set(
     "Access-Control-Allow-Methods",
-    "GET, POST, PUT, DELETE, OPTIONS",
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS",
   );
   res.headers.set(
     "Access-Control-Allow-Headers",
@@ -109,6 +112,7 @@ const server = Bun.serve({
   port: PORT,
 
   async fetch(req, server) {
+    totalHttpRequests++;
     const startTime = performance.now();
     const url = new URL(req.url);
     const path = url.pathname;
@@ -128,6 +132,61 @@ const server = Bun.serve({
         return cors(res, reqOrigin);
       }
       return json({ error: "Berkas tidak ditemukan" }, 404, reqOrigin);
+    }
+
+    // ── Prometheus Metrics Endpoint ────────────────────────────
+    if (path === "/metrics" && req.method === "GET") {
+      const stats = getDbStats();
+      const mem = process.memoryUsage();
+      let totalCollabPeers = 0;
+      for (const room of collabRooms.values()) {
+        totalCollabPeers += room.size;
+      }
+      let totalLocks = 0;
+      for (const locks of projectLocks.values()) {
+        totalLocks += locks.size;
+      }
+
+      const metricsText = [
+        `# HELP designflow_http_requests_total Total number of HTTP requests processed`,
+        `# TYPE designflow_http_requests_total counter`,
+        `designflow_http_requests_total ${totalHttpRequests}`,
+        `# HELP designflow_uptime_seconds Server uptime in seconds`,
+        `# TYPE designflow_uptime_seconds gauge`,
+        `designflow_uptime_seconds ${Math.floor(process.uptime())}`,
+        `# HELP designflow_memory_rss_bytes Resident memory size in bytes`,
+        `# TYPE designflow_memory_rss_bytes gauge`,
+        `designflow_memory_rss_bytes ${mem.rss}`,
+        `# HELP designflow_memory_heap_bytes V8/Bun heap memory used in bytes`,
+        `# TYPE designflow_memory_heap_bytes gauge`,
+        `designflow_memory_heap_bytes ${mem.heapUsed}`,
+        `# HELP designflow_collab_rooms Active real-time collaboration rooms`,
+        `# TYPE designflow_collab_rooms gauge`,
+        `designflow_collab_rooms ${collabRooms.size}`,
+        `# HELP designflow_collab_peers Active connected peers across all rooms`,
+        `# TYPE designflow_collab_peers gauge`,
+        `designflow_collab_peers ${totalCollabPeers}`,
+        `# HELP designflow_element_locks Currently active element locks`,
+        `# TYPE designflow_element_locks gauge`,
+        `designflow_element_locks ${totalLocks}`,
+        `# HELP designflow_db_projects Total active projects stored in database`,
+        `# TYPE designflow_db_projects gauge`,
+        `designflow_db_projects ${stats.projectCount}`,
+        `# HELP designflow_db_users Total registered users in database`,
+        `# TYPE designflow_db_users gauge`,
+        `designflow_db_users ${stats.userCount}`,
+        `# HELP designflow_db_versions Total revision checkpoints in database`,
+        `# TYPE designflow_db_versions gauge`,
+        `designflow_db_versions ${stats.versionCount}`,
+        `# HELP designflow_db_activity_logs Total activity audit logs recorded`,
+        `# TYPE designflow_db_activity_logs gauge`,
+        `designflow_db_activity_logs ${stats.activityCount}`,
+      ].join("\n");
+
+      const res = new Response(metricsText, {
+        headers: { "Content-Type": "text/plain; version=0.0.4; charset=utf-8" },
+      });
+      return cors(res, reqOrigin);
     }
 
     // ── Rate limit ─────────────────────────────────────────────
@@ -165,7 +224,7 @@ const server = Bun.serve({
 
       response = json({
         status: "ok",
-        version: "2.2.0",
+        version: "2.3.0",
         uptime: Math.floor(process.uptime()),
         timestamp: Date.now(),
         memory: {
@@ -209,6 +268,30 @@ const server = Bun.serve({
     // ── Media Upload ───────────────────────────────────────────
     else if (path === "/api/upload") {
       response = await handleUpload(req);
+    }
+
+    // ── Admin Upload Storage & Orphan Cleanup ──────────────────
+    else if (path === "/api/admin/uploads/stats" && req.method === "GET") {
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        const stats = getUploadStats();
+        response = json({ ok: true, stats }, 200, reqOrigin);
+      }
+    }
+
+    else if (path === "/api/admin/uploads/cleanup" && req.method === "POST") {
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        let body: any = {};
+        try {
+          body = await req.json();
+        } catch {}
+        const dryRun = Boolean(body.dryRun ?? false);
+        const result = cleanupOrphanUploads(dryRun);
+        response = json({ ok: true, ...result }, 200, reqOrigin);
+      }
     }
 
     // ── Admin Database Snapshots, Downloads & Retention ────────
@@ -293,7 +376,7 @@ const server = Bun.serve({
       }
     }
 
-    // ── Projects (Active, Trash, Restore, Versioning, Activities, Shared) ──
+    // ── Projects (Active, Trash, Versioning, Activities, Shared, Bundle) ──
     else if (path.startsWith("/api/projects") || path.startsWith("/api/shared")) {
       response = await handleProjects(req, path);
     }
@@ -303,7 +386,7 @@ const server = Bun.serve({
       response = await handleTemplates(req, path);
     }
 
-    // ── WebSocket upgrade (real-time collaboration & locking) ──
+    // ── WebSocket upgrade (collab, remote controller & element locking) ──
     else if (path.startsWith("/api/collab/")) {
       const projectId = path.slice("/api/collab/".length);
       const token =
@@ -326,9 +409,13 @@ const server = Bun.serve({
       response = json({ error: "Endpoint tidak ditemukan" }, 404, reqOrigin);
     }
 
+    // Track status code counts for Prometheus
+    const statusKey = String(response.status);
+    httpRequestsByStatus[statusKey] = (httpRequestsByStatus[statusKey] || 0) + 1;
+
     // Request logging
     const duration = (performance.now() - startTime).toFixed(1);
-    if (!path.startsWith("/uploads/")) {
+    if (!path.startsWith("/uploads/") && path !== "/metrics") {
       console.log(`[${new Date().toLocaleTimeString()}] ${req.method} ${path} ${response.status} (${duration}ms)`);
     }
 
@@ -402,7 +489,32 @@ const server = Bun.serve({
       const room = collabRooms.get(projectId);
       if (!room) return;
 
-      // Real-time Element Lock handling
+      // ── Smartphone Remote Controller Protocol ───────────────────
+      if (
+        data.type === "REMOTE_SLIDE_CHANGE" ||
+        data.type === "REMOTE_LASER_POINTER" ||
+        data.type === "REMOTE_BLACKOUT" ||
+        data.type === "REMOTE_NOTES_SYNC"
+      ) {
+        if (data.type === "REMOTE_LASER_POINTER") {
+          const now = Date.now();
+          const last = userCursorThrottle.get(`laser_${userId}`) || 0;
+          if (now - last < 35) return;
+          userCursorThrottle.set(`laser_${userId}`, now);
+        }
+
+        const remoteMsg = JSON.stringify({ ...data, senderId: userId, senderName: username });
+        for (const peer of room) {
+          if (peer.ws !== ws) {
+            try {
+              peer.ws.send(remoteMsg);
+            } catch {}
+          }
+        }
+        return;
+      }
+
+      // ── Real-time Element Lock handling ────────────────────────
       if (data.type === "COLLAB_LOCK_ELEMENT") {
         const elementId = data.elementId;
         if (!elementId) return;
@@ -438,7 +550,7 @@ const server = Bun.serve({
         return;
       }
 
-      // Real-time Element Unlock handling
+      // ── Real-time Element Unlock handling ──────────────────────
       if (data.type === "COLLAB_UNLOCK_ELEMENT") {
         const elementId = data.elementId;
         if (!elementId) return;
@@ -631,6 +743,7 @@ console.log(`
   ╠══════════════════════════════════════════════════╣
   ║  REST   http://localhost:${PORT}/api/             ║
   ║  STATIC http://localhost:${PORT}/uploads/        ║
+  ║  METRIC http://localhost:${PORT}/metrics         ║
   ║  WS     ws://localhost:${PORT}/api/collab/:id    ║
   ╚══════════════════════════════════════════════════╝
 `);

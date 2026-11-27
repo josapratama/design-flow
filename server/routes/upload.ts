@@ -1,5 +1,5 @@
-import { mkdirSync } from "fs";
-import { getUserIdFromToken } from "../auth";
+import { mkdirSync, readdirSync, statSync, unlinkSync } from "fs";
+import { db } from "../db";
 
 const UPLOAD_DIR = "server/uploads";
 mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -24,6 +24,120 @@ function json(data: unknown, status = 200) {
     },
     status,
   });
+}
+
+/**
+ * Scans projects and templates data_json to find all referenced upload filenames.
+ */
+export function getReferencedUploadFiles(): Set<string> {
+  const referenced = new Set<string>();
+  const regex = /\/uploads\/([a-zA-Z0-9_\-\.]+)/g;
+
+  try {
+    const projects = db.prepare("SELECT data_json FROM projects").all() as { data_json: string }[];
+    for (const p of projects) {
+      let match: RegExpExecArray | null;
+      while ((match = regex.exec(p.data_json)) !== null) {
+        referenced.add(match[1]);
+      }
+    }
+
+    const templates = db.prepare("SELECT data_json FROM templates").all() as { data_json: string }[];
+    for (const t of templates) {
+      let match: RegExpExecArray | null;
+      while ((match = regex.exec(t.data_json)) !== null) {
+        referenced.add(match[1]);
+      }
+    }
+  } catch (err) {
+    console.warn("Error scanning referenced upload files:", err);
+  }
+
+  return referenced;
+}
+
+export function getUploadStats(): {
+  totalFiles: number;
+  totalSizeBytes: number;
+  referencedCount: number;
+  orphanCount: number;
+  orphanSizeBytes: number;
+} {
+  try {
+    mkdirSync(UPLOAD_DIR, { recursive: true });
+    const files = readdirSync(UPLOAD_DIR).filter((f) => !f.startsWith("."));
+    const referenced = getReferencedUploadFiles();
+
+    let totalSizeBytes = 0;
+    let orphanSizeBytes = 0;
+    let orphanCount = 0;
+    let referencedCount = 0;
+
+    for (const file of files) {
+      const filePath = `${UPLOAD_DIR}/${file}`;
+      const stat = statSync(filePath);
+      totalSizeBytes += stat.size;
+
+      if (referenced.has(file)) {
+        referencedCount++;
+      } else {
+        orphanCount++;
+        orphanSizeBytes += stat.size;
+      }
+    }
+
+    return {
+      totalFiles: files.length,
+      totalSizeBytes,
+      referencedCount,
+      orphanCount,
+      orphanSizeBytes,
+    };
+  } catch {
+    return {
+      totalFiles: 0,
+      totalSizeBytes: 0,
+      referencedCount: 0,
+      orphanCount: 0,
+      orphanSizeBytes: 0,
+    };
+  }
+}
+
+export function cleanupOrphanUploads(dryRun = false): {
+  dryRun: boolean;
+  deletedFiles: string[];
+  freedBytes: number;
+  remainingFiles: number;
+} {
+  mkdirSync(UPLOAD_DIR, { recursive: true });
+  const files = readdirSync(UPLOAD_DIR).filter((f) => !f.startsWith("."));
+  const referenced = getReferencedUploadFiles();
+
+  const deletedFiles: string[] = [];
+  let freedBytes = 0;
+
+  for (const file of files) {
+    if (!referenced.has(file)) {
+      const filePath = `${UPLOAD_DIR}/${file}`;
+      try {
+        const stat = statSync(filePath);
+        if (!dryRun) {
+          unlinkSync(filePath);
+        }
+        deletedFiles.push(file);
+        freedBytes += stat.size;
+      } catch {}
+    }
+  }
+
+  const remaining = dryRun ? files.length : files.length - deletedFiles.length;
+  return {
+    dryRun,
+    deletedFiles,
+    freedBytes,
+    remainingFiles: remaining,
+  };
 }
 
 export async function handleUpload(req: Request): Promise<Response> {
