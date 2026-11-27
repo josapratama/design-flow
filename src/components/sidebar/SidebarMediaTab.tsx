@@ -3,6 +3,7 @@ import { Upload, Link, Search, Sparkles } from 'lucide-react';
 import { DesignElement } from '../../types';
 import { createBaseElement } from './sidebarUtils';
 import { SAMPLE_STOCK_PHOTOS } from './stockPhotos';
+import { uploadMediaFile } from '../../utils/apiClient';
 
 interface SidebarMediaTabProps {
   onAddElement: (element: DesignElement) => void;
@@ -13,9 +14,26 @@ export const SidebarMediaTab: React.FC<SidebarMediaTabProps> = ({ onAddElement }
   const [stockSearchQuery, setStockSearchQuery] = useState('');
   const [directImageUrl, setDirectImageUrl] = useState('');
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Try server upload first for lightweight storage and fast rendering
+    try {
+      const res = await uploadMediaFile(file);
+      if (res && res.url) {
+        onAddElement(
+          createBaseElement('image', file.name.replace(/\.[^/.]+$/, ''), 420, 280, {
+            imageUrl: res.url,
+            borderRadius: 16,
+          })
+        );
+        e.target.value = '';
+        return;
+      }
+    } catch {
+      // Graceful offline fallback to client DataURL if backend is not running
+    }
 
     const reader = new FileReader();
     reader.onload = ev => {

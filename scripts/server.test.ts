@@ -1,9 +1,11 @@
 import { describe, it, expect } from "bun:test";
-import { db } from "../server/db";
+import { db, checkpointDb, getDbStats } from "../server/db";
 import { registerUser, verifyToken, getUserIdFromToken } from "../server/auth";
+import { handleUpload } from "../server/routes/upload";
+import { existsSync, unlinkSync } from "fs";
 
 describe("DesignFlow Server & Backend Functionality", () => {
-  it("SQLite database is initialized and has required tables", () => {
+  it("SQLite database is initialized and has required tables and indexes", () => {
     const tables = db
       .query("SELECT name FROM sqlite_master WHERE type='table'")
       .all() as { name: string }[];
@@ -11,9 +13,22 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(names).toContain("users");
     expect(names).toContain("projects");
     expect(names).toContain("templates");
+
+    const indexes = db
+      .query("SELECT name FROM sqlite_master WHERE type='index'")
+      .all() as { name: string }[];
+    const idxNames = indexes.map((i) => i.name);
+    expect(idxNames).toContain("idx_projects_user_id");
+    expect(idxNames).toContain("idx_projects_share_id");
+    expect(idxNames).toContain("idx_templates_downloads");
+
+    // Test stats and checkpoint
+    checkpointDb();
+    const stats = getDbStats();
+    expect(stats.userCount).toBeGreaterThanOrEqual(1);
   });
 
-  it("Auth: registers a new user with token and verifies correctly", () => {
+  it("Auth: registers a new user with token and verifies correctly (legacy passwordless)", () => {
     const testUsername = `user_${Date.now()}`;
     const registered = registerUser(testUsername);
     expect(registered.userId).toBeDefined();
@@ -34,29 +49,62 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(invalid).toBeNull();
   });
 
-  it("Database: can insert, query, update, and delete projects", () => {
+  it("Auth: registers and logs in with Argon2id password hash protection", () => {
+    const passUsername = `secure_user_${Date.now()}`;
+    const password = "SuperSecretPassword123!";
+
+    // Register with password
+    const registered = registerUser(passUsername, password);
+    expect(registered.userId).toBeDefined();
+
+    // Re-login with correct password succeeds
+    const loggedIn = registerUser(passUsername, password);
+    expect(loggedIn.token).toBe(registered.token);
+
+    // Re-login with wrong password throws error
+    expect(() => registerUser(passUsername, "WrongPassword")).toThrow();
+
+    // Re-login without password throws error
+    expect(() => registerUser(passUsername)).toThrow();
+  });
+
+  it("Database: can insert, query, update, soft-delete, and restore projects", () => {
     const user = registerUser(`proj_${Date.now()}`);
     const projectId = `proj_${Date.now()}`;
     const testData = JSON.stringify({ slides: [{ id: "s1", title: "Slide 1" }] });
 
-    // Insert project
+    // 1. Insert project
     db.prepare(`
-      INSERT INTO projects (id, user_id, title, data_json, share_id, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO projects (id, user_id, title, data_json, share_id, is_deleted, updated_at)
+      VALUES (?, ?, ?, ?, ?, 0, ?)
     `).run(projectId, user.userId, "Test Project", testData, null, Date.now());
 
-    // Query project
-    const row = db.prepare("SELECT * FROM projects WHERE id = ?").get(projectId) as any;
+    // 2. Query active project
+    const row = db.prepare("SELECT * FROM projects WHERE id = ? AND is_deleted = 0").get(projectId) as any;
     expect(row).toBeDefined();
     expect(row.title).toBe("Test Project");
-    expect(row.user_id).toBe(user.userId);
+    expect(row.is_deleted).toBe(0);
 
-    // Update project
+    // 3. Update project
     db.prepare("UPDATE projects SET title = ? WHERE id = ?").run("Updated Title", projectId);
     const updated = db.prepare("SELECT title FROM projects WHERE id = ?").get(projectId) as any;
     expect(updated.title).toBe("Updated Title");
 
-    // Delete project
+    // 4. Soft delete project
+    db.prepare("UPDATE projects SET is_deleted = 1, deleted_at = ? WHERE id = ?").run(Date.now(), projectId);
+    const activeAfterDelete = db.prepare("SELECT * FROM projects WHERE id = ? AND is_deleted = 0").get(projectId);
+    expect(activeAfterDelete).toBeNull();
+
+    const inTrash = db.prepare("SELECT * FROM projects WHERE id = ? AND is_deleted = 1").get(projectId) as any;
+    expect(inTrash).toBeDefined();
+    expect(inTrash.title).toBe("Updated Title");
+
+    // 5. Restore project
+    db.prepare("UPDATE projects SET is_deleted = 0, deleted_at = NULL WHERE id = ?").run(projectId);
+    const restored = db.prepare("SELECT * FROM projects WHERE id = ? AND is_deleted = 0").get(projectId) as any;
+    expect(restored).toBeDefined();
+
+    // 6. Permanent Delete
     db.prepare("DELETE FROM projects WHERE id = ?").run(projectId);
     const deleted = db.prepare("SELECT * FROM projects WHERE id = ?").get(projectId);
     expect(deleted).toBeNull();
@@ -85,5 +133,34 @@ describe("DesignFlow Server & Backend Functionality", () => {
 
     // Cleanup
     db.prepare("DELETE FROM templates WHERE id = ?").run(tplId);
+  });
+
+  it("Media Upload: processes multipart/form-data image and returns static URL", async () => {
+    const fakeImageBuffer = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]); // PNG header
+    const blob = new Blob([fakeImageBuffer], { type: "image/png" });
+    const formData = new FormData();
+    formData.append("file", blob, "test_logo.png");
+
+    const req = new Request("http://localhost:4000/api/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    const res = await handleUpload(req);
+    expect(res.status).toBe(200);
+
+    const data = await res.json() as any;
+    expect(data.ok).toBe(true);
+    expect(data.url).toMatch(/^\/uploads\/img_/);
+    expect(data.filename).toBeDefined();
+
+    // Verify file exists on disk
+    const filePath = `server/uploads/${data.filename}`;
+    expect(existsSync(filePath)).toBe(true);
+
+    // Cleanup
+    if (existsSync(filePath)) {
+      unlinkSync(filePath);
+    }
   });
 });

@@ -1,7 +1,9 @@
 import { registerUser, verifyToken } from "./auth";
 import { handleProjects } from "./routes/projects";
 import { handleTemplates } from "./routes/templates";
+import { handleUpload } from "./routes/upload";
 import { seedMarketplace } from "./seedMarketplace";
+import { checkpointDb, getDbStats, db } from "./db";
 
 // Auto-seed 50 Community Marketplace Templates if needed
 try {
@@ -10,16 +12,22 @@ try {
   console.warn("Marketplace seed notice:", e);
 }
 
+// Initial WAL checkpoint
+checkpointDb();
+
 const PORT = Number(process.env.PORT ?? 4000);
 
 /** Active collaboration rooms: projectId → connected websockets */
-const collabRooms = new Map<string, Set<{ ws: any; userId: string }>>();
+const collabRooms = new Map<string, Set<{ ws: any; userId: string; lastSeen: number }>>();
+
+/** Cursor message throttling map: userId → last sent timestamp */
+const userCursorThrottle = new Map<string, number>();
 
 // ── Rate limiter (simple in-memory token bucket per IP) ─────────────────────
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 60; // requests per window
+const RATE_LIMIT = 120; // requests per window
 const RATE_WINDOW_MS = 60_000; // 1 minute
-const MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MB per request
+const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB per request
 
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
@@ -30,17 +38,6 @@ function checkRateLimit(ip: string): boolean {
   }
   entry.count++;
   return entry.count <= RATE_LIMIT;
-}
-
-async function readBodyWithLimit(req: Request): Promise<string> {
-  const contentLength = req.headers.get("content-length");
-  if (contentLength && Number(contentLength) > MAX_BODY_BYTES) {
-    throw new Error("Payload terlalu besar (maks 5 MB).");
-  }
-  const text = await req.text();
-  if (text.length > MAX_BODY_BYTES)
-    throw new Error("Payload terlalu besar (maks 5 MB).");
-  return text;
 }
 
 function cors(res: Response): Response {
@@ -69,8 +66,25 @@ const server = Bun.serve({
   port: PORT,
 
   async fetch(req, server) {
+    const startTime = performance.now();
     const url = new URL(req.url);
     const path = url.pathname;
+
+    // ── Static uploaded media serving ──────────────────────────
+    if (path.startsWith("/uploads/")) {
+      const filename = path.replace("/uploads/", "");
+      // sanitize filename against path traversal
+      if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
+        return json({ error: "Nama berkas tidak valid" }, 400);
+      }
+      const file = Bun.file(`server/uploads/${filename}`);
+      if (await file.exists()) {
+        const res = new Response(file);
+        res.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+        return cors(res);
+      }
+      return json({ error: "Berkas tidak ditemukan" }, 404);
+    }
 
     // ── Rate limit ─────────────────────────────────────────────
     const ip =
@@ -89,42 +103,72 @@ const server = Bun.serve({
       return cors(new Response(null, { status: 204 }));
     }
 
-    // ── Health ─────────────────────────────────────────────────
+    let response: Response | undefined;
+
+    // ── Health & Observability ────────────────────────────────
     if (path === "/api/health") {
-      return json({ status: "ok", version: "1.0.0", uptime: process.uptime() });
+      const stats = getDbStats();
+      const mem = process.memoryUsage();
+      let totalCollabUsers = 0;
+      for (const room of collabRooms.values()) {
+        totalCollabUsers += room.size;
+      }
+      response = json({
+        status: "ok",
+        version: "2.0.0",
+        uptime: Math.floor(process.uptime()),
+        timestamp: Date.now(),
+        memory: {
+          rssMb: Math.round(mem.rss / 1024 / 1024),
+          heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
+        },
+        database: {
+          status: "connected",
+          ...stats,
+        },
+        collaboration: {
+          activeRooms: collabRooms.size,
+          activePeers: totalCollabUsers,
+        },
+      });
     }
 
     // ── Auth ───────────────────────────────────────────────────
-    if (path === "/api/auth/register" && req.method === "POST") {
+    else if (path === "/api/auth/register" && req.method === "POST") {
       try {
         const body = await req.json();
-        const result = registerUser(body.username ?? "");
-        return json(result);
+        const result = registerUser(body.username ?? "", body.password);
+        response = json(result);
       } catch (err: any) {
-        return json({ error: err.message ?? "Gagal registrasi" }, 400);
+        response = json({ error: err.message ?? "Gagal registrasi" }, 400);
       }
     }
 
-    if (path === "/api/auth/verify" && req.method === "GET") {
+    else if (path === "/api/auth/verify" && req.method === "GET") {
       const token =
         req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
       const user = verifyToken(token);
-      if (!user) return json({ error: "Token tidak valid" }, 401);
-      return json(user);
+      if (!user) response = json({ error: "Token tidak valid" }, 401);
+      else response = json(user);
     }
 
-    // ── Projects ───────────────────────────────────────────────
-    if (path.startsWith("/api/projects") || path.startsWith("/api/shared")) {
-      return handleProjects(req, path);
+    // ── Media Upload ───────────────────────────────────────────
+    else if (path === "/api/upload") {
+      response = await handleUpload(req);
+    }
+
+    // ── Projects (Active, Trash, Restore) ──────────────────────
+    else if (path.startsWith("/api/projects") || path.startsWith("/api/shared")) {
+      response = await handleProjects(req, path);
     }
 
     // ── Templates marketplace ──────────────────────────────────
-    if (path.startsWith("/api/templates")) {
-      return handleTemplates(req, path);
+    else if (path.startsWith("/api/templates")) {
+      response = await handleTemplates(req, path);
     }
 
     // ── WebSocket upgrade (real-time collaboration) ────────────
-    if (path.startsWith("/api/collab/")) {
+    else if (path.startsWith("/api/collab/")) {
       const projectId = path.slice("/api/collab/".length);
       const token =
         new URL(req.url).searchParams.get("token") ??
@@ -142,14 +186,24 @@ const server = Bun.serve({
       return new Response("WebSocket upgrade gagal", { status: 400 });
     }
 
-    return json({ error: "Endpoint tidak ditemukan" }, 404);
+    else {
+      response = json({ error: "Endpoint tidak ditemukan" }, 404);
+    }
+
+    // Request logging
+    const duration = (performance.now() - startTime).toFixed(1);
+    if (!path.startsWith("/uploads/")) {
+      console.log(`[${new Date().toLocaleTimeString()}] ${req.method} ${path} ${response.status} (${duration}ms)`);
+    }
+
+    return response;
   },
 
   websocket: {
     open(ws) {
       const { projectId, userId, username } = ws.data as any;
       if (!collabRooms.has(projectId)) collabRooms.set(projectId, new Set());
-      collabRooms.get(projectId)!.add({ ws, userId });
+      collabRooms.get(projectId)!.add({ ws, userId, lastSeen: Date.now() });
 
       const room = collabRooms.get(projectId)!;
       ws.send(
@@ -185,8 +239,27 @@ const server = Bun.serve({
         return;
       }
 
+      // Handle heartbeat pong
+      if (data.type === "PONG") {
+        const room = collabRooms.get(projectId);
+        if (room) {
+          for (const peer of room) {
+            if (peer.ws === ws) peer.lastSeen = Date.now();
+          }
+        }
+        return;
+      }
+
       const room = collabRooms.get(projectId);
       if (!room) return;
+
+      // Throttle mouse cursor & drag movements (max 1 event per 35ms per user)
+      if (data.type === "COLLAB_CURSOR" || data.type === "COLLAB_SELECTION") {
+        const now = Date.now();
+        const last = userCursorThrottle.get(userId) || 0;
+        if (now - last < 35) return;
+        userCursorThrottle.set(userId, now);
+      }
 
       // Stamp the sender's userId before broadcasting
       const stamped = JSON.stringify({ ...data, senderId: userId });
@@ -232,11 +305,49 @@ const server = Bun.serve({
   },
 });
 
+// ── WebSocket Heartbeat (Ping every 30s) ────────────────────────────────────
+const heartbeatInterval = setInterval(() => {
+  const pingMsg = JSON.stringify({ type: "PING" });
+  for (const [projectId, peers] of collabRooms.entries()) {
+    for (const peer of peers) {
+      try {
+        peer.ws.send(pingMsg);
+      } catch {
+        peers.delete(peer);
+      }
+    }
+    if (peers.size === 0) {
+      collabRooms.delete(projectId);
+    }
+  }
+}, 30_000);
+
+// ── Periodic SQLite WAL Checkpoint (Every 30 mins) ──────────────────────────
+const walInterval = setInterval(() => {
+  checkpointDb();
+}, 30 * 60 * 1000);
+
+// ── Graceful Shutdown ───────────────────────────────────────────────────────
+function handleShutdown(signal: string) {
+  console.log(`\n[Server] Menutup server DesignFlow (${signal})...`);
+  clearInterval(heartbeatInterval);
+  clearInterval(walInterval);
+  checkpointDb();
+  try {
+    db.close();
+  } catch {}
+  process.exit(0);
+}
+
+process.on("SIGINT", () => handleShutdown("SIGINT"));
+process.on("SIGTERM", () => handleShutdown("SIGTERM"));
+
 console.log(`
   ╔══════════════════════════════════════════════════╗
   ║      DesignFlow Backend  •  Bun + SQLite         ║
   ╠══════════════════════════════════════════════════╣
   ║  REST   http://localhost:${PORT}/api/             ║
+  ║  STATIC http://localhost:${PORT}/uploads/        ║
   ║  WS     ws://localhost:${PORT}/api/collab/:id    ║
   ╚══════════════════════════════════════════════════╝
 `);

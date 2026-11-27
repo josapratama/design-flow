@@ -89,11 +89,12 @@ export function normNetworkError(err: unknown): Error {
 
 export async function loginOrRegister(
   username: string,
+  password?: string,
 ): Promise<{ token: string; userId: string; username: string }> {
   try {
     const data = await api<{ token: string; userId: string; username: string }>(
       "/api/auth/register",
-      { method: "POST", body: JSON.stringify({ username }) },
+      { method: "POST", body: JSON.stringify({ username, password }) },
     );
     setToken(data.token);
     setUsername(data.username);
@@ -183,6 +184,70 @@ export async function deleteProject(id: string): Promise<void> {
     await api(`/api/projects/${id}`, { method: "DELETE" });
   } catch (e) {
     throw normNetworkError(e);
+  }
+}
+
+export async function listTrashProjects(): Promise<{ projects: CloudProject[] }> {
+  try {
+    return await api("/api/projects/trash");
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function restoreProject(id: string): Promise<void> {
+  try {
+    await api(`/api/projects/${id}/restore`, { method: "POST" });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function permanentDeleteProject(id: string): Promise<void> {
+  try {
+    await api(`/api/projects/${id}/permanent`, { method: "DELETE" });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function emptyTrash(): Promise<void> {
+  try {
+    await api("/api/projects/trash/empty", { method: "POST" });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function uploadMediaFile(
+  file: File | Blob,
+  filename?: string,
+): Promise<{ ok: boolean; url: string; filename: string; size: number }> {
+  try {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append("file", file, filename || (file instanceof File ? file.name : "upload.png"));
+
+    const res = await fetch(`${API_BASE}/api/upload`, {
+      method: "POST",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => res.statusText);
+      throw new Error(`Upload gagal (${res.status}): ${text}`);
+    }
+
+    const data = await res.json();
+    return {
+      ...data,
+      url: data.url.startsWith("http") ? data.url : `${API_BASE}${data.url}`,
+    };
+  } catch (err) {
+    throw normNetworkError(err);
   }
 }
 
