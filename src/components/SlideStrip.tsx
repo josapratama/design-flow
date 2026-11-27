@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "../i18n/PolyglotContext";
 import { Slide, SlideTransitionIn, SlideTransitionOut } from "../types";
 import { getSlideBackground } from "../utils/slideStyle";
@@ -152,6 +153,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
   const [popoverAnchorRect, setPopoverAnchorRect] = useState<DOMRect | null>(null);
   const [previewAnchorRect, setPreviewAnchorRect] = useState<DOMRect | null>(null);
   const hoverPreviewTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const stripScrollRef = useRef<HTMLDivElement | null>(null);
+  const openScrollLeftRef = useRef<number>(0);
 
   const QUICK_TRANSITIONS: { id: SlideTransitionIn; label: string; icon: string }[] = [
     { id: "none", label: "Tanpa Efek (Cut)", icon: "○" },
@@ -171,17 +174,31 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
     return effectiveIn === "none" || effectiveOut === "none";
   }).length;
 
-  // Close transition popover and notes editor when clicking anywhere else
+  // Close transition popover and notes editor when clicking anywhere outside
   React.useEffect(() => {
-    const handleGlobalClick = () => {
+    if (!transitionPopoverSlideId && !notesEditorSlideId) return;
+
+    const handleGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest?.(".df-popover-portal") ||
+        target?.closest?.(".df-popover-trigger")
+      ) {
+        return;
+      }
       setTransitionPopoverSlideId(null);
       setNotesEditorSlideId(null);
       setPopoverAnchorRect(null);
     };
-    if (transitionPopoverSlideId || notesEditorSlideId) {
+
+    const timer = setTimeout(() => {
       window.addEventListener("click", handleGlobalClick);
-    }
-    return () => window.removeEventListener("click", handleGlobalClick);
+    }, 60);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("click", handleGlobalClick);
+    };
   }, [transitionPopoverSlideId, notesEditorSlideId]);
 
   const activeTransitionSlide = slides.find((s) => s.id === transitionPopoverSlideId);
@@ -317,10 +334,20 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
 
   return (
     <div
-      onScroll={() => {
-        if (transitionPopoverSlideId) setTransitionPopoverSlideId(null);
-        if (notesEditorSlideId) setNotesEditorSlideId(null);
+      ref={stripScrollRef}
+      onScroll={(e) => {
         if (hoveredPreviewSlideId) setHoveredPreviewSlideId(null);
+        const currentScroll = e.currentTarget.scrollLeft;
+        if (Math.abs(currentScroll - openScrollLeftRef.current) > 50) {
+          if (transitionPopoverSlideId) {
+            setTransitionPopoverSlideId(null);
+            setPopoverAnchorRect(null);
+          }
+          if (notesEditorSlideId) {
+            setNotesEditorSlideId(null);
+            setPopoverAnchorRect(null);
+          }
+        }
       }}
       className="h-[136px] bg-slate-50/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800/80 px-3 sm:px-4 py-2 flex items-center gap-2.5 overflow-x-auto overflow-y-hidden select-none shrink-0 z-30 backdrop-blur-md relative group/strip transition-all"
     >
@@ -570,6 +597,9 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       e.stopPropagation();
                       const card = (e.currentTarget.closest(".df-slide-card") as HTMLElement) || e.currentTarget;
                       const rect = card.getBoundingClientRect();
+                      if (stripScrollRef.current) {
+                        openScrollLeftRef.current = stripScrollRef.current.scrollLeft;
+                      }
                       setNotesEditorSlideId(null);
                       setHoveredPreviewSlideId(null);
                       if (transitionPopoverSlideId === slide.id) {
@@ -581,7 +611,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       }
                     }}
                     title={transitionTooltip}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-102 active:scale-95 shrink-0 ${hasBoth
+                    className={`df-popover-trigger inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-102 active:scale-95 shrink-0 ${hasBoth
                       ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25"
                       : hasIn
                         ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 hover:bg-blue-500/25"
@@ -647,6 +677,9 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       e.stopPropagation();
                       const card = (e.currentTarget.closest(".df-slide-card") as HTMLElement) || e.currentTarget;
                       const rect = card.getBoundingClientRect();
+                      if (stripScrollRef.current) {
+                        openScrollLeftRef.current = stripScrollRef.current.scrollLeft;
+                      }
                       setTransitionPopoverSlideId(null);
                       setHoveredPreviewSlideId(null);
                       if (notesEditorSlideId === slide.id) {
@@ -663,7 +696,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                         ? `Catatan Pembicara: "${slide.notes.slice(0, 60)}..." (Klik untuk edit)`
                         : "Tambah Catatan Pembicara untuk Slide ini"
                     }
-                    className={`p-0.5 rounded transition-all shrink-0 ${slide.notes && slide.notes.trim()
+                    className={`df-popover-trigger p-0.5 rounded transition-all shrink-0 ${slide.notes && slide.notes.trim()
                       ? "text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 ring-1 ring-amber-500/30"
                       : "text-slate-400 hover:text-amber-500 hover:bg-slate-800 opacity-60 hover:opacity-100"
                       }`}
@@ -770,6 +803,9 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   e.stopPropagation();
                   const card = (e.currentTarget.closest(".df-slide-card") as HTMLElement) || e.currentTarget;
                   const rect = card.getBoundingClientRect();
+                  if (stripScrollRef.current) {
+                    openScrollLeftRef.current = stripScrollRef.current.scrollLeft;
+                  }
                   setNotesEditorSlideId(null);
                   setHoveredPreviewSlideId(null);
                   if (transitionPopoverSlideId === slide.id) {
@@ -781,7 +817,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   }
                 }}
                 title={hasTransition ? "Ubah atau Atur Transisi Slide" : "Tambah Efek Transisi Slide"}
-                className="p-1 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 rounded transition-colors"
+                className="df-popover-trigger p-1 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 rounded transition-colors"
               >
                 <Sparkles className="w-3 h-3" />
               </button>
@@ -926,18 +962,22 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
         </div>
       </div>
 
-      {/* Root Fixed-Positioned Transition Popover (Floats strictly above canvas and ignores overflow clipping) */}
-      {activeTransitionSlide && transitionPopoverSlideId && popoverAnchorRect && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: "fixed",
-            left: `${Math.max(8, Math.min(window.innerWidth - 272, popoverAnchorRect.left))}px`,
-            bottom: `${Math.max(10, window.innerHeight - popoverAnchorRect.top + 8)}px`,
-            zIndex: 9999,
-          }}
-          className="w-64 max-w-[calc(100vw-16px)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2.5 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
-        >
+      {/* Root Fixed-Positioned Transition Popover (Rendered in document.body via Portal to escape all overflow clipping) */}
+      {typeof document !== "undefined" &&
+        activeTransitionSlide &&
+        transitionPopoverSlideId &&
+        popoverAnchorRect &&
+        createPortal(
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: "fixed",
+              left: `${Math.max(8, Math.min(window.innerWidth - 272, popoverAnchorRect.left))}px`,
+              bottom: `${Math.max(10, window.innerHeight - popoverAnchorRect.top + 8)}px`,
+              zIndex: 99999,
+            }}
+            className="df-popover-portal w-64 max-w-[calc(100vw-16px)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2.5 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
+          >
           {/* Header with Title & Current Status */}
           <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-1.5">
@@ -1194,21 +1234,26 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               Tutup
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Root Fixed-Positioned Speaker Notes Editor Popover */}
-      {activeNotesSlide && notesEditorSlideId && popoverAnchorRect && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: "fixed",
-            left: `${Math.max(8, Math.min(window.innerWidth - 300, popoverAnchorRect.left))}px`,
-            bottom: `${Math.max(10, window.innerHeight - popoverAnchorRect.top + 8)}px`,
-            zIndex: 9999,
-          }}
-          className="w-72 max-w-[calc(100vw-16px)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2.5 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
-        >
+      {typeof document !== "undefined" &&
+        activeNotesSlide &&
+        notesEditorSlideId &&
+        popoverAnchorRect &&
+        createPortal(
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: "fixed",
+              left: `${Math.max(8, Math.min(window.innerWidth - 300, popoverAnchorRect.left))}px`,
+              bottom: `${Math.max(10, window.innerHeight - popoverAnchorRect.top + 8)}px`,
+              zIndex: 99999,
+            }}
+            className="df-popover-portal w-72 max-w-[calc(100vw-16px)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-2.5 text-left animate-in zoom-in-95 duration-150 backdrop-blur-md"
+          >
           <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-amber-500" />
@@ -1302,24 +1347,27 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Root Fixed-Positioned Magnifier Hover Zoom Preview */}
-      {activePreviewSlide &&
+      {typeof document !== "undefined" &&
+        activePreviewSlide &&
         hoveredPreviewSlideId &&
         previewAnchorRect &&
         !transitionPopoverSlideId &&
         !notesEditorSlideId &&
-        !draggedSlideId && (
+        !draggedSlideId &&
+        createPortal(
           <div
             style={{
               position: "fixed",
               left: `${Math.max(8, Math.min(window.innerWidth - 272, previewAnchorRect.left + previewAnchorRect.width / 2 - 128))}px`,
               bottom: `${Math.max(10, window.innerHeight - previewAnchorRect.top + 8)}px`,
-              zIndex: 9998,
+              zIndex: 99998,
             }}
-            className="w-64 max-w-[calc(100vw-16px)] bg-slate-900/95 text-slate-100 rounded-xl shadow-2xl border border-slate-700/80 p-2 pointer-events-none select-none backdrop-blur-md animate-in zoom-in-95 fade-in duration-150"
+            className="df-popover-portal w-64 max-w-[calc(100vw-16px)] bg-slate-900/95 text-slate-100 rounded-xl shadow-2xl border border-slate-700/80 p-2 pointer-events-none select-none backdrop-blur-md animate-in zoom-in-95 fade-in duration-150"
           >
             {/* Preview Header */}
             <div className="flex items-center justify-between pb-1 mb-1.5 border-b border-slate-800 text-[10px]">
@@ -1393,7 +1441,8 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                 <span className="italic truncate">{activePreviewSlide.notes}</span>
               </div>
             )}
-          </div>
+          </div>,
+          document.body
         )}
     </div>
   );
