@@ -1,5 +1,5 @@
-import { db, genId } from "../db";
-import { getUserIdFromToken } from "../auth";
+import { db, genId, logActivity, getProjectActivities } from "../db";
+import { getUserIdFromToken, verifyToken } from "../auth";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -15,11 +15,18 @@ function tokenFrom(req: Request) {
   return req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
 }
 
+function getUserInfo(token: string | null) {
+  if (!token) return { userId: null, username: null };
+  const user = verifyToken(token);
+  return { userId: user?.userId ?? null, username: user?.username ?? null };
+}
+
 export async function handleProjects(
   req: Request,
   path: string,
 ): Promise<Response> {
-  const userId = getUserIdFromToken(tokenFrom(req));
+  const token = tokenFrom(req);
+  const { userId, username } = getUserInfo(token);
   const url = new URL(req.url);
 
   // ── GET /api/projects — active non-deleted projects with search, sort & pagination
@@ -87,6 +94,7 @@ export async function handleProjects(
   if (req.method === "POST" && path === "/api/projects/trash/empty") {
     if (!userId) return json({ error: "Unauthorized" }, 401);
     db.prepare("DELETE FROM projects WHERE user_id = ? AND is_deleted = 1").run(userId);
+    logActivity(null, userId, username, "TRASH_EMPTIED", "Mengosongkan tempat sampah");
     return json({ ok: true, message: "Tempat sampah berhasil dikosongkan." });
   }
 
@@ -128,6 +136,8 @@ export async function handleProjects(
       VALUES (?, ?, 1, 'Versi Awal', ?, ?)
     `).run(verId, id, JSON.stringify(body), now);
 
+    logActivity(id, userId, username, "PROJECT_CREATED", `Membuat proyek baru "${title}"`);
+
     return json({ id, shareId, title, thumbnailUrl, versionId: verId });
   }
 
@@ -141,6 +151,7 @@ export async function handleProjects(
     if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
 
     db.prepare("UPDATE projects SET is_deleted = 0, deleted_at = NULL, updated_at = unixepoch() WHERE id = ?").run(projectId);
+    logActivity(projectId, userId, username, "PROJECT_RESTORED", `Memulihkan proyek "${project.title}"`);
     return json({ ok: true, message: "Proyek berhasil dipulihkan." });
   }
 
@@ -156,7 +167,21 @@ export async function handleProjects(
     // Delete versions and project
     db.prepare("DELETE FROM project_versions WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM projects WHERE id = ?").run(projectId);
+    logActivity(null, userId, username, "PROJECT_PERMANENTLY_DELETED", `Menghapus permanen proyek "${project.title}"`);
     return json({ ok: true, message: "Proyek dihapus permanen." });
+  }
+
+  // ── Activities Route: GET /api/projects/:id/activities ──────────────────────
+  const activitiesMatch = path.match(/^\/api\/projects\/([^/]+)\/activities$/);
+  if (req.method === "GET" && activitiesMatch) {
+    if (!userId) return json({ error: "Unauthorized" }, 401);
+    const projectId = activitiesMatch[1];
+    const project = db.prepare("SELECT user_id, is_deleted FROM projects WHERE id = ?").get(projectId) as any;
+    if (!project || project.is_deleted === 1) return json({ error: "Not found" }, 404);
+    if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
+
+    const activities = getProjectActivities(projectId);
+    return json({ activities });
   }
 
   // ── Versioning Routes ───────────────────────────────────────────────────────
@@ -205,6 +230,8 @@ export async function handleProjects(
       INSERT INTO project_versions (id, project_id, version_num, title, data_json, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(verId, projectId, nextVer, verTitle, dataJson, now);
+
+    logActivity(projectId, userId, username, "VERSION_CREATED", `Membuat revisi ${nextVer}: "${verTitle}"`);
 
     return json({
       ok: true,
@@ -266,6 +293,8 @@ export async function handleProjects(
       INSERT INTO project_versions (id, project_id, version_num, title, data_json, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(newVerId, projectId, nextVer, `Dipulihkan dari Revisi ${version.version_num}`, version.data_json, now);
+
+    logActivity(projectId, userId, username, "VERSION_RESTORED", `Memulihkan kanvas ke Revisi ${version.version_num}`);
 
     return json({
       ok: true,
@@ -338,15 +367,20 @@ export async function handleProjects(
       WHERE id = ?
     `).run(JSON.stringify(body), title, thumbnailUrl, sharePasswordHash, shareExpiresAt, now, projectId);
 
+    logActivity(projectId, userId, username, "PROJECT_UPDATED", `Memperbarui proyek "${title}"`);
+
     // If requested to save version checkpoint
     if (body.save_version || body.version_title) {
       const maxVerRow = db.prepare("SELECT MAX(version_num) as max_v FROM project_versions WHERE project_id = ?").get(projectId) as any;
       const nextVer = (maxVerRow?.max_v ?? 0) + 1;
       const verId = genId("ver");
+      const verTitle = body.version_title || `Revisi ${nextVer}`;
       db.prepare(`
         INSERT INTO project_versions (id, project_id, version_num, title, data_json, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(verId, projectId, nextVer, body.version_title || `Revisi ${nextVer}`, JSON.stringify(body), now);
+      `).run(verId, projectId, nextVer, verTitle, JSON.stringify(body), now);
+
+      logActivity(projectId, userId, username, "VERSION_CREATED", `Membuat revisi ${nextVer}: "${verTitle}"`);
     }
 
     return json({ ok: true, id: projectId, title, thumbnailUrl });
@@ -362,6 +396,7 @@ export async function handleProjects(
     if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
 
     db.prepare("UPDATE projects SET is_deleted = 1, deleted_at = unixepoch() WHERE id = ?").run(projectMatch[1]);
+    logActivity(projectMatch[1], userId, username, "PROJECT_TRASHED", `Memindahkan proyek "${project.title}" ke tempat sampah`);
     return json({ ok: true, message: "Proyek dipindahkan ke tempat sampah." });
   }
 

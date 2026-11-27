@@ -1,10 +1,20 @@
 import { describe, it, expect } from "bun:test";
-import { db, checkpointDb, getDbStats, backupDatabase, listBackups } from "../server/db";
+import {
+  db,
+  checkpointDb,
+  getDbStats,
+  backupDatabase,
+  listBackups,
+  pruneOldBackups,
+  deleteBackupFile,
+  logActivity,
+  getProjectActivities,
+} from "../server/db";
 import { registerUser, verifyToken, getUserIdFromToken } from "../server/auth";
 import { handleUpload } from "../server/routes/upload";
 import { handleProjects } from "../server/routes/projects";
 import { handleTemplates } from "../server/routes/templates";
-import { existsSync, unlinkSync } from "fs";
+import { existsSync, unlinkSync, writeFileSync } from "fs";
 
 describe("DesignFlow Server & Backend Functionality", () => {
   it("SQLite database is initialized and has required tables and indexes", () => {
@@ -16,6 +26,7 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(names).toContain("projects");
     expect(names).toContain("templates");
     expect(names).toContain("project_versions");
+    expect(names).toContain("activity_logs");
 
     const indexes = db
       .query("SELECT name FROM sqlite_master WHERE type='index'")
@@ -25,12 +36,14 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(idxNames).toContain("idx_projects_share_id");
     expect(idxNames).toContain("idx_templates_downloads");
     expect(idxNames).toContain("idx_project_versions_project_id");
+    expect(idxNames).toContain("idx_activity_logs_project");
 
     // Test stats and checkpoint
     checkpointDb();
     const stats = getDbStats();
     expect(stats.userCount).toBeGreaterThanOrEqual(1);
     expect(stats.versionCount).toBeGreaterThanOrEqual(0);
+    expect(stats.activityCount).toBeGreaterThanOrEqual(0);
   });
 
   it("Auth: registers a new user with token and verifies correctly (legacy passwordless)", () => {
@@ -193,6 +206,49 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(projCurrent.slides[0].text).toBe("Original Content");
   });
 
+  it("Activity Logs: logs actions on creation, update, and retrieves project audit trail", async () => {
+    const user = registerUser(`audit_user_${Date.now()}`);
+    const authHeaders = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // 1. Create project
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: "Audit Deck Test",
+        slides: [],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const { id: projId } = (await createRes.json()) as any;
+
+    // 2. Update project
+    const updateReq = new Request(`http://localhost:4000/api/projects/${projId}`, {
+      method: "PUT",
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: "Audit Deck Renamed",
+        slides: [],
+      }),
+    });
+    await handleProjects(updateReq, `/api/projects/${projId}`);
+
+    // 3. Query activities
+    const actReq = new Request(`http://localhost:4000/api/projects/${projId}/activities`, {
+      method: "GET",
+      headers: authHeaders,
+    });
+    const actRes = await handleProjects(actReq, `/api/projects/${projId}/activities`);
+    expect(actRes.status).toBe(200);
+    const actData = (await actRes.json()) as any;
+    expect(actData.activities.length).toBeGreaterThanOrEqual(2);
+    expect(actData.activities[0].action).toBe("PROJECT_UPDATED");
+    expect(actData.activities[1].action).toBe("PROJECT_CREATED");
+  });
+
   it("Protected Share Links: requires password when set, verifies password & handles expiration", async () => {
     const user = registerUser(`share_user_${Date.now()}`);
     const authHeaders = {
@@ -302,19 +358,33 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(tmplSearchResult.pagination.limit).toBe(10);
   });
 
-  it("Database Snapshot: VACUUM INTO backup creates valid database backup file", () => {
+  it("Database Snapshot & Retention Pruning: creates backup, prunes old files, and deletes safely", () => {
+    // 1. Create backup
     const backup = backupDatabase();
     expect(backup.filename).toMatch(/^designflow_backup_\d+\.db$/);
     expect(existsSync(backup.path)).toBe(true);
     expect(backup.size).toBeGreaterThan(0);
 
+    // 2. List backups
     const backups = listBackups();
     expect(backups.length).toBeGreaterThanOrEqual(1);
     expect(backups[0].filename).toBe(backup.filename);
 
-    // Clean up backup file
-    if (existsSync(backup.path)) {
-      unlinkSync(backup.path);
+    // 3. Test retention pruning (simulate old backup file)
+    const fakeOldFilename = `designflow_backup_${Date.now() - 30 * 86400 * 1000}.db`;
+    const fakeOldPath = `server/backups/${fakeOldFilename}`;
+    writeFileSync(fakeOldPath, "fake sqlite data");
+    expect(existsSync(fakeOldPath)).toBe(true);
+
+    const pruneResult = pruneOldBackups(7, 1);
+    expect(pruneResult.remainingCount).toBeGreaterThanOrEqual(1);
+
+    // Clean up created test backup file
+    deleteBackupFile(backup.filename);
+    expect(existsSync(backup.path)).toBe(false);
+
+    if (existsSync(fakeOldPath)) {
+      unlinkSync(fakeOldPath);
     }
   });
 

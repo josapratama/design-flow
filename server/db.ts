@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { mkdirSync, statSync, readdirSync } from "fs";
+import { mkdirSync, statSync, readdirSync, unlinkSync } from "fs";
 
 const db = new Database("server/designflow.db", { create: true });
 db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
@@ -52,6 +52,16 @@ db.exec(`
     created_at INTEGER DEFAULT (unixepoch()),
     FOREIGN KEY (user_id) REFERENCES users(id)
   );
+
+  CREATE TABLE IF NOT EXISTS activity_logs (
+    id TEXT PRIMARY KEY,
+    project_id TEXT,
+    user_id TEXT,
+    username TEXT,
+    action TEXT NOT NULL,
+    details TEXT,
+    created_at INTEGER DEFAULT (unixepoch())
+  );
 `);
 
 // Safe column migrations for existing databases
@@ -84,6 +94,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_templates_downloads ON templates(downloads DESC);
   CREATE INDEX IF NOT EXISTS idx_templates_category ON templates(category);
   CREATE INDEX IF NOT EXISTS idx_project_versions_project_id ON project_versions(project_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_activity_logs_project ON activity_logs(project_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_activity_logs_user ON activity_logs(user_id, created_at DESC);
 `);
 
 export function checkpointDb() {
@@ -91,6 +103,36 @@ export function checkpointDb() {
     db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
   } catch (e) {
     console.warn("WAL checkpoint notice:", e);
+  }
+}
+
+export function logActivity(
+  projectId: string | null,
+  userId: string | null,
+  username: string | null,
+  action: string,
+  details?: string | null,
+) {
+  try {
+    const id = genId("act");
+    db.prepare(`
+      INSERT INTO activity_logs (id, project_id, user_id, username, action, details, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, unixepoch())
+    `).run(id, projectId, userId, username, action, details ?? null);
+  } catch (err) {
+    console.warn("Failed to log activity:", err);
+  }
+}
+
+export function getProjectActivities(projectId: string, limit = 50) {
+  try {
+    return db
+      .prepare(
+        "SELECT id, project_id, user_id, username, action, details, created_at FROM activity_logs WHERE project_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+      )
+      .all(projectId, limit);
+  } catch {
+    return [];
   }
 }
 
@@ -122,6 +164,43 @@ export function listBackups(): { filename: string; size: number; createdAt: numb
   }
 }
 
+export function pruneOldBackups(retentionDays = 7, minKeep = 3): { deletedCount: number; remainingCount: number } {
+  try {
+    const backups = listBackups(); // already sorted newest first
+    if (backups.length <= minKeep) {
+      return { deletedCount: 0, remainingCount: backups.length };
+    }
+
+    const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+    let deletedCount = 0;
+
+    // Preserve the first minKeep backups, check the rest against cutoff
+    for (let i = minKeep; i < backups.length; i++) {
+      const b = backups[i];
+      if (b.createdAt < cutoff) {
+        try {
+          unlinkSync(`server/backups/${b.filename}`);
+          deletedCount++;
+        } catch {}
+      }
+    }
+
+    const remaining = listBackups().length;
+    return { deletedCount, remainingCount: remaining };
+  } catch {
+    return { deletedCount: 0, remainingCount: 0 };
+  }
+}
+
+export function deleteBackupFile(filename: string): boolean {
+  if (filename.includes("/") || filename.includes("\\") || filename.includes("..") || !filename.endsWith(".db")) {
+    throw new Error("Nama berkas backup tidak valid.");
+  }
+  const filePath = `server/backups/${filename}`;
+  unlinkSync(filePath);
+  return true;
+}
+
 export function getDbStats() {
   try {
     const userCount = (db.prepare("SELECT COUNT(*) as c FROM users").get() as any)?.c ?? 0;
@@ -129,9 +208,10 @@ export function getDbStats() {
     const trashCount = (db.prepare("SELECT COUNT(*) as c FROM projects WHERE is_deleted = 1").get() as any)?.c ?? 0;
     const templateCount = (db.prepare("SELECT COUNT(*) as c FROM templates").get() as any)?.c ?? 0;
     const versionCount = (db.prepare("SELECT COUNT(*) as c FROM project_versions").get() as any)?.c ?? 0;
-    return { userCount, projectCount, trashCount, templateCount, versionCount };
+    const activityCount = (db.prepare("SELECT COUNT(*) as c FROM activity_logs").get() as any)?.c ?? 0;
+    return { userCount, projectCount, trashCount, templateCount, versionCount, activityCount };
   } catch {
-    return { userCount: 0, projectCount: 0, trashCount: 0, templateCount: 0, versionCount: 0 };
+    return { userCount: 0, projectCount: 0, trashCount: 0, templateCount: 0, versionCount: 0, activityCount: 0 };
   }
 }
 

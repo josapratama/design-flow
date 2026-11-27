@@ -3,7 +3,15 @@ import { handleProjects } from "./routes/projects";
 import { handleTemplates } from "./routes/templates";
 import { handleUpload } from "./routes/upload";
 import { seedMarketplace } from "./seedMarketplace";
-import { checkpointDb, getDbStats, backupDatabase, listBackups, db } from "./db";
+import {
+  checkpointDb,
+  getDbStats,
+  backupDatabase,
+  listBackups,
+  pruneOldBackups,
+  deleteBackupFile,
+  db,
+} from "./db";
 
 // Auto-seed 50 Community Marketplace Templates if needed
 try {
@@ -16,9 +24,16 @@ try {
 checkpointDb();
 
 const PORT = Number(process.env.PORT ?? 4000);
+const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || "designflow-admin-secret";
+const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
+  : null;
 
 /** Active collaboration rooms: projectId → connected websockets */
 const collabRooms = new Map<string, Set<{ ws: any; userId: string; lastSeen: number }>>();
+
+/** Real-time element-level locks: projectId → (elementId → { userId, username, lockedAt }) */
+const projectLocks = new Map<string, Map<string, { userId: string; username: string; lockedAt: number }>>();
 
 /** Cursor message throttling map: userId → last sent timestamp */
 const userCursorThrottle = new Map<string, number>();
@@ -40,26 +55,54 @@ function checkRateLimit(ip: string): boolean {
   return entry.count <= RATE_LIMIT;
 }
 
-function cors(res: Response): Response {
-  res.headers.set("Access-Control-Allow-Origin", "*");
+function cors(res: Response, reqOrigin?: string | null): Response {
+  // CORS origin checking
+  let originToSet = "*";
+  if (ALLOWED_ORIGINS && reqOrigin) {
+    if (ALLOWED_ORIGINS.includes(reqOrigin)) {
+      originToSet = reqOrigin;
+    } else {
+      originToSet = ALLOWED_ORIGINS[0];
+    }
+  }
+
+  res.headers.set("Access-Control-Allow-Origin", originToSet);
   res.headers.set(
     "Access-Control-Allow-Methods",
     "GET, POST, PUT, DELETE, OPTIONS",
   );
   res.headers.set(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Share-Password",
+    "Content-Type, Authorization, X-Share-Password, X-Admin-Secret",
   );
+
+  // Security Hardening Headers
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  res.headers.set("X-Frame-Options", "SAMEORIGIN");
+  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+
   return res;
 }
 
-function json(data: unknown, status = 200): Response {
+function json(data: unknown, status = 200, reqOrigin?: string | null): Response {
   return cors(
     new Response(JSON.stringify(data), {
       headers: { "Content-Type": "application/json" },
       status,
     }),
+    reqOrigin,
   );
+}
+
+function verifyAdmin(req: Request): boolean {
+  const secret = req.headers.get("X-Admin-Secret");
+  if (secret && secret === ADMIN_SECRET) return true;
+
+  const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
+  const user = verifyToken(token);
+  if (user?.username === "admin") return true;
+
+  return false;
 }
 
 const server = Bun.serve({
@@ -69,21 +112,22 @@ const server = Bun.serve({
     const startTime = performance.now();
     const url = new URL(req.url);
     const path = url.pathname;
+    const reqOrigin = req.headers.get("origin");
 
     // ── Static uploaded media serving ──────────────────────────
     if (path.startsWith("/uploads/")) {
       const filename = path.replace("/uploads/", "");
       // sanitize filename against path traversal
       if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
-        return json({ error: "Nama berkas tidak valid" }, 400);
+        return json({ error: "Nama berkas tidak valid" }, 400, reqOrigin);
       }
       const file = Bun.file(`server/uploads/${filename}`);
       if (await file.exists()) {
         const res = new Response(file);
         res.headers.set("Cache-Control", "public, max-age=31536000, immutable");
-        return cors(res);
+        return cors(res, reqOrigin);
       }
-      return json({ error: "Berkas tidak ditemukan" }, 404);
+      return json({ error: "Berkas tidak ditemukan" }, 404, reqOrigin);
     }
 
     // ── Rate limit ─────────────────────────────────────────────
@@ -95,12 +139,13 @@ const server = Bun.serve({
       return json(
         { error: "Terlalu banyak permintaan. Coba lagi dalam 1 menit." },
         429,
+        reqOrigin,
       );
     }
 
     // ── CORS preflight ─────────────────────────────────────────
     if (req.method === "OPTIONS") {
-      return cors(new Response(null, { status: 204 }));
+      return cors(new Response(null, { status: 204 }), reqOrigin);
     }
 
     let response: Response | undefined;
@@ -113,9 +158,14 @@ const server = Bun.serve({
       for (const room of collabRooms.values()) {
         totalCollabUsers += room.size;
       }
+      let totalLocks = 0;
+      for (const locks of projectLocks.values()) {
+        totalLocks += locks.size;
+      }
+
       response = json({
         status: "ok",
-        version: "2.1.0",
+        version: "2.2.0",
         uptime: Math.floor(process.uptime()),
         timestamp: Date.now(),
         memory: {
@@ -123,6 +173,7 @@ const server = Bun.serve({
           heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
           rateLimitEntries: rateLimitMap.size,
           cursorThrottleEntries: userCursorThrottle.size,
+          activeLocksCount: totalLocks,
         },
         database: {
           status: "connected",
@@ -131,8 +182,9 @@ const server = Bun.serve({
         collaboration: {
           activeRooms: collabRooms.size,
           activePeers: totalCollabUsers,
+          activeLocks: totalLocks,
         },
-      });
+      }, 200, reqOrigin);
     }
 
     // ── Auth ───────────────────────────────────────────────────
@@ -140,9 +192,9 @@ const server = Bun.serve({
       try {
         const body = await req.json();
         const result = registerUser(body.username ?? "", body.password);
-        response = json(result);
+        response = json(result, 200, reqOrigin);
       } catch (err: any) {
-        response = json({ error: err.message ?? "Gagal registrasi" }, 400);
+        response = json({ error: err.message ?? "Gagal registrasi" }, 400, reqOrigin);
       }
     }
 
@@ -150,8 +202,8 @@ const server = Bun.serve({
       const token =
         req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
       const user = verifyToken(token);
-      if (!user) response = json({ error: "Token tidak valid" }, 401);
-      else response = json(user);
+      if (!user) response = json({ error: "Token tidak valid" }, 401, reqOrigin);
+      else response = json(user, 200, reqOrigin);
     }
 
     // ── Media Upload ───────────────────────────────────────────
@@ -159,26 +211,89 @@ const server = Bun.serve({
       response = await handleUpload(req);
     }
 
-    // ── Admin Database Snapshots & Backups ─────────────────────
+    // ── Admin Database Snapshots, Downloads & Retention ────────
     else if (path === "/api/admin/backup" && req.method === "POST") {
-      try {
-        const backup = backupDatabase();
-        response = json({ ok: true, message: "Snapshot basis data berhasil dibuat.", backup });
-      } catch (err: any) {
-        response = json({ error: err.message || "Gagal membuat cadangan basis data" }, 500);
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        try {
+          const backup = backupDatabase();
+          pruneOldBackups(7, 3); // auto retention
+          response = json({ ok: true, message: "Snapshot basis data berhasil dibuat.", backup }, 200, reqOrigin);
+        } catch (err: any) {
+          response = json({ error: err.message || "Gagal membuat cadangan basis data" }, 500, reqOrigin);
+        }
       }
     }
 
     else if (path === "/api/admin/backups" && req.method === "GET") {
-      try {
-        const backups = listBackups();
-        response = json({ ok: true, backups });
-      } catch (err: any) {
-        response = json({ error: err.message || "Gagal mengambil daftar cadangan" }, 500);
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        try {
+          const backups = listBackups();
+          response = json({ ok: true, backups }, 200, reqOrigin);
+        } catch (err: any) {
+          response = json({ error: err.message || "Gagal mengambil daftar cadangan" }, 500, reqOrigin);
+        }
       }
     }
 
-    // ── Projects (Active, Trash, Restore, Versioning, Shared) ──
+    else if (path.startsWith("/api/admin/backups/") && path.endsWith("/download") && req.method === "GET") {
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        const filename = path.replace("/api/admin/backups/", "").replace("/download", "");
+        if (filename.includes("..") || filename.includes("/") || filename.includes("\\") || !filename.endsWith(".db")) {
+          response = json({ error: "Nama berkas tidak valid" }, 400, reqOrigin);
+        } else {
+          const file = Bun.file(`server/backups/${filename}`);
+          if (await file.exists()) {
+            const res = new Response(file);
+            res.headers.set("Content-Type", "application/x-sqlite3");
+            res.headers.set("Content-Disposition", `attachment; filename="${filename}"`);
+            response = cors(res, reqOrigin);
+          } else {
+            response = json({ error: "Berkas cadangan tidak ditemukan" }, 404, reqOrigin);
+          }
+        }
+      }
+    }
+
+    else if (path.startsWith("/api/admin/backups/") && req.method === "DELETE") {
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        const filename = path.replace("/api/admin/backups/", "");
+        try {
+          deleteBackupFile(filename);
+          response = json({ ok: true, message: `Berkas cadangan ${filename} berhasil dihapus.` }, 200, reqOrigin);
+        } catch (err: any) {
+          response = json({ error: err.message || "Gagal menghapus berkas cadangan" }, 400, reqOrigin);
+        }
+      }
+    }
+
+    else if (path === "/api/admin/backups/prune" && req.method === "POST") {
+      if (!verifyAdmin(req)) {
+        response = json({ error: "Unauthorized: Admin secret or credentials required." }, 403, reqOrigin);
+      } else {
+        try {
+          let body: any = {};
+          try {
+            body = await req.json();
+          } catch {}
+          const retentionDays = Number(body.retentionDays || 7);
+          const minKeep = Number(body.minKeep || 3);
+          const result = pruneOldBackups(retentionDays, minKeep);
+          response = json({ ok: true, message: "Pembersihan cadangan lama selesai.", ...result }, 200, reqOrigin);
+        } catch (err: any) {
+          response = json({ error: err.message || "Gagal membersihkan cadangan" }, 500, reqOrigin);
+        }
+      }
+    }
+
+    // ── Projects (Active, Trash, Restore, Versioning, Activities, Shared) ──
     else if (path.startsWith("/api/projects") || path.startsWith("/api/shared")) {
       response = await handleProjects(req, path);
     }
@@ -188,7 +303,7 @@ const server = Bun.serve({
       response = await handleTemplates(req, path);
     }
 
-    // ── WebSocket upgrade (real-time collaboration) ────────────
+    // ── WebSocket upgrade (real-time collaboration & locking) ──
     else if (path.startsWith("/api/collab/")) {
       const projectId = path.slice("/api/collab/".length);
       const token =
@@ -208,7 +323,7 @@ const server = Bun.serve({
     }
 
     else {
-      response = json({ error: "Endpoint tidak ditemukan" }, 404);
+      response = json({ error: "Endpoint tidak ditemukan" }, 404, reqOrigin);
     }
 
     // Request logging
@@ -224,9 +339,20 @@ const server = Bun.serve({
     open(ws) {
       const { projectId, userId, username } = ws.data as any;
       if (!collabRooms.has(projectId)) collabRooms.set(projectId, new Set());
+      if (!projectLocks.has(projectId)) projectLocks.set(projectId, new Map());
+
       collabRooms.get(projectId)!.add({ ws, userId, lastSeen: Date.now() });
 
       const room = collabRooms.get(projectId)!;
+      const locksMap = projectLocks.get(projectId)!;
+
+      // Send joined info and existing active locks to newly joined peer
+      const activeLocks = Array.from(locksMap.entries()).map(([elementId, info]) => ({
+        elementId,
+        userId: info.userId,
+        username: info.username,
+      }));
+
       ws.send(
         JSON.stringify({
           type: "COLLAB_JOINED",
@@ -234,8 +360,10 @@ const server = Bun.serve({
           userId,
           username,
           userCount: room.size,
+          activeLocks,
         }),
       );
+
       // Notify other peers
       for (const peer of room) {
         if (peer.ws !== ws) {
@@ -252,7 +380,7 @@ const server = Bun.serve({
     },
 
     message(ws, raw) {
-      const { projectId, userId } = ws.data as any;
+      const { projectId, userId, username } = ws.data as any;
       let data: any;
       try {
         data = JSON.parse(raw.toString());
@@ -273,6 +401,67 @@ const server = Bun.serve({
 
       const room = collabRooms.get(projectId);
       if (!room) return;
+
+      // Real-time Element Lock handling
+      if (data.type === "COLLAB_LOCK_ELEMENT") {
+        const elementId = data.elementId;
+        if (!elementId) return;
+
+        if (!projectLocks.has(projectId)) projectLocks.set(projectId, new Map());
+        const locks = projectLocks.get(projectId)!;
+        const existing = locks.get(elementId);
+        const now = Date.now();
+
+        // If locked by another user and not expired (< 30s)
+        if (existing && existing.userId !== userId && (now - existing.lockedAt) < 30_000) {
+          ws.send(JSON.stringify({
+            type: "COLLAB_LOCK_REJECTED",
+            elementId,
+            lockedBy: existing.username,
+          }));
+          return;
+        }
+
+        // Grant lock
+        locks.set(elementId, { userId, username, lockedAt: now });
+        const lockMsg = JSON.stringify({
+          type: "COLLAB_ELEMENT_LOCKED",
+          elementId,
+          userId,
+          username,
+        });
+        for (const peer of room) {
+          try {
+            peer.ws.send(lockMsg);
+          } catch {}
+        }
+        return;
+      }
+
+      // Real-time Element Unlock handling
+      if (data.type === "COLLAB_UNLOCK_ELEMENT") {
+        const elementId = data.elementId;
+        if (!elementId) return;
+
+        const locks = projectLocks.get(projectId);
+        if (locks) {
+          const existing = locks.get(elementId);
+          if (existing && existing.userId === userId) {
+            locks.delete(elementId);
+            const unlockMsg = JSON.stringify({
+              type: "COLLAB_ELEMENT_UNLOCKED",
+              elementId,
+              userId,
+            });
+            for (const peer of room) {
+              try {
+                peer.ws.send(unlockMsg);
+              } catch {}
+            }
+          }
+        }
+        return;
+      }
 
       // Throttle mouse cursor & drag movements (max 1 event per 35ms per user)
       if (data.type === "COLLAB_CURSOR" || data.type === "COLLAB_SELECTION") {
@@ -305,8 +494,29 @@ const server = Bun.serve({
         if (peer.ws === ws) room.delete(peer);
       });
 
+      // Release all locks held by this disconnected user
+      const locks = projectLocks.get(projectId);
+      if (locks) {
+        for (const [elId, info] of locks.entries()) {
+          if (info.userId === userId) {
+            locks.delete(elId);
+            const unlockMsg = JSON.stringify({
+              type: "COLLAB_ELEMENT_UNLOCKED",
+              elementId: elId,
+              userId,
+            });
+            for (const peer of room) {
+              try {
+                peer.ws.send(unlockMsg);
+              } catch {}
+            }
+          }
+        }
+      }
+
       if (room.size === 0) {
         collabRooms.delete(projectId);
+        projectLocks.delete(projectId);
       } else {
         const msg = JSON.stringify({
           type: "COLLAB_PEER_LEFT",
@@ -343,7 +553,7 @@ const heartbeatInterval = setInterval(() => {
   }
 }, 30_000);
 
-// ── Periodic In-Memory Map Cleanup (Every 60s) to Prevent Leaks ─────────────
+// ── Periodic In-Memory Map & Lock Cleanup (Every 60s) to Prevent Leaks ─────
 const memoryCleanupInterval = setInterval(() => {
   const now = Date.now();
   for (const [ip, entry] of rateLimitMap.entries()) {
@@ -356,6 +566,28 @@ const memoryCleanupInterval = setInterval(() => {
       userCursorThrottle.delete(userId);
     }
   }
+  // Clean expired element locks (> 30s idle)
+  for (const [projectId, locks] of projectLocks.entries()) {
+    for (const [elId, lock] of locks.entries()) {
+      if (now - lock.lockedAt > 30_000) {
+        locks.delete(elId);
+        const room = collabRooms.get(projectId);
+        if (room) {
+          const unlockMsg = JSON.stringify({
+            type: "COLLAB_ELEMENT_UNLOCKED",
+            elementId: elId,
+            userId: lock.userId,
+            expired: true,
+          });
+          for (const peer of room) {
+            try {
+              peer.ws.send(unlockMsg);
+            } catch {}
+          }
+        }
+      }
+    }
+  }
 }, 60_000);
 
 // ── Periodic SQLite WAL Checkpoint (Every 30 mins) ──────────────────────────
@@ -363,11 +595,14 @@ const walInterval = setInterval(() => {
   checkpointDb();
 }, 30 * 60 * 1000);
 
-// ── Automated Daily Database Backup Snapshot (Every 24 hours) ───────────────
+// ── Automated Daily Database Backup Snapshot & Retention (Every 24 hours) ──
 const backupInterval = setInterval(() => {
   try {
     const res = backupDatabase();
-    console.log(`[Backup] Automated snapshot created: ${res.filename} (${Math.round(res.size / 1024)} KB)`);
+    const pruneRes = pruneOldBackups(7, 3);
+    console.log(
+      `[Backup] Snapshot created: ${res.filename} (${Math.round(res.size / 1024)} KB) | Pruned: ${pruneRes.deletedCount} old backups.`,
+    );
   } catch (err) {
     console.error("[Backup] Automated snapshot failed:", err);
   }

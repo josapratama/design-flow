@@ -306,6 +306,28 @@ export async function restoreProjectVersion(
   }
 }
 
+// ── Activity Logs (Audit Trail) ──────────────────────────────────────────────
+
+export interface ProjectActivityItem {
+  id: string;
+  project_id: string;
+  user_id: string;
+  username: string;
+  action: string;
+  details: string | null;
+  created_at: number;
+}
+
+export async function listProjectActivities(
+  projectId: string,
+): Promise<{ activities: ProjectActivityItem[] }> {
+  try {
+    return await api(`/api/projects/${projectId}/activities`);
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
 // ── Media Upload ─────────────────────────────────────────────────────────────
 
 export async function uploadMediaFile(
@@ -433,17 +455,55 @@ export interface DatabaseBackupItem {
   createdAt: number;
 }
 
-export async function triggerDatabaseBackup(): Promise<{ ok: boolean; backup: DatabaseBackupItem }> {
+export async function triggerDatabaseBackup(
+  adminSecret?: string,
+): Promise<{ ok: boolean; backup: DatabaseBackupItem }> {
   try {
-    return await api("/api/admin/backup", { method: "POST" });
+    const headers: Record<string, string> = {};
+    if (adminSecret) headers["X-Admin-Secret"] = adminSecret;
+    return await api("/api/admin/backup", { method: "POST", headers });
   } catch (e) {
     throw normNetworkError(e);
   }
 }
 
-export async function listDatabaseBackups(): Promise<{ ok: boolean; backups: DatabaseBackupItem[] }> {
+export async function listDatabaseBackups(
+  adminSecret?: string,
+): Promise<{ ok: boolean; backups: DatabaseBackupItem[] }> {
   try {
-    return await api("/api/admin/backups");
+    const headers: Record<string, string> = {};
+    if (adminSecret) headers["X-Admin-Secret"] = adminSecret;
+    return await api("/api/admin/backups", { headers });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function deleteDatabaseBackup(
+  filename: string,
+  adminSecret?: string,
+): Promise<{ ok: boolean; message: string }> {
+  try {
+    const headers: Record<string, string> = {};
+    if (adminSecret) headers["X-Admin-Secret"] = adminSecret;
+    return await api(`/api/admin/backups/${filename}`, { method: "DELETE", headers });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function pruneDatabaseBackups(
+  params?: { retentionDays?: number; minKeep?: number },
+  adminSecret?: string,
+): Promise<{ ok: boolean; deletedCount: number; remainingCount: number }> {
+  try {
+    const headers: Record<string, string> = {};
+    if (adminSecret) headers["X-Admin-Secret"] = adminSecret;
+    return await api("/api/admin/backups/prune", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(params ?? {}),
+    });
   } catch (e) {
     throw normNetworkError(e);
   }
