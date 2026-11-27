@@ -81,7 +81,7 @@ export function normNetworkError(err: unknown): Error {
   ) {
     return new Error(
       "Server backend tidak dapat dihubungi. " +
-        "Jalankan `bun run server` untuk mengaktifkan Cloud Sync.",
+      "Jalankan `bun run server` untuk mengaktifkan Cloud Sync.",
     );
   }
   return err instanceof Error ? err : new Error(msg);
@@ -127,18 +127,46 @@ export async function verifySession(): Promise<{
 
 // ── Projects ─────────────────────────────────────────────────────────────────
 
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface CloudProject {
   id: string;
   title: string;
+  thumbnail_url?: string | null;
   share_id?: string;
   shareId?: string;
+  has_password?: boolean | number;
+  share_expires_at?: number | null;
   created_at?: number;
   updated_at?: number;
+  deleted_at?: number;
 }
 
-export async function listProjects(): Promise<{ projects: CloudProject[] }> {
+export interface ProjectListParams {
+  q?: string;
+  sort?: "updated_desc" | "updated_asc" | "created_desc" | "created_asc" | "title_asc" | "title_desc";
+  page?: number;
+  limit?: number;
+}
+
+export async function listProjects(params?: ProjectListParams): Promise<{
+  projects: CloudProject[];
+  pagination?: PaginationMeta;
+}> {
   try {
-    return await api("/api/projects");
+    const query = new URLSearchParams();
+    if (params?.q) query.set("q", params.q);
+    if (params?.sort) query.set("sort", params.sort);
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+
+    const qs = query.toString();
+    return await api(`/api/projects${qs ? `?${qs}` : ""}`);
   } catch (e) {
     throw normNetworkError(e);
   }
@@ -146,7 +174,7 @@ export async function listProjects(): Promise<{ projects: CloudProject[] }> {
 
 export async function createProject(
   project: unknown,
-): Promise<{ id: string; shareId: string; title: string }> {
+): Promise<{ id: string; shareId: string; title: string; thumbnailUrl?: string; versionId?: string }> {
   try {
     return await api("/api/projects", {
       method: "POST",
@@ -168,9 +196,9 @@ export async function getProject(id: string): Promise<unknown> {
 export async function updateProject(
   id: string,
   project: unknown,
-): Promise<void> {
+): Promise<{ ok: boolean; id: string; title: string }> {
   try {
-    await api(`/api/projects/${id}`, {
+    return await api(`/api/projects/${id}`, {
       method: "PUT",
       body: JSON.stringify(project),
     });
@@ -219,6 +247,67 @@ export async function emptyTrash(): Promise<void> {
   }
 }
 
+// ── Project Versioning (History & Rollback) ──────────────────────────────────
+
+export interface ProjectVersionItem {
+  id: string;
+  version_num: number;
+  title: string;
+  created_at: number;
+  size?: number;
+}
+
+export async function listProjectVersions(
+  projectId: string,
+): Promise<{ versions: ProjectVersionItem[] }> {
+  try {
+    return await api(`/api/projects/${projectId}/versions`);
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function createProjectVersion(
+  projectId: string,
+  title?: string,
+  data?: unknown,
+): Promise<{ ok: boolean; version: ProjectVersionItem }> {
+  try {
+    return await api(`/api/projects/${projectId}/versions`, {
+      method: "POST",
+      body: JSON.stringify({ title, data }),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function getProjectVersion(
+  projectId: string,
+  versionId: string,
+): Promise<{ id: string; version_num: number; title: string; created_at: number; data: unknown }> {
+  try {
+    return await api(`/api/projects/${projectId}/versions/${versionId}`);
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function restoreProjectVersion(
+  projectId: string,
+  versionId: string,
+): Promise<{ ok: boolean; message: string; newVersionId?: string }> {
+  try {
+    return await api(`/api/projects/${projectId}/versions/${versionId}/restore`, {
+      method: "POST",
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+// ── Media Upload ─────────────────────────────────────────────────────────────
+
 export async function uploadMediaFile(
   file: File | Blob,
   filename?: string,
@@ -251,9 +340,29 @@ export async function uploadMediaFile(
   }
 }
 
-export async function getSharedProject(shareId: string): Promise<unknown> {
+// ── Shared Projects & Password Protection ────────────────────────────────────
+
+export async function getSharedProject(shareId: string, password?: string): Promise<unknown> {
   try {
-    return await api(`/api/shared/${shareId}`);
+    const headers: Record<string, string> = {};
+    if (password) {
+      headers["X-Share-Password"] = password;
+    }
+    return await api(`/api/shared/${shareId}`, { headers });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function unlockSharedProject(
+  shareId: string,
+  password: string,
+): Promise<{ ok: boolean; project: unknown }> {
+  try {
+    return await api(`/api/shared/${shareId}/unlock`, {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    });
   } catch (e) {
     throw normNetworkError(e);
   }
@@ -267,13 +376,29 @@ export interface MarketplaceTemplate {
   category: string;
   description?: string;
   downloads?: number;
+  created_at?: number;
 }
 
-export async function listTemplates(): Promise<{
+export interface TemplateListParams {
+  q?: string;
+  category?: string;
+  page?: number;
+  limit?: number;
+}
+
+export async function listTemplates(params?: TemplateListParams): Promise<{
   templates: MarketplaceTemplate[];
+  pagination?: PaginationMeta;
 }> {
   try {
-    return await api("/api/templates");
+    const query = new URLSearchParams();
+    if (params?.q) query.set("q", params.q);
+    if (params?.category) query.set("category", params.category);
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+
+    const qs = query.toString();
+    return await api(`/api/templates${qs ? `?${qs}` : ""}`);
   } catch (e) {
     throw normNetworkError(e);
   }
@@ -295,6 +420,30 @@ export async function uploadTemplate(
       method: "POST",
       body: JSON.stringify(template),
     });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+// ── Database Backup & Administration ──────────────────────────────────────────
+
+export interface DatabaseBackupItem {
+  filename: string;
+  size: number;
+  createdAt: number;
+}
+
+export async function triggerDatabaseBackup(): Promise<{ ok: boolean; backup: DatabaseBackupItem }> {
+  try {
+    return await api("/api/admin/backup", { method: "POST" });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function listDatabaseBackups(): Promise<{ ok: boolean; backups: DatabaseBackupItem[] }> {
+  try {
+    return await api("/api/admin/backups");
   } catch (e) {
     throw normNetworkError(e);
   }

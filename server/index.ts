@@ -3,7 +3,7 @@ import { handleProjects } from "./routes/projects";
 import { handleTemplates } from "./routes/templates";
 import { handleUpload } from "./routes/upload";
 import { seedMarketplace } from "./seedMarketplace";
-import { checkpointDb, getDbStats, db } from "./db";
+import { checkpointDb, getDbStats, backupDatabase, listBackups, db } from "./db";
 
 // Auto-seed 50 Community Marketplace Templates if needed
 try {
@@ -48,7 +48,7 @@ function cors(res: Response): Response {
   );
   res.headers.set(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization",
+    "Content-Type, Authorization, X-Share-Password",
   );
   return res;
 }
@@ -115,12 +115,14 @@ const server = Bun.serve({
       }
       response = json({
         status: "ok",
-        version: "2.0.0",
+        version: "2.1.0",
         uptime: Math.floor(process.uptime()),
         timestamp: Date.now(),
         memory: {
           rssMb: Math.round(mem.rss / 1024 / 1024),
           heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
+          rateLimitEntries: rateLimitMap.size,
+          cursorThrottleEntries: userCursorThrottle.size,
         },
         database: {
           status: "connected",
@@ -157,12 +159,31 @@ const server = Bun.serve({
       response = await handleUpload(req);
     }
 
-    // ── Projects (Active, Trash, Restore) ──────────────────────
+    // ── Admin Database Snapshots & Backups ─────────────────────
+    else if (path === "/api/admin/backup" && req.method === "POST") {
+      try {
+        const backup = backupDatabase();
+        response = json({ ok: true, message: "Snapshot basis data berhasil dibuat.", backup });
+      } catch (err: any) {
+        response = json({ error: err.message || "Gagal membuat cadangan basis data" }, 500);
+      }
+    }
+
+    else if (path === "/api/admin/backups" && req.method === "GET") {
+      try {
+        const backups = listBackups();
+        response = json({ ok: true, backups });
+      } catch (err: any) {
+        response = json({ error: err.message || "Gagal mengambil daftar cadangan" }, 500);
+      }
+    }
+
+    // ── Projects (Active, Trash, Restore, Versioning, Shared) ──
     else if (path.startsWith("/api/projects") || path.startsWith("/api/shared")) {
       response = await handleProjects(req, path);
     }
 
-    // ── Templates marketplace ──────────────────────────────────
+    // ── Templates marketplace (Search, Filter, Pagination) ─────
     else if (path.startsWith("/api/templates")) {
       response = await handleTemplates(req, path);
     }
@@ -322,16 +343,43 @@ const heartbeatInterval = setInterval(() => {
   }
 }, 30_000);
 
+// ── Periodic In-Memory Map Cleanup (Every 60s) to Prevent Leaks ─────────────
+const memoryCleanupInterval = setInterval(() => {
+  const now = Date.now();
+  for (const [ip, entry] of rateLimitMap.entries()) {
+    if (now > entry.resetAt) {
+      rateLimitMap.delete(ip);
+    }
+  }
+  for (const [userId, lastTime] of userCursorThrottle.entries()) {
+    if (now - lastTime > 60_000) {
+      userCursorThrottle.delete(userId);
+    }
+  }
+}, 60_000);
+
 // ── Periodic SQLite WAL Checkpoint (Every 30 mins) ──────────────────────────
 const walInterval = setInterval(() => {
   checkpointDb();
 }, 30 * 60 * 1000);
 
+// ── Automated Daily Database Backup Snapshot (Every 24 hours) ───────────────
+const backupInterval = setInterval(() => {
+  try {
+    const res = backupDatabase();
+    console.log(`[Backup] Automated snapshot created: ${res.filename} (${Math.round(res.size / 1024)} KB)`);
+  } catch (err) {
+    console.error("[Backup] Automated snapshot failed:", err);
+  }
+}, 24 * 60 * 60 * 1000);
+
 // ── Graceful Shutdown ───────────────────────────────────────────────────────
 function handleShutdown(signal: string) {
   console.log(`\n[Server] Menutup server DesignFlow (${signal})...`);
   clearInterval(heartbeatInterval);
+  clearInterval(memoryCleanupInterval);
   clearInterval(walInterval);
+  clearInterval(backupInterval);
   checkpointDb();
   try {
     db.close();

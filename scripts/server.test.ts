@@ -1,7 +1,9 @@
 import { describe, it, expect } from "bun:test";
-import { db, checkpointDb, getDbStats } from "../server/db";
+import { db, checkpointDb, getDbStats, backupDatabase, listBackups } from "../server/db";
 import { registerUser, verifyToken, getUserIdFromToken } from "../server/auth";
 import { handleUpload } from "../server/routes/upload";
+import { handleProjects } from "../server/routes/projects";
+import { handleTemplates } from "../server/routes/templates";
 import { existsSync, unlinkSync } from "fs";
 
 describe("DesignFlow Server & Backend Functionality", () => {
@@ -13,6 +15,7 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(names).toContain("users");
     expect(names).toContain("projects");
     expect(names).toContain("templates");
+    expect(names).toContain("project_versions");
 
     const indexes = db
       .query("SELECT name FROM sqlite_master WHERE type='index'")
@@ -21,11 +24,13 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(idxNames).toContain("idx_projects_user_id");
     expect(idxNames).toContain("idx_projects_share_id");
     expect(idxNames).toContain("idx_templates_downloads");
+    expect(idxNames).toContain("idx_project_versions_project_id");
 
     // Test stats and checkpoint
     checkpointDb();
     const stats = getDbStats();
     expect(stats.userCount).toBeGreaterThanOrEqual(1);
+    expect(stats.versionCount).toBeGreaterThanOrEqual(0);
   });
 
   it("Auth: registers a new user with token and verifies correctly (legacy passwordless)", () => {
@@ -110,29 +115,207 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(deleted).toBeNull();
   });
 
-  it("Database: can manage templates (insert, query, download increment)", () => {
-    const user = registerUser(`tpl_${Date.now()}`);
-    const tplId = `tpl_${Date.now()}`;
-    const tplData = JSON.stringify({ slides: [] });
+  it("Project Versioning: creates auto initial version, manual checkpoints, and restores", async () => {
+    const user = registerUser(`ver_user_${Date.now()}`);
+    const authHeaders = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
 
-    // Insert template
+    // 1. Create project via handleProjects
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: "Versioned Pitch Deck",
+        slides: [{ id: "v1_slide", text: "Original Content" }],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    expect(createRes.status).toBe(200);
+    const createData = (await createRes.json()) as any;
+    const projId = createData.id;
+    expect(projId).toBeDefined();
+
+    // 2. Check that Initial Version 1 was automatically created
+    const listVerReq = new Request(`http://localhost:4000/api/projects/${projId}/versions`, {
+      method: "GET",
+      headers: authHeaders,
+    });
+    const listVerRes = await handleProjects(listVerReq, `/api/projects/${projId}/versions`);
+    expect(listVerRes.status).toBe(200);
+    const verListData = (await listVerRes.json()) as any;
+    expect(verListData.versions.length).toBe(1);
+    expect(verListData.versions[0].version_num).toBe(1);
+    const ver1Id = verListData.versions[0].id;
+
+    // 3. Create a manual version checkpoint
+    const checkpointReq = new Request(`http://localhost:4000/api/projects/${projId}/versions`, {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: "Major Milestone v2",
+        data: { slides: [{ id: "v2_slide", text: "Second Generation" }] },
+      }),
+    });
+    const checkpointRes = await handleProjects(checkpointReq, `/api/projects/${projId}/versions`);
+    expect(checkpointRes.status).toBe(200);
+    const checkpointData = (await checkpointRes.json()) as any;
+    expect(checkpointData.version.version_num).toBe(2);
+    expect(checkpointData.version.title).toBe("Major Milestone v2");
+    const ver2Id = checkpointData.version.id;
+
+    // 4. Fetch specific version details
+    const getVerReq = new Request(`http://localhost:4000/api/projects/${projId}/versions/${ver2Id}`, {
+      method: "GET",
+      headers: authHeaders,
+    });
+    const getVerRes = await handleProjects(getVerReq, `/api/projects/${projId}/versions/${ver2Id}`);
+    expect(getVerRes.status).toBe(200);
+    const ver2Details = (await getVerRes.json()) as any;
+    expect(ver2Details.data.slides[0].text).toBe("Second Generation");
+
+    // 5. Restore back to version 1
+    const restoreReq = new Request(`http://localhost:4000/api/projects/${projId}/versions/${ver1Id}/restore`, {
+      method: "POST",
+      headers: authHeaders,
+    });
+    const restoreRes = await handleProjects(restoreReq, `/api/projects/${projId}/versions/${ver1Id}/restore`);
+    expect(restoreRes.status).toBe(200);
+
+    // 6. Verify main project now contains version 1's content
+    const getProjReq = new Request(`http://localhost:4000/api/projects/${projId}`, {
+      method: "GET",
+      headers: authHeaders,
+    });
+    const getProjRes = await handleProjects(getProjReq, `/api/projects/${projId}`);
+    const projCurrent = (await getProjRes.json()) as any;
+    expect(projCurrent.slides[0].text).toBe("Original Content");
+  });
+
+  it("Protected Share Links: requires password when set, verifies password & handles expiration", async () => {
+    const user = registerUser(`share_user_${Date.now()}`);
+    const authHeaders = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // 1. Create project with password and expiry
+    const expiresTomorrow = Math.floor(Date.now() / 1000) + 86400;
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: "Confidential Strategy",
+        share_password: "ClientPassword123!",
+        share_expires_at: expiresTomorrow,
+        slides: [{ id: "conf", text: "Top Secret" }],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const { id: projId, shareId } = (await createRes.json()) as any;
+
+    // 2. Fetch without password returns 401 with is_password_protected: true
+    const sharedNoPassReq = new Request(`http://localhost:4000/api/shared/${shareId}`);
+    const sharedNoPassRes = await handleProjects(sharedNoPassReq, `/api/shared/${shareId}`);
+    expect(sharedNoPassRes.status).toBe(401);
+    const noPassData = (await sharedNoPassRes.json()) as any;
+    expect(noPassData.is_password_protected).toBe(true);
+
+    // 3. Fetch with wrong password returns 401
+    const sharedWrongReq = new Request(`http://localhost:4000/api/shared/${shareId}`, {
+      headers: { "X-Share-Password": "WrongPassword!" },
+    });
+    const sharedWrongRes = await handleProjects(sharedWrongReq, `/api/shared/${shareId}`);
+    expect(sharedWrongRes.status).toBe(401);
+
+    // 4. Fetch with correct password in header returns project data
+    const sharedCorrectReq = new Request(`http://localhost:4000/api/shared/${shareId}`, {
+      headers: { "X-Share-Password": "ClientPassword123!" },
+    });
+    const sharedCorrectRes = await handleProjects(sharedCorrectReq, `/api/shared/${shareId}`);
+    expect(sharedCorrectRes.status).toBe(200);
+    const sharedData = (await sharedCorrectRes.json()) as any;
+    expect(sharedData.slides[0].text).toBe("Top Secret");
+
+    // 5. Test unlock endpoint POST /api/shared/:shareId/unlock
+    const unlockReq = new Request(`http://localhost:4000/api/shared/${shareId}/unlock`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: "ClientPassword123!" }),
+    });
+    const unlockRes = await handleProjects(unlockReq, `/api/shared/${shareId}/unlock`);
+    expect(unlockRes.status).toBe(200);
+    const unlockData = (await unlockRes.json()) as any;
+    expect(unlockData.ok).toBe(true);
+    expect(unlockData.project.slides[0].text).toBe("Top Secret");
+
+    // 6. Test expiration (simulate expired project)
+    const pastTime = Math.floor(Date.now() / 1000) - 3600;
+    db.prepare("UPDATE projects SET share_expires_at = ? WHERE id = ?").run(pastTime, projId);
+
+    const expiredReq = new Request(`http://localhost:4000/api/shared/${shareId}`);
+    const expiredRes = await handleProjects(expiredReq, `/api/shared/${shareId}`);
+    expect(expiredRes.status).toBe(410);
+    const expiredData = (await expiredRes.json()) as any;
+    expect(expiredData.expired).toBe(true);
+  });
+
+  it("Search, Filter, & Pagination: supports query parameters on projects and templates", async () => {
+    const user = registerUser(`search_user_${Date.now()}`);
+    const authHeaders = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // Insert test projects
+    for (let i = 1; i <= 5; i++) {
+      db.prepare(`
+        INSERT INTO projects (id, user_id, title, data_json, share_id, is_deleted, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+      `).run(`p_search_${i}_${Date.now()}`, user.userId, `Marketing Proposal Part ${i}`, "{}", `sh_${i}_${Date.now()}`, i, i);
+    }
+    // And one unmatched project
     db.prepare(`
-      INSERT INTO templates (id, user_id, name, category, description, data_json, downloads)
-      VALUES (?, ?, ?, ?, ?, ?, 0)
-    `).run(tplId, user.userId, "Awesome Template", "slide", "Description", tplData);
+      INSERT INTO projects (id, user_id, title, data_json, share_id, is_deleted, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(`p_other_${Date.now()}`, user.userId, "Finance Balance Sheet", "{}", `sh_other_${Date.now()}`, 10, 10);
 
-    const row = db.prepare("SELECT * FROM templates WHERE id = ?").get(tplId) as any;
-    expect(row).toBeDefined();
-    expect(row.name).toBe("Awesome Template");
-    expect(row.downloads).toBe(0);
+    // Search query on projects: q=Marketing
+    const projSearchReq = new Request("http://localhost:4000/api/projects?q=Marketing&limit=3&page=1", {
+      headers: authHeaders,
+    });
+    const projSearchRes = await handleProjects(projSearchReq, "/api/projects");
+    expect(projSearchRes.status).toBe(200);
+    const projSearchResult = (await projSearchRes.json()) as any;
+    expect(projSearchResult.pagination.total).toBe(5);
+    expect(projSearchResult.projects.length).toBe(3);
+    expect(projSearchResult.pagination.totalPages).toBe(2);
 
-    // Increment downloads
-    db.prepare("UPDATE templates SET downloads = downloads + 1 WHERE id = ?").run(tplId);
-    const incremented = db.prepare("SELECT downloads FROM templates WHERE id = ?").get(tplId) as any;
-    expect(incremented.downloads).toBe(1);
+    // Search query on templates
+    const tmplSearchReq = new Request("http://localhost:4000/api/templates?category=all&limit=10&page=1");
+    const tmplSearchRes = await handleTemplates(tmplSearchReq, "/api/templates");
+    expect(tmplSearchRes.status).toBe(200);
+    const tmplSearchResult = (await tmplSearchRes.json()) as any;
+    expect(tmplSearchResult.templates.length).toBeGreaterThanOrEqual(1);
+    expect(tmplSearchResult.pagination).toBeDefined();
+    expect(tmplSearchResult.pagination.limit).toBe(10);
+  });
 
-    // Cleanup
-    db.prepare("DELETE FROM templates WHERE id = ?").run(tplId);
+  it("Database Snapshot: VACUUM INTO backup creates valid database backup file", () => {
+    const backup = backupDatabase();
+    expect(backup.filename).toMatch(/^designflow_backup_\d+\.db$/);
+    expect(existsSync(backup.path)).toBe(true);
+    expect(backup.size).toBeGreaterThan(0);
+
+    const backups = listBackups();
+    expect(backups.length).toBeGreaterThanOrEqual(1);
+    expect(backups[0].filename).toBe(backup.filename);
+
+    // Clean up backup file
+    if (existsSync(backup.path)) {
+      unlinkSync(backup.path);
+    }
   });
 
   it("Media Upload: processes multipart/form-data image and returns static URL", async () => {
@@ -149,7 +332,7 @@ describe("DesignFlow Server & Backend Functionality", () => {
     const res = await handleUpload(req);
     expect(res.status).toBe(200);
 
-    const data = await res.json() as any;
+    const data = (await res.json()) as any;
     expect(data.ok).toBe(true);
     expect(data.url).toMatch(/^\/uploads\/img_/);
     expect(data.filename).toBeDefined();

@@ -18,18 +18,54 @@ export async function handleTemplates(
   const token =
     req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
   const userId = getUserIdFromToken(token);
+  const url = new URL(req.url);
 
-  // GET /api/templates — public marketplace listing
+  // ── GET /api/templates — marketplace listing with search, category & pagination
   if (req.method === "GET" && path === "/api/templates") {
-    const templates = db
-      .prepare(
-        "SELECT id, name, category, description, downloads, created_at FROM templates ORDER BY downloads DESC, created_at DESC LIMIT 100",
-      )
-      .all();
-    return json({ templates });
+    const q = url.searchParams.get("q")?.trim() || "";
+    const category = url.searchParams.get("category")?.trim() || "all";
+    const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
+    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") || "50", 10)));
+    const offset = (page - 1) * limit;
+
+    let countQuery = "SELECT COUNT(*) as total FROM templates WHERE 1=1";
+    let dataQuery = `
+      SELECT id, name, category, description, downloads, created_at
+      FROM templates
+      WHERE 1=1
+    `;
+    const params: any[] = [];
+
+    if (category && category !== "all") {
+      countQuery += " AND category = ?";
+      dataQuery += " AND category = ?";
+      params.push(category);
+    }
+
+    if (q) {
+      countQuery += " AND (name LIKE ? OR description LIKE ?)";
+      dataQuery += " AND (name LIKE ? OR description LIKE ?)";
+      params.push(`%${q}%`, `%${q}%`);
+    }
+
+    const totalRow = db.prepare(countQuery).get(...params) as { total: number };
+    const total = totalRow?.total ?? 0;
+
+    dataQuery += " ORDER BY downloads DESC, created_at DESC LIMIT ? OFFSET ?";
+    const templates = db.prepare(dataQuery).all(...params, limit, offset);
+
+    return json({
+      templates,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit) || 1,
+      },
+    });
   }
 
-  // POST /api/templates — upload a template to the marketplace
+  // ── POST /api/templates — upload a template to the marketplace
   if (req.method === "POST" && path === "/api/templates") {
     if (!userId) return json({ error: "Unauthorized" }, 401);
     let body: any;
@@ -55,7 +91,7 @@ export async function handleTemplates(
     return json({ id, name: body.name });
   }
 
-  // GET /api/templates/:id — fetch template data + bump download count
+  // ── GET /api/templates/:id — fetch template data + bump download count
   const match = path.match(/^\/api\/templates\/([^/]+)$/);
   if (req.method === "GET" && match) {
     const tmpl = db
@@ -74,7 +110,7 @@ export async function handleTemplates(
     });
   }
 
-  // DELETE /api/templates/:id — only the uploader may delete
+  // ── DELETE /api/templates/:id — only the uploader may delete
   if (req.method === "DELETE" && match) {
     if (!userId) return json({ error: "Unauthorized" }, 401);
     const tmpl = db
