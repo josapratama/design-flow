@@ -68,8 +68,15 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
         signal: AbortSignal.timeout(2000),
       });
       if (res.ok) {
-        const data = await res.json();
-        return json(data);
+        const raw = await res.json();
+        const list = Array.isArray(raw) ? raw : (raw.backgrounds || []);
+        return json({
+          backgrounds: list.map((b: any) => ({
+            id: b.filename || b.id || "gameplay",
+            name: b.display_name || b.name || b.filename || "Background Clip",
+            category: b.category || "gameplay",
+          })),
+        });
       }
     } catch {}
 
@@ -93,8 +100,14 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
         signal: AbortSignal.timeout(2000),
       });
       if (res.ok) {
-        const data = await res.json();
-        return json(data);
+        const raw = await res.json();
+        const list = Array.isArray(raw) ? raw : (raw.tracks || []);
+        return json({
+          tracks: list.map((t: any) => ({
+            id: t.filename || t.id || "lofi_chill",
+            name: t.name || t.filename || "Background Music",
+          })),
+        });
       }
     } catch {}
 
@@ -115,8 +128,19 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
         signal: AbortSignal.timeout(3000),
       });
       if (res.ok) {
-        const data = (await res.json()) as any;
-        return json(data);
+        const raw = await res.json();
+        const list = Array.isArray(raw) ? raw : (raw.videos || []);
+        return json({
+          videos: list.map((v: any) => ({
+            id: v.filename || v.id,
+            title: v.title || v.filename,
+            url: v.url?.startsWith("http") ? v.url : `${AUTOMATOR_BASE_URL}${v.url?.startsWith("/") ? "" : "/"}${v.url || ""}`,
+            coverUrl: v.cover_url,
+            duration: v.duration,
+            sizeMb: v.size_mb,
+            createdAt: v.created_at,
+          })),
+        });
       }
     } catch {}
 
@@ -141,26 +165,26 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
 
     const payload = {
       topic: topic || "Presentasi DesignFlow",
-      niche: body.niche || "edukasi",
+      niche: body.niche || "psikologi",
       custom_script: script,
       voice: body.voice || "gadis",
-      voice_speed: Number(body.voice_speed || 1.0),
-      voice_pitch: Number(body.voice_pitch || 1.0),
-      subtitle_style: body.subtitle_style || "tiktok_yellow",
-      subtitle_position: body.subtitle_position || "bottom",
+      voice_speed: typeof body.voice_speed === "string" ? body.voice_speed : "+10%",
+      voice_pitch: typeof body.voice_pitch === "string" ? body.voice_pitch : "+0Hz",
+      subtitle_style: body.subtitle_style || "hormozi",
+      subtitle_position: body.subtitle_position || "safe_bottom",
       watermark: body.watermark || "DesignFlow AI",
-      target_duration: Number(body.target_duration || 60),
+      target_duration: typeof body.target_duration === "string" ? body.target_duration : "standard",
       enable_progress_bar: body.enable_progress_bar !== false,
-      progress_bar_color: body.progress_bar_color || "#06b6d4",
-      background: body.background || "gameplay",
-      bgm_track: body.bgm_track || "lofi_chill",
-      bgm_volume: Number(body.bgm_volume ?? 0.18),
+      progress_bar_color: body.progress_bar_color || "cyan",
+      background: body.background || "niche_smart",
+      bgm_track: body.bgm_track || "lofi_chill.mp3",
+      bgm_volume: Number(body.bgm_volume ?? 0.12),
       enable_sfx: Boolean(body.enable_sfx ?? true),
       aspect_ratio: body.aspect_ratio || "9:16",
-      background_dim: Number(body.background_dim ?? 0.25),
+      background_dim: Number(body.background_dim ?? 0.20),
       auto_ducking: Boolean(body.auto_ducking ?? true),
-      language: "id",
-      seamless_loop: Boolean(body.seamless_loop ?? true),
+      language: body.language || "id",
+      seamless_loop: Boolean(body.seamless_loop ?? false),
       enable_headline_banner: Boolean(body.enable_headline_banner ?? true),
       headline_banner_text: body.headline_banner_text || topic,
     };

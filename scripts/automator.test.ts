@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import { handleAutomator } from "../server/routes/automator";
 
 describe("TikTok Automator Bridge API", () => {
-  it("GET /api/automator/status returns fallback voice list when offline", async () => {
+  it("GET /api/automator/status returns voice list and engine status", async () => {
     const req = new Request("http://localhost:4000/api/automator/status", { method: "GET" });
     const res = await handleAutomator(req, "/api/automator/status");
     expect(res.status).toBe(200);
@@ -23,8 +23,9 @@ describe("TikTok Automator Bridge API", () => {
 
     const data = (await res.json()) as any;
     expect(Array.isArray(data.backgrounds)).toBe(true);
-    expect(data.backgrounds.length).toBeGreaterThanOrEqual(3);
-    expect(data.backgrounds.some((b: any) => b.id === "gameplay")).toBe(true);
+    expect(data.backgrounds.length).toBeGreaterThanOrEqual(1);
+    expect(data.backgrounds[0].id).toBeDefined();
+    expect(data.backgrounds[0].name).toBeDefined();
   });
 
   it("GET /api/automator/bgm returns background music presets", async () => {
@@ -34,8 +35,9 @@ describe("TikTok Automator Bridge API", () => {
 
     const data = (await res.json()) as any;
     expect(Array.isArray(data.tracks)).toBe(true);
-    expect(data.tracks.length).toBeGreaterThanOrEqual(2);
-    expect(data.tracks.some((t: any) => t.id === "lofi_chill")).toBe(true);
+    expect(data.tracks.length).toBeGreaterThanOrEqual(1);
+    expect(data.tracks[0].id).toBeDefined();
+    expect(data.tracks[0].name).toBeDefined();
   });
 
   it("GET /api/automator/videos returns list", async () => {
@@ -61,25 +63,72 @@ describe("TikTok Automator Bridge API", () => {
     expect(data.error).toContain("Naskah narasi");
   });
 
-  it("POST /api/automator/generate handles offline service with 503 and clear command instruction", async () => {
-    const req = new Request("http://localhost:4000/api/automator/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        custom_script: "Halo semuanya, selamat datang di tutorial DesignFlow!",
-        topic: "Tutorial Singkat",
-        voice: "gadis",
-        aspect_ratio: "9:16",
-      }),
-    });
+  it("POST /api/automator/generate proxies successfully or handles errors gracefully", async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      // Mock fast response from automator
+      globalThis.fetch = (async (url: any) => {
+        if (typeof url === "string" && url.includes("/api/generate")) {
+          return new Response(
+            JSON.stringify({
+              video_url: "/videos/mock_tiktok.mp4",
+              video_path: "output/mock_tiktok.mp4",
+              filename: "mock_tiktok.mp4",
+              duration: 35,
+              caption: "Mock caption #fyp",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return origFetch(url);
+      }) as any;
 
-    const res = await handleAutomator(req, "/api/automator/generate");
-    // If automator port 5050 is not running, it must return 503; if running, it returns 200
-    if (res.status === 503) {
+      const req = new Request("http://localhost:4000/api/automator/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          custom_script: "Halo semuanya, selamat datang di tutorial DesignFlow!",
+          topic: "Tutorial Singkat",
+          voice: "gadis",
+          aspect_ratio: "9:16",
+        }),
+      });
+
+      const res = await handleAutomator(req, "/api/automator/generate");
+      expect(res.status).toBe(200);
+
+      const data = (await res.json()) as any;
+      expect(data.ok).toBe(true);
+      expect(data.video_url).toContain("mock_tiktok.mp4");
+      expect(data.duration).toBe(35);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it("POST /api/automator/generate handles offline service with 503 and clear command instruction", async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async () => {
+        throw new Error("Connection refused to port 5050");
+      }) as any;
+
+      const req = new Request("http://localhost:4000/api/automator/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          custom_script: "Halo semuanya, selamat datang di tutorial DesignFlow!",
+          topic: "Tutorial Singkat",
+        }),
+      });
+
+      const res = await handleAutomator(req, "/api/automator/generate");
+      expect(res.status).toBe(503);
+
       const data = (await res.json()) as any;
       expect(data.error).toContain("python app.py");
-    } else {
-      expect(res.status).toBe(200);
+    } finally {
+      globalThis.fetch = origFetch;
     }
   });
 
