@@ -456,14 +456,12 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
               if (hoverPreviewTimerRef.current) clearTimeout(hoverPreviewTimerRef.current);
               setHoveredPreviewSlideId(null);
             }}
-            className={`group relative h-[116px] w-44 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 ${
-              transitionPopoverSlideId === slide.id ||
+            className={`group relative h-[116px] w-44 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-1.5 shrink-0 ${transitionPopoverSlideId === slide.id ||
               notesEditorSlideId === slide.id ||
               hoveredPreviewSlideId === slide.id
-                ? "overflow-visible z-30"
-                : "overflow-hidden"
-            } ${
-              dragOverIndex === index && draggedSlideId !== slide.id
+              ? "overflow-visible z-30"
+              : "overflow-hidden"
+              } ${dragOverIndex === index && draggedSlideId !== slide.id
                 ? "border-indigo-400 ring-2 ring-indigo-500/50 scale-105 bg-indigo-950/40"
                 : isMultiSelected && isActive
                   ? "border-cyan-500 dark:border-cyan-400 ring-2 ring-cyan-500/80 bg-cyan-50/80 dark:bg-slate-900 shadow-lg shadow-cyan-500/20"
@@ -472,7 +470,7 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                     : isActive
                       ? "border-indigo-500 bg-white dark:bg-slate-900 shadow-lg shadow-indigo-600/15 dark:shadow-indigo-600/20 ring-1 ring-indigo-500/50"
                       : "border-slate-200 dark:border-slate-800/90 bg-white/80 dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-700"
-            }`}
+              }`}
           >
             {/* Multi-Selection Checkmark Badge */}
             {isMultiSelected && (
@@ -545,15 +543,14 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       );
                     }}
                     title={transitionTooltip}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-102 active:scale-95 shrink-0 ${
-                      hasBoth
-                        ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25"
-                        : hasIn
-                          ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 hover:bg-blue-500/25"
-                          : hasOut
-                            ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 hover:bg-purple-500/25"
-                            : "text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 hover:text-indigo-600 hover:border-indigo-400"
-                    }`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-bold transition-all cursor-pointer hover:scale-102 active:scale-95 shrink-0 ${hasBoth
+                      ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25"
+                      : hasIn
+                        ? "bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 hover:bg-blue-500/25"
+                        : hasOut
+                          ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 hover:bg-purple-500/25"
+                          : "text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 hover:text-indigo-600 hover:border-indigo-400"
+                      }`}
                   >
                     {hasBoth ? (
                       <>
@@ -621,11 +618,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                         ? `Catatan Pembicara: "${slide.notes.slice(0, 60)}..." (Klik untuk edit)`
                         : "Tambah Catatan Pembicara untuk Slide ini"
                     }
-                    className={`p-0.5 rounded transition-all shrink-0 ${
-                      slide.notes && slide.notes.trim()
-                        ? "text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 ring-1 ring-amber-500/30"
-                        : "text-slate-400 hover:text-amber-500 hover:bg-slate-800 opacity-60 hover:opacity-100"
-                    }`}
+                    className={`p-0.5 rounded transition-all shrink-0 ${slide.notes && slide.notes.trim()
+                      ? "text-amber-500 hover:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 ring-1 ring-amber-500/30"
+                      : "text-slate-400 hover:text-amber-500 hover:bg-slate-800 opacity-60 hover:opacity-100"
+                      }`}
                   >
                     <FileText className="w-2.5 h-2.5" />
                   </button>
@@ -717,11 +713,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       <button
                         type="button"
                         onClick={() => setPopoverTab("in")}
-                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${
-                          popoverTab === "in"
-                            ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm"
-                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                        }`}
+                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${popoverTab === "in"
+                          ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                          }`}
                       >
                         <span>📥 Masuk</span>
                         {hasIn && <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
@@ -729,11 +724,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       <button
                         type="button"
                         onClick={() => setPopoverTab("out")}
-                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${
-                          popoverTab === "out"
-                            ? "bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm"
-                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                        }`}
+                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${popoverTab === "out"
+                          ? "bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                          }`}
                       >
                         <span>📤 Keluar</span>
                         {hasOut && <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />}
@@ -741,11 +735,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                       <button
                         type="button"
                         onClick={() => setPopoverTab("preset")}
-                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${
-                          popoverTab === "preset"
-                            ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm"
-                            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                        }`}
+                        className={`py-1 rounded-md transition-all flex items-center justify-center gap-1 ${popoverTab === "preset"
+                          ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                          }`}
                       >
                         <span>⚡ Paket</span>
                       </button>
@@ -774,11 +767,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                                   onUpdateSlideTransition(slide.id, opt.value, applyToAllTransitions);
                                 }
                               }}
-                              className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${
-                                isSelected
-                                  ? "bg-blue-600 text-white font-semibold"
-                                  : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                              }`}
+                              className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${isSelected
+                                ? "bg-blue-600 text-white font-semibold"
+                                : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                }`}
                             >
                               <span className="truncate">{opt.label}</span>
                               {isSelected && <Check className="w-3 h-3 text-white shrink-0 ml-1" />}
@@ -809,11 +801,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                                   );
                                 }
                               }}
-                              className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${
-                                isSelected
-                                  ? "bg-purple-600 text-white font-semibold"
-                                  : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                              }`}
+                              className={`w-full flex items-center justify-between px-2 py-1 rounded-lg text-[10px] font-medium transition-colors ${isSelected
+                                ? "bg-purple-600 text-white font-semibold"
+                                : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                }`}
                             >
                               <span className="truncate">{opt.label}</span>
                               {isSelected && <Check className="w-3 h-3 text-white shrink-0 ml-1" />}
@@ -850,11 +841,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                                   onUpdateSlideTransition(slide.id, pack.in, applyToAllTransitions);
                                 }
                               }}
-                              className={`w-full text-left p-1.5 rounded-lg border transition-all ${
-                                isMatch
-                                  ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500/50 text-indigo-700 dark:text-indigo-300 font-semibold"
-                                  : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
-                              }`}
+                              className={`w-full text-left p-1.5 rounded-lg border transition-all ${isMatch
+                                ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500/50 text-indigo-700 dark:text-indigo-300 font-semibold"
+                                : "bg-slate-50/50 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
+                                }`}
                             >
                               <div className="flex items-center justify-between text-[10px]">
                                 <span className="flex items-center gap-1 font-bold">
@@ -1138,15 +1128,14 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
             <div className="flex items-center justify-between text-[8px] text-slate-500 dark:text-slate-400 font-mono z-10 pointer-events-none">
               <span>{slide.presetName || "16:9"}</span>
               <span
-                className={`font-semibold flex items-center gap-0.5 ${
-                  hasBoth
-                    ? "text-indigo-600 dark:text-indigo-400"
-                    : hasIn
-                      ? "text-blue-600 dark:text-blue-400"
-                      : hasOut
-                        ? "text-purple-600 dark:text-purple-400"
-                        : "text-amber-500/80 dark:text-amber-400/80"
-                }`}
+                className={`font-semibold flex items-center gap-0.5 ${hasBoth
+                  ? "text-indigo-600 dark:text-indigo-400"
+                  : hasIn
+                    ? "text-blue-600 dark:text-blue-400"
+                    : hasOut
+                      ? "text-purple-600 dark:text-purple-400"
+                      : "text-amber-500/80 dark:text-amber-400/80"
+                  }`}
                 title={transitionTooltip}
               >
                 {hasBoth ? (
@@ -1274,11 +1263,10 @@ export const SlideStrip: React.FC<SlideStripProps> = ({
                   ? `${incompleteSlidesCount} slide belum memiliki transisi Masuk atau Keluar lengkap. Klik untuk pasang Transisi Fade lembut (In & Out) ke semua slide sekaligus.`
                   : "Pasang Transisi Fade (In & Out) seragam ke semua slide sekaligus."
               }
-              className={`h-[54px] w-[54px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs group ${
-                incompleteSlidesCount > 0
-                  ? "border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400"
-                  : "border-indigo-500/30 bg-indigo-950/30 hover:bg-indigo-900/50 text-indigo-400"
-              }`}
+              className={`h-[54px] w-[54px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all shadow-xs group ${incompleteSlidesCount > 0
+                ? "border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                : "border-indigo-500/30 bg-indigo-950/30 hover:bg-indigo-900/50 text-indigo-400"
+                }`}
             >
               <Zap className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
               <span className="text-[7.5px] font-bold leading-tight">
