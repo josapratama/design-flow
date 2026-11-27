@@ -1594,6 +1594,18 @@ export default function App() {
               }}
               onReplaceColorInProject={replaceColorInProject}
               onUpdateSlideElements={updateActiveSlideElements}
+              onExplodeElement={(elementId, replacementElements) => {
+                commitHistory();
+                const idx = activeSlide.elements.findIndex((el) => el.id === elementId);
+                if (idx === -1) return;
+                const newElements = [...activeSlide.elements];
+                newElements.splice(idx, 1, ...replacementElements);
+                updateSlideSettings(activeSlide.id, { elements: newElements });
+                setProject((prev) => ({
+                  ...prev,
+                  selectedElementIds: replacementElements.map((r) => r.id),
+                }));
+              }}
             />
             {isMobileRightOpen && (
               <button

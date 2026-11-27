@@ -88,6 +88,7 @@ interface PropertyInspectorProps {
   ) => void;
   onApplyFontPairingToActiveSlide?: (headingFont: string, bodyFont: string) => void;
   onApplyFontPairingToAllSlides?: (headingFont: string, bodyFont: string) => void;
+  onExplodeElement?: (elementId: string, replacementElements: DesignElement[]) => void;
 }
 
 export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
@@ -128,6 +129,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   onReplaceColorInProject,
   onApplyAutoLayout,
   onUpdateSlideElements,
+  onExplodeElement,
 }) => {
   const { alert: dialogAlert } = useDialog();
   const { t } = useTranslation();
@@ -558,6 +560,11 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     elementId: string,
     replacementElements: DesignElement[],
   ) => {
+    if (onExplodeElement) {
+      onExplodeElement(elementId, replacementElements);
+      showToast("Berhasil memecah elemen menjadi Group satuan (Figma-Style)!");
+      return;
+    }
     const idx = activeSlide.elements.findIndex((el) => el.id === elementId);
     if (idx === -1) return;
     const newElements = [...activeSlide.elements];

@@ -353,7 +353,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus QR Code Interaktif */}
         {element.type === "qr-code" && (
-          <div className="space-y-2.5 p-3 bg-slate-950/70 border border-indigo-500/30 rounded-xl">
+          <div className="space-y-2.5 p-3 bg-slate-50 dark:bg-slate-950/70 border border-indigo-200 dark:border-indigo-500/30 shadow-xs rounded-xl">
             <div className="flex items-center gap-1.5 text-indigo-400">
               <QrCode className="w-4 h-4" />
               <span className="text-[10px] font-bold uppercase tracking-wider">
@@ -389,7 +389,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Progress Bar */}
         {element.type === "progress-bar" && (
-          <div className="space-y-2.5 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-2.5 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <span className="text-[10px] font-semibold text-teal-400 uppercase tracking-wider block">
               Pengaturan Progress Bar
             </span>
@@ -426,13 +426,13 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Metric Card */}
         {element.type === "metric-card" && (
-          <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
-            <span className="text-[10px] font-semibold text-cyan-400 uppercase tracking-wider block">
+          <div className="space-y-2.5 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
+            <span className="text-[10px] font-bold text-indigo-600 dark:text-cyan-400 uppercase tracking-wider block">
               Pengaturan Kartu Metrik
             </span>
             {/* Main metric value */}
             <div>
-              <label className="text-[10px] text-slate-500 block mb-1">
+              <label className="text-[10px] text-slate-600 dark:text-slate-400 font-medium block mb-1">
                 Nilai Metrik (Angka Utama)
               </label>
               <input
@@ -440,12 +440,12 @@ export const SpecialComponentsSection: React.FC<
                 value={element.content || ""}
                 onChange={(e) => handleChange("content", e.target.value)}
                 placeholder="Contoh: 99.4%, 1,248, Rp 4.2M"
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs font-mono text-cyan-300 outline-none focus:border-cyan-500"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-indigo-600 dark:text-cyan-300 outline-none focus:border-indigo-500 dark:focus:border-cyan-500 shadow-xs transition-colors"
               />
             </div>
             {/* Sub-label */}
             <div>
-              <label className="text-[10px] text-slate-500 block mb-1">
+              <label className="text-[10px] text-slate-600 dark:text-slate-400 font-medium block mb-1">
                 Label Metrik
               </label>
               <input
@@ -453,12 +453,12 @@ export const SpecialComponentsSection: React.FC<
                 value={element.subTitle || ""}
                 onChange={(e) => handleChange("subTitle", e.target.value)}
                 placeholder="Contoh: Akurasi Model, Total Pengguna"
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-cyan-500"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500 dark:focus:border-cyan-500 shadow-xs transition-colors"
               />
             </div>
             {/* Trend badge */}
             <div>
-              <label className="text-[10px] text-slate-500 block mb-1">
+              <label className="text-[10px] text-slate-600 dark:text-slate-400 font-medium block mb-1">
                 Teks Tren / Badge
               </label>
               <input
@@ -466,27 +466,27 @@ export const SpecialComponentsSection: React.FC<
                 value={element.badgeText || ""}
                 onChange={(e) => handleChange("badgeText", e.target.value)}
                 placeholder="Contoh: ↑ 12.8% vs bulan lalu"
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-200 outline-none focus:border-cyan-500"
+                className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500 dark:focus:border-cyan-500 shadow-xs transition-colors"
               />
             </div>
             {/* Trend direction (controls color) */}
             <div>
-              <label className="text-[10px] text-slate-500 block mb-1">
+              <label className="text-[10px] text-slate-600 dark:text-slate-400 font-medium block mb-1">
                 {t("inspector.trendDirection")}
               </label>
               <div className="grid grid-cols-3 gap-1">
                 {[
-                  { id: "up", label: "↑ Naik", color: "text-emerald-400" },
-                  { id: "neutral", label: "→ Stabil", color: "text-slate-400" },
-                  { id: "down", label: "↓ Turun", color: "text-rose-400" },
+                  { id: "up", label: "↑ Naik", color: "text-emerald-600 dark:text-emerald-400" },
+                  { id: "neutral", label: "→ Stabil", color: "text-slate-600 dark:text-slate-400" },
+                  { id: "down", label: "↓ Turun", color: "text-rose-600 dark:text-rose-400" },
                 ].map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => handleChange("value", opt.id)}
-                    className={`py-1 rounded text-[10px] font-semibold border transition-all ${(element.value || "up") === opt.id
-                      ? "bg-indigo-600 border-indigo-500 text-white shadow"
-                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                    className={`py-1 rounded-lg text-[10px] font-semibold border transition-all shadow-xs ${(element.value || "up") === opt.id
+                      ? "bg-indigo-600 border-indigo-500 text-white shadow-sm"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                       } ${opt.color}`}
                   >
                     {opt.label}
@@ -499,7 +499,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Rating Bintang */}
         {element.type === "rating" && (
-          <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-2 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider block">
               Pengaturan Rating Bintang
             </span>
@@ -534,7 +534,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Accordion FAQ */}
         {element.type === "accordion-item" && (
-          <div className="space-y-2.5 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-2.5 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider block">
                 Pengaturan Accordion FAQ
@@ -583,7 +583,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Alert Banner */}
         {element.type === "alert-box" && (
-          <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-2 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <span className="text-[10px] font-semibold text-rose-400 uppercase tracking-wider block">
               Pengaturan Alert Banner
             </span>
@@ -617,7 +617,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Gambar Media & Galeri Stok Terkurasi */}
         {element.type === "image" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-purple-400 uppercase tracking-wider block">
                 Pengaturan Media Gambar
@@ -734,7 +734,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Ikon Lucide Vector & Elemen dengan Ikon */}
         {(element.type === "icon" || element.type === "badge-shape" || element.type === "button" || Boolean(element.iconName)) && (
-          <div className="space-y-2 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-2 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                 <span>Pilih Ikon Vektor</span>
@@ -824,7 +824,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Bilah Navigasi (Navbar) */}
         {element.type === "navbar" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                 <span>⚡</span> Bilah Navigasi (Navbar)
@@ -959,7 +959,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Navigasi Bawah (Bottom Nav) */}
         {element.type === "bottom-nav" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
                 <span>📱</span> Navigasi Bawah (Bottom Nav)
@@ -1060,7 +1060,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ SLIDER INTERACTIVE ════════════════════ */}
         {element.type === "slider" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-indigo-400">
                 <span>🎚️</span>
@@ -1127,7 +1127,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ SEGMENTED CONTROL ════════════════════ */}
         {element.type === "segmented-control" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-cyan-400">
                 <span>📑</span>
@@ -1177,7 +1177,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ KARTU BANK / KREDIT REALISTIS ════════════════════ */}
         {element.type === "credit-card" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-amber-400">
                 <span>💳</span>
@@ -1314,7 +1314,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ SPEEDOMETER / KPI GAUGE ════════════════════ */}
         {element.type === "kpi-gauge" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-cyan-400">
                 <span>⏱️</span>
@@ -1383,7 +1383,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ POLLING / VOTING CARD ════════════════════ */}
         {element.type === "poll-card" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-indigo-400">
                 <span>📊</span>
@@ -1449,7 +1449,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ AUDIO PLAYER ════════════════════ */}
         {element.type === "audio-player" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-rose-400">
                 <span>🎧</span>
@@ -1500,7 +1500,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ BROWSER MOCKUP ════════════════════ */}
         {element.type === "browser-mockup" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-blue-400">
                 <span>🌐</span>
@@ -1538,7 +1538,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ STEPPER WIZARD ════════════════════ */}
         {element.type === "stepper" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-emerald-400">
                 <span>🔢</span>
@@ -1584,7 +1584,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* ════════════════════ CODE TABS MULTI-LANGUAGE ════════════════════ */}
         {element.type === "code-tabs" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-cyan-400">
                 <span>💻</span>
@@ -1647,7 +1647,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Radial Progress Ring */}
         {element.type === "radial-progress" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider block">
                 Pengaturan Cincin Progres KPI
@@ -1729,7 +1729,7 @@ export const SpecialComponentsSection: React.FC<
 
         {/* Pengaturan Khusus Avatar Stack */}
         {element.type === "avatar-stack" && (
-          <div className="space-y-3 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 shadow-xs rounded-xl">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider block">
                 Pengaturan Tumpukan Avatar Tim
@@ -1798,20 +1798,20 @@ export const SpecialComponentsSection: React.FC<
         )}
 
         {/* Generic Figma-style explode for other compound UI-Kit components */}
-        {onExplodeElement && isExplodable(element.type) && (
-          <div className="space-y-1 p-3 bg-slate-950/70 border border-slate-800 rounded-xl">
+        {onExplodeElement && isExplodable(element.type, element) && (
+          <div className="space-y-1.5 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
             <button
               type="button"
               onClick={() => {
                 const replacements = explodeCompound(element);
                 if (replacements) onExplodeElement(element.id, replacements);
               }}
-              className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-600/20 via-purple-600/20 to-pink-600/20 hover:from-indigo-600/30 hover:via-purple-600/30 hover:to-pink-600/30 border border-indigo-500/40 text-indigo-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-sm"
+              className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 hover:from-indigo-500/20 hover:via-purple-500/20 hover:to-pink-500/20 dark:from-indigo-600/20 dark:via-purple-600/20 dark:to-pink-600/20 dark:hover:from-indigo-600/30 dark:hover:via-purple-600/30 dark:hover:to-pink-600/30 border border-indigo-300 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-xs"
             >
               <span>⚡</span>
               <span>Pecah Jadi Elemen Bebas (Figma Ungroup)</span>
             </button>
-            <p className="text-[9px] text-slate-500 text-center">
+            <p className="text-[9px] text-slate-500 dark:text-slate-400 text-center leading-normal">
               Setiap teks, tombol, dan latar menjadi elemen terpisah dalam satu
               Group sehingga bisa diedit dan digeser sendiri-sendiri.
             </p>

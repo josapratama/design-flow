@@ -406,15 +406,16 @@ export function explodeTestimonialCard(el: DesignElement): DesignElement[] {
 export function explodeMetricCard(el: DesignElement): DesignElement[] {
   const g = genGroupId();
   const z = el.zIndex || 1;
-  const p = 20;
-  const w = el.width - p * 2;
+  const p = Math.min(24, Math.floor(el.width * 0.08));
+  const w = Math.max(20, el.width - p * 2);
   const trendColor =
     el.value === "down" ? "#f43f5e" : el.value === "neutral" ? "#94a3b8" : "#10b981";
+
   const out: DesignElement[] = [
     make(
       {
         type: "rect",
-        name: "Metric Background",
+        name: el.name ? `${el.name} (Background)` : "Metric Background",
         x: el.x,
         y: el.y,
         width: el.width,
@@ -423,6 +424,7 @@ export function explodeMetricCard(el: DesignElement): DesignElement[] {
         stroke: el.stroke || "#334155",
         strokeWidth: el.strokeWidth || 1,
         borderRadius: el.borderRadius ?? 18,
+        shadow: el.shadow,
       },
       g,
       z,
@@ -433,34 +435,64 @@ export function explodeMetricCard(el: DesignElement): DesignElement[] {
         name: "Metric Label",
         x: el.x + p,
         y: el.y + p,
-        width: w,
+        width: el.iconName ? Math.max(40, w - 28) : w,
         height: 18,
         content: el.subTitle || "Metrik Utama",
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: "semibold",
         textTransform: "uppercase",
         color: "#94a3b8",
-      },
-      g,
-      z + 1,
-    ),
-    make(
-      {
-        type: "heading",
-        name: "Metric Value",
-        x: el.x + p,
-        y: el.y + el.height / 2 - 24,
-        width: w,
-        height: 48,
-        content: el.content || "0",
-        fontSize: 36,
-        fontWeight: "extrabold",
-        color: el.color || "#818cf8",
+        letterSpacing: 0.05,
       },
       g,
       z + 1,
     ),
   ];
+
+  if (el.iconName) {
+    out.push(
+      make(
+        {
+          type: "icon",
+          name: "Metric Icon",
+          iconName: el.iconName,
+          x: el.x + el.width - p - 20,
+          y: el.y + p,
+          width: 20,
+          height: 20,
+          color: el.color || "#818cf8",
+        },
+        g,
+        z + 1,
+      ),
+    );
+  }
+
+  const valH = Math.min(44, Math.max(24, el.height - p * 2 - 40));
+  const valY = el.badgeText
+    ? Math.round(el.y + p + 18 + (el.height - p * 2 - 36 - valH) / 2)
+    : Math.round(el.y + p + 18 + (el.height - p * 2 - 18 - valH) / 2);
+
+  out.push(
+    make(
+      {
+        type: "heading",
+        name: "Metric Value",
+        x: el.x + p,
+        y: Math.max(el.y + p + 18, Math.min(el.y + el.height - p - valH, valY)),
+        width: w,
+        height: valH,
+        content: el.content || "0",
+        fontSize: Math.min(36, Math.max(18, Math.floor(el.height * 0.28))),
+        fontWeight: "extrabold",
+        color: el.color || "#818cf8",
+        letterSpacing: -0.025,
+      },
+      g,
+      z + 1,
+    ),
+  );
+
   if (el.badgeText) {
     out.push(
       make(
@@ -468,7 +500,7 @@ export function explodeMetricCard(el: DesignElement): DesignElement[] {
           type: "text",
           name: "Metric Trend",
           x: el.x + p,
-          y: el.y + el.height - p - 18,
+          y: Math.min(el.y + el.height - p - 18, el.y + el.height - 20),
           width: w,
           height: 18,
           content: el.badgeText,
@@ -481,6 +513,7 @@ export function explodeMetricCard(el: DesignElement): DesignElement[] {
       ),
     );
   }
+
   return out;
 }
 
@@ -1915,10 +1948,11 @@ export function explodeStructuredCard(el: DesignElement): DesignElement[] {
         y: el.y,
         width: el.width,
         height: el.height,
-        fill: el.fill || "#0f172a",
+        fill: el.fill || "linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%)",
         stroke: el.stroke || "#334155",
         strokeWidth: el.strokeWidth || 1.5,
-        borderRadius: el.borderRadius ?? 16,
+        borderRadius: el.borderRadius ?? 18,
+        shadow: el.shadow,
       },
       g,
       z,
@@ -1927,35 +1961,17 @@ export function explodeStructuredCard(el: DesignElement): DesignElement[] {
 
   const lines = (el.content || "").split("\n").map((l) => l.trim()).filter(Boolean);
   let curY = el.y + p;
+  const maxY = el.y + el.height - p;
 
   lines.forEach((line, idx) => {
-    const btnMatch = line.match(/^\[\s*Tombol:\s*(.+?)\s*\]$/i);
-    if (btnMatch) {
-      out.push(
-        make(
-          {
-            type: "button",
-            name: "Tombol Aksi",
-            x: el.x + p,
-            y: curY + 4,
-            width: w,
-            height: 38,
-            content: btnMatch[1],
-            fill: "#4f46e5",
-            color: "#ffffff",
-            borderRadius: 12,
-            fontSize: 12,
-            fontWeight: "bold",
-          },
-          g,
-          z + 1 + idx,
-        ),
-      );
-      curY += 46;
-      return;
-    }
+    if (curY >= maxY) return;
 
+    // First line as prominent heading
     if (idx === 0) {
+      const headerH = 22;
+      const badgeW = el.badgeText ? Math.min(120, Math.max(60, el.badgeText.length * 8 + 16)) : 0;
+      const textW = badgeW > 0 ? w - badgeW - 10 : w;
+
       out.push(
         make(
           {
@@ -1963,39 +1979,201 @@ export function explodeStructuredCard(el: DesignElement): DesignElement[] {
             name: "Judul Kartu",
             x: el.x + p,
             y: curY,
-            width: w,
-            height: 24,
+            width: Math.max(40, textW),
+            height: headerH,
             content: line,
             fontSize: 13,
             fontWeight: "bold",
-            color: "#818cf8",
+            color: "#38bdf8",
+            textTransform: "uppercase",
           },
           g,
           z + 1 + idx,
         ),
       );
-      curY += 28;
+
+      if (el.badgeText) {
+        out.push(
+          make(
+            {
+              type: "text",
+              name: "Badge Tag",
+              x: el.x + el.width - p - badgeW,
+              y: curY,
+              width: badgeW,
+              height: headerH,
+              content: el.badgeText,
+              fontSize: 10,
+              fontWeight: "bold",
+              color: "#38bdf8",
+              textAlign: "right",
+            },
+            g,
+            z + 1 + idx,
+          ),
+        );
+      }
+
+      curY += headerH + 8;
       return;
     }
 
-    out.push(
-      make(
-        {
-          type: "text",
-          name: `Baris ${idx + 1}`,
-          x: el.x + p,
-          y: curY,
-          width: w,
-          height: 22,
-          content: line,
-          fontSize: 12,
-          color: "#cbd5e1",
-        },
-        g,
-        z + 1 + idx,
-      ),
-    );
-    curY += 24;
+    // Status / Tag marker: [Status: RUNNING] or [Tag: ONLINE]
+    const statusMatch = line.match(/^\[\s*(?:Status|Tag):\s*(.+?)\s*\]$/i);
+    if (statusMatch) {
+      const statusText = statusMatch[1].trim();
+      const statusH = 22;
+      if (curY + statusH <= maxY) {
+        out.push(
+          make(
+            {
+              type: "text",
+              name: "Status Badge",
+              x: el.x + p,
+              y: curY,
+              width: w,
+              height: statusH,
+              content: `● ${statusText}`,
+              fontSize: 11,
+              fontWeight: "bold",
+              color: statusText.toUpperCase().includes("DOWN") || statusText.toUpperCase().includes("ERROR")
+                ? "#f43f5e"
+                : statusText.toUpperCase().includes("WARN")
+                ? "#fbbf24"
+                : "#34d399",
+            },
+            g,
+            z + 1 + idx,
+          ),
+        );
+        curY += statusH + 6;
+      }
+      return;
+    }
+
+    // Progress bar marker: [Progres: 42% • Label]
+    const progressMatch = line.match(/^\[\s*(?:Progres|Progress|Meter|CPU|RAM|Load|Disk|SLA|Akurasi):\s*(\d+(?:\.\d+)?%?)(?:\s*[•|-]?\s*(.*?))?\s*\]$/i);
+    if (progressMatch) {
+      const rawVal = progressMatch[1];
+      const pct = Math.min(100, Math.max(0, parseFloat(rawVal) || 0));
+      const label = progressMatch[2]?.trim() || "Kapasitas / Progres";
+      const blockH = 34;
+
+      if (curY + blockH <= maxY) {
+        // Label & percent text
+        out.push(
+          make(
+            {
+              type: "text",
+              name: `Progress Label`,
+              x: el.x + p,
+              y: curY,
+              width: w,
+              height: 16,
+              content: `${label} — ${rawVal.includes("%") ? rawVal : rawVal + "%"}`,
+              fontSize: 10,
+              fontWeight: "semibold",
+              color: "#94a3b8",
+            },
+            g,
+            z + 1 + idx,
+          ),
+        );
+        // Track
+        out.push(
+          make(
+            {
+              type: "rect",
+              name: `Progress Track`,
+              x: el.x + p,
+              y: curY + 18,
+              width: w,
+              height: 6,
+              fill: "#0f172a",
+              stroke: "#334155",
+              strokeWidth: 1,
+              borderRadius: 4,
+            },
+            g,
+            z + 1 + idx,
+          ),
+        );
+        // Bar Fill
+        const barW = Math.max(4, Math.round(w * (pct / 100)));
+        out.push(
+          make(
+            {
+              type: "rect",
+              name: `Progress Fill`,
+              x: el.x + p,
+              y: curY + 18,
+              width: barW,
+              height: 6,
+              fill: pct >= 90 ? "#10b981" : pct > 80 ? "#f59e0b" : "#6366f1",
+              borderRadius: 4,
+            },
+            g,
+            z + 2 + idx,
+          ),
+        );
+        curY += blockH + 6;
+      }
+      return;
+    }
+
+    // Button marker: [ Tombol: Beli Sekarang ] or [ Mulai Sekarang ]
+    const btnMatch = line.match(/^\[\s*(?:Tombol:\s*)?(.+?)\s*\]$/i);
+    const reservedPrefix = /^(?:Status|Tag|Progres|Progress|Meter|CPU|RAM|Load|Disk|SLA|Akurasi|Metrik|KeyVal|Spec|Data|Flow|Pipa|Pipeline|Masukkan|Input):/i;
+    if (btnMatch && !reservedPrefix.test(btnMatch[1])) {
+      const btnH = 34;
+      if (curY + btnH <= maxY) {
+        out.push(
+          make(
+            {
+              type: "button",
+              name: "Tombol Aksi",
+              x: el.x + p,
+              y: curY,
+              width: w,
+              height: btnH,
+              content: btnMatch[1],
+              fill: "#4f46e5",
+              color: "#ffffff",
+              borderRadius: 12,
+              fontSize: 12,
+              fontWeight: "bold",
+            },
+            g,
+            z + 1 + idx,
+          ),
+        );
+        curY += btnH + 8;
+      }
+      return;
+    }
+
+    // Default regular line (quotes, bullet points, keyvals, metrics, regular text)
+    const lineH = 20;
+    if (curY + lineH <= maxY) {
+      out.push(
+        make(
+          {
+            type: "text",
+            name: `Baris ${idx + 1}`,
+            x: el.x + p,
+            y: curY,
+            width: w,
+            height: lineH,
+            content: line,
+            fontSize: 11,
+            color: "#cbd5e1",
+          },
+          g,
+          z + 1 + idx,
+        ),
+      );
+      curY += lineH + 4;
+    }
   });
 
   return out;
