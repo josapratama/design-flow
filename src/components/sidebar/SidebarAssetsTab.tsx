@@ -9,10 +9,15 @@ interface SidebarAssetsTabProps {
   activeSlide: Slide;
   selectedElementIds: string[];
   onSelectElement: (elementId: string, multiSelect: boolean) => void;
+  onSelectMultipleElements?: (elementIds: string[]) => void;
   onToggleLock: (elementId: string) => void;
   onToggleHide: (elementId: string) => void;
   onDeleteElement: (elementId: string) => void;
   onReorderElement: (direction: 'front' | 'back' | 'up' | 'down', elementId?: string) => void;
+  onGroupSelected?: () => void;
+  onUngroupSelected?: () => void;
+  onUngroupGroup?: (groupId: string) => void;
+  onUngroupElement?: (elementId: string) => void;
 }
 
 export const SidebarAssetsTab: React.FC<SidebarAssetsTabProps> = ({
@@ -20,10 +25,15 @@ export const SidebarAssetsTab: React.FC<SidebarAssetsTabProps> = ({
   activeSlide,
   selectedElementIds,
   onSelectElement,
+  onSelectMultipleElements,
   onToggleLock,
   onToggleHide,
   onDeleteElement,
   onReorderElement,
+  onGroupSelected,
+  onUngroupSelected,
+  onUngroupGroup,
+  onUngroupElement,
 }) => {
   const [section, setSection] = useState<'media' | 'layers'>('media');
 
@@ -62,10 +72,15 @@ export const SidebarAssetsTab: React.FC<SidebarAssetsTabProps> = ({
           activeSlide={activeSlide}
           selectedElementIds={selectedElementIds}
           onSelectElement={onSelectElement}
+          onSelectMultipleElements={onSelectMultipleElements}
           onToggleLock={onToggleLock}
           onToggleHide={onToggleHide}
           onDeleteElement={onDeleteElement}
           onReorderElement={onReorderElement}
+          onGroupSelected={onGroupSelected}
+          onUngroupSelected={onUngroupSelected}
+          onUngroupGroup={onUngroupGroup}
+          onUngroupElement={onUngroupElement}
         />
       )}
     </div>

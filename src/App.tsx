@@ -112,6 +112,8 @@ export default function App() {
     pasteElements,
     groupSelectedElements,
     ungroupSelectedElements,
+    ungroupGroup,
+    ungroupElementById,
     nudgeSelectedElements,
     alignSelectedElement,
     alignSelectedElementXY,
@@ -899,6 +901,8 @@ export default function App() {
     pasteElements,
     groupSelectedElements,
     ungroupSelectedElements,
+    ungroupGroup,
+    ungroupElementById,
     nudgeSelectedElements,
     selectAllElements,
     deselectAllElements,
@@ -1203,10 +1207,17 @@ export default function App() {
               activeSlide={activeSlide}
               selectedElementIds={project.selectedElementIds}
               onSelectElement={handleSelectElementWithGroup}
+              onSelectMultipleElements={(ids) => {
+                setProject((prev) => ({ ...prev, selectedElementIds: ids }));
+              }}
               onToggleLock={toggleLockElement}
               onToggleHide={toggleHideElement}
               onDeleteElement={deleteElementById}
               onReorderElement={reorderSelectedElement}
+              onGroupSelected={groupSelectedElements}
+              onUngroupSelected={ungroupSelectedElements}
+              onUngroupGroup={ungroupGroup}
+              onUngroupElement={ungroupElementById}
               onAddElement={(el) => {
                 addElement(el);
                 if (window.innerWidth < 1024) setIsMobileLeftOpen(false);

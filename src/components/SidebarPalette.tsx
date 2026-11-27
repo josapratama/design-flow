@@ -10,6 +10,7 @@ interface SidebarPaletteProps {
   activeSlide: Slide;
   selectedElementIds: string[];
   onSelectElement: (elementId: string, multiSelect: boolean) => void;
+  onSelectMultipleElements?: (elementIds: string[]) => void;
   onToggleLock: (elementId: string) => void;
   onToggleHide: (elementId: string) => void;
   onDeleteElement: (elementId: string) => void;
@@ -17,6 +18,10 @@ interface SidebarPaletteProps {
     direction: "front" | "back" | "up" | "down",
     elementId?: string,
   ) => void;
+  onGroupSelected?: () => void;
+  onUngroupSelected?: () => void;
+  onUngroupGroup?: (groupId: string) => void;
+  onUngroupElement?: (elementId: string) => void;
   onAddElement: (element: DesignElement) => void;
   onAddElements: (elements: DesignElement[]) => void;
 }
@@ -25,10 +30,15 @@ export const SidebarPalette: React.FC<SidebarPaletteProps> = ({
   activeSlide,
   selectedElementIds,
   onSelectElement,
+  onSelectMultipleElements,
   onToggleLock,
   onToggleHide,
   onDeleteElement,
   onReorderElement,
+  onGroupSelected,
+  onUngroupSelected,
+  onUngroupGroup,
+  onUngroupElement,
   onAddElement,
   onAddElements,
 }) => {
@@ -108,10 +118,15 @@ export const SidebarPalette: React.FC<SidebarPaletteProps> = ({
             activeSlide={activeSlide}
             selectedElementIds={selectedElementIds}
             onSelectElement={onSelectElement}
+            onSelectMultipleElements={onSelectMultipleElements}
             onToggleLock={onToggleLock}
             onToggleHide={onToggleHide}
             onDeleteElement={onDeleteElement}
             onReorderElement={onReorderElement}
+            onGroupSelected={onGroupSelected}
+            onUngroupSelected={onUngroupSelected}
+            onUngroupGroup={onUngroupGroup}
+            onUngroupElement={onUngroupElement}
           />
         )}
       </div>

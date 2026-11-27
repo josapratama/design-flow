@@ -599,6 +599,34 @@ export function useDesignStore() {
     }));
   }, [activeSlide, project.selectedElementIds, updateActiveSlide]);
 
+  // Ungroup an entire group by its groupId
+  const ungroupGroup = useCallback(
+    (groupId: string) => {
+      if (!groupId || !activeSlide) return;
+      updateActiveSlide((slide) => ({
+        ...slide,
+        elements: slide.elements.map((el) =>
+          el.groupId === groupId ? { ...el, groupId: undefined } : el,
+        ),
+      }));
+    },
+    [activeSlide, updateActiveSlide],
+  );
+
+  // Remove a single element from its group
+  const ungroupElementById = useCallback(
+    (elementId: string) => {
+      if (!elementId || !activeSlide) return;
+      updateActiveSlide((slide) => ({
+        ...slide,
+        elements: slide.elements.map((el) =>
+          el.id === elementId ? { ...el, groupId: undefined } : el,
+        ),
+      }));
+    },
+    [activeSlide, updateActiveSlide],
+  );
+
   const nudgeSelectedElements = useCallback(
     (deltaX: number, deltaY: number) => {
       if (project.selectedElementIds.length === 0) return;
@@ -1977,6 +2005,8 @@ export function useDesignStore() {
     pasteElements,
     groupSelectedElements,
     ungroupSelectedElements,
+    ungroupGroup,
+    ungroupElementById,
     nudgeSelectedElements,
     alignSelectedElement,
     alignSelectedElementXY,

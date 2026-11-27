@@ -2,6 +2,34 @@ import React, { useRef, useState, useEffect } from "react";
 import { DesignElement, Slide } from "../types";
 import { ArtboardRenderer } from "./ArtboardRenderer";
 
+export type RulerUnit = "px" | "cm" | "mm" | "in";
+
+export const RULER_UNITS: { id: RulerUnit; label: string; name: string; pxRatio: number }[] = [
+  { id: "px", label: "px", name: "Piksel", pxRatio: 1 },
+  { id: "cm", label: "cm", name: "Sentimeter", pxRatio: 96 / 2.54 },
+  { id: "mm", label: "mm", name: "Milimeter", pxRatio: 96 / 25.4 },
+  { id: "in", label: "in", name: "Inci", pxRatio: 96 },
+];
+
+export const formatRulerValue = (px: number, unit: RulerUnit, compact = false): string => {
+  if (unit === "px") return compact ? `${Math.round(px)}` : `${Math.round(px)}px`;
+  if (unit === "cm") {
+    const val = px / (96 / 2.54);
+    const str = val % 1 === 0 ? `${val}` : val.toFixed(1);
+    return compact ? `${str}cm` : `${str}cm (${Math.round(px)}px)`;
+  }
+  if (unit === "mm") {
+    const val = Math.round(px / (96 / 25.4));
+    return compact ? `${val}mm` : `${val}mm (${Math.round(px)}px)`;
+  }
+  if (unit === "in") {
+    const val = px / 96;
+    const str = val % 1 === 0 ? `${val}` : val.toFixed(1);
+    return compact ? `${str}in` : `${str}in (${Math.round(px)}px)`;
+  }
+  return `${Math.round(px)}px`;
+};
+
 interface CanvasViewportProps {
   slide: Slide;
   scale: number;
@@ -287,6 +315,25 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
   // Ruler cursor tracking indicator
   const [rulerMouse, setRulerMouse] = useState<{ x: number; y: number } | null>(null);
+
+  // Active ruler unit (px, cm, mm, in)
+  const [rulerUnit, setRulerUnit] = useState<RulerUnit>(() => {
+    if (typeof localStorage !== "undefined") {
+      const saved = localStorage.getItem("designflow_ruler_unit");
+      if (saved === "px" || saved === "cm" || saved === "mm" || saved === "in") {
+        return saved;
+      }
+    }
+    return "px";
+  });
+  const [isRulerUnitMenuOpen, setIsRulerUnitMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isRulerUnitMenuOpen) return;
+    const handleClose = () => setIsRulerUnitMenuOpen(false);
+    window.addEventListener("click", handleClose);
+    return () => window.removeEventListener("click", handleClose);
+  }, [isRulerUnitMenuOpen]);
 
   // Stable refs for smooth, non-jittery 60/120fps panning & zooming
   const panRef = useRef({ x: panX, y: panY });
@@ -594,7 +641,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 e.stopPropagation();
                 setUserGuides((prev) => prev.filter((item) => item.id !== g.id));
               }}
-              title={`${g.type.toUpperCase()}: ${g.pos}px (Seret untuk memindahkan, klik 2x untuk hapus)`}
+              title={`${g.type.toUpperCase()}: ${formatRulerValue(g.pos, rulerUnit)} (Seret untuk memindahkan, klik 2x untuk hapus)`}
               className={`absolute pointer-events-auto z-40 group cursor-grab active:cursor-grabbing ${
                 g.type === "x"
                   ? "top-0 bottom-0 border-l border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:border-sky-300"
@@ -612,7 +659,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                     : "left-2 -translate-y-1/2"
                 }`}
               >
-                {g.type.toUpperCase()}: {g.pos}px ✕
+                {g.type.toUpperCase()}: {formatRulerValue(g.pos, rulerUnit, true)} ✕
               </div>
             </div>
           );
@@ -647,7 +694,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               }`}
             >
               <span>
-                {draggingGuide.type.toUpperCase()}: {Math.round(draggingGuide.pos)}px
+                {draggingGuide.type.toUpperCase()}: {formatRulerValue(draggingGuide.pos, rulerUnit)}
               </span>
               {draggingGuide.pos < 0 ||
               draggingGuide.pos >
@@ -707,46 +754,116 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           const artboardSvgW = slide.width * scale;
           const artboardSvgH = slide.height * scale;
 
-          const tickStep = scale < 0.35 ? 200 : scale < 0.85 ? 100 : 50;
-          const hTicks: { val: number; x: number; isTerminal?: boolean }[] = [];
-          for (let val = 0; val <= slide.width; val += tickStep) {
-            hTicks.push({ val, x: artboardSvgX + val * scale });
-          }
-          if (slide.width % tickStep !== 0) {
-            hTicks.push({ val: slide.width, x: artboardSvgX + artboardSvgW, isTerminal: true });
+          // Compute tick intervals based on active unit
+          let pxStep = 50;
+          if (rulerUnit === "px") {
+            pxStep = scale < 0.35 ? 200 : scale < 0.85 ? 100 : 50;
+          } else if (rulerUnit === "cm") {
+            const cmRatio = 96 / 2.54; // ~37.795
+            const cmStep = scale < 0.35 ? 5 : scale < 0.85 ? 2 : 1;
+            pxStep = cmStep * cmRatio;
+          } else if (rulerUnit === "mm") {
+            const mmRatio = 96 / 25.4; // ~3.7795
+            const mmStep = scale < 0.35 ? 50 : scale < 0.85 ? 20 : 10;
+            pxStep = mmStep * mmRatio;
+          } else if (rulerUnit === "in") {
+            const inStep = scale < 0.35 ? 2 : scale < 0.85 ? 1 : 0.5;
+            pxStep = inStep * 96;
           }
 
-          const vTicks: { val: number; y: number; isTerminal?: boolean }[] = [];
-          for (let val = 0; val <= slide.height; val += tickStep) {
-            vTicks.push({ val, y: artboardSvgY + val * scale });
+          const hTicks: { val: string; x: number; isTerminal?: boolean }[] = [];
+          for (let px = 0; px <= slide.width; px += pxStep) {
+            hTicks.push({ val: formatRulerValue(px, rulerUnit, true), x: artboardSvgX + px * scale });
           }
-          if (slide.height % tickStep !== 0) {
-            vTicks.push({ val: slide.height, y: artboardSvgY + artboardSvgH, isTerminal: true });
+          if (slide.width % pxStep > 1) {
+            hTicks.push({
+              val: formatRulerValue(slide.width, rulerUnit, true),
+              x: artboardSvgX + artboardSvgW,
+              isTerminal: true,
+            });
+          }
+
+          const vTicks: { val: string; y: number; isTerminal?: boolean }[] = [];
+          for (let px = 0; px <= slide.height; px += pxStep) {
+            vTicks.push({ val: formatRulerValue(px, rulerUnit, true), y: artboardSvgY + px * scale });
+          }
+          if (slide.height % pxStep > 1) {
+            vTicks.push({
+              val: formatRulerValue(slide.height, rulerUnit, true),
+              y: artboardSvgY + artboardSvgH,
+              isTerminal: true,
+            });
           }
 
           return (
             <>
-              {/* Top-Left Corner Block with Clear All Guides */}
+              {/* Top-Left Corner Block with Unit Switcher & Clear All Guides */}
               <div
-                onClick={() => {
-                  if (userGuides.length > 0) {
-                    setUserGuides([]);
-                  }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsRulerUnitMenuOpen((prev) => !prev);
                 }}
-                title={
-                  userGuides.length > 0
-                    ? `Klik untuk bersihkan semua (${userGuides.length}) garis pandu`
-                    : "Penggaris Piksel"
-                }
-                className={`absolute top-0 left-0 w-5 h-5 border-r border-b z-30 flex items-center justify-center text-[8px] font-mono font-bold select-none transition-colors ${
-                  userGuides.length > 0
-                    ? "bg-sky-600 border-sky-500 text-white cursor-pointer hover:bg-rose-600 hover:border-rose-500 shadow"
-                    : "bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-400 pointer-events-none"
-                }`}
+                title={`Satuan Penggaris: ${rulerUnit.toUpperCase()}. Klik untuk ganti satuan (px, cm, mm, in)`}
+                className="absolute top-0 left-0 w-5 h-5 border-r border-b z-30 flex items-center justify-center text-[7.5px] font-mono font-bold select-none cursor-pointer bg-slate-100 hover:bg-indigo-50 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-xs"
                 data-export-ignore="true"
               >
-                {userGuides.length > 0 ? "✕" : "px"}
+                <span>{rulerUnit}</span>
+                {userGuides.length > 0 && (
+                  <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-sky-500 ring-1 ring-white dark:ring-slate-950" />
+                )}
               </div>
+
+              {/* Ruler Unit Selector Dropdown Menu */}
+              {isRulerUnitMenuOpen && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute top-5 left-0 w-36 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl p-1 z-40 text-left animate-in fade-in zoom-in-95 duration-100 select-none"
+                  data-export-ignore="true"
+                >
+                  <div className="px-2 py-1 text-[8.5px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1">
+                    Satuan Penggaris
+                  </div>
+                  {RULER_UNITS.map((u) => {
+                    const isSelected = rulerUnit === u.id;
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => {
+                          setRulerUnit(u.id);
+                          if (typeof localStorage !== "undefined") {
+                            localStorage.setItem("designflow_ruler_unit", u.id);
+                          }
+                          setIsRulerUnitMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-2 py-1 rounded text-[10px] transition-colors ${
+                          isSelected
+                            ? "bg-indigo-600 text-white font-bold"
+                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                      >
+                        <span className="font-mono font-semibold">{u.label}</span>
+                        <span className="text-[9px] opacity-80">{u.name}</span>
+                      </button>
+                    );
+                  })}
+                  {userGuides.length > 0 && (
+                    <div className="mt-1 pt-1 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserGuides([]);
+                          setIsRulerUnitMenuOpen(false);
+                        }}
+                        className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-[9.5px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                      >
+                        <span>✕</span>
+                        <span>Hapus Semua Panduan ({userGuides.length})</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Top Horizontal Ruler */}
               <div
@@ -798,20 +915,20 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                   )}
 
                   {hTicks.map(({ val, x, isTerminal }) => (
-                    <g key={`${val}-${isTerminal ? "term" : "tick"}`} transform={`translate(${x}, 0)`}>
+                    <g key={`${val}-${x}-${isTerminal ? "term" : "tick"}`} transform={`translate(${x}, 0)`}>
                       <line
                         x1={0}
-                        y1={isTerminal || val === 0 ? 8 : 12}
+                        y1={isTerminal || val === "0" ? 8 : 12}
                         x2={0}
                         y2={20}
-                        stroke={isTerminal || val === 0 ? "#6366f1" : "rgba(148, 163, 184, 0.55)"}
-                        strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
+                        stroke={isTerminal || val === "0" ? "#6366f1" : "rgba(148, 163, 184, 0.55)"}
+                        strokeWidth={isTerminal || val === "0" ? 1.5 : 1}
                       />
                       <text
                         x={3}
                         y={10}
                         className={
-                          isTerminal || val === 0
+                          isTerminal || val === "0"
                             ? "fill-indigo-600 dark:fill-indigo-400 font-bold"
                             : "fill-slate-600 dark:fill-slate-400 font-normal"
                         }
@@ -876,20 +993,20 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                   )}
 
                   {vTicks.map(({ val, y, isTerminal }) => (
-                    <g key={`${val}-${isTerminal ? "term" : "tick"}`} transform={`translate(0, ${y})`}>
+                    <g key={`${val}-${y}-${isTerminal ? "term" : "tick"}`} transform={`translate(0, ${y})`}>
                       <line
-                        x1={isTerminal || val === 0 ? 12 : 15}
+                        x1={isTerminal || val === "0" ? 12 : 15}
                         y1={0}
                         x2={20}
                         y2={0}
-                        stroke={isTerminal || val === 0 ? "#6366f1" : "rgba(148, 163, 184, 0.55)"}
-                        strokeWidth={isTerminal || val === 0 ? 1.5 : 1}
+                        stroke={isTerminal || val === "0" ? "#6366f1" : "rgba(148, 163, 184, 0.55)"}
+                        strokeWidth={isTerminal || val === "0" ? 1.5 : 1}
                       />
                       <text
                         x={3}
                         y={10.5}
                         className={
-                          isTerminal || val === 0
+                          isTerminal || val === "0"
                             ? "fill-indigo-600 dark:fill-indigo-400 font-bold"
                             : "fill-slate-600 dark:fill-slate-400 font-normal"
                         }
