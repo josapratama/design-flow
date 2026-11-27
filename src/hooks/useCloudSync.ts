@@ -3,6 +3,10 @@ import {
   isLoggedIn,
   loginOrRegister,
   listProjects,
+  listTrashProjects,
+  restoreProject,
+  permanentDeleteProject,
+  emptyTrash,
   createProject,
   updateProject,
   getProject,
@@ -12,6 +16,7 @@ import {
   logout,
   getUsername,
   CloudProject,
+  ProjectListParams,
 } from "../utils/apiClient";
 import type { DesignProject } from "../types";
 
@@ -19,12 +24,11 @@ export interface CloudSyncState {
   isLoggedIn: boolean;
   username: string | null;
   projects: CloudProject[];
+  trashProjects: CloudProject[];
   isLoading: boolean;
   error: string | null;
 }
 
-/** Converts raw fetch errors (ERR_CONNECTION_REFUSED etc.) to friendly Indonesian messages. */
-/** Extracts a readable string from an error — apiClient already normalises network errors. */
 function errMsg(err: any): string {
   return err?.message ?? String(err);
 }
@@ -32,56 +36,64 @@ function errMsg(err: any): string {
 export function useCloudSync() {
   const [username, setUsername] = useState<string | null>(getUsername);
   const [projects, setProjects] = useState<CloudProject[]>([]);
+  const [trashProjects, setTrashProjects] = useState<CloudProject[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // On mount — revalidate the saved token silently.
-  // If the server is offline, we simply clear the stale token without
-  // surfacing an error to the user (network errors are expected when the
-  // backend is not running).
   useEffect(() => {
     if (!isLoggedIn()) return;
     verifySession()
       .then((user) => {
         if (user) {
           setUsername(user.username);
-          refreshProjects(true).catch(() => {
-            /* silent — server may be offline */
-          });
+          refreshProjects(true).catch(() => {});
         } else {
           setUsername(null);
         }
       })
       .catch(() => {
-        // Server offline or token invalid — stay logged-out silently
         setUsername(null);
       });
   }, []);
 
-  const refreshProjects = useCallback(async (silent = false) => {
-    if (!isLoggedIn()) return;
-    if (!silent) {
-      setIsLoading(true);
-      setError(null);
-    }
-    try {
-      const data = await listProjects();
-      setProjects(data.projects ?? []);
-    } catch (err: any) {
+  const refreshProjects = useCallback(
+    async (silent = false, params?: ProjectListParams) => {
+      if (!isLoggedIn()) return;
       if (!silent) {
-        setError(errMsg(err));
+        setIsLoading(true);
+        setError(null);
       }
-    } finally {
-      if (!silent) setIsLoading(false);
+      try {
+        const data = await listProjects(params);
+        setProjects(data.projects ?? []);
+      } catch (err: any) {
+        if (!silent) {
+          setError(errMsg(err));
+        }
+      } finally {
+        if (!silent) setIsLoading(false);
+      }
+    },
+    [],
+  );
+
+  const refreshTrash = useCallback(async () => {
+    if (!isLoggedIn()) return;
+    try {
+      const data = await listTrashProjects();
+      setTrashProjects(data.projects ?? []);
+    } catch (err: any) {
+      setError(errMsg(err));
     }
   }, []);
 
   const login = useCallback(
-    async (name: string) => {
+    async (name: string, password?: string) => {
       setIsLoading(true);
       setError(null);
       try {
-        const data = await loginOrRegister(name);
+        const data = await loginOrRegister(name, password);
         setUsername(data.username);
         await refreshProjects();
         return data;
@@ -99,14 +111,23 @@ export function useCloudSync() {
     logout();
     setUsername(null);
     setProjects([]);
+    setTrashProjects([]);
   }, []);
 
   const saveToCloud = useCallback(
-    async (project: DesignProject) => {
+    async (
+      project: DesignProject,
+      options?: { sharePassword?: string; shareExpiresAt?: number; thumbnailUrl?: string },
+    ) => {
       setIsLoading(true);
       setError(null);
       try {
-        const result = await createProject(project);
+        const payload: any = { ...project };
+        if (options?.sharePassword) payload.share_password = options.sharePassword;
+        if (options?.shareExpiresAt) payload.share_expires_at = options.shareExpiresAt;
+        if (options?.thumbnailUrl) payload.thumbnail_url = options.thumbnailUrl;
+
+        const result = await createProject(payload);
         await refreshProjects();
         return result;
       } catch (err: any) {
@@ -120,10 +141,14 @@ export function useCloudSync() {
   );
 
   const syncToCloud = useCallback(
-    async (cloudProjectId: string, project: DesignProject) => {
+    async (cloudProjectId: string, project: DesignProject, options?: { sharePassword?: string; shareExpiresAt?: number }) => {
       setError(null);
       try {
-        await updateProject(cloudProjectId, project);
+        const payload: any = { ...project };
+        if (options?.sharePassword !== undefined) payload.share_password = options.sharePassword;
+        if (options?.shareExpiresAt !== undefined) payload.share_expires_at = options.shareExpiresAt;
+
+        await updateProject(cloudProjectId, payload);
       } catch (err: any) {
         setError(errMsg(err));
         throw err;
@@ -149,11 +174,11 @@ export function useCloudSync() {
   );
 
   const loadShared = useCallback(
-    async (shareId: string): Promise<DesignProject> => {
+    async (shareId: string, password?: string): Promise<DesignProject> => {
       setIsLoading(true);
       setError(null);
       try {
-        return (await getSharedProject(shareId)) as DesignProject;
+        return (await getSharedProject(shareId, password)) as DesignProject;
       } catch (err: any) {
         setError(errMsg(err));
         throw err;
@@ -168,23 +193,51 @@ export function useCloudSync() {
     async (id: string) => {
       await deleteProject(id);
       await refreshProjects();
+      await refreshTrash();
     },
-    [refreshProjects],
+    [refreshProjects, refreshTrash],
   );
+
+  const restoreFromTrash = useCallback(
+    async (id: string) => {
+      await restoreProject(id);
+      await refreshProjects();
+      await refreshTrash();
+    },
+    [refreshProjects, refreshTrash],
+  );
+
+  const permanentlyRemove = useCallback(
+    async (id: string) => {
+      await permanentDeleteProject(id);
+      await refreshTrash();
+    },
+    [refreshTrash],
+  );
+
+  const emptyAllTrash = useCallback(async () => {
+    await emptyTrash();
+    await refreshTrash();
+  }, [refreshTrash]);
 
   return {
     isLoggedIn: Boolean(username),
     username,
     projects,
+    trashProjects,
     isLoading,
     error,
     login,
     signOut,
     refreshProjects,
+    refreshTrash,
     saveToCloud,
     syncToCloud,
     loadFromCloud,
     loadShared,
     removeProject,
+    restoreFromTrash,
+    permanentlyRemove,
+    emptyAllTrash,
   };
 }

@@ -20,12 +20,12 @@ function storedGet(key: string): string | null {
 function storedSet(key: string, val: string) {
   try {
     localStorage.setItem(key, val);
-  } catch {}
+  } catch { }
 }
 function storedDel(key: string) {
   try {
     localStorage.removeItem(key);
-  } catch {}
+  } catch { }
 }
 
 export function getToken(): string | null {

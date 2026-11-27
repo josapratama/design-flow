@@ -1886,6 +1886,7 @@ export default function App() {
             activeSlide={activeSlide}
             artboardRef={artboardRef}
             onClose={() => setIsExportOpen(false)}
+            onLoadProject={loadProjectData}
           />
         </Suspense>
       )}
@@ -2006,6 +2007,7 @@ export default function App() {
         <Suspense fallback={null}>
           <VersionHistoryModal
             project={project}
+            cloudProjectId={cloudProjectId}
             onRestoreVersion={(restoredSlides) => {
               setProject((prev) => ({
                 ...prev,

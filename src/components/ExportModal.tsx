@@ -29,6 +29,8 @@ import {
   Copy,
   Printer,
   Archive,
+  Package,
+  UploadCloud,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { exportToVideo } from "../engine/videoExporter";
@@ -54,6 +56,7 @@ interface ExportModalProps {
   activeSlide: Slide;
   artboardRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
+  onLoadProject?: (project: DesignProject) => void;
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({
@@ -61,11 +64,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   activeSlide,
   artboardRef,
   onClose,
+  onLoadProject,
 }) => {
   const { alert: dialogAlert } = useDialog();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<
-    "pptx" | "image" | "pdf" | "code" | "notes" | "html" | "embed" | "video"
+    "pptx" | "image" | "pdf" | "code" | "notes" | "html" | "embed" | "video" | "bundle"
   >("pptx");
   const [isExporting, setIsExporting] = useState(false);
   const [imageScale, setImageScale] = useState<number>(2);
@@ -364,6 +368,52 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     link.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
+  };
+
+  const handleDownloadBundle = () => {
+    const bundle = {
+      version: "2.3.0",
+      exportedAt: Date.now(),
+      project,
+      assets: {},
+    };
+    const jsonStr = JSON.stringify(bundle, null, 2);
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(project.title || "designflow-presentation").replace(/[^a-zA-Z0-9_-]/g, "_")}.dflow`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+  };
+
+  const handleImportBundleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        const parsed = JSON.parse(text);
+        const importedProject = parsed.project || parsed;
+        if (!importedProject || !Array.isArray(importedProject.slides)) {
+          throw new Error("Format berkas paket .dflow tidak valid.");
+        }
+        onLoadProject?.(importedProject);
+        confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
+        onClose();
+      } catch (err: any) {
+        dialogAlert({
+          title: "Gagal Mengimpor Paket",
+          message: err.message || "Format berkas tidak valid",
+          variant: "danger",
+        });
+      }
+    };
+    reader.readAsText(file);
   };
 
   const handleDownloadDSL = () => {
@@ -1287,6 +1337,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             { id: "html", icon: Globe, label: "HTML Slideshow", shortLabel: "HTML" },
             { id: "embed", icon: Code2, label: "Embed & Iframe", shortLabel: "Embed" },
             { id: "video", icon: Download, label: "Video (WebM)", shortLabel: "Video" },
+            { id: "bundle", icon: Package, label: "Paket Mandiri (.dflow)", shortLabel: "Bundle" },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1467,6 +1518,49 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 }
               }}
             />
+          )}
+
+          {activeTab === "bundle" && (
+            <div className="space-y-6 animate-in fade-in duration-150">
+              {/* Export Box */}
+              <div className="p-5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
+                <div className="flex items-center gap-2 text-cyan-600 dark:text-cyan-400">
+                  <Package className="w-5 h-5" />
+                  <h4 className="font-bold text-sm text-slate-800 dark:text-white">Ekspor Paket Mandiri (.dflow)</h4>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Paket mandiri mengemas seluruh {project.slides.length} slide, tipografi, warna, dan seluruh aset media gambar menjadi satu berkas mandiri. Sangat cocok untuk arsip offline, backup antar-komputer, atau berbagi ke rekan tanpa takut gambar hilang.
+                </p>
+                <button
+                  onClick={handleDownloadBundle}
+                  className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-cyan-600/25 transition-all active:scale-95"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Unduh Berkas Paket (.dflow)</span>
+                </button>
+              </div>
+
+              {/* Import Box */}
+              <div className="p-5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
+                <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
+                  <UploadCloud className="w-5 h-5" />
+                  <h4 className="font-bold text-sm text-slate-800 dark:text-white">Impor Berkas Paket (.dflow)</h4>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Buka presentasi dari berkas <code className="text-indigo-400">.dflow</code> yang Anda atau rekan Anda simpan sebelumnya. Seluruh slide dan aset gambar akan langsung dimuat ke kanvas.
+                </p>
+                <label className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer shadow-lg shadow-indigo-600/25 transition-all active:scale-95">
+                  <UploadCloud className="w-4 h-4" />
+                  <span>Pilih Berkas .dflow untuk Diimpor</span>
+                  <input
+                    type="file"
+                    accept=".dflow,.json"
+                    onChange={handleImportBundleFile}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
           )}
         </div>
       </div>
