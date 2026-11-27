@@ -22,7 +22,6 @@ import {
   Settings,
   HardDrive,
   Download,
-  Activity,
   FileCheck,
 } from "lucide-react";
 import { useCloudSync } from "../hooks/useCloudSync";
@@ -38,6 +37,7 @@ import {
 } from "../utils/apiClient";
 import type { DesignProject } from "../types";
 import { useDialog } from "./dialogs/DialogProvider";
+import { useTranslation } from "../i18n/PolyglotContext";
 
 interface CloudSyncModalProps {
   isOpen: boolean;
@@ -57,6 +57,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   showToast,
 }) => {
   const { confirm, alert: dialogAlert } = useDialog();
+  const { t } = useTranslation();
   const {
     isLoggedIn: loggedIn,
     username,
@@ -125,11 +126,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     setAdminLoading(true);
     try {
       const res = await triggerDatabaseBackup(adminSecret || undefined);
-      showToast?.(`💾 Snapshot dibuat: ${res.backup.filename}`);
+      showToast?.(`💾 ${res.backup.filename}`);
       await fetchAdminData();
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Membuat Cadangan",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -142,11 +143,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     setAdminLoading(true);
     try {
       const res = await pruneDatabaseBackups({ retentionDays: 7, minKeep: 3 }, adminSecret || undefined);
-      showToast?.(`🧹 Selesai memangkas: ${res.deletedCount} file cadangan lama dibersihkan.`);
+      showToast?.(`🧹 ${res.deletedCount} files`);
       await fetchAdminData();
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Memangkas",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -157,19 +158,18 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleDeleteBackup = async (filename: string) => {
     const ok = await confirm({
-      title: "Hapus File Cadangan",
-      message: `Hapus berkas ${filename}?`,
-      confirmText: "Hapus",
+      title: t("cloudSync.deleteBackup"),
+      message: `${filename}?`,
+      confirmText: t("common.delete"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       await deleteDatabaseBackup(filename, adminSecret || undefined);
-      showToast?.("Berkas cadangan dihapus.");
       await fetchAdminData();
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Menghapus",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -178,20 +178,20 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleCleanupOrphans = async () => {
     const ok = await confirm({
-      title: "Bersihkan Berkas Yatim",
-      message: "Hapus semua file gambar di server yang sudah tidak dipakai oleh proyek mana pun?",
-      confirmText: "Bersihkan Sekarang",
+      title: t("cloudSync.cleanOrphanFiles", { count: uploadStats?.orphanCount || 0 }),
+      message: t("common.confirm"),
+      confirmText: t("common.delete"),
       variant: "danger",
     });
     if (!ok) return;
     setAdminLoading(true);
     try {
       const res = await cleanupOrphanUploadsApi(false, adminSecret || undefined);
-      showToast?.(`✨ Pembersihan selesai: ${res.deletedFiles.length} file dihapus (${Math.round(res.freedBytes / 1024)} KB dihemat).`);
+      showToast?.(`✨ ${res.deletedFiles.length} files (${Math.round(res.freedBytes / 1024)} KB)`);
       await fetchAdminData();
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Membersihkan",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -211,7 +211,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     if (!loginUsername.trim()) return;
     try {
       await login(loginUsername.trim(), loginPassword || undefined);
-      showToast?.(`👋 Selamat datang, ${loginUsername.trim()}!`);
+      showToast?.(`👋 ${loginUsername.trim()}!`);
     } catch {
       /* error shown in hook */
     }
@@ -227,10 +227,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
         shareExpiresAt: expiryTimestamp,
       });
       onCloudProjectIdChange?.(result.id);
-      showToast?.(`☁️ Proyek disimpan ke cloud (ID: ${result.id})`);
+      showToast?.(`☁️ ID: ${result.id}`);
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Menyimpan",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -242,11 +242,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       const project = await loadFromCloud(id);
       onCloudProjectIdChange?.(id);
       onLoadProject(project);
-      showToast?.("✅ Proyek berhasil dimuat dari cloud!");
+      showToast?.("✅ " + t("common.done"));
       onClose();
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Memuat",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -255,18 +255,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleDelete = async (id: string, title: string) => {
     const ok = await confirm({
-      title: "Pindahkan ke Tempat Sampah",
-      message: `Pindahkan "${title}" ke tempat sampah cloud? Anda masih bisa memulihkannya nanti.`,
-      confirmText: "Hapus",
+      title: t("cloudSync.moveToTrash"),
+      message: `"${title}"?`,
+      confirmText: t("common.delete"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       await removeProject(id);
-      showToast?.("🗑️ Proyek dipindahkan ke tempat sampah.");
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Menghapus",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -276,10 +275,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const handleRestore = async (id: string, title: string) => {
     try {
       await restoreFromTrash(id);
-      showToast?.(`♻️ Proyek "${title}" berhasil dipulihkan!`);
+      showToast?.(`♻️ "${title}"`);
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Memulihkan",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -288,18 +287,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handlePermanentDelete = async (id: string, title: string) => {
     const ok = await confirm({
-      title: "Hapus Permanen",
-      message: `Hapus permanen "${title}" dari basis data cloud? Tindakan ini TIDAK DAPAT dibatalkan!`,
-      confirmText: "Hapus Permanen",
+      title: t("cloudSync.deletePermanent"),
+      message: `"${title}"?`,
+      confirmText: t("cloudSync.deletePermanent"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       await permanentlyRemove(id);
-      showToast?.("🔥 Proyek dihapus secara permanen.");
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Menghapus",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -308,18 +306,17 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleEmptyTrash = async () => {
     const ok = await confirm({
-      title: "Kosongkan Tempat Sampah",
-      message: "Hapus permanen semua proyek di tempat sampah? Tindakan ini tidak dapat dibatalkan.",
-      confirmText: "Kosongkan",
+      title: t("cloudSync.emptyAllTrash"),
+      message: t("common.confirm"),
+      confirmText: t("cloudSync.emptyAllTrash"),
       variant: "danger",
     });
     if (!ok) return;
     try {
       await emptyAllTrash();
-      showToast?.("✨ Tempat sampah berhasil dikosongkan.");
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Mengosongkan",
+        title: t("common.error", { defaultValue: "Gagal" }),
         message: err.message,
         variant: "danger",
       });
@@ -330,13 +327,12 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     const url = getShareUrl(shareId);
     navigator.clipboard.writeText(url);
     setCopiedShareUrl(shareId);
-    showToast?.("🔗 Link berbagi disalin ke clipboard!");
+    showToast?.("🔗 " + t("common.copied"));
     setTimeout(() => setCopiedShareUrl(null), 2500);
   };
 
   const handleSignOut = () => {
     signOut();
-    showToast?.("Berhasil keluar dari akun cloud.");
   };
 
   return (
@@ -349,11 +345,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               <Cloud className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-base">Cloud Sync & Storage</h3>
+              <h3 className="font-bold text-white text-base">{t("cloudSync.title")}</h3>
               <p className="text-xs text-slate-400">
                 {loggedIn
-                  ? `Masuk sebagai ${username}`
-                  : "Simpan & akses proyek dari mana saja"}
+                  ? t("cloudSync.subtitleLoggedIn", { username: username || "" })
+                  : t("cloudSync.subtitleLoggedOut")}
               </p>
             </div>
           </div>
@@ -377,7 +373,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               }`}
             >
               <FolderOpen className="w-3.5 h-3.5" />
-              <span>Proyek ({projects.length})</span>
+              <span>{t("cloudSync.tabProjects")} ({projects.length})</span>
             </button>
             <button
               onClick={() => {
@@ -391,7 +387,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               }`}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Sampah ({trashProjects.length})</span>
+              <span>{t("cloudSync.tabTrash")} ({trashProjects.length})</span>
             </button>
             <button
               onClick={() => setActiveTab("share")}
@@ -402,7 +398,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Proteksi Tautan</span>
+              <span>{t("cloudSync.tabShare")}</span>
             </button>
             <button
               onClick={() => {
@@ -416,7 +412,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
-              <span>Admin & Cadangan</span>
+              <span>{t("cloudSync.tabAdmin")}</span>
             </button>
           </div>
         )}
@@ -433,16 +429,16 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           {!loggedIn ? (
             <div className="space-y-4">
               <p className="text-xs text-slate-400 leading-relaxed">
-                Masuk ke akun Anda untuk menyinkronkan presentasi. Jika menggunakan kata sandi, akun Anda dilindungi dengan enkripsi Argon2id.
+                {t("cloudSync.loginDesc")}
               </p>
               <div className="space-y-2.5">
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 mb-1 block">
-                    Nama Pengguna
+                    {t("cloudSync.usernameLabel")}
                   </label>
                   <input
                     type="text"
-                    placeholder="Nama pengguna..."
+                    placeholder={t("cloudSync.usernamePlaceholder")}
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-500"
@@ -450,12 +446,12 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 </div>
                 <div>
                   <label className="text-[11px] font-semibold text-slate-300 mb-1 block">
-                    Kata Sandi (Opsional)
+                    {t("cloudSync.passwordLabel")}
                   </label>
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
-                      placeholder="Masukkan kata sandi..."
+                      placeholder={t("cloudSync.passwordPlaceholder")}
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       onKeyDown={(e) => {
@@ -483,7 +479,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   ) : (
                     <LogIn className="w-3.5 h-3.5" />
                   )}
-                  <span>Masuk / Buat Akun</span>
+                  <span>{t("cloudSync.loginButton")}</span>
                 </button>
               </div>
             </div>
@@ -493,10 +489,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-200">
-                    Proyek di Kanvas Sekarang
+                    {t("cloudSync.canvasProject")}
                   </span>
                   <span className="text-[10px] text-slate-500 font-mono">
-                    {currentProject.slides.length} slide
+                    {t("cloudSync.slidesCount", { count: currentProject.slides.length })}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 truncate font-medium">
@@ -512,7 +508,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   ) : (
                     <CloudUpload className="w-3.5 h-3.5" />
                   )}
-                  <span>Simpan Salinan Baru ke Cloud</span>
+                  <span>{t("cloudSync.saveNewCopy")}</span>
                 </button>
               </div>
 
@@ -522,7 +518,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Cari judul proyek..."
+                    placeholder={t("cloudSync.searchPlaceholder")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 outline-none focus:border-cyan-500"
@@ -533,16 +529,16 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   onChange={(e: any) => setSortBy(e.target.value)}
                   className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 outline-none focus:border-cyan-500"
                 >
-                  <option value="updated_desc">Terbaru</option>
-                  <option value="updated_asc">Terlama</option>
-                  <option value="title_asc">Judul (A-Z)</option>
-                  <option value="title_desc">Judul (Z-A)</option>
+                  <option value="updated_desc">{t("cloudSync.sortLatest")}</option>
+                  <option value="updated_asc">{t("cloudSync.sortOldest")}</option>
+                  <option value="title_asc">{t("cloudSync.sortTitleAsc")}</option>
+                  <option value="title_desc">{t("cloudSync.sortTitleDesc")}</option>
                 </select>
                 <button
                   type="button"
                   onClick={() => refreshProjects(false, { q: searchQuery, sort: sortBy })}
                   className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors"
-                  title="Segarkan daftar"
+                  title={t("cloudSync.refreshList")}
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                 </button>
@@ -556,7 +552,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   </div>
                 ) : projects.length === 0 ? (
                   <p className="text-xs text-slate-500 text-center py-6">
-                    {searchQuery ? "Tidak ada proyek yang sesuai pencarian." : "Belum ada proyek tersimpan di cloud."}
+                    {searchQuery ? t("cloudSync.emptySearch") : t("cloudSync.emptyProjects")}
                   </p>
                 ) : (
                   projects.map((p) => (
@@ -570,7 +566,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                             {p.title}
                           </p>
                           {Boolean(p.has_password) && (
-                            <span title="Dilindungi Kata Sandi">
+                            <span title="Password Protected">
                               <Lock className="w-3 h-3 text-amber-400 shrink-0" />
                             </span>
                           )}
@@ -583,7 +579,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                         {(p.share_id || p.shareId) && (
                           <button
                             onClick={() => handleCopyShareUrl((p.share_id || p.shareId)!)}
-                            title="Salin link berbagi"
+                            title={t("cloudSync.copyShareLink")}
                             className="p-1.5 hover:bg-slate-800 rounded-lg transition-colors"
                           >
                             {copiedShareUrl === (p.share_id || p.shareId) ? (
@@ -595,14 +591,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                         )}
                         <button
                           onClick={() => handleLoad(p.id)}
-                          title="Muat proyek ini"
+                          title={t("cloudSync.loadProject")}
                           className="p-1.5 hover:bg-slate-800 rounded-lg transition-colors"
                         >
                           <CloudDownload className="w-3.5 h-3.5 text-indigo-400" />
                         </button>
                         <button
                           onClick={() => handleDelete(p.id, p.title)}
-                          title="Pindahkan ke tempat sampah"
+                          title={t("cloudSync.moveToTrash")}
                           className="p-1.5 hover:bg-rose-500/20 rounded-lg transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5 text-rose-400" />
@@ -618,14 +614,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-rose-400">
-                  Tempat Sampah ({trashProjects.length})
+                  {t("cloudSync.trashTitle", { count: trashProjects.length })}
                 </span>
                 {trashProjects.length > 0 && (
                   <button
                     onClick={handleEmptyTrash}
                     className="text-[11px] text-rose-400 hover:text-rose-300 font-semibold px-2 py-1 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-lg transition-colors"
                   >
-                    Kosongkan Semua
+                    {t("cloudSync.emptyAllTrash")}
                   </button>
                 )}
               </div>
@@ -633,7 +629,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {trashProjects.length === 0 ? (
                   <p className="text-xs text-slate-500 text-center py-8">
-                    Tempat sampah kosong.
+                    {t("cloudSync.trashEmpty")}
                   </p>
                 ) : (
                   trashProjects.map((p) => (
@@ -652,14 +648,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => handleRestore(p.id, p.title)}
-                          title="Pulihkan proyek"
+                          title={t("cloudSync.restoreProject")}
                           className="p-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-lg transition-colors"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handlePermanentDelete(p.id, p.title)}
-                          title="Hapus permanen"
+                          title={t("cloudSync.deletePermanent")}
                           className="p-1.5 hover:bg-rose-500/20 text-rose-400 rounded-lg transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -674,42 +670,42 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
             /* Share Link Security Settings */
             <div className="space-y-4">
               <p className="text-xs text-slate-400 leading-relaxed">
-                Konfigurasikan keamanan tautan saat Anda menyimpan salinan baru ke cloud:
+                {t("cloudSync.shareConfigDesc")}
               </p>
 
               <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-1.5">
                     <Lock className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Kata Sandi Tautan (Opsional)</span>
+                    <span>{t("cloudSync.sharePasswordLabel")}</span>
                   </label>
                   <input
                     type="password"
-                    placeholder="Kosongkan jika ingin link publik bebas..."
+                    placeholder={t("cloudSync.sharePasswordPlaceholder")}
                     value={sharePassword}
                     onChange={(e) => setSharePassword(e.target.value)}
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-amber-400"
                   />
                   <p className="text-[10px] text-slate-500 mt-1">
-                    Jika diisi, pengunjung tautan harus memasukkan sandi ini untuk membuka presentasi.
+                    {t("cloudSync.sharePasswordHint")}
                   </p>
                 </div>
 
                 <div>
                   <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mb-1.5">
                     <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Masa Berlaku Tautan</span>
+                    <span>{t("cloudSync.shareExpiryLabel")}</span>
                   </label>
                   <select
                     value={shareExpiryHours}
                     onChange={(e) => setShareExpiryHours(Number(e.target.value))}
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-cyan-400"
                   >
-                    <option value={0}>Selamanya (Tidak pernah kedaluwarsa)</option>
-                    <option value={24}>24 Jam</option>
-                    <option value={72}>3 Hari</option>
-                    <option value={168}>7 Hari (1 Minggu)</option>
-                    <option value={720}>30 Hari (1 Bulan)</option>
+                    <option value={0}>{t("cloudSync.expiryForever")}</option>
+                    <option value={24}>{t("cloudSync.expiry24h")}</option>
+                    <option value={72}>{t("cloudSync.expiry3d")}</option>
+                    <option value={168}>{t("cloudSync.expiry7d")}</option>
+                    <option value={720}>{t("cloudSync.expiry30d")}</option>
                   </select>
                 </div>
               </div>
@@ -720,7 +716,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 className="w-full py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Simpan Proyek dengan Pengaturan Proteksi Ini</span>
+                <span>{t("cloudSync.saveWithProtection")}</span>
               </button>
             </div>
           ) : (
@@ -729,11 +725,11 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               <div className="p-3 bg-indigo-950/40 border border-indigo-800/60 rounded-xl space-y-2">
                 <span className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5" />
-                  <span>Kunci Rahasia Admin (Admin Secret)</span>
+                  <span>{t("cloudSync.adminSecretLabel")}</span>
                 </span>
                 <input
                   type="password"
-                  placeholder="Kunci rahasia admin..."
+                  placeholder={t("cloudSync.adminSecretPlaceholder")}
                   value={adminSecret}
                   onChange={(e) => handleSaveAdminSecret(e.target.value)}
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-400"
@@ -745,7 +741,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                     <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Cadangan SQLite (VACUUM INTO)</span>
+                    <span>{t("cloudSync.sqliteBackupsTitle")}</span>
                   </span>
                   <div className="flex gap-1.5">
                     <button
@@ -754,22 +750,21 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold rounded-lg transition-colors flex items-center gap-1"
                     >
                       <Download className="w-3 h-3" />
-                      <span>Buat Snapshot</span>
+                      <span>{t("cloudSync.createSnapshot")}</span>
                     </button>
                     <button
                       onClick={handlePruneBackups}
                       disabled={adminLoading}
                       className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium rounded-lg transition-colors"
-                      title="Pangkas cadangan lebih dari 7 hari"
                     >
-                      Pangkas Lama
+                      {t("cloudSync.pruneOld")}
                     </button>
                   </div>
                 </div>
 
                 <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                   {backupsList.length === 0 ? (
-                    <p className="text-[11px] text-slate-500 text-center py-3">Belum ada berkas cadangan.</p>
+                    <p className="text-[11px] text-slate-500 text-center py-3">{t("cloudSync.noBackups")}</p>
                   ) : (
                     backupsList.map((b) => (
                       <div
@@ -787,14 +782,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                             href={`/api/admin/backups/${b.filename}/download`}
                             download
                             className="p-1 hover:bg-slate-800 text-cyan-400 rounded"
-                            title="Unduh berkas basis data"
+                            title={t("cloudSync.downloadBackup")}
                           >
                             <Download className="w-3.5 h-3.5" />
                           </a>
                           <button
                             onClick={() => handleDeleteBackup(b.filename)}
                             className="p-1 hover:bg-rose-500/20 text-rose-400 rounded"
-                            title="Hapus cadangan"
+                            title={t("cloudSync.deleteBackup")}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -811,25 +806,25 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                       <FileCheck className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Penyimpanan Berkas Gambar</span>
+                      <span>{t("cloudSync.uploadStorageTitle")}</span>
                     </span>
                     <button
                       onClick={handleCleanupOrphans}
                       disabled={adminLoading || uploadStats.orphanCount === 0}
                       className="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-[11px] font-bold rounded-lg transition-colors"
                     >
-                      Bersihkan {uploadStats.orphanCount} File Yatim
+                      {t("cloudSync.cleanOrphanFiles", { count: uploadStats.orphanCount })}
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg">
-                      <span className="text-slate-400 block">Total Berkas</span>
+                      <span className="text-slate-400 block">{t("cloudSync.totalFiles")}</span>
                       <span className="font-bold text-white">
                         {uploadStats.totalFiles} ({Math.round(uploadStats.totalSizeBytes / 1024)} KB)
                       </span>
                     </div>
                     <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg">
-                      <span className="text-slate-400 block">Berkas Yatim (Tak Terpakai)</span>
+                      <span className="text-slate-400 block">{t("cloudSync.orphanFiles")}</span>
                       <span className="font-bold text-amber-400">
                         {uploadStats.orphanCount} ({Math.round(uploadStats.orphanSizeBytes / 1024)} KB)
                       </span>
@@ -847,7 +842,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               className="w-full py-2 border border-slate-700 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Keluar dari Akun Cloud</span>
+              <span>{t("cloudSync.signOut")}</span>
             </button>
           )}
         </div>

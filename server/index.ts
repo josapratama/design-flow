@@ -287,7 +287,7 @@ const server = Bun.serve({
         let body: any = {};
         try {
           body = await req.json();
-        } catch {}
+        } catch { }
         const dryRun = Boolean(body.dryRun ?? false);
         const result = cleanupOrphanUploads(dryRun);
         response = json({ ok: true, ...result }, 200, reqOrigin);
@@ -365,7 +365,7 @@ const server = Bun.serve({
           let body: any = {};
           try {
             body = await req.json();
-          } catch {}
+          } catch { }
           const retentionDays = Number(body.retentionDays || 7);
           const minKeep = Number(body.minKeep || 3);
           const result = pruneOldBackups(retentionDays, minKeep);
@@ -508,7 +508,7 @@ const server = Bun.serve({
           if (peer.ws !== ws) {
             try {
               peer.ws.send(remoteMsg);
-            } catch {}
+            } catch { }
           }
         }
         return;
@@ -545,7 +545,7 @@ const server = Bun.serve({
         for (const peer of room) {
           try {
             peer.ws.send(lockMsg);
-          } catch {}
+          } catch { }
         }
         return;
       }
@@ -568,7 +568,7 @@ const server = Bun.serve({
             for (const peer of room) {
               try {
                 peer.ws.send(unlockMsg);
-              } catch {}
+              } catch { }
             }
           }
         }
@@ -620,7 +620,7 @@ const server = Bun.serve({
             for (const peer of room) {
               try {
                 peer.ws.send(unlockMsg);
-              } catch {}
+              } catch { }
             }
           }
         }
@@ -694,7 +694,7 @@ const memoryCleanupInterval = setInterval(() => {
           for (const peer of room) {
             try {
               peer.ws.send(unlockMsg);
-            } catch {}
+            } catch { }
           }
         }
       }
@@ -730,7 +730,7 @@ function handleShutdown(signal: string) {
   checkpointDb();
   try {
     db.close();
-  } catch {}
+  } catch { }
   process.exit(0);
 }
 

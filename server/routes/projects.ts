@@ -123,7 +123,7 @@ export async function handleProjects(
               const buf = Buffer.from(base64Data as string, "base64");
               writeFileSync(dest, buf);
               assetsImported++;
-            } catch {}
+            } catch { }
           }
         }
       }
@@ -226,7 +226,7 @@ export async function handleProjects(
         try {
           const buf = readFileSync(p);
           assets[file] = buf.toString("base64");
-        } catch {}
+        } catch { }
       }
     }
 
@@ -386,7 +386,7 @@ export async function handleProjects(
     try {
       const text = await req.text();
       if (text) body = JSON.parse(text);
-    } catch {}
+    } catch { }
 
     const maxVerRow = db.prepare("SELECT MAX(version_num) as max_v FROM project_versions WHERE project_id = ?").get(projectId) as any;
     const nextVer = (maxVerRow?.max_v ?? 0) + 1;
@@ -518,7 +518,7 @@ export async function handleProjects(
 
     const title = body.title ?? project.title;
     const thumbnailUrl = body.thumbnail_url !== undefined ? body.thumbnail_url : project.thumbnail_url;
-    
+
     let sharePasswordHash = project.share_password_hash;
     if (body.share_password === null || body.share_password === "") {
       sharePasswordHash = null;
@@ -589,7 +589,7 @@ export async function handleProjects(
     let body: any = {};
     try {
       body = await req.json();
-    } catch {}
+    } catch { }
 
     const password = body.password || "";
     if (project.share_password_hash) {

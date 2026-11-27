@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { DesignProject, Slide } from "../types";
 import { useDialog } from "./dialogs/DialogProvider";
+import { useTranslation } from "../i18n/PolyglotContext";
 import { genCheckpointId } from "../utils/id";
 import confetti from "canvas-confetti";
 import {
@@ -51,6 +52,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   onClose,
   cloudProjectId,
 }) => {
+  const { t } = useTranslation();
   const { confirm, alert } = useDialog();
   const [tab, setTab] = useState<"cloud" | "local">(
     cloudProjectId && isLoggedIn() ? "cloud" : "local",
@@ -125,7 +127,11 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   };
 
   const handleCreateVersion = async () => {
-    const name = newCheckpointName.trim() || `Revisi #${(tab === "cloud" ? cloudVersions.length : checkpoints.length) + 1}`;
+    const name =
+      newCheckpointName.trim() ||
+      t("versionHistory.defaultRevisionName", {
+        number: (tab === "cloud" ? cloudVersions.length : checkpoints.length) + 1,
+      });
 
     if (tab === "cloud" && cloudProjectId) {
       setIsCloudLoading(true);
@@ -136,7 +142,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       } catch (err: any) {
         void alert({
-          title: "Gagal Menyimpan Versi Cloud",
+          title: t("versionHistory.saveCloudFailed"),
           message: err.message,
           variant: "danger",
         });
@@ -163,10 +169,13 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
 
   const handleRestoreLocal = async (cp: ProjectCheckpoint) => {
     const isConfirmed = await confirm({
-      title: "Pulihkan Versi Proyek",
-      message: `Pulihkan proyek ke versi lokal "${cp.name}"? Seluruh slide yang aktif saat ini akan digantikan dengan cadangan dari ${cp.timestamp}.`,
-      confirmText: "Pulihkan Versi",
-      cancelText: "Batal",
+      title: t("versionHistory.restoreLocalTitle"),
+      message: t("versionHistory.restoreLocalMsg", {
+        name: cp.name,
+        timestamp: cp.timestamp,
+      }),
+      confirmText: t("versionHistory.restoreLocalBtn"),
+      cancelText: t("versionHistory.cancelBtn"),
       variant: "danger",
     });
 
@@ -180,10 +189,13 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   const handleRestoreCloud = async (ver: ProjectVersionItem) => {
     if (!cloudProjectId) return;
     const isConfirmed = await confirm({
-      title: "Pulihkan Revisi Cloud",
-      message: `Pulihkan proyek ke "${ver.title}" (Revisi ${ver.version_num})? Kanvas akan di-rollback ke snapshot ini.`,
-      confirmText: "Pulihkan Revisi",
-      cancelText: "Batal",
+      title: t("versionHistory.restoreCloudTitle"),
+      message: t("versionHistory.restoreCloudMsg", {
+        title: ver.title,
+        version: ver.version_num,
+      }),
+      confirmText: t("versionHistory.restoreCloudBtn"),
+      cancelText: t("versionHistory.cancelBtn"),
       variant: "danger",
     });
 
@@ -198,7 +210,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
         onClose();
       } catch (err: any) {
         void alert({
-          title: "Gagal Memulihkan Revisi Cloud",
+          title: t("versionHistory.restoreCloudFailed"),
           message: err.message,
           variant: "danger",
         });
@@ -210,10 +222,10 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
 
   const handleDeleteLocal = async (cpId: string) => {
     const isConfirmed = await confirm({
-      title: "Hapus Checkpoint",
-      message: "Apakah Anda yakin ingin menghapus arsip versi ini?",
-      confirmText: "Hapus",
-      cancelText: "Batal",
+      title: t("versionHistory.deleteLocalTitle"),
+      message: t("versionHistory.deleteLocalMsg"),
+      confirmText: t("versionHistory.deleteConfirmBtn"),
+      cancelText: t("versionHistory.cancelBtn"),
       variant: "danger",
     });
 
@@ -240,10 +252,10 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-white text-base leading-tight">
-                Riwayat Versi Proyek & Checkpoints
+                {t("versionHistory.title")}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Simpan dan pulihkan revisi proyek secara aman di Cloud Database SQLite atau Local Storage
+                {t("versionHistory.subtitle")}
               </p>
             </div>
           </div>
@@ -266,7 +278,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
             }`}
           >
             <Cloud className="w-3.5 h-3.5" />
-            <span>Cloud Revisions {cloudProjectId ? `(${cloudVersions.length})` : "(Belum Disinkron)"}</span>
+            <span>{t("versionHistory.tabCloud")} {cloudProjectId ? `(${cloudVersions.length})` : `(${t("versionHistory.tabCloudNotSynced")})`}</span>
           </button>
           <button
             onClick={() => setTab("local")}
@@ -277,7 +289,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
             }`}
           >
             <HardDrive className="w-3.5 h-3.5" />
-            <span>Local Checkpoints ({checkpoints.length})</span>
+            <span>{t("versionHistory.tabLocal")} ({checkpoints.length})</span>
           </button>
         </div>
 
@@ -287,8 +299,8 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
             type="text"
             placeholder={
               tab === "cloud"
-                ? "Beri label revisi cloud baru (cth: 'Revisi Final Sidang', 'Versi Pitch Deck')..."
-                : "Nama versi lokal baru (cth: 'Draft Bab 3')..."
+                ? t("versionHistory.placeholderCloud")
+                : t("versionHistory.placeholderLocal")
             }
             value={newCheckpointName}
             onChange={(e) => setNewCheckpointName(e.target.value)}
@@ -303,7 +315,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/30 active:scale-95 shrink-0"
           >
             {isCloudLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            <span>Simpan Versi {tab === "cloud" ? "ke Cloud" : "Lokal"}</span>
+            <span>{tab === "cloud" ? t("versionHistory.saveCloud") : t("versionHistory.saveLocal")}</span>
           </button>
         </div>
 
@@ -314,9 +326,9 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
             !cloudProjectId ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
                 <Cloud className="w-12 h-12 text-slate-600 mb-3" />
-                <h4 className="font-bold text-white text-sm mb-1">Proyek Belum Disinkron ke Cloud</h4>
+                <h4 className="font-bold text-white text-sm mb-1">{t("versionHistory.cloudNotSyncedTitle")}</h4>
                 <p className="text-xs text-slate-500 max-w-sm">
-                  Simpan proyek ini ke cloud terlebih dahulu melalui menu <b>Cloud Sync</b> untuk mengaktifkan riwayat revisi basis data otomatis.
+                  {t("versionHistory.cloudNotSyncedDesc")}
                 </p>
               </div>
             ) : isCloudLoading && cloudVersions.length === 0 ? (
@@ -330,9 +342,9 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                   {cloudVersions.length === 0 ? (
                     <div className="text-center py-12 px-4 text-slate-500 text-xs">
                       <Cloud className="w-8 h-8 mx-auto mb-2 opacity-40 text-cyan-400" />
-                      <p className="font-medium text-slate-300">Belum ada revisi cloud</p>
+                      <p className="font-medium text-slate-300">{t("versionHistory.noCloudRevisions")}</p>
                       <p className="text-[11px] mt-1 text-slate-600">
-                        Klik tombol simpan di atas untuk membuat checkpoint database cloud pertama.
+                        {t("versionHistory.noCloudRevisionsDesc")}
                       </p>
                     </div>
                   ) : (
@@ -376,11 +388,11 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                           <div className="flex items-center gap-2">
                             <h4 className="text-base font-bold text-white">{selectedCloudVersion.title}</h4>
                             <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                              Revisi #{selectedCloudVersion.version_num}
+                              {t("versionHistory.revisionBadge", { version: selectedCloudVersion.version_num })}
                             </span>
                           </div>
                           <p className="text-xs text-slate-400 mt-1">
-                            Disimpan pada {new Date(selectedCloudVersion.created_at * 1000).toLocaleString()}
+                            {t("versionHistory.savedAt", { time: new Date(selectedCloudVersion.created_at * 1000).toLocaleString() })}
                           </p>
                         </div>
                         <button
@@ -389,12 +401,12 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                           className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-cyan-600/25 transition-all active:scale-95"
                         >
                           <RotateCcw className="w-4 h-4" />
-                          <span>Pulihkan ke Revisi Ini</span>
+                          <span>{t("versionHistory.restoreCloud")}</span>
                         </button>
                       </div>
 
                       <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-2xl">
-                        <span className="text-xs font-semibold text-slate-300 block mb-2">Pratinjau Isi Revisi</span>
+                        <span className="text-xs font-semibold text-slate-300 block mb-2">{t("versionHistory.previewTitle")}</span>
                         {selectedCloudData?.slides ? (
                           <div className="grid grid-cols-2 gap-3">
                             {selectedCloudData.slides.slice(0, 4).map((s: any, idx: number) => (
@@ -402,19 +414,19 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                                 key={s.id || idx}
                                 className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-[11px] text-slate-300"
                               >
-                                <span className="font-bold text-cyan-400 block mb-1">Slide {idx + 1}</span>
-                                <span className="text-slate-500">{s.elements?.length || 0} elemen</span>
+                                <span className="font-bold text-cyan-400 block mb-1">{t("versionHistory.slideLabel", { number: idx + 1 })}</span>
+                                <span className="text-slate-500">{t("versionHistory.elementsCount", { count: s.elements?.length || 0 })}</span>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <p className="text-xs text-slate-500">Memuat detail slide...</p>
+                          <p className="text-xs text-slate-500">{t("versionHistory.loadingSlides")}</p>
                         )}
                       </div>
                     </div>
                   ) : (
                     <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
-                      Pilih revisi cloud di sebelah kiri untuk melihat detail
+                      {t("versionHistory.selectCloudHint")}
                     </div>
                   )}
                 </div>
@@ -427,7 +439,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                 {checkpoints.length === 0 ? (
                   <div className="text-center py-12 px-4 text-slate-500 text-xs">
                     <History className="w-8 h-8 mx-auto mb-2 opacity-40 text-indigo-400" />
-                    <p className="font-medium text-slate-400">Belum ada versi lokal</p>
+                    <p className="font-medium text-slate-400">{t("versionHistory.noLocalCheckpoints")}</p>
                   </div>
                 ) : (
                   checkpoints.map((cp) => {
@@ -445,7 +457,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                         <span className="text-xs font-bold truncate">{cp.name}</span>
                         <div className="flex items-center justify-between text-[10px] text-slate-500">
                           <span>{cp.timestamp}</span>
-                          <span className="font-mono">{cp.slideCount} slide</span>
+                          <span className="font-mono">{t("versionHistory.slideCountLabel", { count: cp.slideCount })}</span>
                         </div>
                       </div>
                     );
@@ -460,7 +472,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                     <div className="flex items-center justify-between border-b border-slate-800 pb-4">
                       <div>
                         <h4 className="text-base font-bold text-white">{selectedLocalCheckpoint.name}</h4>
-                        <p className="text-xs text-slate-400 mt-1">Disimpan pada {selectedLocalCheckpoint.timestamp}</p>
+                        <p className="text-xs text-slate-400 mt-1">{t("versionHistory.savedAt", { time: selectedLocalCheckpoint.timestamp })}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -468,12 +480,12 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-600/25 transition-all active:scale-95"
                         >
                           <RotateCcw className="w-4 h-4" />
-                          <span>Pulihkan Versi Ini</span>
+                          <span>{t("versionHistory.restoreLocal")}</span>
                         </button>
                         <button
                           onClick={() => handleDeleteLocal(selectedLocalCheckpoint.id)}
                           className="p-2 text-rose-400 hover:bg-rose-500/10 border border-slate-800 hover:border-rose-500/30 rounded-xl transition-all"
-                          title="Hapus checkpoint lokal"
+                          title={t("versionHistory.deleteLocal")}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -482,7 +494,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                   </div>
                 ) : (
                   <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
-                    Pilih versi lokal di sebelah kiri untuk melihat opsi
+                    {t("versionHistory.selectLocalHint")}
                   </div>
                 )}
               </div>

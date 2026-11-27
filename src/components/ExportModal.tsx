@@ -1337,7 +1337,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             { id: "html", icon: Globe, label: "HTML Slideshow", shortLabel: "HTML" },
             { id: "embed", icon: Code2, label: "Embed & Iframe", shortLabel: "Embed" },
             { id: "video", icon: Download, label: "Video (WebM)", shortLabel: "Video" },
-            { id: "bundle", icon: Package, label: "Paket Mandiri (.dflow)", shortLabel: "Bundle" },
+            { id: "bundle", icon: Package, label: t("exportModal.tabs.bundle"), shortLabel: "Bundle" },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1526,17 +1526,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <div className="p-5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
                 <div className="flex items-center gap-2 text-cyan-600 dark:text-cyan-400">
                   <Package className="w-5 h-5" />
-                  <h4 className="font-bold text-sm text-slate-800 dark:text-white">Ekspor Paket Mandiri (.dflow)</h4>
+                  <h4 className="font-bold text-sm text-slate-800 dark:text-white">{t("exportModal.bundleExportTitle")}</h4>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Paket mandiri mengemas seluruh {project.slides.length} slide, tipografi, warna, dan seluruh aset media gambar menjadi satu berkas mandiri. Sangat cocok untuk arsip offline, backup antar-komputer, atau berbagi ke rekan tanpa takut gambar hilang.
+                  {t("exportModal.bundleExportDesc", { count: project.slides.length })}
                 </p>
                 <button
                   onClick={handleDownloadBundle}
                   className="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-cyan-600/25 transition-all active:scale-95"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Unduh Berkas Paket (.dflow)</span>
+                  <span>{t("exportModal.bundleDownloadBtn")}</span>
                 </button>
               </div>
 
@@ -1544,14 +1544,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               <div className="p-5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
                 <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
                   <UploadCloud className="w-5 h-5" />
-                  <h4 className="font-bold text-sm text-slate-800 dark:text-white">Impor Berkas Paket (.dflow)</h4>
+                  <h4 className="font-bold text-sm text-slate-800 dark:text-white">{t("exportModal.bundleImportTitle")}</h4>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Buka presentasi dari berkas <code className="text-indigo-400">.dflow</code> yang Anda atau rekan Anda simpan sebelumnya. Seluruh slide dan aset gambar akan langsung dimuat ke kanvas.
+                  {t("exportModal.bundleImportDesc")}
                 </p>
                 <label className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold cursor-pointer shadow-lg shadow-indigo-600/25 transition-all active:scale-95">
                   <UploadCloud className="w-4 h-4" />
-                  <span>Pilih Berkas .dflow untuk Diimpor</span>
+                  <span>{t("exportModal.bundleSelectBtn")}</span>
                   <input
                     type="file"
                     accept=".dflow,.json"
