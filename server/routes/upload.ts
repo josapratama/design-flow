@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, statSync, unlinkSync } from "fs";
+import { mkdirSync, readdirSync, statSync, unlinkSync, existsSync } from "fs";
 import { db } from "../db";
 
 const UPLOAD_DIR = "server/uploads";
@@ -140,6 +140,64 @@ export function cleanupOrphanUploads(dryRun = false): {
   };
 }
 
+/**
+ * Verifies image binary headers (magic bytes) to guarantee authenticity.
+ */
+export function detectImageFormat(buf: Uint8Array): { valid: boolean; ext: string; mime: string } {
+  if (
+    buf.length >= 8 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return { valid: true, ext: "png", mime: "image/png" };
+  }
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { valid: true, ext: "jpg", mime: "image/jpeg" };
+  }
+  if (buf.length >= 6 && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) {
+    return { valid: true, ext: "gif", mime: "image/gif" };
+  }
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return { valid: true, ext: "webp", mime: "image/webp" };
+  }
+  if (buf.length >= 2 && buf[0] === 0x42 && buf[1] === 0x4d) {
+    return { valid: true, ext: "bmp", mime: "image/bmp" };
+  }
+  // Check for SVG
+  const text = new TextDecoder().decode(buf.slice(0, Math.min(buf.length, 1024)));
+  if (text.includes("<svg") || (text.includes("<?xml") && text.includes("<svg"))) {
+    return { valid: true, ext: "svg", mime: "image/svg+xml" };
+  }
+  return { valid: false, ext: "", mime: "" };
+}
+
+/**
+ * Strips script tags, foreignObject, and inline JS event handlers from SVG to prevent stored XSS.
+ */
+export function sanitizeSvg(svgContent: string): string {
+  return svgContent
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<foreignObject\b[^<]*(?:(?!<\/foreignObject>)<[^<]*)*<\/foreignObject>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, "")
+    .replace(/(?:href|xlink:href)\s*=\s*['"]\s*javascript:[^'"]*['"]/gi, "");
+}
+
 export async function handleUpload(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -157,25 +215,42 @@ export async function handleUpload(req: Request): Promise<Response> {
       return json({ error: "Ukuran berkas melebihi batas 10 MB." }, 413);
     }
 
-    const mime = file.type || "application/octet-stream";
-    if (!ALLOWED_MIME_TYPES.has(mime) && !mime.startsWith("image/")) {
-      return json({ error: `Tipe berkas '${mime}' tidak didukung. Harap unggah berkas gambar.` }, 415);
+    const rawBuffer = new Uint8Array(await file.arrayBuffer());
+    if (rawBuffer.length === 0) {
+      return json({ error: "Berkas kosong tidak dapat diunggah." }, 400);
     }
 
-    // Determine extension
-    let ext = "png";
-    if (mime.includes("jpeg") || mime.includes("jpg")) ext = "jpg";
-    else if (mime.includes("webp")) ext = "webp";
-    else if (mime.includes("svg")) ext = "svg";
-    else if (mime.includes("gif")) ext = "gif";
-    else if (file.name && file.name.includes(".")) {
-      ext = file.name.split(".").pop()?.toLowerCase() || "png";
+    // Binary Magic Bytes Validation
+    const detected = detectImageFormat(rawBuffer);
+    if (!detected.valid) {
+      return json(
+        { error: "Format berkas tidak valid atau bukan gambar yang didukung (PNG, JPG, WebP, GIF, SVG, BMP)." },
+        415,
+      );
     }
 
-    const safeName = `img_${Date.now()}_${Math.random().toString(36).slice(2, 9)}.${ext}`;
+    let finalBuffer = rawBuffer;
+    let finalMime = detected.mime;
+    let finalExt = detected.ext;
+
+    // Sanitize SVG if uploaded
+    if (detected.ext === "svg") {
+      const originalSvg = new TextDecoder().decode(rawBuffer);
+      const cleanedSvg = sanitizeSvg(originalSvg);
+      finalBuffer = new TextEncoder().encode(cleanedSvg);
+    }
+
+    // Content-addressable SHA-256 deduplication
+    const hasher = new Bun.CryptoHasher("sha256");
+    hasher.update(finalBuffer);
+    const hash = hasher.digest("hex").slice(0, 16);
+    const safeName = `img_${hash}.${finalExt}`;
     const destination = `${UPLOAD_DIR}/${safeName}`;
 
-    await Bun.write(destination, file);
+    const alreadyExists = existsSync(destination);
+    if (!alreadyExists) {
+      await Bun.write(destination, finalBuffer);
+    }
 
     const fileUrl = `/uploads/${safeName}`;
 
@@ -183,8 +258,9 @@ export async function handleUpload(req: Request): Promise<Response> {
       ok: true,
       url: fileUrl,
       filename: safeName,
-      size: file.size,
-      mimeType: mime,
+      size: finalBuffer.length,
+      mimeType: finalMime,
+      deduplicated: alreadyExists,
     });
   } catch (err: any) {
     return json({ error: err.message || "Gagal memproses unggahan berkas." }, 500);

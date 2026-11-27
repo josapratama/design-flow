@@ -1,4 +1,4 @@
-import { db, genId, logActivity, getProjectActivities } from "../db";
+import { db, genId, logActivity, getProjectActivities, recordProjectView } from "../db";
 import { verifyToken } from "../auth";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 
@@ -51,6 +51,7 @@ export async function handleProjects(
     let dataQuery = `
       SELECT id, title, thumbnail_url, share_id, share_expires_at,
              (share_password_hash IS NOT NULL) as has_password,
+             view_count, last_viewed_at,
              created_at, updated_at
       FROM projects
       WHERE user_id = ? AND is_deleted = 0
@@ -58,9 +59,9 @@ export async function handleProjects(
     const params: any[] = [userId];
 
     if (q) {
-      countQuery += " AND title LIKE ?";
-      dataQuery += " AND title LIKE ?";
-      params.push(`%${q}%`);
+      countQuery += " AND (title LIKE ? OR data_json LIKE ?)";
+      dataQuery += " AND (title LIKE ? OR data_json LIKE ?)";
+      params.push(`%${q}%`, `%${q}%`);
     }
 
     const totalRow = db.prepare(countQuery).get(...params) as { total: number };
@@ -493,6 +494,8 @@ export async function handleProjects(
         hasPassword: Boolean(project.share_password_hash),
         shareExpiresAt: project.share_expires_at,
         updatedAt: project.updated_at,
+        viewCount: project.view_count || 0,
+        lastViewedAt: project.last_viewed_at || null,
       },
     });
   }
@@ -618,6 +621,7 @@ export async function handleProjects(
       }
     }
 
+    const viewStats = recordProjectView(shareId);
     return json({
       ok: true,
       project: {
@@ -627,6 +631,8 @@ export async function handleProjects(
           title: project.title,
           shareId: project.share_id,
           thumbnailUrl: project.thumbnail_url,
+          viewCount: viewStats?.viewCount ?? (project.view_count || 0) + 1,
+          lastViewedAt: viewStats?.lastViewedAt ?? now,
         },
       },
     });
@@ -667,6 +673,7 @@ export async function handleProjects(
       }
     }
 
+    const viewStats = recordProjectView(shareId);
     return json({
       ...JSON.parse(project.data_json),
       _meta: {
@@ -674,6 +681,8 @@ export async function handleProjects(
         title: project.title,
         shareId: project.share_id,
         thumbnailUrl: project.thumbnail_url,
+        viewCount: viewStats?.viewCount ?? (project.view_count || 0) + 1,
+        lastViewedAt: viewStats?.lastViewedAt ?? now,
       },
     });
   }

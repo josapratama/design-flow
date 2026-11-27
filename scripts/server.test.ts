@@ -11,10 +11,11 @@ import {
   getProjectActivities,
   vacuumIncremental,
   pruneOldActivityLogs,
+  checkDbIntegrity,
   genId,
 } from "../server/db";
 import { registerUser, verifyToken, getUserIdFromToken } from "../server/auth";
-import { handleUpload } from "../server/routes/upload";
+import { handleUpload, detectImageFormat, sanitizeSvg } from "../server/routes/upload";
 import { handleProjects } from "../server/routes/projects";
 import { handleTemplates } from "../server/routes/templates";
 import { existsSync, unlinkSync, writeFileSync } from "fs";
@@ -585,5 +586,103 @@ describe("DesignFlow Server & Backend Functionality", () => {
     expect(outdatedRes.status).toBe(409);
     const conflictBody = (await outdatedRes.json()) as any;
     expect(conflictBody.conflict).toBe(true);
+  });
+
+  it("Security & Media: detects image magic bytes and sanitizes SVG", () => {
+    // 1. Magic bytes PNG
+    const pngBuf = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+    const detectedPng = detectImageFormat(pngBuf);
+    expect(detectedPng.valid).toBe(true);
+    expect(detectedPng.ext).toBe("png");
+
+    // 2. Reject fake file (e.g. text/script masquerading as image)
+    const fakeBuf = new TextEncoder().encode("console.log('malicious script');");
+    const detectedFake = detectImageFormat(fakeBuf);
+    expect(detectedFake.valid).toBe(false);
+
+    // 3. SVG Sanitizer strips scripts and event handlers
+    const dirtySvg = `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><circle cx="50" cy="50" r="40"/><script>evil()</script><foreignObject>hack</foreignObject></svg>`;
+    const cleanSvg = sanitizeSvg(dirtySvg);
+    expect(cleanSvg).not.toContain("<script>");
+    expect(cleanSvg).not.toContain("onload=");
+    expect(cleanSvg).not.toContain("<foreignObject>");
+    expect(cleanSvg).toContain("<circle");
+  });
+
+  it("Security & Media: SHA-256 deduplication reuses identical images", async () => {
+    const fakeImageBuffer = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02, 0x03]);
+    const blob1 = new Blob([fakeImageBuffer], { type: "image/png" });
+    const formData1 = new FormData();
+    formData1.append("file", blob1, "dup_test.png");
+
+    const req1 = new Request("http://localhost:4000/api/upload", { method: "POST", body: formData1 });
+    const res1 = await handleUpload(req1);
+    const data1 = (await res1.json()) as any;
+    expect(data1.ok).toBe(true);
+
+    // Upload same image again
+    const blob2 = new Blob([fakeImageBuffer], { type: "image/png" });
+    const formData2 = new FormData();
+    formData2.append("file", blob2, "another_name.png");
+
+    const req2 = new Request("http://localhost:4000/api/upload", { method: "POST", body: formData2 });
+    const res2 = await handleUpload(req2);
+    const data2 = (await res2.json()) as any;
+    expect(data2.ok).toBe(true);
+    expect(data2.filename).toBe(data1.filename);
+    expect(data2.deduplicated).toBe(true);
+
+    // Cleanup
+    const filePath = `server/uploads/${data1.filename}`;
+    if (existsSync(filePath)) unlinkSync(filePath);
+  });
+
+  it("Shared View Analytics & Slide Content Search", async () => {
+    // Database integrity check
+    const integrity = checkDbIntegrity();
+    expect(integrity.ok).toBe(true);
+
+    const user = registerUser(`deep_search_user_${Date.now()}`);
+    const headers = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // Create project with unique text deep in slide elements
+    const uniqueKeyword = `SecretRoadmap_${Date.now()}`;
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        title: "Standard Deck",
+        slides: [
+          {
+            id: "slide_roadmap",
+            elements: [{ id: "el_text", type: "text", content: `Contains ${uniqueKeyword}` }],
+          },
+        ],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const { id: projId, share_id: shareId } = (await createRes.json()) as any;
+
+    // Search by slide content keyword (not in title)
+    const searchReq = new Request(`http://localhost:4000/api/projects?q=${uniqueKeyword}`, {
+      method: "GET",
+      headers,
+    });
+    const searchRes = await handleProjects(searchReq, "/api/projects");
+    const searchData = (await searchRes.json()) as any;
+    expect(searchData.projects.length).toBe(1);
+    expect(searchData.projects[0].id).toBe(projId);
+
+    // Access shared presentation and verify viewCount increases
+    if (shareId) {
+      const shareReq = new Request(`http://localhost:4000/api/shared/${shareId}`, { method: "GET" });
+      const shareRes = await handleProjects(shareReq, `/api/shared/${shareId}`);
+      expect(shareRes.status).toBe(200);
+      const shareData = (await shareRes.json()) as any;
+      expect(shareData._meta.viewCount).toBeGreaterThanOrEqual(1);
+    }
   });
 });

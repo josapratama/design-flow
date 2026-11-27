@@ -12,6 +12,7 @@ import {
   deleteBackupFile,
   pruneOldActivityLogs,
   vacuumIncremental,
+  checkDbIntegrity,
   db,
   genId,
 } from "./db";
@@ -23,8 +24,14 @@ try {
   console.warn("Marketplace seed notice:", e);
 }
 
-// Initial WAL checkpoint
+// Initial WAL checkpoint & Database Integrity Quick Check
 checkpointDb();
+const integrity = checkDbIntegrity();
+if (integrity.ok) {
+  console.log(`[Database] ${integrity.message}`);
+} else {
+  console.warn(`[Database Warning] ${integrity.message}`);
+}
 
 const PORT = Number(process.env.PORT ?? 4000);
 const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || "designflow-admin-secret";
@@ -802,6 +809,15 @@ function handleShutdown(signal: string) {
   } catch { }
   process.exit(0);
 }
+
+// ── Process Resilience & Uncaught Error Handlers ────────────────────────────
+process.on("uncaughtException", (err) => {
+  console.error(`[Process Error] Uncaught Exception at ${new Date().toISOString()}:`, err);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error(`[Process Error] Unhandled Rejection at ${new Date().toISOString()}:`, reason);
+});
 
 process.on("SIGINT", () => handleShutdown("SIGINT"));
 process.on("SIGTERM", () => handleShutdown("SIGTERM"));

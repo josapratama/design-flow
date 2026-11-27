@@ -92,6 +92,12 @@ try {
 try {
   db.exec("ALTER TABLE projects ADD COLUMN share_expires_at INTEGER;");
 } catch {}
+try {
+  db.exec("ALTER TABLE projects ADD COLUMN view_count INTEGER DEFAULT 0;");
+} catch {}
+try {
+  db.exec("ALTER TABLE projects ADD COLUMN last_viewed_at INTEGER;");
+} catch {}
 
 // Performance & Filtering Indexes
 db.exec(`
@@ -109,6 +115,40 @@ export function checkpointDb() {
     db.exec("PRAGMA wal_checkpoint(TRUNCATE);");
   } catch (e) {
     console.warn("WAL checkpoint notice:", e);
+  }
+}
+
+export function checkDbIntegrity(): { ok: boolean; message: string } {
+  try {
+    const row = db.prepare("PRAGMA quick_check;").get() as any;
+    const result = row ? Object.values(row)[0] : "unknown";
+    if (result === "ok") {
+      return { ok: true, message: "Basis data sehat (quick_check: OK)" };
+    }
+    return { ok: false, message: `Integritas basis data bermasalah: ${result}` };
+  } catch (err: any) {
+    return { ok: false, message: `Gagal memeriksa integritas: ${err.message}` };
+  }
+}
+
+export function recordProjectView(shareId: string): { viewCount: number; lastViewedAt: number } | null {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare(`
+      UPDATE projects
+      SET view_count = COALESCE(view_count, 0) + 1,
+          last_viewed_at = ?
+      WHERE share_id = ?
+    `).run(now, shareId);
+
+    const row = db.prepare("SELECT view_count, last_viewed_at FROM projects WHERE share_id = ?").get(shareId) as any;
+    return {
+      viewCount: row?.view_count ?? 1,
+      lastViewedAt: row?.last_viewed_at ?? now,
+    };
+  } catch (err) {
+    console.warn("Failed to record project view:", err);
+    return null;
   }
 }
 
