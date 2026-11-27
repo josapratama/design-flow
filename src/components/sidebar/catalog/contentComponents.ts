@@ -316,15 +316,14 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       color: "text-slate-300",
       action: () =>
         add(
-          base("card", "Todo List", 300, 240, {
+          base("card", "Todo List", 320, 240, {
             content:
-              "📋 RENCANA KERJA\n\n☑ Analisis kebutuhan\n☑ Desain sistem\n☐ Implementasi\n☐ Pengujian\n☐ Deployment",
-            fill: "#1e293b",
-            stroke: "#475569",
-            borderRadius: 12,
+              "📋 RENCANA KERJA STRATEGIS\n[Status: SEDANG BERJALAN]\n☑ Analisis kebutuhan sistem\n☑ Desain arsitektur & database\n☐ Implementasi backend & API\n☐ Pengujian integrasi & UAT\n☐ Deployment ke production",
+            badgeText: "MILESTONES",
+            fill: "linear-gradient(145deg, #0f172a 0%, #1e1b4b 60%, #1e293b 100%)",
+            stroke: "#6366f1",
+            borderRadius: 16,
             color: "#e2e8f0",
-            fontSize: 14,
-            lineHeight: 1.8,
           }),
         ),
     },
@@ -337,15 +336,15 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       color: "text-blue-400",
       action: () =>
         add(
-          base("card", "Info Box", 440, 80, {
+          base("card", "Info Box", 480, 110, {
             content:
-              "ℹ️  Keterangan tambahan: Penelitian ini menggunakan pendekatan mixed-method kualitatif-kuantitatif",
-            fill: "#0c1a3a",
-            stroke: "#3b82f6",
+              "CATATAN METODOLOGI PENELITIAN\n[Status: INFO PENTING • MIXED-METHOD]\n• Pendekatan kombinasi kualitatif dan kuantitatif secara terukur\n• Pengambilan sampel data dilakukan pada 3 lingkungan independen",
+            badgeText: "KETERANGAN",
+            fill: "linear-gradient(145deg, #091a33 0%, #0c3359 60%, #0f172a 100%)",
+            stroke: "#38bdf8",
             strokeWidth: 1.5,
-            borderRadius: 12,
+            borderRadius: 16,
             color: "#93c5fd",
-            fontSize: 14,
           }),
         ),
     },
@@ -392,14 +391,14 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       color: "text-violet-400",
       action: () =>
         add(
-          base("card", "A vs B", 440, 100, {
+          base("card", "A vs B", 480, 200, {
             content:
-              "METODE A: Akurasi 92.3% — Latensi 24ms\n───────────────────────────────\nMETODE B: Akurasi 99.4% — Latensi 11ms ✅",
-            fill: "#1e293b",
+              "BENCHMARK KOMPARATIF METODE A VS B\n[Status: METODE B LEBIH UNGGUL ✅]\n[Progres: 92.3% • Akurasi Metode A (24ms)]\n[Progres: 99.4% • Akurasi Metode B (11ms)]\n[Metrik: Efisiensi Latensi: +54% | Pemakaian RAM: -38%]\n[ Tombol: Lihat Tabel Benchmark Lengkap ]",
+            badgeText: "HASIL PERBANDINGAN",
+            fill: "linear-gradient(145deg, #0d122b 0%, #1e1b4b 60%, #172554 100%)",
             stroke: "#6366f1",
-            borderRadius: 14,
+            borderRadius: 16,
             color: "#e2e8f0",
-            fontSize: 14,
           }),
         ),
     },
@@ -587,15 +586,15 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Alur Metodologi", 1100, 80, {
+          base("card", "Alur Metodologi", 850, 140, {
             content:
-              "1. Pengumpulan Data  →  2. Pra-Pemrosesan  →  3. Pelatihan Model  →  4. Evaluasi  →  5. Deployment",
-            fill: "#0f172a",
+              "TAHAPAN METODOLOGI PENELITIAN\n[Flow: Pengumpulan Data ➜ Pra-Pemrosesan ➜ Pelatihan Model ➜ Pengujian Validasi ➜ Deployment]\n[Status: TAHAP 4 (EVALUASI) SEDANG AKTIF]",
+            badgeText: "METODOLOGI",
+            fill: "linear-gradient(145deg, #022013 0%, #064e3b 60%, #0f172a 100%)",
             stroke: "#10b981",
             strokeWidth: 1.5,
-            borderRadius: 12,
+            borderRadius: 16,
             color: "#6ee7b7",
-            fontSize: 15,
           }),
         ),
     },
@@ -608,16 +607,15 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Temuan Riset", 500, 160, {
+          base("card", "Temuan Riset", 500, 210, {
             content:
-              "💡 TEMUAN PENELITIAN\n\nImplementasi algoritma Random Forest dengan 500 estimator menghasilkan F1-Score 0.994 — kategori Sangat Baik.",
-            fill: "#1a1200",
-            stroke: "#d97706",
-            strokeWidth: 2,
+              "💡 TEMUAN PENELITIAN UTAMA\n[Status: HASIL OPTIMAL • F1-SCORE 0.994]\n[Progres: 99.4% • F1-Score Model Random Forest]\n• Estimasi 500 decision tree menghasilkan akurasi stabil tanpa overfitting\n[Metrik: Akurasi: 99.4% | Precision: 0.992 | Recall: 0.996]\n[ Tombol: Unduh Laporan Pengujian ]",
+            badgeText: "HASIL RISET",
+            fill: "linear-gradient(145deg, #1c1505 0%, #2e220a 60%, #1e1b4b 100%)",
+            stroke: "#f59e0b",
+            strokeWidth: 1.5,
             borderRadius: 16,
             color: "#fef3c7",
-            fontSize: 15,
-            shadow: "lg",
           }),
         ),
     },
@@ -630,16 +628,15 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       color: "text-blue-400",
       action: () =>
         add(
-          base("card", "Agenda", 440, 220, {
+          base("card", "Agenda", 440, 230, {
             content:
-              "📋 AGENDA PRESENTASI\n\n01  Latar Belakang & Masalah\n02  Tinjauan Pustaka\n03  Metodologi Penelitian\n04  Hasil & Pembahasan\n05  Kesimpulan & Saran",
-            fill: "#0f172a",
-            stroke: "#3b82f6",
+              "📋 AGENDA PRESENTASI\n1. Latar Belakang & Rumusan Masalah\n2. Tinjauan Pustaka & Landasan Teori\n3. Metodologi & Desain Eksperimen\n4. Analisis Hasil & Pembahasan\n5. Kesimpulan & Rekomendasi Masa Depan",
+            badgeText: "STRUKTUR SLIDE",
+            fill: "linear-gradient(145deg, #0a172e 0%, #0f2c4f 60%, #1e1b4b 100%)",
+            stroke: "#38bdf8",
             strokeWidth: 1.5,
             borderRadius: 16,
             color: "#93c5fd",
-            fontSize: 15,
-            lineHeight: 1.9,
           }),
         ),
     },
@@ -652,17 +649,15 @@ export function getContentComponents(add: AddElementFn, base: BaseElementFn): Co
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "Kesimpulan", 500, 180, {
+          base("card", "Kesimpulan", 500, 210, {
             content:
-              "✅ KESIMPULAN\n\n1. Model berhasil mencapai akurasi 99.4% (melebihi target)\n2. Latensi inferensi 11.8ms memenuhi SLA <20ms\n3. Sistem siap diimplementasikan di lingkungan produksi",
-            fill: "#042f1a",
+              "✅ KESIMPULAN PENELITIAN\n[Status: SIAP DEPLOYMENT KE PRODUKSI]\n1. Model berhasil mencapai akurasi 99.4% (melampaui target SLA)\n2. Latensi inferensi rata-rata 11.8ms memenuhi syarat respon cepat\n3. Arsitektur modular siap diskalakan ke klaster cloud",
+            badgeText: "RINGKASAN AKHIR",
+            fill: "linear-gradient(145deg, #022013 0%, #064e3b 60%, #022c22 100%)",
             stroke: "#10b981",
-            strokeWidth: 2,
+            strokeWidth: 1.5,
             borderRadius: 16,
             color: "#6ee7b7",
-            fontSize: 14,
-            lineHeight: 1.75,
-            shadow: "glow-emerald",
           }),
         ),
     },

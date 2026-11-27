@@ -355,10 +355,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-indigo-400",
       action: () =>
         add(
-          base("card", "Lapisan Jaringan", 320, 120, {
-            content: "LAYER 03: DENSE CONVOLUTIONAL\nDimensi: [512 x 512]\nAktivasi: ReLU  •  Dropout: 0.2",
-            fill: "#1e293b",
-            borderRadius: 12,
+          base("card", "Lapisan Jaringan", 350, 220, {
+            content: "LAYER 03: DENSE CONVOLUTIONAL\n[Status: ACTIVE FORWARD PASS]\n[KeyVal: Dimensi Tensor | [512 x 512 x 64]]\n[KeyVal: Fungsi Aktivasi | LeakyReLU (α=0.01)]\n[Progres: 20% • Dropout Rate (0.20)]\n[Metrik: Bobot: 2.4M | FLOPs: 48M | Latensi: 1.8ms]\n[ Tombol: Inspeksi Struktur Layer ]",
+            badgeText: "DEEP LEARNING",
+            fill: "linear-gradient(145deg, #0e1329 0%, #1e1b4b 60%, #312e81 100%)",
+            borderRadius: 16,
             stroke: "#6366f1",
             strokeWidth: 1.5,
           })
@@ -432,11 +433,12 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-blue-400",
       action: () =>
         add(
-          base("card", "Klaster Server", 360, 160, {
-            content: "KUBERNETES PRODUCTION CLUSTER\n\n• worker-node-01: Sehat (CPU 32%)\n• worker-node-02: Sehat (CPU 41%)\n• worker-node-03: Sehat (CPU 28%)\nStatus Pod: 18/18 Running",
-            fill: "#0f172a",
-            borderRadius: 14,
-            stroke: "#3b82f6",
+          base("card", "Klaster Server", 380, 240, {
+            content: "KUBERNETES PRODUCTION CLUSTER\n[Status: CLUSTER ONLINE • 18/18 PODS]\n[Progres: 32% • worker-node-01 CPU]\n[Progres: 41% • worker-node-02 CPU]\n[Metrik: Nodes: 3 Active | Pods: 18/18 | Latensi: 1.2ms]\n[ Tombol: Skalakan Klaster (Auto-Scale) ]",
+            badgeText: "K8S PROD v1.30",
+            fill: "linear-gradient(145deg, #090d16 0%, #0f172a 60%, #1e1b4b 100%)",
+            borderRadius: 16,
+            stroke: "#6366f1",
             strokeWidth: 1.5,
           })
         ),
@@ -469,10 +471,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-cyan-400",
       action: () =>
         add(
-          base("card", "Replikasi Database", 340, 140, {
-            content: "POSTGRESQL REPLICATION CLUSTER\n\n[Primary RW] pg-master-01 (Active)\n ↳ [Replica RO] pg-slave-01 (Lag: 0ms)\nKoneksi: 24/100  •  Cache Hit: 99.4%",
-            fill: "#1e293b",
-            borderRadius: 12,
+          base("card", "Replikasi Database", 360, 230, {
+            content: "POSTGRESQL REPLICATION CLUSTER\n[Status: MASTER-REPLICA SYNC (0ms Lag)]\n[KeyVal: Master Primary (RW) | pg-node-01 (Active)]\n[KeyVal: Replica Read-Only (RO) | pg-node-02 (Standby)]\n[Progres: 99.4% • Cache Hit Ratio]\n[Metrik: Active Conn: 24/100 | QPS: 1,420 | Disk: 142 GB]\n[ Tombol: Buka Konsol SQL Query ]",
+            badgeText: "POSTGRES 16.2",
+            fill: "linear-gradient(145deg, #08202e 0%, #0f2d3e 60%, #083344 100%)",
+            borderRadius: 16,
             stroke: "#06b6d4",
             strokeWidth: 1.5,
           })
@@ -487,10 +490,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-amber-400",
       action: () =>
         add(
-          base("card", "Estimasi Biaya Cloud", 320, 120, {
-            content: "ESTIMASI BIAYA AWS / BULAN\nTotal: $128.50 / $200 Budget\nEC2: $64  •  RDS: $42  •  S3: $22.50",
-            fill: "#1e293b",
-            borderRadius: 12,
+          base("card", "Estimasi Biaya Cloud", 340, 220, {
+            content: "ESTIMASI BIAYA AWS / BULAN\nRp $128.50 / bln\n[Status: SESUAI BUDGET • HEMAT 36%]\n[Progres: 64% • $128.50 dari $200.00 Budget]\n[Metrik: EC2: $64.00 | RDS: $42.00 | S3: $22.50]\n[ Tombol: Unduh Ringkasan Billing PDF ]",
+            badgeText: "BUDGET $200",
+            fill: "linear-gradient(145deg, #1c1505 0%, #2e220a 60%, #1e1b4b 100%)",
+            borderRadius: 16,
+            stroke: "#f59e0b",
+            strokeWidth: 1.5,
           })
         ),
     },
@@ -503,11 +509,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-sky-400",
       action: () =>
         add(
-          base("card", "Kontainer Docker", 300, 110, {
-            content: "DOCKER CONTAINER: web-frontend\nImage: guidepath/web:v2.4\nStatus: Up 14 days (Port 80:80)",
-            fill: "#0c4a6e",
-            color: "#7dd3fc",
-            borderRadius: 10,
+          base("card", "Kontainer Docker", 340, 220, {
+            content: "DOCKER CONTAINER: web-frontend\n[Status: RUNNING • PORT 80:80]\n[KeyVal: Image | guidepath/web:v2.4]\n[Progres: 42% • RAM 430MB / 1024MB]\n[Metrik: Uptime: 14h 20m | Net I/O: 12.4 MB | Restarts: 0]\n[ Tombol: Lihat Log & Restart Kontainer ]",
+            badgeText: "CONTAINER ID #9f2a7b",
+            fill: "linear-gradient(145deg, #021f36 0%, #0c4a6e 60%, #0369a1 100%)",
+            color: "#e0f2fe",
+            borderRadius: 16,
+            stroke: "#38bdf8",
+            strokeWidth: 1.5,
           })
         ),
     },
@@ -520,11 +529,14 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-emerald-400",
       action: () =>
         add(
-          base("card", "SLA Uptime", 300, 110, {
-            content: "KETERSEDIAAN SISTEM (SLA)\n99.99% Uptime Berjalan\n0 Menit Downtime dalam 90 Hari",
-            fill: "#052e16",
-            color: "#4ade80",
-            borderRadius: 12,
+          base("card", "SLA Uptime", 340, 220, {
+            content: "KETERSEDIAAN SISTEM (SLA)\nRp 99.99% / Uptime\n[Status: HIGH AVAILABILITY • 0 DOWNTIME]\n[Progres: 99.99% • SLA Guarantee 90 Hari]\n[Metrik: MTTR: 2.1m | MTBF: 840h | P99: 38ms]\n[ Tombol: Lihat Status Page Publik ]",
+            badgeText: "STABIL TINGGI",
+            fill: "linear-gradient(145deg, #022013 0%, #064e3b 60%, #065f46 100%)",
+            color: "#6ee7b7",
+            borderRadius: 16,
+            stroke: "#10b981",
+            strokeWidth: 1.5,
           })
         ),
     },
@@ -537,10 +549,11 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-violet-400",
       action: () =>
         add(
-          base("card", "Arsitektur Microservices", 380, 110, {
-            content: "API Gateway ➜ Event Bus (Kafka) ➜ Worker Service\nProtokol: gRPC & JSON over HTTPS",
-            fill: "#1e293b",
-            borderRadius: 12,
+          base("card", "Arsitektur Microservices", 380, 210, {
+            content: "ARSITEKTUR MICROSERVICES\n[Flow: API Gateway ➜ Kafka Event Bus ➜ Worker Service ➜ DB]\n[Status: 4/4 LAYANAN TERHUBUNG]\n[Metrik: Throughput: 4.8k/s | Consumers: 12 | Retries: 0]\n[KeyVal: Protokol | gRPC & JSON over HTTPS]\n[ Tombol: Inspect Traces & Telemetry ]",
+            badgeText: "EVENT-DRIVEN",
+            fill: "linear-gradient(145deg, #180d2e 0%, #2e1065 60%, #1e1b4b 100%)",
+            borderRadius: 16,
             stroke: "#8b5cf6",
             strokeWidth: 1.5,
           })
@@ -719,10 +732,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-sky-400",
       action: () =>
         add(
-          base("card", "Demografi Audiens", 320, 130, {
-            content: "DISTRIBUSI AUDIENS GLOBAL\n\n1. Indonesia (64%)\n2. Malaysia & Singapura (22%)\n3. Lainnya (14%)",
-            fill: "#1e293b",
-            borderRadius: 12,
+          base("card", "Demografi Audiens", 340, 210, {
+            content: "DISTRIBUSI AUDIENS GLOBAL\n[Progres: 64% • Pengguna Indonesia]\n[Progres: 22% • Malaysia & Singapura]\n[Progres: 14% • Wilayah Internasional]\n[Metrik: Total User: 1.2M | Pertumbuhan: +18.4%]\n[ Tombol: Buka Analitik Geografis ]",
+            badgeText: "AUDIENS METRICS",
+            fill: "linear-gradient(145deg, #081a2e 0%, #0c3559 60%, #1e1b4b 100%)",
+            borderRadius: 16,
+            stroke: "#38bdf8",
+            strokeWidth: 1.5,
           })
         ),
     },
@@ -1038,12 +1054,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-rose-400",
       action: () =>
         add(
-          base("card", "Pemutar Video", 360, 200, {
-            content: "▶ VIDEO DEMO SISTEM\n\n[ Layar Video Demo Berbasis Web ]\n\n01:24 / 05:00  •  1080p 60fps HD",
-            fill: "#0f172a",
-            color: "#f43f5e",
+          base("card", "Pemutar Video", 360, 220, {
+            content: "▶ VIDEO DEMO SISTEM\n[Status: SIAP DIPUTAR • 1080P 60FPS]\n[Progres: 28% • Durasi: 01:24 / 05:00]\n[Metrik: Bitrate: 8.5 Mbps | Codec: H.265 | Audio: Stereo]\n[KeyVal: Sumber | https://cdn.designflow.id/demo.mp4]\n[ Tombol: Putar Video Presentasi ]",
+            badgeText: "PREVIEW VIDEO",
+            fill: "linear-gradient(145deg, #1f0814 0%, #3b071e 60%, #0f172a 100%)",
+            color: "#fecdd3",
             borderRadius: 16,
-            stroke: "#e11d48",
+            stroke: "#f43f5e",
             strokeWidth: 1.5,
           })
         ),
@@ -1057,12 +1074,13 @@ export function getTechComponents(add: AddElementFn, base: BaseElementFn): Compo
       color: "text-blue-400",
       action: () =>
         add(
-          base("card", "Unggah Berkas", 340, 140, {
-            content: "TARIK & LEPAS BERKAS DI SINI\nAtau klik untuk memilih berkas (.pdf, .pptx, .png)\nMaksimal ukuran berkas: 25 MB",
-            fill: "rgba(30, 41, 59, 0.5)",
-            stroke: "#3b82f6",
-            strokeWidth: 2,
-            borderRadius: 14,
+          base("card", "Unggah Berkas", 350, 180, {
+            content: "TARIK & LEPAS BERKAS DI SINI\n[Status: AREA UPLOAD SIAP]\n• Format didukung: PDF, PPTX, PNG, MP4\n• Maksimal ukuran berkas per sesi: 25 MB\n[ Tombol: Pilih Berkas dari Komputer ]",
+            badgeText: "CLOUD UPLOAD",
+            fill: "linear-gradient(145deg, #091a30 0%, #0c3359 60%, #1e1b4b 100%)",
+            stroke: "#38bdf8",
+            strokeWidth: 1.5,
+            borderRadius: 16,
           })
         ),
     },
