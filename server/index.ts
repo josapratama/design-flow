@@ -1,6 +1,7 @@
 import { registerUser, verifyToken } from "./auth";
 import { handleProjects } from "./routes/projects";
 import { handleTemplates } from "./routes/templates";
+import { handleAutomator } from "./routes/automator";
 import { handleUpload, getUploadStats, cleanupOrphanUploads } from "./routes/upload";
 import { seedMarketplace } from "./seedMarketplace";
 import {
@@ -469,6 +470,11 @@ const server = Bun.serve({
     // ── Templates marketplace (Search, Filter, Pagination) ─────
     else if (path.startsWith("/api/templates")) {
       response = await handleTemplates(req, path);
+    }
+
+    // ── TikTok Automator AI Bridge (Video 9:16, Edge-TTS & Subtitles) ──
+    else if (path.startsWith("/api/automator")) {
+      response = await handleAutomator(req, path);
     }
 
     // ── WebSocket upgrade (collab, remote controller & element locking) ──

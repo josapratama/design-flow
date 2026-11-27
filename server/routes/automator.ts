@@ -1,0 +1,223 @@
+import { logActivity } from "../db";
+import { verifyToken } from "../auth";
+
+const AUTOMATOR_BASE_URL = process.env.TIKTOK_AUTOMATOR_URL || "http://localhost:5050";
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+    },
+    status,
+  });
+}
+
+function tokenFrom(req: Request) {
+  return req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
+}
+
+function getUserInfo(token: string | null) {
+  if (!token) return { userId: null, username: null };
+  const user = verifyToken(token);
+  return { userId: user?.userId ?? null, username: user?.username ?? null };
+}
+
+export async function handleAutomator(req: Request, path: string): Promise<Response> {
+  const token = tokenFrom(req);
+  const { userId, username } = getUserInfo(token);
+
+  // GET /api/automator/status — Check health of TikTok Automator service
+  if (req.method === "GET" && path === "/api/automator/status") {
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/config`, {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (res.ok) {
+        const config = (await res.json()) as any;
+        return json({
+          online: true,
+          url: AUTOMATOR_BASE_URL,
+          version: "1.0.0",
+          voices: [
+            { id: "gadis", name: "Gadis (Wanita Natural ID)", code: "id-ID-GadisNeural" },
+            { id: "ardi", name: "Ardi (Pria Tegas ID)", code: "id-ID-ArdiNeural" },
+          ],
+          config,
+        });
+      }
+    } catch {
+      // Fallback when automator server is offline
+    }
+
+    return json({
+      online: false,
+      url: AUTOMATOR_BASE_URL,
+      message: "Server TikTok Automator belum aktif di http://localhost:5050. Buka terminal dan jalankan: cd 'D:\\coding\\raspberry pi\\project\\tiktok-automator'; python app.py",
+      voices: [
+        { id: "gadis", name: "Gadis (Wanita Natural ID)", code: "id-ID-GadisNeural" },
+        { id: "ardi", name: "Ardi (Pria Tegas ID)", code: "id-ID-ArdiNeural" },
+      ],
+    });
+  }
+
+  // GET /api/automator/backgrounds — Fetch background video presets
+  if (req.method === "GET" && path === "/api/automator/backgrounds") {
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/backgrounds`, {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return json(data);
+      }
+    } catch {}
+
+    // Fallback presets if offline
+    return json({
+      backgrounds: [
+        { id: "gameplay", name: "Gameplay Dinamis (GTA/Subway/Minecraft)", category: "gameplay" },
+        { id: "subway_surfers", name: "Subway Surfers Loop", category: "gameplay" },
+        { id: "minecraft", name: "Minecraft Parkour", category: "gameplay" },
+        { id: "tech", name: "Cyber Tech Grid", category: "abstract" },
+        { id: "nature", name: "Nature 4K Drone", category: "nature" },
+        { id: "procedural", name: "Procedural Canvas Motion", category: "motion" },
+      ],
+    });
+  }
+
+  // GET /api/automator/bgm — Fetch background music tracks
+  if (req.method === "GET" && path === "/api/automator/bgm") {
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/bgm`, {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return json(data);
+      }
+    } catch {}
+
+    return json({
+      tracks: [
+        { id: "lofi_chill", name: "Lofi Hip Hop Chill (Soft Ducking)" },
+        { id: "cinematic_epic", name: "Cinematic Motivational" },
+        { id: "upbeat_vibes", name: "Upbeat Modern Pop" },
+        { id: "ambient_focus", name: "Ambient Piano Focus" },
+      ],
+    });
+  }
+
+  // GET /api/automator/videos — Fetch recent generated videos
+  if (req.method === "GET" && path === "/api/automator/videos") {
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/videos`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as any;
+        return json(data);
+      }
+    } catch {}
+
+    return json({ videos: [] });
+  }
+
+  // POST /api/automator/generate — Trigger video rendering pipeline on TikTok Automator
+  if (req.method === "POST" && path === "/api/automator/generate") {
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Payload JSON tidak valid" }, 400);
+    }
+
+    const script = (body.custom_script ?? body.script ?? "").trim();
+    const topic = (body.topic ?? "").trim();
+
+    if (!script && !topic) {
+      return json({ error: "Naskah narasi (custom_script) atau topik harus diisi." }, 400);
+    }
+
+    const payload = {
+      topic: topic || "Presentasi DesignFlow",
+      niche: body.niche || "edukasi",
+      custom_script: script,
+      voice: body.voice || "gadis",
+      voice_speed: Number(body.voice_speed || 1.0),
+      voice_pitch: Number(body.voice_pitch || 1.0),
+      subtitle_style: body.subtitle_style || "tiktok_yellow",
+      subtitle_position: body.subtitle_position || "bottom",
+      watermark: body.watermark || "DesignFlow AI",
+      target_duration: Number(body.target_duration || 60),
+      enable_progress_bar: body.enable_progress_bar !== false,
+      progress_bar_color: body.progress_bar_color || "#06b6d4",
+      background: body.background || "gameplay",
+      bgm_track: body.bgm_track || "lofi_chill",
+      bgm_volume: Number(body.bgm_volume ?? 0.18),
+      enable_sfx: Boolean(body.enable_sfx ?? true),
+      aspect_ratio: body.aspect_ratio || "9:16",
+      background_dim: Number(body.background_dim ?? 0.25),
+      auto_ducking: Boolean(body.auto_ducking ?? true),
+      language: "id",
+      seamless_loop: Boolean(body.seamless_loop ?? true),
+      enable_headline_banner: Boolean(body.enable_headline_banner ?? true),
+      headline_banner_text: body.headline_banner_text || topic,
+    };
+
+    try {
+      const automatorRes = await fetch(`${AUTOMATOR_BASE_URL}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(180_000), // 3 minutes timeout for video render
+      });
+
+      if (!automatorRes.ok) {
+        const errorText = await automatorRes.text();
+        return json({ error: `TikTok Automator gagal: ${errorText}` }, automatorRes.status);
+      }
+
+      const result = (await automatorRes.json()) as any;
+
+      // Ensure full absolute URL for client video player
+      let videoUrl = result.video_url || "";
+      if (videoUrl && !videoUrl.startsWith("http")) {
+        videoUrl = `${AUTOMATOR_BASE_URL}${videoUrl.startsWith("/") ? "" : "/"}${videoUrl}`;
+      }
+
+      logActivity(
+        body.projectId || null,
+        userId,
+        username,
+        "TIKTOK_VIDEO_GENERATED",
+        `Membuat video TikTok Automator AI 9:16: "${topic}" (${result.duration || 60}s)`,
+      );
+
+      return json({
+        ok: true,
+        video_url: videoUrl,
+        video_path: result.video_path,
+        filename: result.filename,
+        caption: result.caption,
+        duration: result.duration,
+        topic: payload.topic,
+        voice: payload.voice,
+        aspect_ratio: payload.aspect_ratio,
+      });
+    } catch (err: any) {
+      if (err.name === "TimeoutError") {
+        return json({ error: "Proses rendering video melebihi batas waktu (timeout 3 menit)." }, 504);
+      }
+      return json(
+        {
+          error: `Gagal menghubungi server TikTok Automator di ${AUTOMATOR_BASE_URL}. Pastikan server aktif dengan menjalankan: cd 'D:\\coding\\raspberry pi\\project\\tiktok-automator'; python app.py`,
+          details: err.message,
+        },
+        503,
+      );
+    }
+  }
+
+  return json({ error: "Endpoint tidak ditemukan" }, 404);
+}

@@ -1,7 +1,30 @@
-import React, { useState, useMemo } from "react";
-import { Download, Loader2, Video, Smartphone, Globe, Sparkles, Check } from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
+import {
+  Download,
+  Loader2,
+  Video,
+  Smartphone,
+  Globe,
+  Sparkles,
+  Check,
+  Bot,
+  Play,
+  Volume2,
+  Film,
+  RefreshCw,
+  ExternalLink,
+  Copy,
+  AlertCircle,
+  FileText,
+} from "lucide-react";
 import { DesignProject } from "../../types";
 import { checkVideoFormatSupport } from "../../engine/videoExporter";
+import {
+  getAutomatorStatus,
+  generateAutomatorVideo,
+  AutomatorStatus,
+} from "../../utils/apiClient";
+import confetti from "canvas-confetti";
 
 interface VideoExportTabProps {
   project: DesignProject;
@@ -20,178 +43,550 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   exportProgress,
   onExport,
 }) => {
+  const [activeSubTab, setActiveSubTab] = useState<"browser" | "automator">("browser");
+
+  // In-browser recorder state
   const formatSupport = useMemo(() => checkVideoFormatSupport(), []);
   const [format, setFormat] = useState<"mp4" | "webm">(() => formatSupport.recommendedFormat);
   const [seconds, setSeconds] = useState(3);
   const [enableTransition, setEnableTransition] = useState(true);
 
+  // TikTok Automator state
+  const [automatorStatus, setAutomatorStatus] = useState<AutomatorStatus | null>(null);
+  const [isLoadingStatus, setIsLoadingStatus] = useState(false);
+  const [voice, setVoice] = useState("gadis");
+  const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9">("9:16");
+  const [background, setBackground] = useState("gameplay");
+  const [scriptText, setScriptText] = useState("");
+  const [topicText, setTopicText] = useState(project.title || "Konten Edukasi Singkat");
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [generatedVideo, setGeneratedVideo] = useState<{
+    url: string;
+    duration?: number;
+    caption?: string;
+    filename?: string;
+  } | null>(null);
+
   const totalMin = ((seconds * project.slides.length) / 60).toFixed(1);
+
+  // Auto-extract speaker notes from slides
+  const extractNotesFromSlides = () => {
+    const lines: string[] = [];
+    project.slides.forEach((s, idx) => {
+      const note = (s.notes || "").trim();
+      if (note) {
+        lines.push(note);
+      } else if (s.title) {
+        lines.push(`${s.title}.`);
+      }
+    });
+    const joined = lines.join(" ");
+    setScriptText(
+      joined ||
+        `Halo semuanya! Kali ini kita akan membahas tentang ${project.title || "ide menarik"}. Simak penjelasannya sampai selesai ya!`,
+    );
+  };
+
+  const checkStatus = async () => {
+    setIsLoadingStatus(true);
+    setAiError(null);
+    try {
+      const status = await getAutomatorStatus();
+      setAutomatorStatus(status);
+    } catch {
+      setAutomatorStatus({
+        online: false,
+        url: "http://localhost:5050",
+        message: "Server TikTok Automator tidak terjangkau.",
+      });
+    } finally {
+      setIsLoadingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeSubTab === "automator") {
+      checkStatus();
+      if (!scriptText) {
+        extractNotesFromSlides();
+      }
+    }
+  }, [activeSubTab]);
+
+  const handleGenerateAiVideo = async () => {
+    if (!scriptText.trim()) {
+      setAiError("Harap isi naskah narasi video terlebih dahulu.");
+      return;
+    }
+    setIsGeneratingAi(true);
+    setAiError(null);
+    setGeneratedVideo(null);
+
+    try {
+      const result = await generateAutomatorVideo({
+        projectId: project.id,
+        topic: topicText,
+        custom_script: scriptText,
+        voice,
+        aspect_ratio: aspectRatio,
+        background,
+        watermark: "DesignFlow AI",
+        headline_banner_text: topicText,
+      });
+
+      if (result.ok && result.video_url) {
+        setGeneratedVideo({
+          url: result.video_url,
+          duration: result.duration,
+          caption: result.caption,
+          filename: result.filename,
+        });
+        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+      } else {
+        throw new Error("Gagal menerima berkas video dari TikTok Automator.");
+      }
+    } catch (err: any) {
+      setAiError(
+        err.message ||
+          "Gagal memproses video dengan TikTok Automator. Pastikan server Python aktif di http://localhost:5050.",
+      );
+    } finally {
+      setIsGeneratingAi(false);
+    }
+  };
+
+  const handleCopyLink = () => {
+    if (!generatedVideo?.url) return;
+    navigator.clipboard.writeText(generatedVideo.url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-        Ekspor seluruh deck presentasi menjadi video berkualitas tinggi langsung dari
-        browser tanpa perlu server. Format{" "}
-        <strong className="text-slate-900 dark:text-slate-200 font-semibold">
-          MP4 (H.264)
-        </strong>{" "}
-        memastikan video dapat langsung diputar dan dikirim lewat WhatsApp, ponsel,
-        serta media sosial tanpa kendala error file rusak.
-      </p>
+      {/* Sub-tab Navigation */}
+      <div className="flex p-1 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl gap-1">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("browser")}
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+            activeSubTab === "browser"
+              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <Video className="w-4 h-4" />
+          <span>Rekam Slideshow Kanvas</span>
+        </button>
 
-      {/* Format Selector */}
-      <div className="space-y-2">
-        <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center justify-between">
-          <span>Pilih Format Video</span>
-          <span className="text-[10px] text-slate-500 font-normal">
-            {formatSupport.supportsMp4 ? "Hardware H.264 Aktif" : "WebM Browser"}
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("automator")}
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 relative ${
+            activeSubTab === "automator"
+              ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-sm"
+              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+          }`}
+        >
+          <Bot className="w-4 h-4" />
+          <span>Otomasi AI TikTok (Edge-TTS)</span>
+          <span className="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-400 text-[9px] border border-cyan-500/30">
+            9:16
           </span>
-        </label>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => setFormat("mp4")}
-            className={`p-3 rounded-xl border text-left transition-all relative ${
-              format === "mp4"
-                ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
-                : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
-            }`}
-          >
-            {format === "mp4" && (
-              <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
-                <Check className="w-2.5 h-2.5" />
-              </span>
-            )}
-            <div className="flex items-center gap-1.5 font-bold text-xs text-indigo-600 dark:text-indigo-400">
-              <Smartphone className="w-4 h-4" />
-              <span>MP4 (H.264)</span>
-            </div>
-            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
-              ✓ Ramah WhatsApp & Ponsel
-            </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Kompatibel Android, iPhone, IG, PC
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFormat("webm")}
-            className={`p-3 rounded-xl border text-left transition-all relative ${
-              format === "webm"
-                ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
-                : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
-            }`}
-          >
-            {format === "webm" && (
-              <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
-                <Check className="w-2.5 h-2.5" />
-              </span>
-            )}
-            <div className="flex items-center gap-1.5 font-bold text-xs text-slate-800 dark:text-slate-200">
-              <Globe className="w-4 h-4" />
-              <span>WebM (VP9/VP8)</span>
-            </div>
-            <div className="text-[10px] text-slate-600 dark:text-slate-400 font-medium mt-1">
-              Format Web Ringkas
-            </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Untuk pemutar browser & web
-            </div>
-          </button>
-        </div>
+        </button>
       </div>
 
-      {/* Duration control */}
-      <div>
-        <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between mb-2">
-          <span>Durasi per Slide</span>
-          <span className="text-indigo-600 dark:text-indigo-400 font-mono font-bold">
-            {seconds}s × {project.slides.length} slide = ~{totalMin} menit
-          </span>
-        </label>
-        <div className="flex items-center gap-3">
-          <input
-            type="range"
-            min={1}
-            max={15}
-            step={0.5}
-            value={seconds}
-            onChange={(e) => setSeconds(Number(e.target.value))}
-            className="flex-1 accent-indigo-500"
-          />
-          <div className="flex gap-1">
-            {[2, 3, 5, 8].map((s) => (
+      {activeSubTab === "browser" ? (
+        /* ── Mode 1: Browser Canvas Recorder ───────────────────────── */
+        <>
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            Ekspor seluruh deck presentasi menjadi video berkualitas tinggi langsung dari browser
+            tanpa perlu server. Format{" "}
+            <strong className="text-slate-900 dark:text-slate-200 font-semibold">
+              MP4 (H.264)
+            </strong>{" "}
+            memastikan video dapat langsung diputar dan dikirim lewat WhatsApp, ponsel, serta media
+            sosial tanpa kendala error file rusak.
+          </p>
+
+          {/* Format Selector */}
+          <div className="space-y-2">
+            <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center justify-between">
+              <span>Pilih Format Video</span>
+              <span className="text-[10px] text-slate-500 font-normal">
+                {formatSupport.supportsMp4 ? "Hardware H.264 Aktif" : "WebM Browser"}
+              </span>
+            </label>
+
+            <div className="grid grid-cols-2 gap-2.5">
               <button
-                key={s}
                 type="button"
-                onClick={() => setSeconds(s)}
-                className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
-                  seconds === s
-                    ? "bg-indigo-600 border-indigo-500 text-white font-bold"
-                    : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                onClick={() => setFormat("mp4")}
+                className={`p-3 rounded-xl border text-left transition-all relative ${
+                  format === "mp4"
+                    ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
+                    : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
                 }`}
               >
-                {s}s
+                {format === "mp4" && (
+                  <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                    <Check className="w-2.5 h-2.5" />
+                  </span>
+                )}
+                <div className="flex items-center gap-1.5 font-bold text-xs text-indigo-600 dark:text-indigo-400">
+                  <Smartphone className="w-4 h-4" />
+                  <span>MP4 (H.264)</span>
+                </div>
+                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
+                  ✓ Ramah WhatsApp & Ponsel
+                </div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Kompatibel Android, iPhone, IG, PC
+                </div>
               </button>
-            ))}
-          </div>
-        </div>
-      </div>
 
-      {/* Transition toggle */}
-      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
+              <button
+                type="button"
+                onClick={() => setFormat("webm")}
+                className={`p-3 rounded-xl border text-left transition-all relative ${
+                  format === "webm"
+                    ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
+                    : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
+                }`}
+              >
+                {format === "webm" && (
+                  <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                    <Check className="w-2.5 h-2.5" />
+                  </span>
+                )}
+                <div className="flex items-center gap-1.5 font-bold text-xs text-slate-800 dark:text-slate-200">
+                  <Globe className="w-4 h-4" />
+                  <span>WebM (VP9/VP8)</span>
+                </div>
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 font-medium mt-1">
+                  Format Web Ringkas
+                </div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Untuk pemutar browser & web
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Duration control */}
           <div>
-            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              Transisi Halus Antar-Slide (Cross-fade)
-            </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400">
-              Efek perpindahan lembut 0.35s agar video terlihat sinematik
+            <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between mb-2">
+              <span>Durasi per Slide</span>
+              <span className="text-indigo-600 dark:text-indigo-400 font-mono font-bold">
+                {seconds}s × {project.slides.length} slide = ~{totalMin} menit
+              </span>
+            </label>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={1}
+                max={15}
+                step={0.5}
+                value={seconds}
+                onChange={(e) => setSeconds(Number(e.target.value))}
+                className="flex-1 accent-indigo-500"
+              />
+              <div className="flex gap-1">
+                {[2, 3, 5, 8].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSeconds(s)}
+                    className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
+                      seconds === s
+                        ? "bg-indigo-600 border-indigo-500 text-white font-bold"
+                        : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {s}s
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
+
+          {/* Transition toggle */}
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
+              <div>
+                <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  Transisi Halus Antar-Slide (Cross-fade)
+                </div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Efek perpindahan lembut 0.35s agar video terlihat sinematik
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={enableTransition}
+              onChange={(e) => setEnableTransition(e.target.checked)}
+              className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+            />
+          </div>
+
+          {/* WhatsApp Compatibility Callout */}
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed space-y-1">
+            <p className="font-semibold flex items-center gap-1.5">
+              <span>📱 Siap Kirim WhatsApp & Media Sosial</span>
+            </p>
+            <p className="text-slate-700 dark:text-slate-300">
+              Engine video menyematkan container MP4 (H.264) dengan frame stabil 30 FPS dan jalur
+              audio terstruktur, mengatasi error{" "}
+              <em className="text-rose-500 dark:text-rose-400">
+                &quot;this video isn&apos;t available because something is wrong with the video
+                file&quot;
+              </em>{" "}
+              saat diunduh di WhatsApp HP.
+            </p>
+          </div>
+
+          <button
+            onClick={() => onExport(seconds, format, enableTransition)}
+            disabled={isExporting}
+            className="w-full py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-50 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
+          >
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Video className="w-4 h-4" />
+            )}
+            <span>
+              {isExporting
+                ? exportProgress || "Merekam video..."
+                : `Rekam Video ${format.toUpperCase()} (${project.slides.length} slide × ${seconds}s)`}
+            </span>
+          </button>
+        </>
+      ) : (
+        /* ── Mode 2: TikTok Automator AI Bridge ────────────────────── */
+        <div className="space-y-4">
+          {/* Service Status Bar */}
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <span
+                className={`w-2.5 h-2.5 rounded-full ${
+                  automatorStatus?.online ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                }`}
+              />
+              <div>
+                <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                  TikTok Automator Engine
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${
+                      automatorStatus?.online
+                        ? "bg-emerald-500/15 text-emerald-400"
+                        : "bg-rose-500/15 text-rose-400"
+                    }`}
+                  >
+                    {automatorStatus?.online ? "Online (localhost:5050)" : "Offline"}
+                  </span>
+                </span>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Microsoft Edge TTS • Karaoke Subtitle (.ass) • Auto-Ducking BGM • FFmpeg 9:16
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={checkStatus}
+              disabled={isLoadingStatus}
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+              title="Periksa Ulang Status Server"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingStatus ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+
+          {!automatorStatus?.online && (
+            <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-800 dark:text-amber-300 space-y-1">
+              <div className="flex items-center gap-1.5 font-bold">
+                <AlertCircle className="w-4 h-4 text-amber-500" />
+                <span>Server TikTok Automator Belum Aktif</span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                Buka terminal baru dan jalankan engine video dengan perintah:
+              </p>
+              <pre className="p-2 bg-slate-900 text-cyan-300 font-mono text-[11px] rounded-lg overflow-x-auto select-all">
+                cd &quot;D:\coding\raspberry pi\project\tiktok-automator&quot;; python app.py
+              </pre>
+            </div>
+          )}
+
+          {/* Form Options */}
+          <div className="space-y-3">
+            {/* Topik / Judul Banner */}
+            <div>
+              <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                Topik / Headline Banner Video
+              </label>
+              <input
+                type="text"
+                value={topicText}
+                onChange={(e) => setTopicText(e.target.value)}
+                placeholder="Contoh: 3 Tips Sukses Presentasi..."
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            {/* Narration Script */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  Naskah Narasi Suara AI (Edge TTS Indonesia)
+                </label>
+                <button
+                  type="button"
+                  onClick={extractNotesFromSlides}
+                  className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1"
+                >
+                  <FileText className="w-3 h-3" />
+                  <span>Ambil dari Speaker Notes ({project.slides.length} Slide)</span>
+                </button>
+              </div>
+              <textarea
+                rows={3}
+                value={scriptText}
+                onChange={(e) => setScriptText(e.target.value)}
+                placeholder="Tuliskan naskah narasi lengkap yang akan dibacakan oleh suara AI..."
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500 leading-relaxed font-sans"
+              />
+            </div>
+
+            {/* Config Grid: Voice, Ratio, Background */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* Voice */}
+              <div>
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Suara Narator AI
+                </label>
+                <select
+                  value={voice}
+                  onChange={(e) => setVoice(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
+                >
+                  <option value="gadis">Gadis (Wanita Natural ID)</option>
+                  <option value="ardi">Ardi (Pria Tegas ID)</option>
+                </select>
+              </div>
+
+              {/* Aspect Ratio */}
+              <div>
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Rasio Layar
+                </label>
+                <select
+                  value={aspectRatio}
+                  onChange={(e) => setAspectRatio(e.target.value as any)}
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
+                >
+                  <option value="9:16">9:16 (TikTok / Reels / Shorts)</option>
+                  <option value="16:9">16:9 (YouTube / Layar Lebar)</option>
+                </select>
+              </div>
+
+              {/* Background Style */}
+              <div>
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Background Visual
+                </label>
+                <select
+                  value={background}
+                  onChange={(e) => setBackground(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
+                >
+                  <option value="gameplay">Gameplay Dinamis (GTA/Subway)</option>
+                  <option value="minecraft">Minecraft Parkour</option>
+                  <option value="subway_surfers">Subway Surfers Loop</option>
+                  <option value="tech">Cyber Tech Grid</option>
+                  <option value="nature">Nature 4K Drone</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {aiError && (
+            <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs rounded-xl flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{aiError}</span>
+            </div>
+          )}
+
+          {/* Action Button */}
+          <button
+            type="button"
+            onClick={handleGenerateAiVideo}
+            disabled={isGeneratingAi || !automatorStatus?.online}
+            className="w-full py-3 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/20 transition-all active:scale-[0.98]"
+          >
+            {isGeneratingAi ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Merender Video AI (Sintesis Suara, Karaoke & Auto-Ducking)...</span>
+              </>
+            ) : (
+              <>
+                <Bot className="w-4 h-4" />
+                <span>Render Video AI dengan TikTok Automator</span>
+              </>
+            )}
+          </button>
+
+          {/* Result Player & Download Pane */}
+          {generatedVideo && (
+            <div className="p-4 bg-slate-950 border border-cyan-500/40 rounded-2xl space-y-3 animate-in fade-in zoom-in-95 duration-200">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-emerald-400" />
+                  <span>Video AI Selesai Dirender</span>
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                  {generatedVideo.duration || 60} detik • {aspectRatio}
+                </span>
+              </div>
+
+              {/* Video Player */}
+              <div className="relative rounded-xl overflow-hidden bg-black max-h-72 flex items-center justify-center border border-slate-800">
+                <video
+                  src={generatedVideo.url}
+                  controls
+                  className="max-h-72 w-auto object-contain mx-auto"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2 pt-1">
+                <a
+                  href={generatedVideo.url}
+                  download={generatedVideo.filename || "tiktok_video.mp4"}
+                  className="flex-1 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/20 transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Unduh Video (MP4)</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{copiedLink ? "Disalin!" : "Salin Link"}</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-        <input
-          type="checkbox"
-          checked={enableTransition}
-          onChange={(e) => setEnableTransition(e.target.checked)}
-          className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
-        />
-      </div>
-
-      {/* WhatsApp Compatibility Callout */}
-      <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed space-y-1">
-        <p className="font-semibold flex items-center gap-1.5">
-          <span>📱 Siap Kirim WhatsApp & Media Sosial</span>
-        </p>
-        <p className="text-slate-700 dark:text-slate-300">
-          Engine video menyematkan container MP4 (H.264) dengan frame stabil 30 FPS dan
-          jalur audio terstruktur, mengatasi error{" "}
-          <em className="text-rose-500 dark:text-rose-400">
-            &quot;this video isn&apos;t available because something is wrong with the video file&quot;
-          </em>{" "}
-          saat diunduh di WhatsApp HP.
-        </p>
-      </div>
-
-      <button
-        onClick={() => onExport(seconds, format, enableTransition)}
-        disabled={isExporting}
-        className="w-full py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-50 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
-      >
-        {isExporting ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <Video className="w-4 h-4" />
-        )}
-        <span>
-          {isExporting
-            ? exportProgress || "Merekam video..."
-            : `Rekam Video ${format.toUpperCase()} (${project.slides.length} slide × ${seconds}s)`}
-        </span>
-      </button>
+      )}
     </div>
   );
 };
+

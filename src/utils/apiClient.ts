@@ -583,6 +583,84 @@ export async function pruneDatabaseBackups(
   }
 }
 
+export async function duplicateProject(id: string): Promise<{ ok: boolean; id: string; title: string; share_id: string }> {
+  try {
+    return await api(`/api/projects/${id}/duplicate`, { method: "POST" });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+// ── TikTok Automator AI Bridge ────────────────────────────────────────────────
+
+export interface AutomatorStatus {
+  online: boolean;
+  url: string;
+  message?: string;
+  voices?: { id: string; name: string; code: string }[];
+  config?: any;
+}
+
+export async function getAutomatorStatus(): Promise<AutomatorStatus> {
+  try {
+    return await api("/api/automator/status");
+  } catch {
+    return {
+      online: false,
+      url: "http://localhost:5050",
+      message: "Server TikTok Automator tidak terjangkau.",
+      voices: [
+        { id: "gadis", name: "Gadis (Wanita Natural ID)", code: "id-ID-GadisNeural" },
+        { id: "ardi", name: "Ardi (Pria Tegas ID)", code: "id-ID-ArdiNeural" },
+      ],
+    };
+  }
+}
+
+export async function getAutomatorBackgrounds(): Promise<{ backgrounds: { id: string; name: string; category?: string }[] }> {
+  try {
+    return await api("/api/automator/backgrounds");
+  } catch {
+    return {
+      backgrounds: [
+        { id: "gameplay", name: "Gameplay Dinamis (GTA/Subway/Minecraft)" },
+        { id: "subway_surfers", name: "Subway Surfers Loop" },
+        { id: "minecraft", name: "Minecraft Parkour" },
+        { id: "tech", name: "Cyber Tech Grid" },
+        { id: "nature", name: "Nature 4K Drone" },
+      ],
+    };
+  }
+}
+
+export async function generateAutomatorVideo(params: {
+  projectId?: string;
+  topic?: string;
+  custom_script?: string;
+  voice?: string;
+  aspect_ratio?: "9:16" | "16:9" | "1:1";
+  background?: string;
+  bgm_track?: string;
+  watermark?: string;
+  headline_banner_text?: string;
+}): Promise<{
+  ok: boolean;
+  video_url: string;
+  video_path?: string;
+  caption?: string;
+  duration?: number;
+  filename?: string;
+}> {
+  try {
+    return await api("/api/automator/generate", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function getShareUrl(shareId: string): string {
