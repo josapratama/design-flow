@@ -44,4 +44,38 @@ describe("componentExploder", () => {
   test("returns null for non-compound types", () => {
     expect(explodeCompound(base("rect"))).toBeNull();
   });
+
+  test("crypto-card explodes with exact visual fidelity and dynamic props", () => {
+    const el = {
+      ...base("crypto-card"),
+      subTitle: "Ethereum (ETH / IDR)",
+      content: "Rp 124.250.000",
+      value: "+12.4% (24j)",
+      fill: "linear-gradient(135deg, #171717 0%, #2e1065 100%)",
+      stroke: "#8b5cf6",
+    } as DesignElement;
+
+    const parts = explodeCompound(el)!;
+    expect(parts.some((p) => p.content === "Ethereum (ETH / IDR)")).toBe(true);
+    expect(parts.some((p) => p.content === "Rp 124.250.000")).toBe(true);
+    expect(parts.some((p) => p.content === "Ξ")).toBe(true);
+    expect(parts.some((p) => p.content?.includes("+12.4% (24j)"))).toBe(true);
+    expect(parts.some((p) => p.content === "Kirim" && p.fill === "#9333ea")).toBe(true);
+    expect(parts.some((p) => p.content === "Terima" && p.fill === "#1e293b")).toBe(true);
+  });
+
+  test("feature-checklist explodes with exact checklist items and icon badges", () => {
+    const el = {
+      ...base("feature-checklist"),
+      subTitle: "ALOKASI BELANJA BULANAN",
+      content: "Operasional & Server 45% | Riset & Akselerasi 35% | Pemasaran & Outreach 20%",
+    } as DesignElement;
+
+    const parts = explodeCompound(el)!;
+    expect(parts.some((p) => p.content === "ALOKASI BELANJA BULANAN")).toBe(true);
+    expect(parts.some((p) => p.content === "Operasional & Server 45%")).toBe(true);
+    expect(parts.some((p) => p.content === "Riset & Akselerasi 35%")).toBe(true);
+    expect(parts.some((p) => p.content === "Pemasaran & Outreach 20%")).toBe(true);
+    expect(parts.filter((p) => p.content === "✓").length).toBe(3);
+  });
 });
