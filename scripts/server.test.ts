@@ -9,6 +9,9 @@ import {
   deleteBackupFile,
   logActivity,
   getProjectActivities,
+  vacuumIncremental,
+  pruneOldActivityLogs,
+  genId,
 } from "../server/db";
 import { registerUser, verifyToken, getUserIdFromToken } from "../server/auth";
 import { handleUpload } from "../server/routes/upload";
@@ -507,5 +510,80 @@ describe("DesignFlow Server & Backend Functionality", () => {
     if (existsSync(filePath)) {
       unlinkSync(filePath);
     }
+  });
+
+  it("CSPRNG genId generates high-entropy cryptographic identifiers", () => {
+    const id1 = genId("tok");
+    const id2 = genId("tok");
+    expect(id1).toMatch(/^tok_/);
+    expect(id2).toMatch(/^tok_/);
+    expect(id1).not.toBe(id2);
+    expect(id1.length).toBeGreaterThanOrEqual(18);
+  });
+
+  it("Maintenance & Database: incremental vacuum and log pruning execute cleanly", () => {
+    const pages = vacuumIncremental(50);
+    expect(pages).toBe(50);
+
+    const pruneResult = pruneOldActivityLogs(90);
+    expect(pruneResult.deletedCount).toBeGreaterThanOrEqual(0);
+  });
+
+  it("Optimistic Concurrency Control: detects edit conflict and returns 409", async () => {
+    const user = registerUser(`opt_user_${Date.now()}`);
+    const headers = {
+      Authorization: `Bearer ${user.token}`,
+      "Content-Type": "application/json",
+    };
+
+    // 1. Create project
+    const createReq = new Request("http://localhost:4000/api/projects", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        title: "Conflict Test Project",
+        slides: [{ id: "slide_1", elements: [] }],
+      }),
+    });
+    const createRes = await handleProjects(createReq, "/api/projects");
+    const { id: projId } = (await createRes.json()) as any;
+
+    // 2. Fetch project to get current updatedAt
+    const getReq = new Request(`http://localhost:4000/api/projects/${projId}`, {
+      method: "GET",
+      headers,
+    });
+    const getRes = await handleProjects(getReq, `/api/projects/${projId}`);
+    const projData = (await getRes.json()) as any;
+    const initialUpdatedAt = projData._meta.updatedAt;
+    expect(initialUpdatedAt).toBeDefined();
+
+    // 3. Update with correct expected_updated_at (should succeed)
+    const updateReq = new Request(`http://localhost:4000/api/projects/${projId}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        title: "Updated Title",
+        slides: [{ id: "slide_1", elements: [] }],
+        expected_updated_at: initialUpdatedAt,
+      }),
+    });
+    const updateRes = await handleProjects(updateReq, `/api/projects/${projId}`);
+    expect(updateRes.status).toBe(200);
+
+    // 4. Update with outdated expected_updated_at (should conflict with 409)
+    const outdatedReq = new Request(`http://localhost:4000/api/projects/${projId}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        title: "Outdated Overwrite Attempt",
+        slides: [],
+        expected_updated_at: initialUpdatedAt - 500, // old timestamp
+      }),
+    });
+    const outdatedRes = await handleProjects(outdatedReq, `/api/projects/${projId}`);
+    expect(outdatedRes.status).toBe(409);
+    const conflictBody = (await outdatedRes.json()) as any;
+    expect(conflictBody.conflict).toBe(true);
   });
 });

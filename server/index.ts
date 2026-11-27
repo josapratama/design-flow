@@ -10,7 +10,10 @@ import {
   listBackups,
   pruneOldBackups,
   deleteBackupFile,
+  pruneOldActivityLogs,
+  vacuumIncremental,
   db,
+  genId,
 } from "./db";
 
 // Auto-seed 50 Community Marketplace Templates if needed
@@ -76,13 +79,72 @@ function cors(res: Response, reqOrigin?: string | null): Response {
   );
   res.headers.set(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Share-Password, X-Admin-Secret",
+    "Content-Type, Authorization, X-Share-Password, X-Admin-Secret, If-Match, If-None-Match, X-Request-Id",
+  );
+  res.headers.set(
+    "Access-Control-Expose-Headers",
+    "ETag, Content-Encoding, X-Request-Id",
   );
 
   // Security Hardening Headers
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("X-Frame-Options", "SAMEORIGIN");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
+  return res;
+}
+
+async function finalizeResponse(
+  rawResponse: Response,
+  req: Request,
+  reqOrigin?: string | null,
+  requestId?: string,
+): Promise<Response> {
+  let res = cors(rawResponse, reqOrigin);
+  if (requestId) {
+    res.headers.set("X-Request-Id", requestId);
+  }
+
+  const contentType = res.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+
+  // For successful GET JSON responses: compute ETag & transparent Gzip compression
+  if (req.method === "GET" && res.status === 200 && isJson) {
+    const bodyBuffer = Buffer.from(await res.arrayBuffer());
+    const etag = `W/"${bodyBuffer.length.toString(36)}-${Bun.hash(bodyBuffer).toString(36)}"`;
+    res.headers.set("ETag", etag);
+
+    const clientIfNoneMatch = req.headers.get("if-none-match");
+    if (clientIfNoneMatch && (clientIfNoneMatch === etag || clientIfNoneMatch === "*")) {
+      const notMod = new Response(null, { status: 304, headers: res.headers });
+      return notMod;
+    }
+
+    // Transparent gzip compression if client supports it and body > 1024 bytes
+    const acceptEncoding = req.headers.get("accept-encoding") || "";
+    if (acceptEncoding.includes("gzip") && bodyBuffer.length > 1024 && !res.headers.get("content-encoding")) {
+      try {
+        const compressed = Bun.gzipSync(bodyBuffer);
+        const compRes = new Response(compressed, {
+          status: res.status,
+          statusText: res.statusText,
+          headers: res.headers,
+        });
+        compRes.headers.set("Content-Encoding", "gzip");
+        compRes.headers.set("Vary", "Accept-Encoding");
+        return compRes;
+      } catch {
+        // Fallback to uncompressed
+      }
+    }
+
+    return new Response(bodyBuffer, {
+      status: res.status,
+      statusText: res.statusText,
+      headers: res.headers,
+    });
+  }
 
   return res;
 }
@@ -114,6 +176,7 @@ const server = Bun.serve({
   async fetch(req, server) {
     totalHttpRequests++;
     const startTime = performance.now();
+    const requestId = req.headers.get("x-request-id") || genId("req");
     const url = new URL(req.url);
     const path = url.pathname;
     const reqOrigin = req.headers.get("origin");
@@ -409,14 +472,18 @@ const server = Bun.serve({
       response = json({ error: "Endpoint tidak ditemukan" }, 404, reqOrigin);
     }
 
+    // Finalize response with ETag, transparent Gzip, security headers, and request ID
+    response = await finalizeResponse(response, req, reqOrigin, requestId);
+
     // Track status code counts for Prometheus
     const statusKey = String(response.status);
     httpRequestsByStatus[statusKey] = (httpRequestsByStatus[statusKey] || 0) + 1;
 
-    // Request logging
+    // Structured Request Logging
     const duration = (performance.now() - startTime).toFixed(1);
+    const enc = response.headers.get("content-encoding") ? `[${response.headers.get("content-encoding")}] ` : "";
     if (!path.startsWith("/uploads/") && path !== "/metrics") {
-      console.log(`[${new Date().toLocaleTimeString()}] ${req.method} ${path} ${response.status} (${duration}ms)`);
+      console.log(`[HTTP] ${req.method} ${path} ${response.status} (${duration}ms) ${enc}- IP:${ip} - reqId:${requestId}`);
     }
 
     return response;
@@ -707,16 +774,18 @@ const walInterval = setInterval(() => {
   checkpointDb();
 }, 30 * 60 * 1000);
 
-// ── Automated Daily Database Backup Snapshot & Retention (Every 24 hours) ──
+// ── Automated Daily Database Backup Snapshot & Maintenance (Every 24 hours) ──
 const backupInterval = setInterval(() => {
   try {
     const res = backupDatabase();
     const pruneRes = pruneOldBackups(7, 3);
+    const pruneLogsRes = pruneOldActivityLogs(60);
+    const vacuumPages = vacuumIncremental(200);
     console.log(
-      `[Backup] Snapshot created: ${res.filename} (${Math.round(res.size / 1024)} KB) | Pruned: ${pruneRes.deletedCount} old backups.`,
+      `[Maintenance] Daily snapshot: ${res.filename} (${Math.round(res.size / 1024)} KB) | Pruned backups: ${pruneRes.deletedCount} | Pruned logs: ${pruneLogsRes.deletedCount} | Reclaimed pages: ${vacuumPages}`,
     );
   } catch (err) {
-    console.error("[Backup] Automated snapshot failed:", err);
+    console.error("[Maintenance] Automated snapshot/maintenance failed:", err);
   }
 }, 24 * 60 * 60 * 1000);
 

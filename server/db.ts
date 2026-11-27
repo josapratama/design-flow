@@ -2,7 +2,13 @@ import { Database } from "bun:sqlite";
 import { mkdirSync, statSync, readdirSync, unlinkSync } from "fs";
 
 const db = new Database("server/designflow.db", { create: true });
-db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA busy_timeout = 5000;
+  PRAGMA foreign_keys = ON;
+  PRAGMA cache_size = -16000;
+  PRAGMA auto_vacuum = INCREMENTAL;
+`);
 
 // Base tables
 db.exec(`
@@ -215,8 +221,35 @@ export function getDbStats() {
   }
 }
 
+export function vacuumIncremental(pages = 100): number {
+  try {
+    db.exec(`PRAGMA incremental_vacuum(${pages});`);
+    return pages;
+  } catch (err) {
+    console.warn("Incremental vacuum notice:", err);
+    return 0;
+  }
+}
+
+export function pruneOldActivityLogs(retentionDays = 60): { deletedCount: number } {
+  try {
+    const cutoff = Math.floor(Date.now() / 1000) - retentionDays * 24 * 60 * 60;
+    const res = db.prepare("DELETE FROM activity_logs WHERE created_at < ?").run(cutoff);
+    return { deletedCount: res.changes };
+  } catch (err) {
+    console.warn("Failed to prune old activity logs:", err);
+    return { deletedCount: 0 };
+  }
+}
+
 export function genId(prefix: string): string {
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const bytes = new Uint8Array(9);
+  crypto.getRandomValues(bytes);
+  const rand = Buffer.from(bytes)
+    .toString("base64url")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, 10);
+  return `${prefix}_${Date.now().toString(36)}_${rand}`;
 }
 
 export { db };

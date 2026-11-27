@@ -492,6 +492,7 @@ export async function handleProjects(
         thumbnailUrl: project.thumbnail_url,
         hasPassword: Boolean(project.share_password_hash),
         shareExpiresAt: project.share_expires_at,
+        updatedAt: project.updated_at,
       },
     });
   }
@@ -514,6 +515,24 @@ export async function handleProjects(
       body = JSON.parse(text);
     } catch {
       return json({ error: "Body tidak valid" }, 400);
+    }
+
+    // Optimistic Concurrency Control (Conflict Detection)
+    const ifMatch = req.headers.get("if-match")?.replace(/"/g, "") || null;
+    const expectedUpdatedAt = body.expected_updated_at !== undefined ? Number(body.expected_updated_at) : null;
+    if (ifMatch && ifMatch !== "*" && ifMatch !== String(project.updated_at)) {
+      return json({
+        error: "Konflik revisi proyek (Optimistic Lock). Dokumen di server telah diperbarui oleh sesi lain.",
+        conflict: true,
+        serverUpdatedAt: project.updated_at,
+      }, 409);
+    }
+    if (expectedUpdatedAt !== null && expectedUpdatedAt !== project.updated_at) {
+      return json({
+        error: "Konflik revisi proyek (Optimistic Lock). Dokumen di server telah diperbarui oleh sesi lain.",
+        conflict: true,
+        serverUpdatedAt: project.updated_at,
+      }, 409);
     }
 
     const title = body.title ?? project.title;
@@ -552,7 +571,7 @@ export async function handleProjects(
       logActivity(projectId, userId, username, "VERSION_CREATED", `Membuat revisi ${nextVer}: "${verTitle}"`);
     }
 
-    return json({ ok: true, id: projectId, title, thumbnailUrl });
+    return json({ ok: true, id: projectId, title, thumbnailUrl, updated_at: now });
   }
 
   // DELETE /api/projects/:id — Soft Delete
