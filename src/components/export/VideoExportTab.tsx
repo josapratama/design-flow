@@ -67,7 +67,12 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     duration?: number;
     caption?: string;
     filename?: string;
+    srt_url?: string;
+    audio_url?: string;
+    srt_filename?: string;
+    audio_filename?: string;
   } | null>(null);
+  const [copiedCaption, setCopiedCaption] = useState(false);
 
   const totalMin = ((seconds * project.slides.length) / 60).toFixed(1);
 
@@ -162,6 +167,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           duration: result.duration,
           caption: result.caption,
           filename: result.filename,
+          srt_url: result.srt_url,
+          audio_url: result.audio_url,
+          srt_filename: result.srt_filename,
+          audio_filename: result.audio_filename,
         });
         confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
       } else {
@@ -604,15 +613,56 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <a
                   href={generatedVideo.url}
                   download={generatedVideo.filename || "tiktok_video.mp4"}
-                  className="flex-1 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/20 transition-all"
+                  className="flex-1 min-w-[140px] py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/20 transition-all"
                 >
                   <Download className="w-4 h-4" />
                   <span>Unduh Video (MP4)</span>
                 </a>
+
+                {generatedVideo.srt_url && (
+                  <a
+                    href={generatedVideo.srt_url}
+                    download={generatedVideo.srt_filename || "subtitles.srt"}
+                    className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
+                    title="Unduh subtitle .SRT untuk TikTok"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>SRT</span>
+                  </a>
+                )}
+
+                {generatedVideo.audio_url && (
+                  <a
+                    href={generatedVideo.audio_url}
+                    download={generatedVideo.audio_filename || "voiceover.mp3"}
+                    className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
+                    title="Unduh narasi suara bersih .MP3"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>MP3</span>
+                  </a>
+                )}
+
+                {generatedVideo.caption && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!generatedVideo.caption) return;
+                      navigator.clipboard.writeText(generatedVideo.caption);
+                      setCopiedCaption(true);
+                      setTimeout(() => setCopiedCaption(false), 2000);
+                    }}
+                    className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
+                    title="Salin caption dan tagar SEO TikTok"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{copiedCaption ? "Disalin!" : "Caption"}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -620,7 +670,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
                 >
                   <Copy className="w-3.5 h-3.5" />
-                  <span>{copiedLink ? "Disalin!" : "Salin Link"}</span>
+                  <span>{copiedLink ? "Disalin!" : "Link"}</span>
                 </button>
               </div>
             </div>

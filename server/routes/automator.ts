@@ -204,10 +204,22 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
 
       const result = (await automatorRes.json()) as any;
 
-      // Ensure full absolute URL for client video player
+      // Ensure full absolute URL for client video player and assets
       let videoUrl = result.video_url || "";
       if (videoUrl && !videoUrl.startsWith("http")) {
         videoUrl = `${AUTOMATOR_BASE_URL}${videoUrl.startsWith("/") ? "" : "/"}${videoUrl}`;
+      }
+      let srtUrl = result.srt_url || "";
+      if (srtUrl && !srtUrl.startsWith("http")) {
+        srtUrl = `${AUTOMATOR_BASE_URL}${srtUrl.startsWith("/") ? "" : "/"}${srtUrl}`;
+      }
+      let audioUrl = result.audio_url || "";
+      if (audioUrl && !audioUrl.startsWith("http")) {
+        audioUrl = `${AUTOMATOR_BASE_URL}${audioUrl.startsWith("/") ? "" : "/"}${audioUrl}`;
+      }
+      let coverUrl = result.cover_url || "";
+      if (coverUrl && !coverUrl.startsWith("http")) {
+        coverUrl = `${AUTOMATOR_BASE_URL}${coverUrl.startsWith("/") ? "" : "/"}${coverUrl}`;
       }
 
       logActivity(
@@ -221,9 +233,16 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
       return json({
         ok: true,
         video_url: videoUrl,
+        srt_url: srtUrl,
+        audio_url: audioUrl,
+        cover_url: coverUrl,
+        srt_filename: result.srt_filename,
+        audio_filename: result.audio_filename,
         video_path: result.video_path,
         filename: result.filename,
         caption: result.caption,
+        hashtags: result.hashtags,
+        captions_all: result.captions_all,
         duration: result.duration,
         topic: payload.topic,
         voice: payload.voice,

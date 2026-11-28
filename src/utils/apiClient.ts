@@ -646,8 +646,15 @@ export async function generateAutomatorVideo(params: {
 }): Promise<{
   ok: boolean;
   video_url: string;
+  srt_url?: string;
+  audio_url?: string;
+  cover_url?: string;
+  srt_filename?: string;
+  audio_filename?: string;
   video_path?: string;
   caption?: string;
+  hashtags?: string;
+  captions_all?: Record<string, string>;
   duration?: number;
   filename?: string;
 }> {
