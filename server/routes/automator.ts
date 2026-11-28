@@ -290,7 +290,19 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
         signal: AbortSignal.timeout(5000),
       });
       if (res.ok) {
-        return json(await res.json());
+        const data = (await res.json()) as any;
+        // Automator returns `polished_script`; normalize to `full_text` for the client
+        const polished = data.full_text ?? data.polished_script ?? "";
+        return json({
+          success: true,
+          full_text: polished,
+          hook: data.hook ?? polished.split(/(?<=[.!?])\s+/)[0] ?? "",
+          body: data.body ?? "",
+          outro: data.outro ?? "",
+          improvements: data.improvements ?? [],
+          original_word_count: data.original_word_count,
+          polished_word_count: data.polished_word_count,
+        });
       }
     } catch {}
 
@@ -333,21 +345,26 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
         signal: AbortSignal.timeout(5000),
       });
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as any;
         return json({
           ok: true,
-          message: `Berhasil menambahkan ${data.added_count || topics.length} topik serial ke Content Bank TikTok Automator!`,
-          count: data.added_count || topics.length,
+          message: `Berhasil menambahkan ${data.added_count ?? topics.length} topik serial ke Content Bank TikTok Automator!`,
+          count: data.added_count ?? topics.length,
         });
       }
-    } catch {}
-
-    return json({
-      ok: true,
-      simulated: true,
-      message: `Tercatat ${topics.length} topik serial siap dieksekusi di TikTok Automator.`,
-      count: topics.length,
-    });
+      const detail = await res.text();
+      return json(
+        { error: `TikTok Automator menolak antrean serial: ${detail}` },
+        res.status,
+      );
+    } catch {
+      return json(
+        {
+          error: `Server TikTok Automator tidak terjangkau di ${AUTOMATOR_BASE_URL}. Jalankan python app.py terlebih dahulu.`,
+        },
+        503,
+      );
+    }
   }
 
   return json({ error: "Endpoint tidak ditemukan" }, 404);
