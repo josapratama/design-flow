@@ -52,6 +52,7 @@ import {
   HookScoreResult,
 } from "../../utils/apiClient";
 import confetti from "canvas-confetti";
+import { useTranslation } from "../../i18n/PolyglotContext";
 
 interface VideoExportTabProps {
   project: DesignProject;
@@ -73,6 +74,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   exportProgress,
   onExport,
 }) => {
+  const { t } = useTranslation();
   const [activeSubTab, setActiveSubTab] = useState<"browser" | "automator">("browser");
 
   // In-browser recorder state
@@ -607,7 +609,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           }`}
         >
           <Video className="w-4 h-4" />
-          <span>Rekam Slideshow Kanvas</span>
+          <span>{t("videoExport.tabCanvas")}</span>
         </button>
 
         <button
@@ -620,7 +622,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           }`}
         >
           <Bot className="w-4 h-4" />
-          <span>Otomasi AI TikTok (Edge-TTS)</span>
+          <span>{t("videoExport.tabAutomator")}</span>
           <span className="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-400 text-[9px] border border-cyan-500/30">
             9:16
           </span>
@@ -631,19 +633,13 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
         /* ── Mode 1: Browser Canvas Recorder ───────────────────────── */
         <>
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Ekspor seluruh deck presentasi menjadi video berkualitas tinggi langsung dari browser
-            tanpa perlu server. Format{" "}
-            <strong className="text-slate-900 dark:text-slate-200 font-semibold">
-              MP4 (H.264)
-            </strong>{" "}
-            memastikan video dapat langsung diputar dan dikirim lewat WhatsApp, ponsel, serta media
-            sosial tanpa kendala error file rusak.
+            {t("videoExport.browserDesc")}
           </p>
 
           {/* Format Selector */}
           <div className="space-y-2">
             <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center justify-between">
-              <span>Pilih Format Video</span>
+              <span>{t("videoExport.chooseFormat")}</span>
               <span className="text-[10px] text-slate-500 font-normal">
                 {formatSupport.supportsMp4 ? "Hardware H.264 Aktif" : "WebM Browser"}
               </span>
@@ -669,10 +665,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   <span>MP4 (H.264)</span>
                 </div>
                 <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
-                  ✓ Ramah WhatsApp & Ponsel
+                  ✓ {t("videoExport.mp4Compatible")}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Kompatibel Android, iPhone, IG, PC
+                  {t("videoExport.mp4Desc")}
                 </div>
               </button>
 
@@ -695,10 +691,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   <span>WebM (VP9/VP8)</span>
                 </div>
                 <div className="text-[10px] text-slate-600 dark:text-slate-400 font-medium mt-1">
-                  Format Web Ringkas
+                  {t("videoExport.webmCompact")}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Untuk pemutar browser & web
+                  {t("videoExport.webmDesc")}
                 </div>
               </button>
             </div>
@@ -707,9 +703,9 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           {/* Duration control */}
           <div>
             <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between mb-2">
-              <span>Durasi per Slide</span>
+              <span>{t("videoExport.durationPerSlide")}</span>
               <span className="text-indigo-600 dark:text-indigo-400 font-mono font-bold">
-                {seconds}s × {project.slides.length} slide = ~{totalMin} menit
+                {seconds}s × {project.slides.length} = ~{totalMin}m
               </span>
             </label>
             <div className="flex items-center gap-3">
@@ -738,72 +734,6 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   </button>
                 ))}
               </div>
-
-              {/* Quick Subtitle Re-burn Popover Modal */}
-              {reburnStyleModalVideo && (
-                <div className="p-3 rounded-xl bg-slate-900 border border-indigo-500/50 text-xs space-y-2 mt-2 shadow-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-white flex items-center gap-1.5">
-                      <Type className="w-4 h-4 text-indigo-400" />
-                      Ganti Gaya Subtitle ASS
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setReburnStyleModalVideo(null)}
-                      className="text-slate-400 hover:text-white text-xs px-1"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-slate-300">
-                    Membakar ulang subtitle pada <strong className="text-cyan-300 font-semibold">{reburnStyleModalVideo.title}</strong> tanpa merender ulang narasi TTS (~3 detik).
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {[
-                      { id: "hormozi", name: "Hormozi (Kuning-Merah)" },
-                      { id: "mrbeast", name: "MrBeast (Hijau Bold)" },
-                      { id: "neon_cyber", name: "Neon Cyber (Cyan Glow)" },
-                      { id: "ali_abdaal", name: "Ali Abdaal (Kuning Bersih)" },
-                      { id: "minimalist", name: "Minimalist (Putih Box)" },
-                    ].map((style) => (
-                      <button
-                        key={style.id}
-                        type="button"
-                        onClick={() => setReburnSelectedStyle(style.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
-                          reburnSelectedStyle === style.id
-                            ? "bg-indigo-600 border-indigo-400 text-white shadow-sm"
-                            : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
-                        }`}
-                      >
-                        {style.name}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setReburnStyleModalVideo(null)}
-                      className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExecuteReburn}
-                      disabled={Boolean(reburningVideoId)}
-                      className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition-all"
-                    >
-                      {reburningVideoId ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5" />
-                      )}
-                      <span>Terapkan Subtitle Baru</span>
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -813,10 +743,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
               <div>
                 <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  Transisi Halus Antar-Slide (Cross-fade)
+                  {t("videoExport.smoothTransition")}
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                  Efek perpindahan lembut 0.35s agar video terlihat sinematik
+                  {t("videoExport.transitionDesc")}
                 </div>
               </div>
             </div>
@@ -834,16 +764,16 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 <span className="flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-indigo-500" />
-                  Rentang Slide yang Direkam
+                  {t("videoExport.slideRange")}
                 </span>
                 <span className="text-indigo-600 dark:text-indigo-400 font-bold">
-                  {selectedSlideCount} dari {project.slides.length} slide
+                  {t("videoExport.slideRangeCount", { count: selectedSlideCount, total: project.slides.length })}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">
-                    Slide Mulai
+                    {t("videoExport.slideStart")}
                   </label>
                   <select
                     value={slideRangeStart}
@@ -863,7 +793,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 </div>
                 <div>
                   <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-1">
-                    Slide Selesai
+                    {t("videoExport.slideEnd")}
                   </label>
                   <select
                     value={slideRangeEnd}
@@ -890,10 +820,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-300">
               <span className="flex items-center gap-1.5">
                 <Music className="w-3.5 h-3.5 text-indigo-500" />
-                Musik Latar Slideshow (Opsional)
+                {t("videoExport.slideshowBgm")}
               </span>
               <span className="text-[10px] text-slate-500">
-                {browserBgm === "none" ? "Hening (Silent Track)" : `${Math.round(browserBgmVolume * 100)}% Volume`}
+                {browserBgm === "none" ? t("videoExport.silentBgm") : `${Math.round(browserBgmVolume * 100)}% Volume`}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -902,14 +832,14 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 onChange={(e) => setBrowserBgm(e.target.value)}
                 className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500"
               >
-                <option value="none">Tanpa Musik (Hening)</option>
+                <option value="none">{t("videoExport.noMusic")}</option>
                 {bgmOptions.filter((b) => b.id !== "none").map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
               {browserBgm !== "none" && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-slate-500">Vol:</span>
+                  <span className="text-[10px] text-slate-500">{t("videoExport.vol")}</span>
                   <input
                     type="range"
                     min={0.05}
@@ -927,16 +857,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           {/* WhatsApp Compatibility Callout */}
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed space-y-1">
             <p className="font-semibold flex items-center gap-1.5">
-              <span>📱 Siap Kirim WhatsApp & Media Sosial</span>
+              <span>📱 {t("videoExport.whatsappReady")}</span>
             </p>
             <p className="text-slate-700 dark:text-slate-300">
-              Engine video menyematkan container MP4 (H.264) dengan frame stabil 30 FPS dan jalur
-              audio terstruktur, mengatasi error{" "}
-              <em className="text-rose-500 dark:text-rose-400">
-                &quot;this video isn&apos;t available because something is wrong with the video
-                file&quot;
-              </em>{" "}
-              saat diunduh di WhatsApp HP.
+              {t("videoExport.whatsappDesc")}
             </p>
           </div>
 
@@ -959,8 +883,8 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             )}
             <span>
               {isExporting
-                ? exportProgress || "Merekam video..."
-                : `Rekam Video ${format.toUpperCase()} (${selectedSlideCount} slide × ${seconds}s)`}
+                ? exportProgress || t("videoExport.recordingProgress")
+                : t("videoExport.recordBtn", { format: format.toUpperCase(), count: selectedSlideCount, sec: seconds })}
             </span>
           </button>
         </>
@@ -977,7 +901,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               />
               <div>
                 <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
-                  TikTok Automator Engine
+                  {t("videoExport.automatorTitle")}
                   <span
                     className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${
                       automatorStatus?.online
@@ -985,11 +909,11 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         : "bg-rose-500/15 text-rose-400"
                     }`}
                   >
-                    {automatorStatus?.online ? "Online (localhost:5050)" : "Offline"}
+                    {automatorStatus?.online ? t("videoExport.onlineStatus") : t("videoExport.offlineStatus")}
                   </span>
                 </span>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  Microsoft Edge TTS • Karaoke Subtitle (.ass) • Auto-Ducking BGM • FFmpeg 9:16
+                  {t("videoExport.automatorSub")}
                 </p>
               </div>
             </div>
@@ -998,7 +922,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               onClick={checkStatus}
               disabled={isLoadingStatus}
               className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-              title="Periksa Ulang Status Server"
+              title={t("videoExport.refreshStatus")}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingStatus ? "animate-spin" : ""}`} />
             </button>
@@ -1008,10 +932,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-800 dark:text-amber-300 space-y-1">
               <div className="flex items-center gap-1.5 font-bold">
                 <AlertCircle className="w-4 h-4 text-amber-500" />
-                <span>Server TikTok Automator Belum Aktif</span>
+                <span>{t("videoExport.serverOfflineTitle")}</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                Buka terminal baru dan jalankan engine video dengan perintah:
+                {t("videoExport.serverOfflineDesc")}
               </p>
               <pre className="p-2 bg-slate-900 text-cyan-300 font-mono text-[11px] rounded-lg overflow-x-auto select-all">
                 cd &quot;D:\coding\raspberry pi\project\tiktok-automator&quot;; python app.py
@@ -1026,7 +950,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-cyan-400" />
                   <span className="font-bold text-slate-200">
-                    Auto-Pilot Scheduler TikTok
+                    {t("videoExport.schedulerTitle")}
                   </span>
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-medium ${
@@ -1035,7 +959,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         : "bg-slate-700/40 text-slate-300 border border-slate-700"
                     }`}
                   >
-                    {schedulerConfig.is_worker_running ? "● Worker Aktif" : "○ Worker Standby"}
+                    {schedulerConfig.is_worker_running ? t("videoExport.workerActive") : t("videoExport.workerStandby")}
                   </span>
                 </div>
                 <button
@@ -1043,20 +967,20 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onClick={handleTriggerScheduler}
                   disabled={isTriggeringScheduler}
                   className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-semibold text-[10px] flex items-center gap-1 shadow-sm transition-all"
-                  title="Eksekusi antrean konten terjadwal sekarang juga tanpa menunggu jam cron"
+                  title={t("videoExport.triggerNow")}
                 >
                   {isTriggeringScheduler ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
                   ) : (
                     <Zap className="w-3 h-3" />
                   )}
-                  <span>Jalankan Antrean Sekarang</span>
+                  <span>{t("videoExport.triggerNow")}</span>
                 </button>
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-slate-300 flex-wrap gap-1">
                 <span>
-                  Jadwal berikutnya:{" "}
+                  {t("videoExport.nextSchedule")}{" "}
                   <strong className="text-cyan-300 font-semibold">
                     {schedulerConfig.next_trigger_text ||
                       (schedulerConfig.schedule_times?.join(", ")
@@ -1067,7 +991,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 {typeof schedulerConfig.next_trigger_minutes === "number" &&
                   schedulerConfig.next_trigger_minutes > 0 && (
                     <span className="text-[10px] font-mono text-cyan-400/80">
-                      (~{schedulerConfig.next_trigger_minutes} menit lagi)
+                      {t("videoExport.minutesLeft", { minutes: schedulerConfig.next_trigger_minutes })}
                     </span>
                   )}
               </div>
@@ -1087,19 +1011,19 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="sm:col-span-2">
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Topik / Headline Banner Video
+                  {t("videoExport.topicLabel")}
                 </label>
                 <input
                   type="text"
                   value={topicText}
                   onChange={(e) => setTopicText(e.target.value)}
-                  placeholder="Contoh: 3 Tips Sukses Presentasi..."
+                  placeholder={t("videoExport.topicPlaceholder")}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
                 />
               </div>
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Watermark / Akun Medsos
+                  {t("videoExport.watermarkLabel")}
                 </label>
                 <input
                   type="text"
@@ -1115,7 +1039,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1 flex-wrap gap-1">
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                  Naskah Narasi Suara AI (Edge TTS Indonesia)
+                  {t("videoExport.scriptLabel")}
                 </label>
                 <div className="flex items-center gap-2">
                   <button
@@ -1123,20 +1047,20 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     onClick={handleScoreHook}
                     disabled={isScoringHook || !scriptText.trim()}
                     className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
-                    title="Hitung skor viral kalimat pembuka (3 detik pertama)"
+                    title={t("videoExport.checkHookScore")}
                   >
                     {isScoringHook ? <Loader2 className="w-3 h-3 animate-spin" /> : <Gauge className="w-3 h-3" />}
-                    <span>{isScoringHook ? "Menghitung..." : "Skor Hook"}</span>
+                    <span>{isScoringHook ? "..." : t("videoExport.checkHookScore")}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handlePolishScript}
                     disabled={isPolishing || !scriptText.trim()}
                     className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
-                    title="Poles naskah jadi hook 3s dan bahasa TikTok viral"
+                    title={t("videoExport.polishAi")}
                   >
                     {isPolishing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                    <span>{isPolishing ? "Memoles..." : "✨ AI Polish Hook"}</span>
+                    <span>{isPolishing ? "..." : `✨ ${t("videoExport.polishAi")}`}</span>
                   </button>
                   <button
                     type="button"
@@ -1144,17 +1068,17 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1"
                   >
                     <FileText className="w-3 h-3" />
-                    <span>Ambil Notes</span>
+                    <span>{t("videoExport.pullNotes")}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleQueueAllSlidesSeries}
                     disabled={isQueuingSeries}
                     className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
-                    title="Jadwalkan semua slide proyek ini menjadi serial Part 1, 2, ... di TikTok Automator"
+                    title={t("videoExport.queueSeriesBtn", { count: project.slides.length })}
                   >
                     {isQueuingSeries ? <Loader2 className="w-3 h-3 animate-spin" /> : <Layers className="w-3 h-3" />}
-                    <span>{isQueuingSeries ? "Menjadwalkan..." : "📚 Serial Multi-Slide"}</span>
+                    <span>{isQueuingSeries ? "..." : `📚 ${t("videoExport.queueSeriesBtn", { count: project.slides.length })}`}</span>
                   </button>
                 </div>
               </div>
@@ -1165,7 +1089,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   setScriptText(e.target.value);
                   setHookScore(null);
                 }}
-                placeholder="Tuliskan naskah narasi lengkap yang akan dibacakan oleh suara AI..."
+                placeholder={t("videoExport.scriptPlaceholder")}
                 className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500 leading-relaxed font-sans"
               />
               <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
@@ -1191,7 +1115,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <div className="flex items-center gap-1.5 flex-wrap mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
                 <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold flex items-center gap-1 shrink-0">
                   <Sparkles className="w-2.5 h-2.5" />
-                  Hook {niche}:
+                  {t("videoExport.hookTemplatesLabel", { niche })}:
                 </span>
                 {(NICHE_HOOK_PRESETS[niche] || NICHE_HOOK_PRESETS.psikologi).map((preset, idx) => (
                   <button
@@ -1208,72 +1132,6 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   </button>
                 ))}
               </div>
-
-              {/* Quick Subtitle Re-burn Popover Modal */}
-              {reburnStyleModalVideo && (
-                <div className="p-3 rounded-xl bg-slate-900 border border-indigo-500/50 text-xs space-y-2 mt-2 shadow-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-white flex items-center gap-1.5">
-                      <Type className="w-4 h-4 text-indigo-400" />
-                      Ganti Gaya Subtitle ASS
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setReburnStyleModalVideo(null)}
-                      className="text-slate-400 hover:text-white text-xs px-1"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-slate-300">
-                    Membakar ulang subtitle pada <strong className="text-cyan-300 font-semibold">{reburnStyleModalVideo.title}</strong> tanpa merender ulang narasi TTS (~3 detik).
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {[
-                      { id: "hormozi", name: "Hormozi (Kuning-Merah)" },
-                      { id: "mrbeast", name: "MrBeast (Hijau Bold)" },
-                      { id: "neon_cyber", name: "Neon Cyber (Cyan Glow)" },
-                      { id: "ali_abdaal", name: "Ali Abdaal (Kuning Bersih)" },
-                      { id: "minimalist", name: "Minimalist (Putih Box)" },
-                    ].map((style) => (
-                      <button
-                        key={style.id}
-                        type="button"
-                        onClick={() => setReburnSelectedStyle(style.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
-                          reburnSelectedStyle === style.id
-                            ? "bg-indigo-600 border-indigo-400 text-white shadow-sm"
-                            : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
-                        }`}
-                      >
-                        {style.name}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setReburnStyleModalVideo(null)}
-                      className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExecuteReburn}
-                      disabled={Boolean(reburningVideoId)}
-                      className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition-all"
-                    >
-                      {reburningVideoId ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5" />
-                      )}
-                      <span>Terapkan Subtitle Baru</span>
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
 
             {hookScore && (
@@ -1317,7 +1175,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* Niche */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Niche Konten
+                  {t("videoExport.nicheLabel")}
                 </label>
                 <select
                   value={niche}
@@ -1337,7 +1195,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* Voice */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Suara Narator AI
+                  {t("videoExport.aiVoiceLabel")}
                 </label>
                 <select
                   value={voice}
@@ -1355,17 +1213,17 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onClick={handlePreviewVoice}
                   disabled={isPreviewingVoice || !automatorStatus?.online}
                   className="mt-1 text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
-                  title="Dengarkan contoh suara narator"
+                  title={t("videoExport.previewVoice")}
                 >
                   {isPreviewingVoice ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
-                  <span>{isPreviewingVoice ? "Memuat..." : "Dengar contoh"}</span>
+                  <span>{isPreviewingVoice ? "..." : t("videoExport.previewVoice")}</span>
                 </button>
               </div>
 
               {/* Aspect Ratio */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Rasio Layar
+                  {t("videoExport.aspectRatioLabel")}
                 </label>
                 <select
                   value={aspectRatio}
@@ -1380,7 +1238,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* Background Style */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Background Visual
+                  {t("videoExport.backgroundLabel")}
                 </label>
                 <select
                   value={background}
@@ -1401,7 +1259,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* BGM Track */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Musik Latar (BGM)
+                  {t("videoExport.bgmLabel")}
                 </label>
                 <select
                   value={bgmTrack}
@@ -1440,7 +1298,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* Subtitle Style */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Gaya Animasi Subtitle
+                  {t("videoExport.subtitleStyleLabel")}
                 </label>
                 <select
                   value={subtitleStyle}
@@ -1458,7 +1316,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* Subtitle Position */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Posisi Subtitle
+                  {t("videoExport.subtitlePositionLabel")}
                 </label>
                 <select
                   value={subtitlePosition}
@@ -1473,7 +1331,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* Voice EQ */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Equalizer Suara (EQ)
+                  {t("videoExport.voiceEqLabel")}
                 </label>
                 <select
                   value={voiceEq}
@@ -1498,7 +1356,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   />
                   <span className="flex items-center gap-1 font-semibold text-[11px]">
                     <Volume2 className="w-3.5 h-3.5 text-cyan-500" />
-                    <span>Efek Suara SFX Teks</span>
+                    <span>{t("videoExport.sfxLabel")}</span>
                   </span>
                 </label>
               </div>
@@ -1514,7 +1372,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   />
                   <span className="flex items-center gap-1 font-semibold text-[11px]">
                     <Activity className="w-3.5 h-3.5 text-cyan-500" />
-                    <span>Animasi Waveform</span>
+                    <span>{t("videoExport.waveformLabel")}</span>
                   </span>
                 </label>
               </div>
@@ -1550,7 +1408,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             ) : (
               <>
                 <Bot className="w-4 h-4" />
-                <span>Render Video AI dengan TikTok Automator</span>
+                <span>{t("videoExport.renderBtn")}</span>
               </>
             )}
           </button>
@@ -1576,7 +1434,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
               >
                 <Square className="w-3 h-3" />
-                <span>Batalkan Render</span>
+                <span>{t("videoExport.cancelRender")}</span>
               </button>
             </div>
           )}
@@ -1587,10 +1445,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span>Video AI Selesai Dirender</span>
+                  <span>{t("videoExport.renderedTitle")}</span>
                 </span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                  {generatedVideo.duration || 60} detik • {aspectRatio}
+                  {generatedVideo.duration || 60}s • {aspectRatio}
                 </span>
               </div>
 
@@ -1611,7 +1469,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   className="flex-1 min-w-[140px] py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md shadow-cyan-600/20 transition-all"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Unduh Video (MP4)</span>
+                  <span>{t("videoExport.downloadMp4")}</span>
                 </a>
 
                 {generatedVideo.srt_url && (
@@ -1651,7 +1509,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     title="Salin caption dan tagar SEO TikTok"
                   >
                     <Copy className="w-3.5 h-3.5" />
-                    <span>{copiedCaption ? "Disalin!" : "Caption"}</span>
+                    <span>{copiedCaption ? t("videoExport.copied") : t("videoExport.copyCaption")}</span>
                   </button>
                 )}
 
@@ -1661,7 +1519,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
                 >
                   <Copy className="w-3.5 h-3.5" />
-                  <span>{copiedLink ? "Disalin!" : "Link"}</span>
+                  <span>{copiedLink ? t("videoExport.copied") : t("videoExport.copyLink")}</span>
                 </button>
               </div>
             </div>
@@ -1673,7 +1531,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                   <Video className="w-3.5 h-3.5 text-cyan-500" />
-                  Riwayat Video Automator ({recentVideos.length})
+                  {t("videoExport.recentHistory", { count: recentVideos.length })}
                 </span>
                 <div className="flex items-center gap-2">
                   <a
@@ -1683,14 +1541,14 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     title="Unduh seluruh video yang ada di galeri sebagai satu arsip .ZIP"
                   >
                     <Archive className="w-3 h-3" />
-                    <span>Unduh Semua (.ZIP)</span>
+                    <span>{t("videoExport.downloadAllZip")}</span>
                   </a>
                   <button
                     type="button"
                     onClick={() => getAutomatorVideos().then(res => setRecentVideos(res.videos || []))}
                     className="text-[10px] text-cyan-600 dark:text-cyan-400 hover:underline"
                   >
-                    Refresh
+                    {t("videoExport.refresh")}
                   </button>
                 </div>
               </div>
@@ -1744,7 +1602,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         title="Salin caption dan tagar TikTok video ini"
                       >
                         <Copy className="w-3 h-3" />
-                        <span>{copiedRecentCaptionId === v.id ? "Disalin!" : "Caption"}</span>
+                        <span>{copiedRecentCaptionId === v.id ? t("videoExport.copied") : t("videoExport.copyCaption")}</span>
                       </button>
                       <button
                         type="button"
@@ -1758,7 +1616,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         ) : (
                           <Type className="w-3 h-3" />
                         )}
-                        <span>Sub</span>
+                        <span>{t("videoExport.sub")}</span>
                       </button>
                       <button
                         type="button"
@@ -1767,7 +1625,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         title="Tonton pratinjau video ini"
                       >
                         <Play className="w-3 h-3 text-cyan-500 fill-cyan-500" />
-                        <span>Putar</span>
+                        <span>{t("videoExport.play")}</span>
                       </button>
                       <a
                         href={v.url}
@@ -1776,7 +1634,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         title="Unduh video MP4"
                       >
                         <Download className="w-3 h-3" />
-                        <span>Unduh</span>
+                        <span>{t("videoExport.download")}</span>
                       </a>
                       <button
                         type="button"
@@ -1802,7 +1660,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white flex items-center gap-1.5">
                       <Type className="w-4 h-4 text-indigo-400" />
-                      Ganti Gaya Subtitle ASS
+                      {t("videoExport.reburnTitle")}
                     </span>
                     <button
                       type="button"
@@ -1813,7 +1671,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-300">
-                    Membakar ulang subtitle pada <strong className="text-cyan-300 font-semibold">{reburnStyleModalVideo.title}</strong> tanpa merender ulang narasi TTS (~3 detik).
+                    {t("videoExport.reburnDesc", { title: reburnStyleModalVideo.title })}
                   </p>
                   <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {[
@@ -1843,7 +1701,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                       onClick={() => setReburnStyleModalVideo(null)}
                       className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
                     >
-                      Batal
+                      {t("videoExport.cancel")}
                     </button>
                     <button
                       type="button"
@@ -1856,7 +1714,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                       ) : (
                         <Sparkles className="w-3.5 h-3.5" />
                       )}
-                      <span>Terapkan Subtitle Baru</span>
+                      <span>{t("videoExport.applyReburn")}</span>
                     </button>
                   </div>
                 </div>
