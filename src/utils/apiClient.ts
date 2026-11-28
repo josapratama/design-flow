@@ -643,6 +643,9 @@ export async function generateAutomatorVideo(params: {
   bgm_track?: string;
   watermark?: string;
   headline_banner_text?: string;
+  enable_waveform?: boolean;
+  voice_eq?: string;
+  subtitle_style?: string;
 }): Promise<{
   ok: boolean;
   video_url: string;
@@ -660,6 +663,46 @@ export async function generateAutomatorVideo(params: {
 }> {
   try {
     return await api("/api/automator/generate", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function polishAutomatorScript(params: {
+  script: string;
+  niche?: string;
+  language?: string;
+}): Promise<{
+  success: boolean;
+  hook: string;
+  body: string;
+  outro: string;
+  full_text: string;
+}> {
+  try {
+    return await api("/api/automator/polish-script", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function queueAutomatorSeries(params: {
+  topics: string[];
+  niche?: string;
+  target_duration?: string;
+}): Promise<{
+  ok: boolean;
+  message?: string;
+  count?: number;
+}> {
+  try {
+    return await api("/api/automator/generate-series", {
       method: "POST",
       body: JSON.stringify(params),
     });

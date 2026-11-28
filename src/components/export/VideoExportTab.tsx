@@ -16,12 +16,16 @@ import {
   Copy,
   AlertCircle,
   FileText,
+  Layers,
+  Activity,
 } from "lucide-react";
 import { DesignProject } from "../../types";
 import { checkVideoFormatSupport } from "../../engine/videoExporter";
 import {
   getAutomatorStatus,
   generateAutomatorVideo,
+  polishAutomatorScript,
+  queueAutomatorSeries,
   AutomatorStatus,
 } from "../../utils/apiClient";
 import confetti from "canvas-confetti";
@@ -57,6 +61,12 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   const [voice, setVoice] = useState("gadis");
   const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9">("9:16");
   const [background, setBackground] = useState("gameplay");
+  const [voiceEq, setVoiceEq] = useState("warm_podcast");
+  const [subtitleStyle, setSubtitleStyle] = useState("hormozi");
+  const [enableWaveform, setEnableWaveform] = useState(false);
+  const [isPolishing, setIsPolishing] = useState(false);
+  const [isQueuingSeries, setIsQueuingSeries] = useState(false);
+  const [seriesSuccessMsg, setSeriesSuccessMsg] = useState<string | null>(null);
   const [scriptText, setScriptText] = useState("");
   const [topicText, setTopicText] = useState(project.title || "Konten Edukasi Singkat");
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
@@ -140,6 +150,51 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     }
   }, [activeSubTab]);
 
+  const handlePolishScript = async () => {
+    if (!scriptText.trim()) return;
+    setIsPolishing(true);
+    setAiError(null);
+    try {
+      const res = await polishAutomatorScript({
+        script: scriptText,
+        niche: "psikologi",
+        language: "id",
+      });
+      if (res.full_text) {
+        setScriptText(res.full_text);
+        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
+      }
+    } catch (err: any) {
+      setAiError(err.message || "Gagal memoles naskah.");
+    } finally {
+      setIsPolishing(false);
+    }
+  };
+
+  const handleQueueAllSlidesSeries = async () => {
+    setIsQueuingSeries(true);
+    setAiError(null);
+    setSeriesSuccessMsg(null);
+    try {
+      const topics = project.slides.map((s, idx) => {
+        const slideTitle = s.title || `Slide ${idx + 1}`;
+        return `[Part ${idx + 1}] ${slideTitle}: ${s.notes ? s.notes.slice(0, 80) : project.title || ""}`;
+      });
+      const res = await queueAutomatorSeries({
+        topics,
+        niche: "psikologi",
+        target_duration: "standard",
+      });
+      setSeriesSuccessMsg(res.message || `Berhasil menjadwalkan ${topics.length} video serial!`);
+      confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+      setTimeout(() => setSeriesSuccessMsg(null), 4000);
+    } catch (err: any) {
+      setAiError(err.message || "Gagal menjadwalkan serial ke Auto-Pilot.");
+    } finally {
+      setIsQueuingSeries(false);
+    }
+  };
+
   const handleGenerateAiVideo = async () => {
     if (!scriptText.trim()) {
       setAiError("Harap isi naskah narasi video terlebih dahulu.");
@@ -159,6 +214,9 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
         background,
         watermark: "DesignFlow AI",
         headline_banner_text: topicText,
+        enable_waveform: enableWaveform,
+        voice_eq: voiceEq,
+        subtitle_style: subtitleStyle,
       });
 
       if (result.ok && result.video_url) {
@@ -468,18 +526,40 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
 
             {/* Narration Script */}
             <div>
-              <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center justify-between mb-1 flex-wrap gap-1">
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                   Naskah Narasi Suara AI (Edge TTS Indonesia)
                 </label>
-                <button
-                  type="button"
-                  onClick={extractNotesFromSlides}
-                  className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1"
-                >
-                  <FileText className="w-3 h-3" />
-                  <span>Ambil dari Speaker Notes ({project.slides.length} Slide)</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePolishScript}
+                    disabled={isPolishing || !scriptText.trim()}
+                    className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
+                    title="Poles naskah jadi hook 3s dan bahasa TikTok viral"
+                  >
+                    {isPolishing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                    <span>{isPolishing ? "Memoles..." : "✨ AI Polish Hook"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={extractNotesFromSlides}
+                    className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1"
+                  >
+                    <FileText className="w-3 h-3" />
+                    <span>Ambil Notes</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleQueueAllSlidesSeries}
+                    disabled={isQueuingSeries}
+                    className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
+                    title="Jadwalkan semua slide proyek ini menjadi serial Part 1, 2, ... di TikTok Automator"
+                  >
+                    {isQueuingSeries ? <Loader2 className="w-3 h-3 animate-spin" /> : <Layers className="w-3 h-3" />}
+                    <span>{isQueuingSeries ? "Menjadwalkan..." : "📚 Serial Multi-Slide"}</span>
+                  </button>
+                </div>
               </div>
               <textarea
                 rows={3}
@@ -561,7 +641,68 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 </select>
               </div>
             </div>
+
+            {/* Extra Audio & Subtitle Styling */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* Subtitle Style */}
+              <div>
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Gaya Animasi Subtitle
+                </label>
+                <select
+                  value={subtitleStyle}
+                  onChange={(e) => setSubtitleStyle(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
+                >
+                  <option value="hormozi">🟡 Hormozi Classic</option>
+                  <option value="mrbeast">🔵 MrBeast Impact</option>
+                  <option value="ali_abdaal">⬛ Ali Abdaal Clean</option>
+                  <option value="neon_cyber">🟣 Neon Cyber</option>
+                  <option value="cyberpunk">⚡ Cyberpunk 2077</option>
+                </select>
+              </div>
+
+              {/* Voice EQ */}
+              <div>
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Equalizer Suara (EQ)
+                </label>
+                <select
+                  value={voiceEq}
+                  onChange={(e) => setVoiceEq(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
+                >
+                  <option value="warm_podcast">🎙️ Warm Podcast (Tebal)</option>
+                  <option value="radio_broadcast">📻 Radio Broadcast</option>
+                  <option value="crisp_clarity">✨ Crisp Clarity (Jernih)</option>
+                  <option value="flat">Natural (Flat)</option>
+                </select>
+              </div>
+
+              {/* Waveform Visualizer */}
+              <div className="flex flex-col justify-end">
+                <label className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 cursor-pointer text-xs text-slate-800 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={enableWaveform}
+                    onChange={(e) => setEnableWaveform(e.target.checked)}
+                    className="w-4 h-4 accent-cyan-600 rounded cursor-pointer"
+                  />
+                  <span className="flex items-center gap-1 font-semibold text-[11px]">
+                    <Activity className="w-3.5 h-3.5 text-cyan-500" />
+                    <span>Animasi Waveform</span>
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
+
+          {seriesSuccessMsg && (
+            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs rounded-xl flex items-center gap-2 animate-in fade-in">
+              <Check className="w-4 h-4 shrink-0" />
+              <span>{seriesSuccessMsg}</span>
+            </div>
+          )}
 
           {aiError && (
             <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs rounded-xl flex items-center gap-2">
