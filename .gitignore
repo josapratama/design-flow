@@ -42,3 +42,8 @@ server/designflow.db-*
 # Root-level runtime database
 /designflow.db
 /designflow.db-*
+
+# Python cache files
+__pycache__/
+*.py[cod]
+scripts/__pycache__/

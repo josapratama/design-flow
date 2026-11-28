@@ -853,6 +853,24 @@ export async function queueAutomatorSeries(params: {
   }
 }
 
+export interface AutomatorVideoItem {
+  id: string;
+  title: string;
+  url: string;
+  coverUrl?: string;
+  duration?: number;
+  sizeMb?: number;
+  createdAt?: string;
+}
+
+export async function getAutomatorVideos(): Promise<{ videos: AutomatorVideoItem[] }> {
+  try {
+    return await api("/api/automator/videos");
+  } catch {
+    return { videos: [] };
+  }
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function getShareUrl(shareId: string): string {

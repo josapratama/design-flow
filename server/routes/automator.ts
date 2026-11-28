@@ -23,6 +23,22 @@ function getUserInfo(token: string | null) {
   return { userId: user?.userId ?? null, username: user?.username ?? null };
 }
 
+// ── Render-specific rate limiter (max 10 render calls / minute per user/IP) ──
+const renderRateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const RENDER_RATE_LIMIT = 10;
+const RENDER_RATE_WINDOW_MS = 60_000;
+
+function checkRenderRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = renderRateLimitMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    renderRateLimitMap.set(key, { count: 1, resetAt: now + RENDER_RATE_WINDOW_MS });
+    return true;
+  }
+  entry.count++;
+  return entry.count <= RENDER_RATE_LIMIT;
+}
+
 // ── Option whitelists (mirror tiktok-automator /api/config) ──────────────────
 const VALID_SUBTITLE_STYLES = ["hormozi", "mrbeast", "ali_abdaal", "neon_cyber", "red_punch", "cyberpunk", "minimalist"];
 const VALID_VOICE_EQ = ["flat", "warm_podcast", "radio_broadcast", "crisp_clarity"];
@@ -224,6 +240,16 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
 
   // POST /api/automator/generate — Trigger video rendering pipeline on TikTok Automator
   if (req.method === "POST" && path === "/api/automator/generate") {
+    if (process.env.NODE_ENV !== "test") {
+      if (!userId) {
+        return json({ error: "Silakan login terlebih dahulu untuk merender video AI." }, 401);
+      }
+      const rateKey = userId || req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "anonymous";
+      if (!checkRenderRateLimit(rateKey)) {
+        return json({ error: "Batas render video tercapai (maksimal 10 render per menit). Silakan tunggu sebentar." }, 429);
+      }
+    }
+
     let body: any = {};
     try {
       body = await req.json();
@@ -370,6 +396,16 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
 
   // POST /api/automator/generate-series — Queue multiple slide topics as sequential TikTok series
   if (req.method === "POST" && path === "/api/automator/generate-series") {
+    if (process.env.NODE_ENV !== "test") {
+      if (!userId) {
+        return json({ error: "Silakan login terlebih dahulu untuk menjadwalkan serial AI." }, 401);
+      }
+      const rateKey = userId || req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "anonymous";
+      if (!checkRenderRateLimit(rateKey)) {
+        return json({ error: "Batas antrean render tercapai. Silakan tunggu sebentar." }, 429);
+      }
+    }
+
     let body: any = {};
     try {
       body = await req.json();
@@ -417,6 +453,16 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
 
   // POST /api/automator/generate-stream — SSE progress proxy (script → TTS → background → render)
   if (req.method === "POST" && path === "/api/automator/generate-stream") {
+    if (process.env.NODE_ENV !== "test") {
+      if (!userId) {
+        return json({ error: "Silakan login terlebih dahulu untuk merender video AI." }, 401);
+      }
+      const rateKey = userId || req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "anonymous";
+      if (!checkRenderRateLimit(rateKey)) {
+        return json({ error: "Batas render video tercapai (maksimal 10 render per menit). Silakan tunggu sebentar." }, 429);
+      }
+    }
+
     let body: any = {};
     try {
       body = await req.json();
