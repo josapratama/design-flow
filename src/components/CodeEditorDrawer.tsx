@@ -125,6 +125,12 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
     }
   }, [code, project]);
 
+  const errorLineNumber = React.useMemo(() => {
+    if (!error) return null;
+    const match = error.match(/(?:baris|line)\s*(\d+)/i);
+    return match ? parseInt(match[1], 10) : null;
+  }, [error]);
+
   if (!isOpen) return null;
 
   const handleApply = () => {
@@ -215,12 +221,6 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
   };
 
   const lines = code.split('\n');
-
-  const errorLineNumber = React.useMemo(() => {
-    if (!error) return null;
-    const match = error.match(/(?:baris|line)\s*(\d+)/i);
-    return match ? parseInt(match[1], 10) : null;
-  }, [error]);
 
   return (
     <>
