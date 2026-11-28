@@ -23,6 +23,81 @@ function getUserInfo(token: string | null) {
   return { userId: user?.userId ?? null, username: user?.username ?? null };
 }
 
+// ── Option whitelists (mirror tiktok-automator /api/config) ──────────────────
+const VALID_SUBTITLE_STYLES = ["hormozi", "mrbeast", "ali_abdaal", "neon_cyber", "red_punch", "cyberpunk", "minimalist"];
+const VALID_VOICE_EQ = ["flat", "warm_podcast", "radio_broadcast", "crisp_clarity"];
+const VALID_COLOR_GRADES = ["none", "cinema", "moody", "cyberpunk", "nostalgia"];
+const VALID_ASPECTS = ["9:16", "16:9", "1:1"];
+
+function pickAllowed(
+  value: unknown,
+  allowed: string[],
+  fallback: string,
+  label: string,
+  warnings: string[],
+): string {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "string" && allowed.includes(value)) return value;
+  warnings.push(`${label} "${String(value)}" tidak dikenal, memakai default "${fallback}".`);
+  return fallback;
+}
+
+function absUrl(u: unknown): string {
+  if (typeof u !== "string" || !u) return "";
+  if (u.startsWith("http")) return u;
+  return `${AUTOMATOR_BASE_URL}${u.startsWith("/") ? "" : "/"}${u}`;
+}
+
+function buildGeneratePayload(body: any, topic: string, script: string) {
+  const warnings: string[] = [];
+  const payload = {
+    topic: topic || "Presentasi DesignFlow",
+    niche: body.niche || "psikologi",
+    custom_script: script,
+    voice: body.voice || "gadis",
+    voice_speed: typeof body.voice_speed === "string" ? body.voice_speed : "+10%",
+    voice_pitch: typeof body.voice_pitch === "string" ? body.voice_pitch : "+0Hz",
+    subtitle_style: pickAllowed(body.subtitle_style, VALID_SUBTITLE_STYLES, "hormozi", "Gaya subtitle", warnings),
+    subtitle_position: body.subtitle_position || "safe_bottom",
+    watermark: body.watermark || "DesignFlow AI",
+    target_duration: typeof body.target_duration === "string" ? body.target_duration : "standard",
+    enable_progress_bar: body.enable_progress_bar !== false,
+    progress_bar_color: body.progress_bar_color || "cyan",
+    background: body.background || "niche_smart",
+    bgm_track: body.bgm_track || "lofi_chill.mp3",
+    bgm_volume: Number(body.bgm_volume ?? 0.12),
+    enable_sfx: Boolean(body.enable_sfx ?? true),
+    aspect_ratio: pickAllowed(body.aspect_ratio, VALID_ASPECTS, "9:16", "Rasio layar", warnings),
+    background_dim: Number(body.background_dim ?? 0.20),
+    auto_ducking: Boolean(body.auto_ducking ?? true),
+    language: body.language || "id",
+    seamless_loop: Boolean(body.seamless_loop ?? false),
+    enable_headline_banner: Boolean(body.enable_headline_banner ?? true),
+    headline_banner_text: body.headline_banner_text || topic,
+    enable_waveform: Boolean(body.enable_waveform ?? false),
+    voice_eq: pickAllowed(body.voice_eq, VALID_VOICE_EQ, "flat", "Voice EQ", warnings),
+    hook_punch_in: body.hook_punch_in !== false,
+    color_grade: pickAllowed(body.color_grade, VALID_COLOR_GRADES, "none", "Color grade", warnings),
+  };
+  return { payload, warnings };
+}
+
+/** Rewrite relative asset URLs inside one SSE event so the browser can load them directly. */
+function rewriteSseEvent(evt: string): string {
+  if (!evt.startsWith("data:")) return evt;
+  try {
+    const data = JSON.parse(evt.slice(5).trim());
+    if (data && data.video && typeof data.video === "object") {
+      for (const key of ["video_url", "srt_url", "audio_url", "cover_url"]) {
+        if (data.video[key]) data.video[key] = absUrl(data.video[key]);
+      }
+    }
+    return `data: ${JSON.stringify(data)}`;
+  } catch {
+    return evt;
+  }
+}
+
 export async function handleAutomator(req: Request, path: string): Promise<Response> {
   const token = tokenFrom(req);
   const { userId, username } = getUserInfo(token);
@@ -163,35 +238,7 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
       return json({ error: "Naskah narasi (custom_script) atau topik harus diisi." }, 400);
     }
 
-    const payload = {
-      topic: topic || "Presentasi DesignFlow",
-      niche: body.niche || "psikologi",
-      custom_script: script,
-      voice: body.voice || "gadis",
-      voice_speed: typeof body.voice_speed === "string" ? body.voice_speed : "+10%",
-      voice_pitch: typeof body.voice_pitch === "string" ? body.voice_pitch : "+0Hz",
-      subtitle_style: body.subtitle_style || "hormozi",
-      subtitle_position: body.subtitle_position || "safe_bottom",
-      watermark: body.watermark || "DesignFlow AI",
-      target_duration: typeof body.target_duration === "string" ? body.target_duration : "standard",
-      enable_progress_bar: body.enable_progress_bar !== false,
-      progress_bar_color: body.progress_bar_color || "cyan",
-      background: body.background || "niche_smart",
-      bgm_track: body.bgm_track || "lofi_chill.mp3",
-      bgm_volume: Number(body.bgm_volume ?? 0.12),
-      enable_sfx: Boolean(body.enable_sfx ?? true),
-      aspect_ratio: body.aspect_ratio || "9:16",
-      background_dim: Number(body.background_dim ?? 0.20),
-      auto_ducking: Boolean(body.auto_ducking ?? true),
-      language: body.language || "id",
-      seamless_loop: Boolean(body.seamless_loop ?? false),
-      enable_headline_banner: Boolean(body.enable_headline_banner ?? true),
-      headline_banner_text: body.headline_banner_text || topic,
-      enable_waveform: Boolean(body.enable_waveform ?? false),
-      voice_eq: body.voice_eq || "flat",
-      hook_punch_in: body.hook_punch_in !== false,
-      color_grade: body.color_grade || "none",
-    };
+    const { payload, warnings } = buildGeneratePayload(body, topic, script);
 
     try {
       const automatorRes = await fetch(`${AUTOMATOR_BASE_URL}/api/generate`, {
@@ -251,6 +298,7 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
         topic: payload.topic,
         voice: payload.voice,
         aspect_ratio: payload.aspect_ratio,
+        warnings,
       });
     } catch (err: any) {
       if (err.name === "TimeoutError") {
@@ -362,6 +410,156 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
         {
           error: `Server TikTok Automator tidak terjangkau di ${AUTOMATOR_BASE_URL}. Jalankan python app.py terlebih dahulu.`,
         },
+        503,
+      );
+    }
+  }
+
+  // POST /api/automator/generate-stream — SSE progress proxy (script → TTS → background → render)
+  if (req.method === "POST" && path === "/api/automator/generate-stream") {
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Payload JSON tidak valid" }, 400);
+    }
+    const script = (body.custom_script ?? body.script ?? "").trim();
+    const topic = (body.topic ?? "").trim();
+    if (!script && !topic) {
+      return json({ error: "Naskah narasi (custom_script) atau topik harus diisi." }, 400);
+    }
+    const { payload } = buildGeneratePayload(body, topic, script);
+
+    let upstream: Response;
+    try {
+      upstream = await fetch(`${AUTOMATOR_BASE_URL}/api/generate-stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        // Abort upstream render if the browser cancels; hard cap at 10 minutes
+        signal: AbortSignal.any([req.signal, AbortSignal.timeout(600_000)]),
+      });
+    } catch (err: any) {
+      return json(
+        {
+          error: `Gagal menghubungi server TikTok Automator di ${AUTOMATOR_BASE_URL}. Pastikan server aktif dengan menjalankan: cd 'D:\\\\coding\\\\raspberry pi\\\\project\\\\tiktok-automator'; python app.py`,
+          details: err?.message,
+        },
+        503,
+      );
+    }
+    if (!upstream.ok || !upstream.body) {
+      const text = await upstream.text().catch(() => "");
+      return json({ error: `TikTok Automator gagal: ${text}` }, upstream.status || 502);
+    }
+
+    const decoder = new TextDecoder();
+    const encoder = new TextEncoder();
+    let buf = "";
+    const rewriter = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        buf += decoder.decode(chunk, { stream: true }).replace(/\r\n/g, "\n");
+        let idx: number;
+        while ((idx = buf.indexOf("\n\n")) !== -1) {
+          const evt = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          controller.enqueue(encoder.encode(rewriteSseEvent(evt) + "\n\n"));
+        }
+      },
+      flush(controller) {
+        if (buf.trim()) controller.enqueue(encoder.encode(rewriteSseEvent(buf.trim()) + "\n\n"));
+      },
+    });
+
+    logActivity(
+      body.projectId || null,
+      userId,
+      username,
+      "TIKTOK_VIDEO_STREAM_STARTED",
+      `Memulai render streaming TikTok Automator: "${topic || script.slice(0, 40)}"`,
+    );
+
+    return new Response(upstream.body.pipeThrough(rewriter), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
+
+  // POST /api/automator/preview-voice — short audition clip of an Edge-TTS voice
+  if (req.method === "POST" && path === "/api/automator/preview-voice") {
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Payload JSON tidak valid" }, 400);
+    }
+    const text = String(body.text ?? "").trim().slice(0, 300);
+    try {
+      const upstream = await fetch(`${AUTOMATOR_BASE_URL}/api/preview-voice`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          voice: body.voice || "gadis",
+          text,
+          rate: typeof body.rate === "string" ? body.rate : undefined,
+          pitch: typeof body.pitch === "string" ? body.pitch : "+0Hz",
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!upstream.ok) {
+        return json({ error: `Preview suara gagal: ${await upstream.text()}` }, upstream.status);
+      }
+      return new Response(await upstream.arrayBuffer(), {
+        status: 200,
+        headers: {
+          "Content-Type": "audio/mpeg",
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
+    } catch {
+      return json(
+        { error: `Server TikTok Automator tidak terjangkau di ${AUTOMATOR_BASE_URL}. Jalankan python app.py terlebih dahulu.` },
+        503,
+      );
+    }
+  }
+
+  // POST /api/automator/hook-score — virality score (0-100) for the opening hook
+  if (req.method === "POST" && path === "/api/automator/hook-score") {
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Payload JSON tidak valid" }, 400);
+    }
+    const hook = String(body.hook ?? "").trim();
+    if (!hook) {
+      return json({ error: "Teks hook tidak boleh kosong." }, 400);
+    }
+    try {
+      const upstream = await fetch(`${AUTOMATOR_BASE_URL}/api/seo/hook-score`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          hook,
+          niche: body.niche || "psikologi",
+          language: body.language || "id",
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!upstream.ok) {
+        return json({ error: `Skor hook gagal: ${await upstream.text()}` }, upstream.status);
+      }
+      return json(await upstream.json());
+    } catch {
+      return json(
+        { error: `Server TikTok Automator tidak terjangkau di ${AUTOMATOR_BASE_URL}. Jalankan python app.py terlebih dahulu.` },
         503,
       );
     }

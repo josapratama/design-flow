@@ -692,6 +692,148 @@ export async function polishAutomatorScript(params: {
   }
 }
 
+export interface HookScoreResult {
+  success: boolean;
+  score: number;
+  grade: string;
+  analysis: string[];
+  improved_hooks: { type: string; text: string }[];
+}
+
+export async function scoreAutomatorHook(params: {
+  hook: string;
+  niche?: string;
+  language?: string;
+}): Promise<HookScoreResult> {
+  try {
+    return await api("/api/automator/hook-score", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+/** Fetch a short audition clip (audio/mpeg) for the chosen narrator voice. */
+export async function previewAutomatorVoice(params: {
+  voice: string;
+  text?: string;
+}): Promise<Blob> {
+  const token = getToken();
+  try {
+    const res = await fetch(`${API_BASE}/api/automator/preview-voice`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => res.statusText);
+      throw new Error(`API ${res.status}: ${text}`);
+    }
+    return await res.blob();
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export interface AutomatorStreamEvent {
+  step?: number;
+  percent?: number;
+  status?: string;
+  detail?: string;
+  complete?: boolean;
+  error?: string;
+  video?: {
+    video_url: string;
+    srt_url?: string;
+    audio_url?: string;
+    cover_url?: string;
+    srt_filename?: string;
+    audio_filename?: string;
+    filename?: string;
+    caption?: string;
+    duration?: number;
+  };
+}
+
+/**
+ * Render a video via SSE so the UI can show live progress.
+ * Resolves with the final `video` payload; rejects on `error` events, network
+ * failures, or when `signal` aborts (which also cancels the render upstream).
+ */
+export async function streamAutomatorVideo(
+  params: Record<string, unknown>,
+  onEvent: (evt: AutomatorStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<NonNullable<AutomatorStreamEvent["video"]>> {
+  const token = getToken();
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/automator/generate-stream`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(params),
+      signal,
+    });
+  } catch (e) {
+    if ((e as any)?.name === "AbortError") throw e;
+    throw normNetworkError(e);
+  }
+
+  if (!res.ok || !res.body) {
+    const text = await res.text().catch(() => res.statusText);
+    let message = text;
+    try {
+      message = JSON.parse(text).error || text;
+    } catch { }
+    throw new Error(message);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalVideo: AutomatorStreamEvent["video"] | null = null;
+
+  const handleChunk = (raw: string) => {
+    const line = raw.trim();
+    if (!line.startsWith("data:")) return;
+    let evt: AutomatorStreamEvent;
+    try {
+      evt = JSON.parse(line.slice(5).trim());
+    } catch {
+      return;
+    }
+    if (evt.error) throw new Error(evt.error);
+    onEvent(evt);
+    if (evt.complete && evt.video) finalVideo = evt.video;
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+    let idx: number;
+    while ((idx = buffer.indexOf("\n\n")) !== -1) {
+      const evt = buffer.slice(0, idx);
+      buffer = buffer.slice(idx + 2);
+      handleChunk(evt);
+    }
+  }
+  if (buffer.trim()) handleChunk(buffer);
+
+  if (!finalVideo) {
+    throw new Error("Render berakhir tanpa menghasilkan video. Coba lagi.");
+  }
+  return finalVideo;
+}
+
 export async function queueAutomatorSeries(params: {
   topics: string[];
   niche?: string;

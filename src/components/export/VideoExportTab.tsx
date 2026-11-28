@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   Download,
   Loader2,
@@ -18,15 +18,21 @@ import {
   FileText,
   Layers,
   Activity,
+  Square,
+  Gauge,
 } from "lucide-react";
 import { DesignProject } from "../../types";
 import { checkVideoFormatSupport } from "../../engine/videoExporter";
 import {
   getAutomatorStatus,
-  generateAutomatorVideo,
+  getAutomatorBackgrounds,
+  streamAutomatorVideo,
+  previewAutomatorVoice,
+  scoreAutomatorHook,
   polishAutomatorScript,
   queueAutomatorSeries,
   AutomatorStatus,
+  HookScoreResult,
 } from "../../utils/apiClient";
 import confetti from "canvas-confetti";
 
@@ -84,6 +90,28 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   } | null>(null);
   const [copiedCaption, setCopiedCaption] = useState(false);
 
+  const DEFAULT_BACKGROUNDS = [
+    { id: "gameplay", name: "Gameplay Dinamis (GTA/Subway)" },
+    { id: "minecraft", name: "Minecraft Parkour" },
+    { id: "subway_surfers", name: "Subway Surfers Loop" },
+    { id: "tech", name: "Cyber Tech Grid" },
+    { id: "nature", name: "Nature 4K Drone" },
+  ];
+  const [backgroundOptions, setBackgroundOptions] = useState<{ id: string; name: string }[]>(DEFAULT_BACKGROUNDS);
+  const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
+  const [isScoringHook, setIsScoringHook] = useState(false);
+  const [hookScore, setHookScore] = useState<HookScoreResult | null>(null);
+  const [renderProgress, setRenderProgress] = useState<{ percent: number; status: string; detail?: string } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      previewAudioRef.current?.pause();
+    };
+  }, []);
+
   const totalMin = ((seconds * project.slides.length) / 60).toFixed(1);
 
   const availableVoices = useMemo(() => {
@@ -130,6 +158,19 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     try {
       const status = await getAutomatorStatus();
       setAutomatorStatus(status);
+      if (status.online) {
+        try {
+          const bg = await getAutomatorBackgrounds();
+          if (bg.backgrounds?.length) {
+            setBackgroundOptions(bg.backgrounds);
+            setBackground((cur) =>
+              bg.backgrounds.some((b) => b.id === cur) ? cur : bg.backgrounds[0].id,
+            );
+          }
+        } catch {
+          // keep default presets
+        }
+      }
     } catch {
       setAutomatorStatus({
         online: false,
@@ -195,52 +236,120 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     }
   };
 
+  const firstSentence = (text: string) =>
+    text.trim().split(/(?<=[.!?])\s+/)[0] || "";
+
+  const handleScoreHook = async () => {
+    const hook = firstSentence(scriptText);
+    if (!hook) return;
+    setIsScoringHook(true);
+    setAiError(null);
+    try {
+      setHookScore(await scoreAutomatorHook({ hook, niche: "psikologi", language: "id" }));
+    } catch (err: any) {
+      setAiError(err.message || "Gagal menghitung skor hook.");
+    } finally {
+      setIsScoringHook(false);
+    }
+  };
+
+  const applyImprovedHook = (text: string) => {
+    if (!text) return;
+    setScriptText((prev) => {
+      const first = firstSentence(prev);
+      return first ? `${text} ${prev.trim().slice(first.length).trim()}`.trim() : text;
+    });
+    setHookScore(null);
+  };
+
+  const handlePreviewVoice = async () => {
+    setIsPreviewingVoice(true);
+    setAiError(null);
+    try {
+      previewAudioRef.current?.pause();
+      const blob = await previewAutomatorVoice({
+        voice,
+        text: firstSentence(scriptText).slice(0, 200) || undefined,
+      });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      previewAudioRef.current = audio;
+      audio.onended = () => URL.revokeObjectURL(url);
+      await audio.play();
+    } catch (err: any) {
+      setAiError(err.message || "Gagal memutar preview suara.");
+    } finally {
+      setIsPreviewingVoice(false);
+    }
+  };
+
+  const handleCancelRender = () => {
+    abortRef.current?.abort();
+  };
+
   const handleGenerateAiVideo = async () => {
     if (!scriptText.trim()) {
       setAiError("Harap isi naskah narasi video terlebih dahulu.");
       return;
     }
+    const controller = new AbortController();
+    abortRef.current = controller;
     setIsGeneratingAi(true);
     setAiError(null);
     setGeneratedVideo(null);
+    setRenderProgress({ percent: 5, status: "Menghubungkan ke TikTok Automator..." });
 
     try {
-      const result = await generateAutomatorVideo({
-        projectId: project.id,
-        topic: topicText,
-        custom_script: scriptText,
-        voice,
-        aspect_ratio: aspectRatio,
-        background,
-        watermark: "DesignFlow AI",
-        headline_banner_text: topicText,
-        enable_waveform: enableWaveform,
-        voice_eq: voiceEq,
-        subtitle_style: subtitleStyle,
-      });
-
-      if (result.ok && result.video_url) {
-        setGeneratedVideo({
-          url: result.video_url,
-          duration: result.duration,
-          caption: result.caption,
-          filename: result.filename,
-          srt_url: result.srt_url,
-          audio_url: result.audio_url,
-          srt_filename: result.srt_filename,
-          audio_filename: result.audio_filename,
-        });
-        confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
-      } else {
-        throw new Error("Gagal menerima berkas video dari TikTok Automator.");
-      }
-    } catch (err: any) {
-      setAiError(
-        err.message ||
-          "Gagal memproses video dengan TikTok Automator. Pastikan server Python aktif di http://localhost:5050.",
+      const video = await streamAutomatorVideo(
+        {
+          projectId: project.id,
+          topic: topicText,
+          custom_script: scriptText,
+          voice,
+          aspect_ratio: aspectRatio,
+          background,
+          watermark: "DesignFlow AI",
+          headline_banner_text: topicText,
+          enable_waveform: enableWaveform,
+          voice_eq: voiceEq,
+          subtitle_style: subtitleStyle,
+        },
+        (evt) => {
+          if (typeof evt.percent === "number") {
+            setRenderProgress({
+              percent: evt.percent,
+              status: evt.status || "Memproses...",
+              detail: evt.detail,
+            });
+          }
+        },
+        controller.signal,
       );
+
+      setGeneratedVideo({
+        url: video.video_url,
+        duration: video.duration,
+        caption: video.caption,
+        filename: video.filename,
+        srt_url: video.srt_url,
+        audio_url: video.audio_url,
+        srt_filename: video.srt_filename,
+        audio_filename: video.audio_filename,
+      });
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+    } catch (err: any) {
+      if (err?.name === "AbortError") {
+        setAiError("Render dibatalkan.");
+      } else {
+        setAiError(
+          err.message ||
+            "Gagal memproses video dengan TikTok Automator. Pastikan server Python aktif di http://localhost:5050.",
+        );
+      }
     } finally {
       setIsGeneratingAi(false);
+      setRenderProgress(null);
+      abortRef.current = null;
     }
   };
 
@@ -533,6 +642,16 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={handleScoreHook}
+                    disabled={isScoringHook || !scriptText.trim()}
+                    className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
+                    title="Hitung skor viral kalimat pembuka (3 detik pertama)"
+                  >
+                    {isScoringHook ? <Loader2 className="w-3 h-3 animate-spin" /> : <Gauge className="w-3 h-3" />}
+                    <span>{isScoringHook ? "Menghitung..." : "Skor Hook"}</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handlePolishScript}
                     disabled={isPolishing || !scriptText.trim()}
                     className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
@@ -588,6 +707,42 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               </div>
             </div>
 
+            {hookScore && (
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-[11px]">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                    <Gauge className="w-3.5 h-3.5 text-rose-500" />
+                    Skor Hook: {hookScore.score}/100
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold">
+                    {hookScore.grade}
+                  </span>
+                </div>
+                <ul className="space-y-0.5 text-slate-600 dark:text-slate-400">
+                  {hookScore.analysis?.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+                {hookScore.improved_hooks?.some((h) => h.text) && (
+                  <div className="space-y-1 pt-1 border-t border-slate-200 dark:border-slate-800">
+                    <div className="font-semibold text-slate-700 dark:text-slate-300">Ganti hook dengan:</div>
+                    {hookScore.improved_hooks
+                      .filter((h) => h.text)
+                      .map((h) => (
+                        <button
+                          key={h.type}
+                          type="button"
+                          onClick={() => applyImprovedHook(h.text)}
+                          className="block w-full text-left px-2 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-cyan-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                        >
+                          <strong className="text-cyan-600 dark:text-cyan-400">[{h.type}]</strong> {h.text}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Config Grid: Voice, Ratio, Background */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {/* Voice */}
@@ -606,6 +761,16 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     </option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  onClick={handlePreviewVoice}
+                  disabled={isPreviewingVoice || !automatorStatus?.online}
+                  className="mt-1 text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
+                  title="Dengarkan contoh suara narator"
+                >
+                  {isPreviewingVoice ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
+                  <span>{isPreviewingVoice ? "Memuat..." : "Dengar contoh"}</span>
+                </button>
               </div>
 
               {/* Aspect Ratio */}
@@ -633,11 +798,11 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onChange={(e) => setBackground(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
                 >
-                  <option value="gameplay">Gameplay Dinamis (GTA/Subway)</option>
-                  <option value="minecraft">Minecraft Parkour</option>
-                  <option value="subway_surfers">Subway Surfers Loop</option>
-                  <option value="tech">Cyber Tech Grid</option>
-                  <option value="nature">Nature 4K Drone</option>
+                  {backgroundOptions.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -730,6 +895,32 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               </>
             )}
           </button>
+
+          {isGeneratingAi && renderProgress && (
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{renderProgress.status}</span>
+                <span className="font-mono text-cyan-600 dark:text-cyan-400">{renderProgress.percent}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-500 to-indigo-500 transition-all duration-500"
+                  style={{ width: `${Math.min(100, Math.max(0, renderProgress.percent))}%` }}
+                />
+              </div>
+              {renderProgress.detail && (
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">{renderProgress.detail}</p>
+              )}
+              <button
+                type="button"
+                onClick={handleCancelRender}
+                className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
+              >
+                <Square className="w-3 h-3" />
+                <span>Batalkan Render</span>
+              </button>
+            </div>
+          )}
 
           {/* Result Player & Download Pane */}
           {generatedVideo && (
