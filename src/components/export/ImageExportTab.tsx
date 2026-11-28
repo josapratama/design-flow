@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles, Download, Copy, Check, Archive } from 'lucide-react';
 import { Slide } from '../../types';
+import { useTranslation } from '../../i18n/PolyglotContext';
 
 interface ImageExportTabProps {
   activeSlide: Slide;
@@ -33,22 +34,24 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
   onCopySvg,
   onExportAllZip,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-4">
       <p className="text-xs text-slate-400">
-        Ekspor artboard aktif ({activeSlide.title}) menjadi berkas gambar berkualitas tinggi.
+        {t("exportModal.image.desc", { title: activeSlide.title })}
       </p>
 
       {/* Resolution Options */}
       <div className="space-y-1.5">
         <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-          Pilihan Skala Resolusi
+          {t("exportModal.image.scaleLabel")}
         </span>
         <div className="grid grid-cols-3 gap-2">
           {[
-            { scale: 1, label: '1x Web', desc: 'Ringan (72 DPI)' },
-            { scale: 2, label: '2x Retina', desc: 'Tajam HD (144 DPI)' },
-            { scale: 3, label: '3x Ultra', desc: 'Cetak Poster (300 DPI)' },
+            { scale: 1, label: t("exportModal.image.scale1x"), desc: t("exportModal.image.scale1xDesc") },
+            { scale: 2, label: t("exportModal.image.scale2x"), desc: t("exportModal.image.scale2xDesc") },
+            { scale: 3, label: t("exportModal.image.scale3x"), desc: t("exportModal.image.scale3xDesc") },
           ].map(opt => (
             <button
               key={opt.scale}
@@ -71,7 +74,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
         <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
-              <span>🛡️ Watermark / Cap Air Transparan</span>
+              <span>{t("exportModal.common.watermarkTitle")}</span>
             </span>
             {watermarkText && (
               <button
@@ -79,7 +82,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
                 onClick={() => onWatermarkChange("")}
                 className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"
               >
-                Hapus Cap
+                {t("exportModal.common.watermarkRemove")}
               </button>
             )}
           </div>
@@ -87,11 +90,11 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             type="text"
             value={watermarkText}
             onChange={(e) => onWatermarkChange(e.target.value)}
-            placeholder="Contoh: DRAFT, CONFIDENTIAL, RAHASIA (Opsional)"
+            placeholder={t("exportModal.common.watermarkPlaceholder")}
             className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors"
           />
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-            <span>Preset:</span>
+            <span>{t("exportModal.common.watermarkPresets")}</span>
             {["DRAFT", "CONFIDENTIAL", "INTERNAL ONLY", "PREVIEW"].map((preset) => (
               <button
                 key={preset}
@@ -113,8 +116,8 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             <Copy className="w-4 h-4" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-900 dark:text-white block">Salin Gambar Slide Langsung</span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400">Salin PNG ke clipboard untuk ditempel langsung (Ctrl+Shift+C)</span>
+            <span className="text-xs font-semibold text-slate-900 dark:text-white block">{t("exportModal.image.copyTitle")}</span>
+            <span className="text-[10px] text-slate-500 dark:text-slate-400">{t("exportModal.image.copyDesc")}</span>
           </div>
         </div>
         <button
@@ -124,7 +127,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
           className="px-3.5 py-1.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
         >
           {copiedImage ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-          <span>{copiedImage ? 'Gambar Tersalin!' : 'Salin ke Clipboard'}</span>
+          <span>{copiedImage ? t("exportModal.image.copiedBtn") : t("exportModal.image.copyBtn")}</span>
         </button>
       </div>
 
@@ -135,7 +138,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
           className="p-3 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-xl flex flex-col items-center gap-1.5 transition-all hover:border-indigo-500 shadow-2xs"
         >
           <span className="font-bold text-sm text-slate-800 dark:text-slate-100">PNG</span>
-          <span className="text-[9px] text-slate-500 dark:text-slate-400">Transparan / Tajam</span>
+          <span className="text-[9px] text-slate-500 dark:text-slate-400">{t("exportModal.image.pngDesc")}</span>
         </button>
 
         <button
@@ -144,7 +147,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
           className="p-3 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-xl flex flex-col items-center gap-1.5 transition-all hover:border-indigo-500 shadow-2xs"
         >
           <span className="font-bold text-sm text-slate-800 dark:text-slate-100">JPEG</span>
-          <span className="text-[9px] text-slate-500 dark:text-slate-400">Kompresi Ringan</span>
+          <span className="text-[9px] text-slate-500 dark:text-slate-400">{t("exportModal.image.jpegDesc")}</span>
         </button>
 
         <button
@@ -153,7 +156,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
           className="p-3 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-xl flex flex-col items-center gap-1.5 transition-all hover:border-indigo-500 group shadow-2xs"
         >
           <span className="font-bold text-sm text-indigo-600 dark:text-indigo-400 group-hover:text-indigo-800 dark:group-hover:text-white">WebP</span>
-          <span className="text-[9px] text-slate-500 dark:text-slate-400">Super Cepat Web</span>
+          <span className="text-[9px] text-slate-500 dark:text-slate-400">{t("exportModal.image.webpDesc")}</span>
         </button>
 
         <button
@@ -165,7 +168,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             Vector
           </span>
           <span className="font-bold text-sm text-indigo-600 dark:text-indigo-300 group-hover:text-indigo-800 dark:group-hover:text-white">SVG</span>
-          <span className="text-[9px] text-slate-500 dark:text-slate-400">Vektor Scalable</span>
+          <span className="text-[9px] text-slate-500 dark:text-slate-400">{t("exportModal.image.svgDesc")}</span>
         </button>
       </div>
 
@@ -174,8 +177,8 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
         <div className="flex items-center gap-2.5">
           <Sparkles className="w-4 h-4 text-indigo-500 dark:text-indigo-400 shrink-0" />
           <div>
-            <span className="text-xs font-semibold text-slate-900 dark:text-white block">Berkas & Kode Vektor SVG Murni</span>
-            <span className="text-[10px] text-slate-600 dark:text-slate-400">Siap diimpor ke Figma, Illustrator, Inkscape, atau web</span>
+            <span className="text-xs font-semibold text-slate-900 dark:text-white block">{t("exportModal.image.svgBoxTitle")}</span>
+            <span className="text-[10px] text-slate-600 dark:text-slate-400">{t("exportModal.image.svgBoxDesc")}</span>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -187,7 +190,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             title="Unduh berkas .svg ke perangkat Anda"
           >
             <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span>Unduh .SVG</span>
+            <span>{t("exportModal.image.downloadSvg")}</span>
           </button>
           <button
             type="button"
@@ -197,7 +200,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             title="Salin markup SVG ke clipboard"
           >
             {copiedSvg ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedSvg ? 'Tersalin!' : 'Salin Kode'}</span>
+            <span>{copiedSvg ? t("exportModal.common.copied") : t("exportModal.image.copySvg")}</span>
           </button>
         </div>
       </div>
@@ -211,10 +214,10 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             </div>
             <div>
               <span className="text-xs font-bold text-slate-900 dark:text-white block">
-                Unduh Semua Slide ({totalSlidesCount} Slide) (.ZIP)
+                {t("exportModal.image.zipTitle", { count: totalSlidesCount })}
               </span>
               <span className="text-[10px] text-slate-600 dark:text-slate-400">
-                Arsipkan seluruh slide proyek dalam 1 berkas .ZIP berisi gambar resolusi tinggi ({imageScale}x PNG)
+                {t("exportModal.image.zipDesc", { scale: imageScale })}
               </span>
             </div>
           </div>
@@ -225,7 +228,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md active:scale-95 shrink-0"
           >
             <Download className="w-4 h-4" />
-            <span>Unduh .ZIP</span>
+            <span>{t("exportModal.image.downloadZip")}</span>
           </button>
         </div>
       )}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Sparkles, Download, Loader2, Layers, Check } from 'lucide-react';
 import { DesignProject, Slide } from '../../types';
 import { PptxExportMode } from '../../engine/pptx-exporter';
+import { useTranslation } from '../../i18n/PolyglotContext';
 
 interface PptxExportTabProps {
   project: DesignProject;
@@ -34,13 +35,15 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
   onWatermarkChange,
   onExport,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-4">
       <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-start gap-3">
         <Sparkles className="w-5 h-5 text-indigo-500 dark:text-indigo-400 shrink-0 mt-0.5" />
         <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          <strong className="text-slate-900 dark:text-white block mb-0.5">Format Asli PowerPoint Microsoft (.pptx)</strong>
-          Dapat dibuka langsung di Microsoft PowerPoint, Google Slides, maupun Apple Keynote dengan catatan pembicara lengkap.
+          <strong className="text-slate-900 dark:text-white block mb-0.5">{t("exportModal.pptx.bannerTitle")}</strong>
+          {t("exportModal.pptx.bannerDesc")}
         </div>
       </div>
 
@@ -48,7 +51,7 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
       {onPptxModeChange && (
         <div className="space-y-2">
           <label className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
-            Mode Tampilan PowerPoint
+            {t("exportModal.pptx.modeLabel")}
           </label>
           <div className="grid grid-cols-2 gap-2.5">
             <button
@@ -67,13 +70,13 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
               )}
               <div className="flex items-center gap-1.5 font-bold text-xs text-indigo-600 dark:text-indigo-400">
                 <Sparkles className="w-4 h-4" />
-                <span>Presisi Visual HD</span>
+                <span>{t("exportModal.pptx.modeHdTitle")}</span>
               </div>
               <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
-                ✓ 100% Identik Mirip PDF
+                {t("exportModal.pptx.modeHdBadge")}
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-normal">
-                Font, lingkaran, & tata letak tidak bergeser sama sekali + Catatan Pembicara
+                {t("exportModal.pptx.modeHdDesc")}
               </div>
             </button>
 
@@ -93,13 +96,13 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
               )}
               <div className="flex items-center gap-1.5 font-bold text-xs text-slate-800 dark:text-slate-200">
                 <Layers className="w-4 h-4" />
-                <span>Vektor Asli (Diedit)</span>
+                <span>{t("exportModal.pptx.modeVectorTitle")}</span>
               </div>
               <div className="text-[10px] text-slate-600 dark:text-slate-400 font-medium mt-1">
-                Teks & Shape Terpisah
+                {t("exportModal.pptx.modeVectorBadge")}
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-normal">
-                Dapat diedit kata demi kata di PowerPoint (Skala font & shape telah diperbaiki)
+                {t("exportModal.pptx.modeVectorDesc")}
               </div>
             </button>
           </div>
@@ -110,7 +113,7 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
       {onPptxScopeChange && (
         <div className="space-y-2">
           <label className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
-            Cakupan Slide yang Diekspor
+            {t("exportModal.pptx.scopeLabel")}
           </label>
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -122,8 +125,8 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
                   : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <div className="font-bold text-xs">Semua Slide</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">{project.slides.length} slide</div>
+              <div className="font-bold text-xs">{t("exportModal.common.allSlides")}</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">{t("exportModal.common.slidesCount", { count: project.slides.length })}</div>
             </button>
 
             <button
@@ -135,8 +138,8 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
                   : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <div className="font-bold text-xs truncate">Slide Aktif</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{activeSlide?.title || 'Slide Ini'}</div>
+              <div className="font-bold text-xs truncate">{t("exportModal.common.activeSlide")}</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{activeSlide?.title || t("exportModal.common.thisSlide")}</div>
             </button>
 
             <button
@@ -148,7 +151,7 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
                   : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <div className="font-bold text-xs truncate">Pilih Rentang</div>
+              <div className="font-bold text-xs truncate">{t("exportModal.common.customRange")}</div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Kustom (1-3, 5)</div>
             </button>
           </div>
@@ -156,13 +159,13 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
           {pptxScope === 'custom' && (
             <div className="p-3 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1.5 animate-in fade-in duration-150">
               <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block">
-                Ketik nomor atau rentang slide (pisahkan dengan koma):
+                {t("exportModal.common.customRangeLabel")}
               </label>
               <input
                 type="text"
                 value={customRange}
                 onChange={(e) => onCustomRangeChange?.(e.target.value)}
-                placeholder={`cth: 1-3, 5 (Maksimal: ${project.slides.length})`}
+                placeholder={t("exportModal.common.customRangePlaceholder", { count: project.slides.length })}
                 className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-mono outline-none"
               />
             </div>
@@ -175,7 +178,7 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
         <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
-              <span>🛡️ Watermark / Cap Dokumen PPTX</span>
+              <span>{t("exportModal.pptx.watermarkTitle")}</span>
             </span>
             {watermarkText && (
               <button
@@ -183,7 +186,7 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
                 onClick={() => onWatermarkChange("")}
                 className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"
               >
-                Hapus Cap
+                {t("exportModal.common.watermarkRemove")}
               </button>
             )}
           </div>
@@ -191,11 +194,11 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
             type="text"
             value={watermarkText}
             onChange={(e) => onWatermarkChange(e.target.value)}
-            placeholder="Contoh: DRAFT, CONFIDENTIAL, RAHASIA (Opsional)"
+            placeholder={t("exportModal.common.watermarkPlaceholder")}
             className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors"
           />
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-            <span>Preset:</span>
+            <span>{t("exportModal.common.watermarkPresets")}</span>
             {["DRAFT", "CONFIDENTIAL", "INTERNAL ONLY", "PROPOSAL"].map((preset) => (
               <button
                 key={preset}
@@ -211,8 +214,8 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
       )}
 
       <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
-        <p>• Resolusi: 16:9 Widescreen (1920x1080)</p>
-        <p>• Catatan Pembicara: Ikut disertakan di setiap slide</p>
+        <p>{t("exportModal.pptx.featureRes")}</p>
+        <p>{t("exportModal.pptx.featureNotes")}</p>
       </div>
 
       <button
@@ -223,12 +226,12 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
         {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
         <span>
           {isExporting
-            ? (exportProgress || 'Menyusun Berkas PPTX...')
+            ? (exportProgress || t("exportModal.pptx.exporting"))
             : pptxScope === 'active'
-            ? 'Unduh PPTX (1 Slide Ini)'
+            ? t("exportModal.pptx.exportActive")
             : pptxScope === 'custom'
-            ? `Unduh PPTX (Rentang: ${customRange || 'Kustom'})`
-            : `Unduh PowerPoint (${project.slides.length} Slide)`}
+            ? t("exportModal.pptx.exportCustom", { range: customRange || 'Kustom' })
+            : t("exportModal.pptx.exportAll", { count: project.slides.length })}
         </span>
       </button>
     </div>

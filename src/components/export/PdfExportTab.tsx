@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, Loader2, Zap, Sparkles, Printer, Layout, FileText } from 'lucide-react';
 import { DesignProject, Slide } from '../../types';
+import { useTranslation } from '../../i18n/PolyglotContext';
 
 export type PdfQuality = 'balanced' | 'high' | 'uncompressed';
 export type PdfLayout = 'presentation' | 'handout' | 'grid_2' | 'grid_4' | 'grid_6';
@@ -40,23 +41,25 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
   onWatermarkChange,
   onExport,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-4">
       {/* PDF Layout Selector: Presentation (16:9) vs Handout (A4 + Notes) */}
       {onPdfLayoutChange && (
         <div className="space-y-1.5">
           <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center justify-between">
-            <span>📐 Format Tata Letak PDF</span>
+            <span>{t("exportModal.pdf.layoutLabel")}</span>
             <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium">
               {pdfLayout === 'handout'
-                ? 'A4 Cetak + Catatan Pemateri'
+                ? t("exportModal.pdf.layoutHandoutBadge")
                 : pdfLayout === 'grid_2'
-                ? 'A4 Kisi 2-Up + Ruang Catatan Audiens'
+                ? t("exportModal.pdf.layoutGrid2Badge")
                 : pdfLayout === 'grid_4'
-                ? 'A4 Kisi 4-Up (2x2 Slide)'
+                ? t("exportModal.pdf.layoutGrid4Badge")
                 : pdfLayout === 'grid_6'
-                ? 'A4 Kisi 6-Up (Ringkas 2x3)'
-                : '16:9 Slide Penuh Layar'}
+                ? t("exportModal.pdf.layoutGrid6Badge")
+                : t("exportModal.pdf.layoutPresentationBadge")}
             </span>
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -71,10 +74,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <Layout className="w-3.5 h-3.5" />
-                <span>Slide Penuh</span>
+                <span>{t("exportModal.pdf.layoutPresentation")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                16:9 proyektor
+                {t("exportModal.pdf.layoutPresentationDesc")}
               </div>
             </button>
 
@@ -89,10 +92,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <FileText className="w-3.5 h-3.5" />
-                <span>Handout 1-Up</span>
+                <span>{t("exportModal.pdf.layoutHandout")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                A4 + Catatan
+                {t("exportModal.pdf.layoutHandoutDesc")}
               </div>
             </button>
 
@@ -107,10 +110,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <Printer className="w-3.5 h-3.5" />
-                <span>Kisi 2-Up</span>
+                <span>{t("exportModal.pdf.layoutGrid2")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                2 slide + garis memo
+                {t("exportModal.pdf.layoutGrid2Desc")}
               </div>
             </button>
 
@@ -125,10 +128,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <Layout className="w-3.5 h-3.5" />
-                <span>Kisi 4-Up</span>
+                <span>{t("exportModal.pdf.layoutGrid4")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                4 slide (2x2)
+                {t("exportModal.pdf.layoutGrid4Desc")}
               </div>
             </button>
 
@@ -143,10 +146,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <FileText className="w-3.5 h-3.5" />
-                <span>Kisi 6-Up</span>
+                <span>{t("exportModal.pdf.layoutGrid6")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                6 slide (2x3)
+                {t("exportModal.pdf.layoutGrid6Desc")}
               </div>
             </button>
           </div>
@@ -154,7 +157,7 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
       )}
 
       <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-        Pilih cakupan dokumen PDF yang ingin Anda cetak:
+        {t("exportModal.pdf.scopeDesc")}
       </p>
 
       {/* PDF Scope Selector */}
@@ -168,8 +171,8 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
               : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <div className="font-bold text-xs">Semua Slide</div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400">{project.slides.length} halaman</div>
+          <div className="font-bold text-xs">{t("exportModal.common.allSlides")}</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">{t("exportModal.common.pagesCount", { count: project.slides.length })}</div>
         </button>
 
         <button
@@ -181,8 +184,8 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
               : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <div className="font-bold text-xs truncate">Slide Aktif</div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Halaman ini saja</div>
+          <div className="font-bold text-xs truncate">{t("exportModal.common.activeSlide")}</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{t("exportModal.pdf.activeOnly")}</div>
         </button>
 
         <button
@@ -194,25 +197,25 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
               : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <div className="font-bold text-xs truncate">Pilih Rentang</div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Kustom (misal: 1-3)</div>
+          <div className="font-bold text-xs truncate">{t("exportModal.common.customRange")}</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{t("exportModal.pdf.customExample")}</div>
         </button>
       </div>
 
       {pdfScope === 'custom' && (
         <div className="p-3 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1.5 animate-in fade-in duration-150">
           <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block">
-            Ketik nomor atau rentang slide (pisahkan dengan koma):
+            {t("exportModal.common.customRangeLabel")}
           </label>
           <input
             type="text"
             value={customRange}
             onChange={(e) => onCustomRangeChange?.(e.target.value)}
-            placeholder={`cth: 1-3, 5 (Maksimal: ${project.slides.length})`}
+            placeholder={t("exportModal.common.customRangePlaceholder", { count: project.slides.length })}
             className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-mono outline-none"
           />
           <p className="text-[10px] text-slate-500 dark:text-slate-400">
-            Format: <code className="text-indigo-600 dark:text-indigo-400 font-bold">1-3, 5</code> akan mengekspor slide 1, 2, 3, dan 5.
+            {t("exportModal.common.customRangeHelp")}
           </p>
         </div>
       )}
@@ -222,14 +225,14 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
-              <span>⚡ Profil Kompresi & Ukuran File</span>
+              <span>{t("exportModal.pdf.qualityLabel")}</span>
             </label>
             <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
               {pdfQuality === 'balanced'
-                ? 'Hemat ~98% (Sekitar 3–5 MB)'
+                ? t("exportModal.pdf.qualityBalancedBadge")
                 : pdfQuality === 'high'
-                ? 'HD Tajam (~8–12 MB)'
-                : 'Ukuran Asli (>50 MB)'}
+                ? t("exportModal.pdf.qualityHighBadge")
+                : t("exportModal.pdf.qualityLosslessBadge")}
             </span>
           </div>
 
@@ -245,10 +248,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                 <Zap className="w-3.5 h-3.5" />
-                <span>Seimbang</span>
+                <span>{t("exportModal.pdf.qualityBalanced")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                ~3–5 MB (Disarankan)
+                {t("exportModal.pdf.qualityBalancedDesc")}
               </div>
             </button>
 
@@ -263,10 +266,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>HD Tajam</span>
+                <span>{t("exportModal.pdf.qualityHigh")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                ~8–12 MB (Proyektor)
+                {t("exportModal.pdf.qualityHighDesc")}
               </div>
             </button>
 
@@ -281,10 +284,10 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             >
               <div className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
                 <Printer className="w-3.5 h-3.5" />
-                <span>Lossless</span>
+                <span>{t("exportModal.pdf.qualityLossless")}</span>
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Besar (Percetakan)
+                {t("exportModal.pdf.qualityLosslessDesc")}
               </div>
             </button>
           </div>
@@ -296,7 +299,7 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
         <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
-              <span>🛡️ Watermark / Cap Air Transparan Dokumen</span>
+              <span>{t("exportModal.pdf.watermarkTitle")}</span>
             </span>
             {watermarkText && (
               <button
@@ -304,7 +307,7 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
                 onClick={() => onWatermarkChange("")}
                 className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition-colors"
               >
-                Hapus Cap
+                {t("exportModal.common.watermarkRemove")}
               </button>
             )}
           </div>
@@ -312,11 +315,11 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
             type="text"
             value={watermarkText}
             onChange={(e) => onWatermarkChange(e.target.value)}
-            placeholder="Contoh: DRAFT, CONFIDENTIAL, RAHASIA (Opsional)"
+            placeholder={t("exportModal.common.watermarkPlaceholder")}
             className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none transition-colors"
           />
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
-            <span>Preset:</span>
+            <span>{t("exportModal.common.watermarkPresets")}</span>
             {["DRAFT", "CONFIDENTIAL", "INTERNAL ONLY", "PROPOSAL"].map((preset) => (
               <button
                 key={preset}
@@ -339,12 +342,12 @@ export const PdfExportTab: React.FC<PdfExportTabProps> = ({
         {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
         <span>
           {isExporting
-            ? (exportProgress || 'Menyusun Dokumen PDF...')
+            ? (exportProgress || t("exportModal.pdf.exporting"))
             : pdfScope === 'active'
-            ? 'Unduh PDF (1 Halaman Slide Ini)'
+            ? t("exportModal.pdf.exportActive")
             : pdfScope === 'custom'
-            ? `Unduh Dokumen PDF (Rentang: ${customRange || 'Kustom'})`
-            : `Unduh Dokumen PDF (${project.slides.length} Halaman)`}
+            ? t("exportModal.pdf.exportCustom", { range: customRange || 'Kustom' })
+            : t("exportModal.pdf.exportAll", { count: project.slides.length })}
         </span>
       </button>
     </div>

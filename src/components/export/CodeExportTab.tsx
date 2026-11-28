@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, Code2, Check } from 'lucide-react';
 import { DesignProject, Slide } from '../../types';
+import { useTranslation } from '../../i18n/PolyglotContext';
 
 interface CodeExportTabProps {
   project: DesignProject;
@@ -23,6 +24,8 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
   onDownloadCode,
   onCopyCode,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-3">
       {/* Code Scope Selector */}
@@ -36,8 +39,8 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
               : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <div className="font-bold text-xs truncate">Slide Aktif Saja</div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Komponen: {activeSlide.title}</div>
+          <div className="font-bold text-xs truncate">{t("exportModal.code.activeOnly")}</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{t("exportModal.code.activeComponent", { title: activeSlide.title })}</div>
         </button>
 
         <button
@@ -49,14 +52,14 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
               : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <div className="font-bold text-xs">Seluruh Deck Interaktif ({project.slides.length} Slide)</div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400">Navigasi keyboard, state & progress bar</div>
+          <div className="font-bold text-xs">{t("exportModal.code.allDeck", { count: project.slides.length })}</div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">{t("exportModal.code.allDeckDesc")}</div>
         </button>
       </div>
 
       <div className="flex items-center justify-between pt-1">
         <span className="text-xs text-slate-500 dark:text-slate-400">
-          Kode komponen React 19 + Tailwind CSS siap pakai:
+          {t("exportModal.code.readyLabel")}
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -65,14 +68,14 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
             className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-lg shadow-indigo-600/20 active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{codeScope === 'deck' ? 'Unduh Deck .tsx' : 'Unduh Slide .tsx'}</span>
+            <span>{codeScope === 'deck' ? t("exportModal.code.downloadDeck") : t("exportModal.code.downloadSlide")}</span>
           </button>
           <button
             onClick={onCopyCode}
             className="px-3 py-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-300 dark:border-transparent"
           >
             {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <Code2 className="w-3.5 h-3.5" />}
-            <span>{copiedCode ? 'Tersalin ke Clipboard!' : 'Salin Kode'}</span>
+            <span>{copiedCode ? t("exportModal.common.copiedClipboard") : t("exportModal.code.copyCode")}</span>
           </button>
         </div>
       </div>

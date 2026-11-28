@@ -1330,15 +1330,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         {/* Navigation Tabs */}
         <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-950/20 px-3 sm:px-5 gap-1 sm:gap-2 pt-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shrink-0">
           {[
-            { id: "pptx", icon: FileText, label: "PowerPoint (.pptx)", shortLabel: "PowerPoint" },
-            { id: "image", icon: Image, label: "Gambar (PNG / SVG)", shortLabel: "Gambar" },
-            { id: "pdf", icon: FileText, label: `Dokumen PDF (${project.slides.length} Hlm)`, shortLabel: "PDF" },
-            { id: "code", icon: Code2, label: "React & Tailwind", shortLabel: "React" },
-            { id: "notes", icon: BookOpen, label: "Naskah & Cadangan", shortLabel: "Naskah" },
-            { id: "html", icon: Globe, label: "HTML Slideshow", shortLabel: "HTML" },
-            { id: "embed", icon: Code2, label: "Embed & Iframe", shortLabel: "Embed" },
-            { id: "video", icon: Video, label: "Video & TikTok (AI 9:16)", shortLabel: "Video AI", badge: "AI" },
-            { id: "bundle", icon: Package, label: t("exportModal.tabs.bundle"), shortLabel: "Bundle" },
+            { id: "pptx", icon: FileText, label: t("exportModal.tabs.pptx"), shortLabel: t("exportModal.shortTabs.pptx") },
+            { id: "image", icon: Image, label: t("exportModal.tabs.image"), shortLabel: t("exportModal.shortTabs.image") },
+            { id: "pdf", icon: FileText, label: t("exportModal.tabs.pdf", { count: project.slides.length }), shortLabel: t("exportModal.shortTabs.pdf") },
+            { id: "code", icon: Code2, label: t("exportModal.tabs.code"), shortLabel: t("exportModal.shortTabs.code") },
+            { id: "notes", icon: BookOpen, label: t("exportModal.tabs.notes"), shortLabel: t("exportModal.shortTabs.notes") },
+            { id: "html", icon: Globe, label: t("exportModal.tabs.html"), shortLabel: t("exportModal.shortTabs.html") },
+            { id: "embed", icon: Code2, label: t("exportModal.tabs.embed"), shortLabel: t("exportModal.shortTabs.embed") },
+            { id: "video", icon: Video, label: t("exportModal.tabs.video"), shortLabel: t("exportModal.shortTabs.video"), badge: "AI" },
+            { id: "bundle", icon: Package, label: t("exportModal.tabs.bundle"), shortLabel: t("exportModal.shortTabs.bundle") },
           ].map((tab: any) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

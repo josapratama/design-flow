@@ -247,7 +247,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     const joined = lines.join(" ");
     setScriptText(
       joined ||
-        `Halo semuanya! Kali ini kita akan membahas tentang ${project.title || "ide menarik"}. Simak penjelasannya sampai selesai ya!`,
+      `Halo semuanya! Kali ini kita akan membahas tentang ${project.title || "ide menarik"}. Simak penjelasannya sampai selesai ya!`,
     );
   };
 
@@ -543,7 +543,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       });
       getAutomatorVideos().then((res) => {
         if (res.videos?.length) setRecentVideos(res.videos);
-      }).catch(() => {});
+      }).catch(() => { });
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     } catch (err: any) {
       if (err?.name === "AbortError") {
@@ -551,7 +551,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       } else {
         setAiError(
           err.message ||
-            "Gagal memproses video dengan TikTok Automator. Pastikan server Python aktif di http://localhost:5050.",
+          "Gagal memproses video dengan TikTok Automator. Pastikan server Python aktif di http://localhost:5050.",
         );
       }
     } finally {
@@ -602,11 +602,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
         <button
           type="button"
           onClick={() => setActiveSubTab("browser")}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-            activeSubTab === "browser"
-              ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm"
-              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          }`}
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeSubTab === "browser"
+            ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm"
+            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
         >
           <Video className="w-4 h-4" />
           <span>{t("videoExport.tabCanvas")}</span>
@@ -615,11 +614,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
         <button
           type="button"
           onClick={() => setActiveSubTab("automator")}
-          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 relative ${
-            activeSubTab === "automator"
-              ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-sm"
-              : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          }`}
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 relative ${activeSubTab === "automator"
+            ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-sm"
+            : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
         >
           <Bot className="w-4 h-4" />
           <span>{t("videoExport.tabAutomator")}</span>
@@ -649,11 +647,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <button
                 type="button"
                 onClick={() => setFormat("mp4")}
-                className={`p-3 rounded-xl border text-left transition-all relative ${
-                  format === "mp4"
-                    ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
-                    : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
-                }`}
+                className={`p-3 rounded-xl border text-left transition-all relative ${format === "mp4"
+                  ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
+                  : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
+                  }`}
               >
                 {format === "mp4" && (
                   <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
@@ -675,11 +672,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <button
                 type="button"
                 onClick={() => setFormat("webm")}
-                className={`p-3 rounded-xl border text-left transition-all relative ${
-                  format === "webm"
-                    ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
-                    : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
-                }`}
+                className={`p-3 rounded-xl border text-left transition-all relative ${format === "webm"
+                  ? "bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-950 dark:text-white shadow-xs"
+                  : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400"
+                  }`}
               >
                 {format === "webm" && (
                   <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center">
@@ -724,11 +720,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     key={s}
                     type="button"
                     onClick={() => setSeconds(s)}
-                    className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${
-                      seconds === s
-                        ? "bg-indigo-600 border-indigo-500 text-white font-bold"
-                        : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                    }`}
+                    className={`px-2 py-1 rounded text-[10px] font-mono border transition-colors ${seconds === s
+                      ? "bg-indigo-600 border-indigo-500 text-white font-bold"
+                      : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
                   >
                     {s}s
                   </button>
@@ -895,19 +890,17 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2">
               <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  automatorStatus?.online ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
-                }`}
+                className={`w-2.5 h-2.5 rounded-full ${automatorStatus?.online ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                  }`}
               />
               <div>
                 <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
                   {t("videoExport.automatorTitle")}
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${
-                      automatorStatus?.online
-                        ? "bg-emerald-500/15 text-emerald-400"
-                        : "bg-rose-500/15 text-rose-400"
-                    }`}
+                    className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${automatorStatus?.online
+                      ? "bg-emerald-500/15 text-emerald-400"
+                      : "bg-rose-500/15 text-rose-400"
+                      }`}
                   >
                     {automatorStatus?.online ? t("videoExport.onlineStatus") : t("videoExport.offlineStatus")}
                   </span>
@@ -953,11 +946,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     {t("videoExport.schedulerTitle")}
                   </span>
                   <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-medium ${
-                      schedulerConfig.is_worker_running
-                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                        : "bg-slate-700/40 text-slate-300 border border-slate-700"
-                    }`}
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-medium ${schedulerConfig.is_worker_running
+                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                      : "bg-slate-700/40 text-slate-300 border border-slate-700"
+                      }`}
                   >
                     {schedulerConfig.is_worker_running ? t("videoExport.workerActive") : t("videoExport.workerStandby")}
                   </span>
@@ -1152,7 +1144,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 </ul>
                 {hookScore.improved_hooks?.some((h) => h.text) && (
                   <div className="space-y-1 pt-1 border-t border-slate-200 dark:border-slate-800">
-                    <div className="font-semibold text-slate-700 dark:text-slate-300">Ganti hook dengan:</div>
+                    <div className="font-semibold text-slate-700 dark:text-slate-300">{t("videoExport.replaceHookWith")}</div>
                     {hookScore.improved_hooks
                       .filter((h) => h.text)
                       .map((h) => (
@@ -1182,13 +1174,13 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onChange={(e) => setNiche(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
                 >
-                  <option value="psikologi">🧠 Psikologi</option>
-                  <option value="finansial">💰 Finansial</option>
-                  <option value="fakta">🔍 Fakta Menarik</option>
-                  <option value="bisnis">🚀 Bisnis & Karir</option>
-                  <option value="teknologi">💻 Teknologi & AI</option>
-                  <option value="kesehatan">🌿 Kesehatan</option>
-                  <option value="horor">👻 Cerita Misteri</option>
+                  <option value="psikologi">{t("videoExport.nichePsychology")}</option>
+                  <option value="finansial">{t("videoExport.nicheFinance")}</option>
+                  <option value="fakta">{t("videoExport.nicheFacts")}</option>
+                  <option value="bisnis">{t("videoExport.nicheBusiness")}</option>
+                  <option value="teknologi">{t("videoExport.nicheTech")}</option>
+                  <option value="kesehatan">{t("videoExport.nicheHealth")}</option>
+                  <option value="horor">{t("videoExport.nicheMystery")}</option>
                 </select>
               </div>
 
@@ -1230,8 +1222,8 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onChange={(e) => setAspectRatio(e.target.value as any)}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
                 >
-                  <option value="9:16">9:16 (TikTok / Reels / Shorts)</option>
-                  <option value="16:9">16:9 (YouTube / Layar Lebar)</option>
+                  <option value="9:16">{t("videoExport.ratioTikTok")}</option>
+                  <option value="16:9">{t("videoExport.ratioYouTube")}</option>
                 </select>
               </div>
 
@@ -1277,9 +1269,9 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               {/* BGM Volume */}
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between mb-1">
-                  <span>Volume BGM</span>
+                  <span>{t("videoExport.bgmVolume")}</span>
                   <span className="text-cyan-600 dark:text-cyan-400 font-mono font-bold">
-                    {Math.round(bgmVolume * 100)}% {bgmVolume > 0 && "(Ducking)"}
+                    {Math.round(bgmVolume * 100)}% {bgmVolume > 0 && t("videoExport.ducking")}
                   </span>
                 </label>
                 <div className="flex items-center gap-2 pt-1.5">
@@ -1323,8 +1315,8 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onChange={(e) => setSubtitlePosition(e.target.value as any)}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
                 >
-                  <option value="safe_bottom">Bawah Aman (Safe TikTok)</option>
-                  <option value="center">Tengah Layar (Center)</option>
+                  <option value="safe_bottom">{t("videoExport.subBottom")}</option>
+                  <option value="center">{t("videoExport.subCenter")}</option>
                 </select>
               </div>
 
@@ -1338,10 +1330,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onChange={(e) => setVoiceEq(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
                 >
-                  <option value="warm_podcast">🎙️ Warm Podcast (Tebal)</option>
-                  <option value="radio_broadcast">📻 Radio Broadcast</option>
-                  <option value="crisp_clarity">✨ Crisp Clarity (Jernih)</option>
-                  <option value="flat">Natural (Flat)</option>
+                  <option value="warm_podcast">{t("videoExport.eqWarm")}</option>
+                  <option value="radio_broadcast">{t("videoExport.eqRadio")}</option>
+                  <option value="crisp_clarity">{t("videoExport.eqCrisp")}</option>
+                  <option value="flat">{t("videoExport.eqNatural")}</option>
                 </select>
               </div>
 
@@ -1565,13 +1557,12 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                           type="button"
                           onClick={() => handleToggleVideoStatus(v)}
                           disabled={updatingStatusId === v.id}
-                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase transition-all ${
-                            v.status === "viral"
-                              ? "bg-rose-500/20 text-rose-400 border border-rose-500/30"
-                              : v.status === "uploaded"
+                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase transition-all ${v.status === "viral"
+                            ? "bg-rose-500/20 text-rose-400 border border-rose-500/30"
+                            : v.status === "uploaded"
                               ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
                               : "bg-slate-700/30 text-slate-400 border border-slate-700/50"
-                          }`}
+                            }`}
                           title="Klik untuk mengubah status konten (Draft -> Terunggah -> Viral)"
                         >
                           {updatingStatusId === v.id ? (
@@ -1685,11 +1676,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         key={style.id}
                         type="button"
                         onClick={() => setReburnSelectedStyle(style.id)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
-                          reburnSelectedStyle === style.id
-                            ? "bg-indigo-600 border-indigo-400 text-white shadow-sm"
-                            : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
-                        }`}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${reburnSelectedStyle === style.id
+                          ? "bg-indigo-600 border-indigo-400 text-white shadow-sm"
+                          : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
+                          }`}
                       >
                         {style.name}
                       </button>
