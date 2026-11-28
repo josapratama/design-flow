@@ -230,12 +230,36 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
             duration: v.duration,
             sizeMb: v.size_mb,
             createdAt: v.created_at,
+            caption: v.caption || "",
+            hashtags: v.hashtags || "",
           })),
         });
       }
     } catch {}
 
     return json({ videos: [] });
+  }
+
+  // GET /api/automator/videos/download-all.zip — Download all generated videos as master ZIP archive
+  if (req.method === "GET" && path === "/api/automator/videos/download-all.zip") {
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/videos/download-all.zip`, {
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (!res.ok) {
+        return json({ error: "Belum ada video di galeri untuk diunduh sebagai ZIP." }, res.status);
+      }
+      return new Response(res.body, {
+        headers: {
+          "Content-Type": "application/zip",
+          "Content-Disposition": 'attachment; filename="tiktok_videos_master.zip"',
+          "Access-Control-Allow-Origin": "*",
+        },
+        status: 200,
+      });
+    } catch {
+      return json({ error: "Gagal mengunduh arsip ZIP dari server TikTok Automator." }, 503);
+    }
   }
 
   // DELETE /api/automator/videos/:filename — Delete a generated video file and associated assets

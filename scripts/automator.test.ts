@@ -73,6 +73,28 @@ describe("TikTok Automator Bridge API", () => {
     }
   });
 
+  it("GET /api/automator/videos/download-all.zip proxies zip archive or handles empty gallery", async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async (url: any) => {
+        if (typeof url === "string" && url.includes("/api/videos/download-all.zip")) {
+          return new Response(new Uint8Array([0x50, 0x4b, 0x03, 0x04]), {
+            status: 200,
+            headers: { "Content-Type": "application/zip" },
+          });
+        }
+        return origFetch(url);
+      }) as any;
+
+      const req = new Request("http://localhost:4000/api/automator/videos/download-all.zip", { method: "GET" });
+      const res = await handleAutomator(req, "/api/automator/videos/download-all.zip");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toBe("application/zip");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   it("POST /api/automator/generate validates empty payload", async () => {
     const req = new Request("http://localhost:4000/api/automator/generate", {
       method: "POST",

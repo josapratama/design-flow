@@ -861,6 +861,28 @@ export interface AutomatorVideoItem {
   duration?: number;
   sizeMb?: number;
   createdAt?: string;
+  caption?: string;
+  hashtags?: string;
+}
+
+export async function getAutomatorBgm(): Promise<{ tracks: { id: string; name: string }[] }> {
+  try {
+    return await api("/api/automator/bgm");
+  } catch {
+    return {
+      tracks: [
+        { id: "lofi_chill.mp3", name: "Lofi Hip Hop Chill" },
+        { id: "cinematic_epic.mp3", name: "Cinematic Motivational" },
+        { id: "upbeat_vibes.mp3", name: "Upbeat Modern Pop" },
+        { id: "ambient_focus.mp3", name: "Ambient Piano Focus" },
+        { id: "none", name: "Mute (Tanpa Musik)" },
+      ],
+    };
+  }
+}
+
+export function getAutomatorDownloadAllZipUrl(): string {
+  return `${API_BASE}/api/automator/videos/download-all.zip`;
 }
 
 export async function getAutomatorVideos(): Promise<{ videos: AutomatorVideoItem[] }> {
