@@ -71,6 +71,26 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
 
   const totalMin = ((seconds * project.slides.length) / 60).toFixed(1);
 
+  const availableVoices = useMemo(() => {
+    if (automatorStatus?.config?.voices && Array.isArray(automatorStatus.config.voices)) {
+      return automatorStatus.config.voices;
+    }
+    return [
+      { id: "gadis", name: "Gadis (Indonesia - Ceria & Jelas)" },
+      { id: "ardi", name: "Ardi (Indonesia - Berwibawa & Tenang)" },
+      { id: "jv_dimas", name: "Dimas (Jawa - Pria)" },
+      { id: "jv_siti", name: "Siti (Jawa - Wanita)" },
+      { id: "su_jajang", name: "Jajang (Sunda - Pria)" },
+      { id: "su_tuti", name: "Tuti (Sunda - Wanita)" },
+      { id: "en_jenny", name: "Jenny (English - Female)" },
+      { id: "en_guy", name: "Guy (English - Male)" },
+    ];
+  }, [automatorStatus]);
+
+  const handleInsertCTA = (cta: string) => {
+    setScriptText((prev) => (prev.trim() ? `${prev.trim()} ${cta}` : cta));
+  };
+
   // Auto-extract speaker notes from slides
   const extractNotesFromSlides = () => {
     const lines: string[] = [];
@@ -459,6 +479,24 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 placeholder="Tuliskan naskah narasi lengkap yang akan dibacakan oleh suara AI..."
                 className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500 leading-relaxed font-sans"
               />
+              <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                <span className="text-[10px] text-slate-400 font-semibold">+ CTA:</span>
+                {[
+                  "Komen 'MAU' untuk info lengkapnya!",
+                  "Follow & save biar gak ketinggalan part 2!",
+                  "Cek link di bio untuk akses sekarang!",
+                  "Share video ini ke temen kamu!",
+                ].map((cta) => (
+                  <button
+                    key={cta}
+                    type="button"
+                    onClick={() => handleInsertCTA(cta)}
+                    className="text-[9px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors"
+                  >
+                    {cta.slice(0, 18)}...
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Config Grid: Voice, Ratio, Background */}
@@ -473,8 +511,11 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   onChange={(e) => setVoice(e.target.value)}
                   className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-cyan-500"
                 >
-                  <option value="gadis">Gadis (Wanita Natural ID)</option>
-                  <option value="ardi">Ardi (Pria Tegas ID)</option>
+                  {availableVoices.map((v: any) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 

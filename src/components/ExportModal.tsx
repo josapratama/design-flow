@@ -31,6 +31,7 @@ import {
   Archive,
   Package,
   UploadCloud,
+  Video,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { exportToVideo } from "../engine/videoExporter";
@@ -1336,9 +1337,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             { id: "notes", icon: BookOpen, label: "Naskah & Cadangan", shortLabel: "Naskah" },
             { id: "html", icon: Globe, label: "HTML Slideshow", shortLabel: "HTML" },
             { id: "embed", icon: Code2, label: "Embed & Iframe", shortLabel: "Embed" },
-            { id: "video", icon: Download, label: "Video (WebM)", shortLabel: "Video" },
+            { id: "video", icon: Video, label: "Video & TikTok (AI 9:16)", shortLabel: "Video AI", badge: "AI" },
             { id: "bundle", icon: Package, label: t("exportModal.tabs.bundle"), shortLabel: "Bundle" },
-          ].map((tab) => {
+          ].map((tab: any) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
@@ -1353,6 +1354,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span className="hidden sm:inline">{tab.label}</span>
                 <span className="inline sm:hidden">{tab.shortLabel}</span>
+                {tab.badge && (
+                  <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold border border-rose-500/30">
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             );
           })}

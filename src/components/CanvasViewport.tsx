@@ -470,6 +470,34 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     const isBackground = !isInsideElement && !isTransformHandle && !isGuideline;
     if (!isBackground) return;
 
+    // Mobile & Touch: Single finger on empty canvas background initiates smooth panning instead of marquee
+    if (e.pointerType === "touch") {
+      e.preventDefault();
+      setIsPanning(true);
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const initialPanX = panX;
+      const initialPanY = panY;
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        onPanChange(
+          initialPanX + (moveEvent.clientX - startX),
+          initialPanY + (moveEvent.clientY - startY),
+        );
+      };
+
+      const handlePointerUp = () => {
+        setIsPanning(false);
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+      };
+
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", handlePointerUp);
+      return;
+    }
+
     // Left-click (0) on background -> Marquee Selection Box
     if (e.button === 0) {
       if (!containerRef.current || !artboardRef.current) return;
@@ -546,7 +574,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden select-none bg-slate-950 ${
+      style={{ touchAction: "none" }}
+      className={`relative w-full h-full overflow-hidden select-none bg-slate-950 touch-none ${
         isPanning
           ? "cursor-grabbing"
           : isSpaceDown
