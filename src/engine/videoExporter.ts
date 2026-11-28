@@ -24,6 +24,10 @@ export interface VideoExportOptions {
   transitionDuration?: number;
   /** 1-based range of slides to export: [startSlide, endSlide] (default all) */
   slideRange?: [number, number];
+  /** Optional background music audio URL to mix into recording */
+  bgmAudioUrl?: string;
+  /** Volume for background music from 0 to 1 (default 0.25) */
+  bgmVolume?: number;
   /** Progress callback — receives a human-readable status string */
   onProgress?: (message: string) => void;
 }
@@ -126,30 +130,64 @@ export function getResolvedMimeType(preferred: "mp4" | "webm" = "mp4"): {
 }
 
 /**
- * Creates a silent audio track using Web Audio API.
+ * Creates an audio track using Web Audio API.
+ * If bgmAudioUrl is provided, it streams and loops that audio; otherwise creates a silent track.
  * Attaching an audio track to MediaStream prevents mobile players (especially WhatsApp
  * and Android ExoPlayer) from throwing "something is wrong with the video file" due to
  * missing audio descriptors or container corruption.
  */
-function createSilentAudioTrack(): { track: MediaStreamTrack; close: () => void } | null {
+async function createAudioTrack(options?: {
+  audioUrl?: string;
+  volume?: number;
+}): Promise<{ track: MediaStreamTrack; close: () => void } | null> {
   try {
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return null;
     const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    gain.gain.value = 0; // Pure silence
     const dest = ctx.createMediaStreamDestination();
-    osc.connect(gain);
+    const gain = ctx.createGain();
     gain.connect(dest);
-    osc.start();
+
+    let audioEl: HTMLAudioElement | null = null;
+    let osc: OscillatorNode | null = null;
+
+    if (options?.audioUrl) {
+      try {
+        audioEl = new Audio(options.audioUrl);
+        audioEl.crossOrigin = "anonymous";
+        audioEl.loop = true;
+        audioEl.volume = options.volume ?? 0.25;
+        const source = ctx.createMediaElementSource(audioEl);
+        source.connect(gain);
+        gain.gain.value = options.volume ?? 0.25;
+        await audioEl.play().catch(() => {});
+      } catch {
+        // Fallback to oscillator if audio fails to load
+        osc = ctx.createOscillator();
+        gain.gain.value = 0;
+        osc.connect(gain);
+        osc.start();
+      }
+    } else {
+      osc = ctx.createOscillator();
+      gain.gain.value = 0; // Pure silence
+      osc.connect(gain);
+      osc.start();
+    }
+
     const tracks = dest.stream.getAudioTracks();
     if (!tracks || tracks.length === 0) return null;
     return {
       track: tracks[0],
       close: () => {
         try {
-          osc.stop();
+          if (audioEl) {
+            audioEl.pause();
+            audioEl.src = "";
+          }
+          if (osc) {
+            osc.stop();
+          }
           ctx.close();
         } catch (_) {}
       },
@@ -289,10 +327,13 @@ export async function exportToVideo(
 
   const resolved = getResolvedMimeType(format);
   const canvasStream = canvas.captureStream(30);
-  const silentAudio = createSilentAudioTrack();
+  const audioTrack = await createAudioTrack({
+    audioUrl: options.bgmAudioUrl,
+    volume: options.bgmVolume,
+  });
 
-  const combinedStream = silentAudio
-    ? new MediaStream([...canvasStream.getVideoTracks(), silentAudio.track])
+  const combinedStream = audioTrack
+    ? new MediaStream([...canvasStream.getVideoTracks(), audioTrack.track])
     : canvasStream;
 
   let recorder: MediaRecorder;
@@ -314,7 +355,7 @@ export async function exportToVideo(
 
   return new Promise<void>((resolve, reject) => {
     recorder.onstop = () => {
-      silentAudio?.close();
+      audioTrack?.close();
       const outputMime = resolved.extension === "mp4" ? "video/mp4" : "video/webm";
       const blob = new Blob(chunks, { type: outputMime });
       const url = URL.createObjectURL(blob);
@@ -328,7 +369,7 @@ export async function exportToVideo(
     };
 
     recorder.onerror = (e) => {
-      silentAudio?.close();
+      audioTrack?.close();
       reject(new Error("MediaRecorder error: " + String(e)));
     };
 

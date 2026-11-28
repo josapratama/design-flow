@@ -1,7 +1,8 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync, statSync, readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync } from "fs";
+import { join } from "path";
 
-const db = new Database("server/designflow.db", { create: true });
+const db = new Database(join(import.meta.dir, "designflow.db"), { create: true });
 db.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA busy_timeout = 5000;

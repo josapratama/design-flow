@@ -376,4 +376,94 @@ describe("TikTok Automator Bridge API", () => {
       expect(((await res.json()) as any).error).toContain("python app.py");
     });
   });
+
+  it("GET /api/automator/scheduler returns scheduler telemetry and handles offline", async () => {
+    await withFetch(
+      async (url: any) => {
+        if (typeof url === "string" && url.includes("/api/scheduler")) {
+          return new Response(JSON.stringify({
+            enabled: true,
+            is_worker_running: true,
+            next_trigger_text: "Hari ini pukul 17:00 WIB",
+            next_trigger_minutes: 60,
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return offline();
+      },
+      async () => {
+        const req = new Request("http://localhost:4000/api/automator/scheduler", { method: "GET" });
+        const res = await handleAutomator(req, "/api/automator/scheduler");
+        expect(res.status).toBe(200);
+        const data = (await res.json()) as any;
+        expect(data.enabled).toBe(true);
+        expect(data.next_trigger_text).toBe("Hari ini pukul 17:00 WIB");
+      }
+    );
+  });
+
+  it("POST /api/automator/scheduler/trigger-now triggers queue", async () => {
+    await withFetch(
+      async (url: any) => {
+        if (typeof url === "string" && url.includes("/api/scheduler/trigger-now")) {
+          return new Response(JSON.stringify({ success: true, message: "Antrean dijalankan!" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return offline();
+      },
+      async () => {
+        const req = new Request("http://localhost:4000/api/automator/scheduler/trigger-now", { method: "POST" });
+        const res = await handleAutomator(req, "/api/automator/scheduler/trigger-now");
+        expect(res.status).toBe(200);
+        const data = (await res.json()) as any;
+        expect(data.success).toBe(true);
+      }
+    );
+  });
+
+  it("POST /api/automator/videos/:filename/reburn reburns subtitles", async () => {
+    await withFetch(
+      async (url: any, opts: any) => {
+        if (typeof url === "string" && url.includes("/api/videos/clip1.mp4/reburn") && opts?.method === "POST") {
+          return new Response(JSON.stringify({
+            success: true,
+            video_url: "/videos/clip1.mp4",
+            message: "Subtitle berhasil diganti",
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return offline();
+      },
+      async () => {
+        const req = post("/api/automator/videos/clip1.mp4/reburn", { subtitle_style: "neon_cyber" });
+        const res = await handleAutomator(req, "/api/automator/videos/clip1.mp4/reburn");
+        expect(res.status).toBe(200);
+        const data = (await res.json()) as any;
+        expect(data.success).toBe(true);
+        expect(data.video_url).toContain("/videos/clip1.mp4");
+      }
+    );
+  });
+
+  it("POST /api/automator/videos/:filename/status updates video status", async () => {
+    await withFetch(
+      async (url: any, opts: any) => {
+        if (typeof url === "string" && url.includes("/api/videos/clip1.mp4/status") && opts?.method === "POST") {
+          return new Response(JSON.stringify({
+            success: true,
+            status: "viral",
+            message: "Status video berhasil diperbarui!",
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        return offline();
+      },
+      async () => {
+        const req = post("/api/automator/videos/clip1.mp4/status", { status: "viral" });
+        const res = await handleAutomator(req, "/api/automator/videos/clip1.mp4/status");
+        expect(res.status).toBe(200);
+        const data = (await res.json()) as any;
+        expect(data.status).toBe("viral");
+      }
+    );
+  });
 });

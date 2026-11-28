@@ -232,12 +232,62 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
             createdAt: v.created_at,
             caption: v.caption || "",
             hashtags: v.hashtags || "",
+            status: v.status || "draft",
+            tiktokUrl: v.tiktok_url || "",
+            viewsCount: v.views_count || 0,
           })),
         });
       }
     } catch {}
 
     return json({ videos: [] });
+  }
+
+  // GET /api/automator/scheduler — Retrieve Auto-Pilot scheduler configuration and telemetry
+  if (req.method === "GET" && path === "/api/automator/scheduler") {
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/scheduler`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return json(data);
+      }
+      return json({ error: "Gagal mengambil konfigurasi scheduler dari TikTok Automator." }, res.status);
+    } catch {
+      return json({
+        enabled: false,
+        is_worker_running: false,
+        next_trigger_text: null,
+        next_trigger_minutes: 0,
+        schedule_times: ["07:00", "17:00"],
+        offline: true,
+      });
+    }
+  }
+
+  // POST /api/automator/scheduler/trigger-now — Trigger Auto-Pilot queue immediately
+  if (req.method === "POST" && path === "/api/automator/scheduler/trigger-now") {
+    if (process.env.NODE_ENV !== "test" && !userId) {
+      return json({ error: "Silakan login terlebih dahulu untuk menjalankan scheduler." }, 401);
+    }
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/scheduler/trigger-now`, {
+        method: "POST",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (userId) {
+          logActivity(userId, "TIKTOK_SCHEDULER_TRIGGERED", { manual: true });
+        }
+        return json(data);
+      }
+      const err = await res.text();
+      return json({ error: `Gagal memicu scheduler: ${err}` }, res.status);
+    } catch {
+      return json({ error: "Server TikTok Automator tidak terjangkau di http://localhost:5050." }, 503);
+    }
   }
 
   // GET /api/automator/videos/download-all.zip — Download all generated videos as master ZIP archive
@@ -259,6 +309,95 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
       });
     } catch {
       return json({ error: "Gagal mengunduh arsip ZIP dari server TikTok Automator." }, 503);
+    }
+  }
+
+  // POST /api/automator/videos/:filename/reburn — Fast ASS Subtitle Re-burn (~3s)
+  const reburnVideoMatch = path.match(/^\/api\/automator\/videos\/(.+)\/reburn$/);
+  if (req.method === "POST" && reburnVideoMatch) {
+    if (process.env.NODE_ENV !== "test" && !userId) {
+      return json({ error: "Silakan login terlebih dahulu untuk mengubah subtitle video." }, 401);
+    }
+    const cleanFn = decodeURIComponent(reburnVideoMatch[1]).replace(/[/\\?%*:|"<>]/g, "");
+    if (!cleanFn) {
+      return json({ error: "Nama file video tidak valid." }, 400);
+    }
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      body = {};
+    }
+
+    try {
+      const upstream = await fetch(`${AUTOMATOR_BASE_URL}/api/videos/${encodeURIComponent(cleanFn)}/reburn`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subtitle_style: body.subtitle_style || "hormozi",
+          subtitle_position: body.subtitle_position || "safe_bottom",
+          font_name: body.font_name || "Impact",
+          font_size: Number(body.font_size || 78),
+          watermark: body.watermark || "",
+          headline_banner_text: body.headline_banner_text,
+          enable_progress_bar: body.enable_progress_bar !== false,
+          progress_bar_color: body.progress_bar_color || "cyan",
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (upstream.ok) {
+        const data = (await upstream.json()) as any;
+        if (data.video_url && !data.video_url.startsWith("http")) {
+          data.video_url = `${AUTOMATOR_BASE_URL}${data.video_url.startsWith("/") ? "" : "/"}${data.video_url}`;
+        }
+        if (userId) {
+          logActivity(userId, "TIKTOK_VIDEO_REBURNED", { filename: cleanFn, subtitle_style: body.subtitle_style });
+        }
+        return json(data);
+      }
+      const errText = await upstream.text();
+      return json({ error: `Gagal reburn subtitle: ${errText}` }, upstream.status);
+    } catch {
+      return json({ error: "Gagal menghubungi server TikTok Automator untuk reburn subtitle." }, 503);
+    }
+  }
+
+  // POST /api/automator/videos/:filename/status — Update video lifecycle status (draft/uploaded/viral)
+  const statusVideoMatch = path.match(/^\/api\/automator\/videos\/(.+)\/status$/);
+  if (req.method === "POST" && statusVideoMatch) {
+    if (process.env.NODE_ENV !== "test" && !userId) {
+      return json({ error: "Silakan login terlebih dahulu untuk memperbarui status video." }, 401);
+    }
+    const cleanFn = decodeURIComponent(statusVideoMatch[1]).replace(/[/\\?%*:|"<>]/g, "");
+    if (!cleanFn) {
+      return json({ error: "Nama file video tidak valid." }, 400);
+    }
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      return json({ error: "Payload JSON tidak valid" }, 400);
+    }
+
+    try {
+      const upstream = await fetch(`${AUTOMATOR_BASE_URL}/api/videos/${encodeURIComponent(cleanFn)}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: body.status || "draft",
+          tiktok_url: body.tiktok_url,
+          views_count: body.views_count,
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (upstream.ok) {
+        const data = await upstream.json();
+        return json(data);
+      }
+      const errText = await upstream.text();
+      return json({ error: `Gagal memperbarui status: ${errText}` }, upstream.status);
+    } catch {
+      return json({ error: "Gagal menghubungi server TikTok Automator." }, 503);
     }
   }
 

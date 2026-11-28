@@ -23,6 +23,10 @@ import {
   Trash2,
   Music,
   Archive,
+  Clock,
+  Zap,
+  Type,
+  Flame,
 } from "lucide-react";
 import { DesignProject } from "../../types";
 import { checkVideoFormatSupport } from "../../engine/videoExporter";
@@ -31,6 +35,10 @@ import {
   getAutomatorBackgrounds,
   getAutomatorBgm,
   getAutomatorDownloadAllZipUrl,
+  getAutomatorScheduler,
+  triggerAutomatorSchedulerNow,
+  reburnAutomatorSubtitles,
+  updateAutomatorVideoStatus,
   streamAutomatorVideo,
   previewAutomatorVoice,
   scoreAutomatorHook,
@@ -39,6 +47,7 @@ import {
   getAutomatorVideos,
   deleteAutomatorVideo,
   AutomatorStatus,
+  AutomatorSchedulerConfig,
   AutomatorVideoItem,
   HookScoreResult,
 } from "../../utils/apiClient";
@@ -53,6 +62,8 @@ interface VideoExportTabProps {
     format: "mp4" | "webm",
     enableTransition: boolean,
     slideRange?: [number, number],
+    bgmAudioUrl?: string,
+    bgmVolume?: number,
   ) => Promise<void>;
 }
 
@@ -164,6 +175,15 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   const [niche, setNiche] = useState("psikologi");
   const [recentVideos, setRecentVideos] = useState<AutomatorVideoItem[]>([]);
   const [deletingVideoId, setDeletingVideoId] = useState<string | null>(null);
+  const [browserBgm, setBrowserBgm] = useState<string>("none");
+  const [browserBgmVolume, setBrowserBgmVolume] = useState<number>(0.25);
+  const [schedulerConfig, setSchedulerConfig] = useState<AutomatorSchedulerConfig | null>(null);
+  const [isTriggeringScheduler, setIsTriggeringScheduler] = useState(false);
+  const [schedulerMessage, setSchedulerMessage] = useState<string | null>(null);
+  const [reburningVideoId, setReburningVideoId] = useState<string | null>(null);
+  const [reburnStyleModalVideo, setReburnStyleModalVideo] = useState<AutomatorVideoItem | null>(null);
+  const [reburnSelectedStyle, setReburnSelectedStyle] = useState("mrbeast");
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [slideRangeStart, setSlideRangeStart] = useState(1);
   const [slideRangeEnd, setSlideRangeEnd] = useState(project.slides.length || 1);
   const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
@@ -237,10 +257,11 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       setAutomatorStatus(status);
       if (status.online) {
         try {
-          const [bg, vids, bgm] = await Promise.all([
+          const [bg, vids, bgm, sched] = await Promise.all([
             getAutomatorBackgrounds(),
             getAutomatorVideos(),
             getAutomatorBgm(),
+            getAutomatorScheduler(),
           ]);
           if (bg.backgrounds?.length) {
             setBackgroundOptions(bg.backgrounds);
@@ -254,6 +275,9 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           if (bgm.tracks?.length) {
             setBgmOptions(bgm.tracks);
           }
+          if (sched) {
+            setSchedulerConfig(sched);
+          }
         } catch {
           // keep default presets
         }
@@ -266,6 +290,79 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       });
     } finally {
       setIsLoadingStatus(false);
+    }
+  };
+
+  const handleTriggerScheduler = async () => {
+    setIsTriggeringScheduler(true);
+    setSchedulerMessage(null);
+    setAiError(null);
+    try {
+      const res = await triggerAutomatorSchedulerNow();
+      setSchedulerMessage(res.message || "Antrean Auto-Pilot berhasil dipicu!");
+      confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+      const [vids, sched] = await Promise.all([
+        getAutomatorVideos(),
+        getAutomatorScheduler(),
+      ]);
+      if (vids.videos?.length) setRecentVideos(vids.videos);
+      if (sched) setSchedulerConfig(sched);
+      setTimeout(() => setSchedulerMessage(null), 4000);
+    } catch (err: any) {
+      setAiError(err.message || "Gagal menjalankan antrean Auto-Pilot.");
+    } finally {
+      setIsTriggeringScheduler(false);
+    }
+  };
+
+  const handleToggleVideoStatus = async (v: AutomatorVideoItem) => {
+    const nextStatus: Record<string, "draft" | "uploaded" | "viral"> = {
+      draft: "uploaded",
+      uploaded: "viral",
+      viral: "draft",
+    };
+    const current = v.status || "draft";
+    const target = nextStatus[current] || "uploaded";
+    setUpdatingStatusId(v.id);
+    try {
+      await updateAutomatorVideoStatus(v.id, { status: target });
+      setRecentVideos((prev) =>
+        prev.map((item) => (item.id === v.id ? { ...item, status: target } : item)),
+      );
+    } catch (err: any) {
+      setAiError(err.message || "Gagal memperbarui status video.");
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
+
+  const handleExecuteReburn = async () => {
+    if (!reburnStyleModalVideo) return;
+    const vidId = reburnStyleModalVideo.id;
+    setReburningVideoId(vidId);
+    setAiError(null);
+    try {
+      const res = await reburnAutomatorSubtitles(vidId, {
+        subtitle_style: reburnSelectedStyle,
+        subtitle_position: subtitlePosition,
+        watermark: watermark.trim() || "DesignFlow AI",
+      });
+      if (res.video_url) {
+        setGeneratedVideo((cur) =>
+          cur && cur.filename === vidId
+            ? { ...cur, url: res.video_url }
+            : cur,
+        );
+        setRecentVideos((prev) =>
+          prev.map((item) => (item.id === vidId ? { ...item, url: res.video_url } : item)),
+        );
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+      }
+      setReburnStyleModalVideo(null);
+    } catch (err: any) {
+      setAiError(err.message || "Gagal reburn subtitle video.");
+    } finally {
+      setReburningVideoId(null);
     }
   };
 
@@ -641,6 +738,72 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   </button>
                 ))}
               </div>
+
+              {/* Quick Subtitle Re-burn Popover Modal */}
+              {reburnStyleModalVideo && (
+                <div className="p-3 rounded-xl bg-slate-900 border border-indigo-500/50 text-xs space-y-2 mt-2 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <Type className="w-4 h-4 text-indigo-400" />
+                      Ganti Gaya Subtitle ASS
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReburnStyleModalVideo(null)}
+                      className="text-slate-400 hover:text-white text-xs px-1"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    Membakar ulang subtitle pada <strong className="text-cyan-300 font-semibold">{reburnStyleModalVideo.title}</strong> tanpa merender ulang narasi TTS (~3 detik).
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {[
+                      { id: "hormozi", name: "Hormozi (Kuning-Merah)" },
+                      { id: "mrbeast", name: "MrBeast (Hijau Bold)" },
+                      { id: "neon_cyber", name: "Neon Cyber (Cyan Glow)" },
+                      { id: "ali_abdaal", name: "Ali Abdaal (Kuning Bersih)" },
+                      { id: "minimalist", name: "Minimalist (Putih Box)" },
+                    ].map((style) => (
+                      <button
+                        key={style.id}
+                        type="button"
+                        onClick={() => setReburnSelectedStyle(style.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                          reburnSelectedStyle === style.id
+                            ? "bg-indigo-600 border-indigo-400 text-white shadow-sm"
+                            : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
+                        }`}
+                      >
+                        {style.name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setReburnStyleModalVideo(null)}
+                      className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExecuteReburn}
+                      disabled={Boolean(reburningVideoId)}
+                      className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition-all"
+                    >
+                      {reburningVideoId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      <span>Terapkan Subtitle Baru</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -722,6 +885,45 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             </div>
           )}
 
+          {/* Optional Background Music for Slideshow */}
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <Music className="w-3.5 h-3.5 text-indigo-500" />
+                Musik Latar Slideshow (Opsional)
+              </span>
+              <span className="text-[10px] text-slate-500">
+                {browserBgm === "none" ? "Hening (Silent Track)" : `${Math.round(browserBgmVolume * 100)}% Volume`}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select
+                value={browserBgm}
+                onChange={(e) => setBrowserBgm(e.target.value)}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500"
+              >
+                <option value="none">Tanpa Musik (Hening)</option>
+                {bgmOptions.filter((b) => b.id !== "none").map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+              {browserBgm !== "none" && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-slate-500">Vol:</span>
+                  <input
+                    type="range"
+                    min={0.05}
+                    max={1}
+                    step={0.05}
+                    value={browserBgmVolume}
+                    onChange={(e) => setBrowserBgmVolume(Number(e.target.value))}
+                    className="flex-1 accent-indigo-500"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* WhatsApp Compatibility Callout */}
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed space-y-1">
             <p className="font-semibold flex items-center gap-1.5">
@@ -739,7 +941,14 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
           </div>
 
           <button
-            onClick={() => onExport(seconds, format, enableTransition, [slideRangeStart, slideRangeEnd])}
+            onClick={() => onExport(
+              seconds,
+              format,
+              enableTransition,
+              [slideRangeStart, slideRangeEnd],
+              browserBgm !== "none" ? browserBgm : undefined,
+              browserBgmVolume
+            )}
             disabled={isExporting}
             className="w-full py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-50 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
           >
@@ -807,6 +1016,68 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
               <pre className="p-2 bg-slate-900 text-cyan-300 font-mono text-[11px] rounded-lg overflow-x-auto select-all">
                 cd &quot;D:\coding\raspberry pi\project\tiktok-automator&quot;; python app.py
               </pre>
+            </div>
+          )}
+
+          {/* Auto-Pilot Scheduler Telemetry Card */}
+          {automatorStatus?.online && schedulerConfig && (
+            <div className="p-3 rounded-xl bg-gradient-to-r from-cyan-950/40 to-indigo-950/40 border border-cyan-800/40 text-xs space-y-2">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-cyan-400" />
+                  <span className="font-bold text-slate-200">
+                    Auto-Pilot Scheduler TikTok
+                  </span>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-medium ${
+                      schedulerConfig.is_worker_running
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                        : "bg-slate-700/40 text-slate-300 border border-slate-700"
+                    }`}
+                  >
+                    {schedulerConfig.is_worker_running ? "● Worker Aktif" : "○ Worker Standby"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleTriggerScheduler}
+                  disabled={isTriggeringScheduler}
+                  className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-semibold text-[10px] flex items-center gap-1 shadow-sm transition-all"
+                  title="Eksekusi antrean konten terjadwal sekarang juga tanpa menunggu jam cron"
+                >
+                  {isTriggeringScheduler ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Zap className="w-3 h-3" />
+                  )}
+                  <span>Jalankan Antrean Sekarang</span>
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-slate-300 flex-wrap gap-1">
+                <span>
+                  Jadwal berikutnya:{" "}
+                  <strong className="text-cyan-300 font-semibold">
+                    {schedulerConfig.next_trigger_text ||
+                      (schedulerConfig.schedule_times?.join(", ")
+                        ? `Pukul ${schedulerConfig.schedule_times.join(", ")} WIB`
+                        : "Sesuai antrean")}
+                  </strong>
+                </span>
+                {typeof schedulerConfig.next_trigger_minutes === "number" &&
+                  schedulerConfig.next_trigger_minutes > 0 && (
+                    <span className="text-[10px] font-mono text-cyan-400/80">
+                      (~{schedulerConfig.next_trigger_minutes} menit lagi)
+                    </span>
+                  )}
+              </div>
+
+              {schedulerMessage && (
+                <div className="text-[11px] text-emerald-400 font-medium flex items-center gap-1 pt-0.5">
+                  <Check className="w-3 h-3" />
+                  <span>{schedulerMessage}</span>
+                </div>
+              )}
             </div>
           )}
 
@@ -937,6 +1208,72 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   </button>
                 ))}
               </div>
+
+              {/* Quick Subtitle Re-burn Popover Modal */}
+              {reburnStyleModalVideo && (
+                <div className="p-3 rounded-xl bg-slate-900 border border-indigo-500/50 text-xs space-y-2 mt-2 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <Type className="w-4 h-4 text-indigo-400" />
+                      Ganti Gaya Subtitle ASS
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReburnStyleModalVideo(null)}
+                      className="text-slate-400 hover:text-white text-xs px-1"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    Membakar ulang subtitle pada <strong className="text-cyan-300 font-semibold">{reburnStyleModalVideo.title}</strong> tanpa merender ulang narasi TTS (~3 detik).
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {[
+                      { id: "hormozi", name: "Hormozi (Kuning-Merah)" },
+                      { id: "mrbeast", name: "MrBeast (Hijau Bold)" },
+                      { id: "neon_cyber", name: "Neon Cyber (Cyan Glow)" },
+                      { id: "ali_abdaal", name: "Ali Abdaal (Kuning Bersih)" },
+                      { id: "minimalist", name: "Minimalist (Putih Box)" },
+                    ].map((style) => (
+                      <button
+                        key={style.id}
+                        type="button"
+                        onClick={() => setReburnSelectedStyle(style.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                          reburnSelectedStyle === style.id
+                            ? "bg-indigo-600 border-indigo-400 text-white shadow-sm"
+                            : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
+                        }`}
+                      >
+                        {style.name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setReburnStyleModalVideo(null)}
+                      className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExecuteReburn}
+                      disabled={Boolean(reburningVideoId)}
+                      className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition-all"
+                    >
+                      {reburningVideoId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      <span>Terapkan Subtitle Baru</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {hookScore && (
@@ -1364,8 +1701,33 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs"
                   >
                     <div className="min-w-0 flex-1 pr-2">
-                      <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">{v.title}</div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{v.title}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVideoStatus(v)}
+                          disabled={updatingStatusId === v.id}
+                          className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase transition-all ${
+                            v.status === "viral"
+                              ? "bg-rose-500/20 text-rose-400 border border-rose-500/30"
+                              : v.status === "uploaded"
+                              ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                              : "bg-slate-700/30 text-slate-400 border border-slate-700/50"
+                          }`}
+                          title="Klik untuk mengubah status konten (Draft -> Terunggah -> Viral)"
+                        >
+                          {updatingStatusId === v.id ? (
+                            <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                          ) : v.status === "viral" ? (
+                            "🔥 Viral"
+                          ) : v.status === "uploaded" ? (
+                            "✓ Diunggah"
+                          ) : (
+                            "Draft"
+                          )}
+                        </button>
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">
                         {v.duration ? `${Math.round(v.duration)}s • ` : ""}{v.sizeMb ? `${v.sizeMb}MB • ` : ""}{v.createdAt || ""}
                       </div>
                     </div>
@@ -1383,6 +1745,20 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                       >
                         <Copy className="w-3 h-3" />
                         <span>{copiedRecentCaptionId === v.id ? "Disalin!" : "Caption"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReburnStyleModalVideo(v)}
+                        disabled={reburningVideoId === v.id}
+                        className="px-2 py-1 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-semibold text-[10px] flex items-center gap-1"
+                        title="Ganti gaya subtitle ASS video ini secara cepat (~3 detik)"
+                      >
+                        {reburningVideoId === v.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin text-indigo-500" />
+                        ) : (
+                          <Type className="w-3 h-3" />
+                        )}
+                        <span>Sub</span>
                       </button>
                       <button
                         type="button"
@@ -1419,6 +1795,72 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   </div>
                 ))}
               </div>
+
+              {/* Quick Subtitle Re-burn Popover Modal */}
+              {reburnStyleModalVideo && (
+                <div className="p-3 rounded-xl bg-slate-900 border border-indigo-500/50 text-xs space-y-2 mt-2 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <Type className="w-4 h-4 text-indigo-400" />
+                      Ganti Gaya Subtitle ASS
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReburnStyleModalVideo(null)}
+                      className="text-slate-400 hover:text-white text-xs px-1"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    Membakar ulang subtitle pada <strong className="text-cyan-300 font-semibold">{reburnStyleModalVideo.title}</strong> tanpa merender ulang narasi TTS (~3 detik).
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {[
+                      { id: "hormozi", name: "Hormozi (Kuning-Merah)" },
+                      { id: "mrbeast", name: "MrBeast (Hijau Bold)" },
+                      { id: "neon_cyber", name: "Neon Cyber (Cyan Glow)" },
+                      { id: "ali_abdaal", name: "Ali Abdaal (Kuning Bersih)" },
+                      { id: "minimalist", name: "Minimalist (Putih Box)" },
+                    ].map((style) => (
+                      <button
+                        key={style.id}
+                        type="button"
+                        onClick={() => setReburnSelectedStyle(style.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
+                          reburnSelectedStyle === style.id
+                            ? "bg-indigo-600 border-indigo-400 text-white shadow-sm"
+                            : "bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-500"
+                        }`}
+                      >
+                        {style.name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setReburnStyleModalVideo(null)}
+                      className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExecuteReburn}
+                      disabled={Boolean(reburningVideoId)}
+                      className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition-all"
+                    >
+                      {reburningVideoId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      <span>Terapkan Subtitle Baru</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

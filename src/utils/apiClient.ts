@@ -853,6 +853,17 @@ export async function queueAutomatorSeries(params: {
   }
 }
 
+export interface AutomatorSchedulerConfig {
+  enabled: boolean;
+  is_worker_running: boolean;
+  next_trigger_text?: string | null;
+  next_trigger_minutes?: number;
+  next_trigger_hours?: number;
+  schedule_times?: string[];
+  niche?: string;
+  offline?: boolean;
+}
+
 export interface AutomatorVideoItem {
   id: string;
   title: string;
@@ -863,6 +874,74 @@ export interface AutomatorVideoItem {
   createdAt?: string;
   caption?: string;
   hashtags?: string;
+  status?: "draft" | "uploaded" | "viral";
+  tiktokUrl?: string;
+  viewsCount?: number;
+}
+
+export async function getAutomatorScheduler(): Promise<AutomatorSchedulerConfig> {
+  try {
+    return await api("/api/automator/scheduler");
+  } catch {
+    return {
+      enabled: false,
+      is_worker_running: false,
+      next_trigger_text: null,
+      next_trigger_minutes: 0,
+      offline: true,
+    };
+  }
+}
+
+export async function triggerAutomatorSchedulerNow(): Promise<{ success: boolean; message?: string }> {
+  try {
+    return await api("/api/automator/scheduler/trigger-now", {
+      method: "POST",
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function reburnAutomatorSubtitles(
+  filename: string,
+  options: {
+    subtitle_style?: string;
+    subtitle_position?: string;
+    font_name?: string;
+    font_size?: number;
+    watermark?: string;
+    headline_banner_text?: string;
+    enable_progress_bar?: boolean;
+    progress_bar_color?: string;
+  },
+): Promise<{ success: boolean; video_url: string; filename?: string; message?: string }> {
+  try {
+    return await api(`/api/automator/videos/${encodeURIComponent(filename)}/reburn`, {
+      method: "POST",
+      body: JSON.stringify(options),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
+export async function updateAutomatorVideoStatus(
+  filename: string,
+  params: {
+    status: "draft" | "uploaded" | "viral";
+    tiktok_url?: string;
+    views_count?: number;
+  },
+): Promise<{ success: boolean; status: string; message?: string }> {
+  try {
+    return await api(`/api/automator/videos/${encodeURIComponent(filename)}/status`, {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
 }
 
 export async function getAutomatorBgm(): Promise<{ tracks: { id: string; name: string }[] }> {
