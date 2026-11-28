@@ -50,6 +50,29 @@ describe("TikTok Automator Bridge API", () => {
     expect(Array.isArray(data.videos)).toBe(true);
   });
 
+  it("DELETE /api/automator/videos/:filename proxies delete request or handles offline gracefully", async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = (async (url: any, opts: any) => {
+        if (typeof url === "string" && url.includes("/api/videos/test_vid.mp4") && opts?.method === "DELETE") {
+          return new Response(JSON.stringify({ success: true, message: "Video berhasil dihapus" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return origFetch(url, opts);
+      }) as any;
+
+      const req = new Request("http://localhost:4000/api/automator/videos/test_vid.mp4", { method: "DELETE" });
+      const res = await handleAutomator(req, "/api/automator/videos/test_vid.mp4");
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as any;
+      expect(data.success).toBe(true);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
   it("POST /api/automator/generate validates empty payload", async () => {
     const req = new Request("http://localhost:4000/api/automator/generate", {
       method: "POST",

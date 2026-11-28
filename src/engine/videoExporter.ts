@@ -22,6 +22,8 @@ export interface VideoExportOptions {
   enableTransition?: boolean;
   /** Transition duration in seconds (default 0.35) */
   transitionDuration?: number;
+  /** 1-based range of slides to export: [startSlide, endSlide] (default all) */
+  slideRange?: [number, number];
   /** Progress callback — receives a human-readable status string */
   onProgress?: (message: string) => void;
 }
@@ -196,10 +198,16 @@ export async function exportToVideo(
     videoBitsPerSecond = 6_000_000,
     enableTransition = true,
     transitionDuration = 0.35,
+    slideRange,
     onProgress,
   } = options;
 
-  const { slides } = project;
+  const totalSlideCount = project.slides.length;
+  if (totalSlideCount === 0) return;
+
+  const rangeStart = Math.max(1, slideRange?.[0] ?? 1);
+  const rangeEnd = Math.min(totalSlideCount, Math.max(rangeStart, slideRange?.[1] ?? totalSlideCount));
+  const slides = project.slides.slice(rangeStart - 1, rangeEnd);
   if (slides.length === 0) return;
 
   if (typeof window === "undefined" || !("MediaRecorder" in window)) {

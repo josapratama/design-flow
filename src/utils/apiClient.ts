@@ -871,6 +871,16 @@ export async function getAutomatorVideos(): Promise<{ videos: AutomatorVideoItem
   }
 }
 
+export async function deleteAutomatorVideo(filename: string): Promise<{ success: boolean; message?: string }> {
+  try {
+    return await api(`/api/automator/videos/${encodeURIComponent(filename)}`, {
+      method: "DELETE",
+    });
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function getShareUrl(shareId: string): string {

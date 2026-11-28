@@ -238,6 +238,37 @@ export async function handleAutomator(req: Request, path: string): Promise<Respo
     return json({ videos: [] });
   }
 
+  // DELETE /api/automator/videos/:filename — Delete a generated video file and associated assets
+  const deleteVideoMatch = path.match(/^\/api\/automator\/videos\/(.+)$/);
+  if (req.method === "DELETE" && deleteVideoMatch) {
+    if (process.env.NODE_ENV !== "test" && !userId) {
+      return json({ error: "Silakan login terlebih dahulu untuk menghapus video." }, 401);
+    }
+    const rawFilename = decodeURIComponent(deleteVideoMatch[1]);
+    const cleanFn = rawFilename.replace(/[/\\?%*:|"<>]/g, "");
+    if (!cleanFn) {
+      return json({ error: "Nama file video tidak valid." }, 400);
+    }
+
+    try {
+      const res = await fetch(`${AUTOMATOR_BASE_URL}/api/videos/${encodeURIComponent(cleanFn)}`, {
+        method: "DELETE",
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as any;
+        if (userId) {
+          logActivity(userId, "TIKTOK_VIDEO_DELETED", { filename: cleanFn });
+        }
+        return json(data);
+      }
+      const errText = await res.text();
+      return json({ error: `Gagal menghapus video: ${errText}` }, res.status);
+    } catch {
+      return json({ error: "Gagal menghubungi server TikTok Automator untuk menghapus video." }, 503);
+    }
+  }
+
   // POST /api/automator/generate — Trigger video rendering pipeline on TikTok Automator
   if (req.method === "POST" && path === "/api/automator/generate") {
     if (process.env.NODE_ENV !== "test") {
