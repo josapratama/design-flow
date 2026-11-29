@@ -572,9 +572,9 @@ export const AudienceScreen: React.FC = () => {
 
           return elementsToRender
             .slice()
+            .filter((el) => !el.hidden)
             .sort((a, b) => a.zIndex - b.zIndex)
             .map((el, elIdx) => {
-              if (el.hidden) return null;
               const effectiveEl = { ...el, ...(liveInteractiveOverrides[el.id] || {}) };
               const isRevealed = !isClickToReveal || elIdx < revealStep;
 
