@@ -1960,6 +1960,9 @@ export default function App() {
             }
             onReverseSlides={reverseSlidesOrder}
             onBatchUpdateTransitions={batchUpdateSlideTransitions}
+            onBatchUpdateTransitionsForSlides={(slideIds, transition) =>
+              batchUpdateSlideTransitions(transition, slideIds)
+            }
             onUpdateSlideTransition={(slideId, transitionIn) =>
               updateSlideSettings(slideId, { transition: transitionIn, transitionIn })
             }

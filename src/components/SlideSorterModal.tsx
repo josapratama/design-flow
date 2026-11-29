@@ -95,6 +95,7 @@ interface SlideSorterModalProps {
   onUpdateSlideTitle: (slideId: string, title: string) => void;
   onReverseSlides?: () => void;
   onBatchUpdateTransitions?: (transition: Slide['transition']) => void;
+  onBatchUpdateTransitionsForSlides?: (slideIds: string[], transition: Slide['transition']) => void;
   onUpdateSlideTransition?: (slideId: string, transitionIn: SlideTransitionIn) => void;
   onUpdateSlideFullTransition?: (
     slideId: string,
@@ -119,6 +120,7 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
   onUpdateSlideTitle,
   onReverseSlides,
   onBatchUpdateTransitions,
+  onBatchUpdateTransitionsForSlides,
   onUpdateSlideTransition,
   onUpdateSlideFullTransition,
 }) => {
@@ -1323,6 +1325,51 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
             <Copy className="w-3.5 h-3.5 text-indigo-400" />
             <span>{t('slideSorter.duplicateBatch', { count: selectedSlideIds.length })}</span>
           </button>
+
+          {onBatchUpdateTransitionsForSlides && (
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700/80 text-xs font-semibold text-slate-200 shrink-0"
+              title={t('slideSorter.batchSelectedTransitionsTitle')}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <select
+                value=""
+                onChange={e => {
+                  const val = e.target.value as any;
+                  if (val) {
+                    onBatchUpdateTransitionsForSlides(selectedSlideIds, val);
+                    confetti({ particleCount: 25, spread: 45, origin: { y: 0.85 } });
+                  }
+                }}
+                className="bg-transparent text-xs text-slate-200 outline-none cursor-pointer font-medium max-w-[140px] truncate"
+              >
+                <option value="" disabled className="bg-slate-900 text-slate-400">
+                  {t('slideSorter.batchSelectedTransitions', { count: selectedSlideIds.length })}
+                </option>
+                <option value="fade" className="bg-slate-900 text-white">
+                  {t('slideSorter.transitionFade')}
+                </option>
+                <option value="slide" className="bg-slate-900 text-white">
+                  {t('slideSorter.transitionSlide')}
+                </option>
+                <option value="slide-vertical" className="bg-slate-900 text-white">
+                  {t('slideSorter.transitionSlideVertical')}
+                </option>
+                <option value="zoom" className="bg-slate-900 text-white">
+                  {t('slideSorter.transitionZoom')}
+                </option>
+                <option value="flip-cube" className="bg-slate-900 text-white">
+                  {t('slideSorter.transitionFlip')}
+                </option>
+                <option value="blur-fade" className="bg-slate-900 text-white">
+                  {t('slideSorter.transitionBlur')}
+                </option>
+                <option value="none" className="bg-slate-900 text-white">
+                  {t('slideSorter.transitionNone')}
+                </option>
+              </select>
+            </div>
+          )}
 
           {slides.length - selectedSlideIds.length >= 1 && (
             <button

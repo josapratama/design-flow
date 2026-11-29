@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Slide } from "../types";
+import { Slide, DesignElement } from "../types";
 import { ElementRenderer } from "./ElementRenderer";
 import { getSlideBackground } from "../utils/slideStyle";
 import confetti from "canvas-confetti";
@@ -61,6 +61,26 @@ export const AudienceScreen: React.FC = () => {
     width: typeof window !== "undefined" ? window.innerWidth : 1920,
     height: typeof window !== "undefined" ? window.innerHeight : 1080,
   });
+
+  const [isClickToReveal, setIsClickToReveal] = useState(false);
+  const [revealStep, setRevealStep] = useState(1);
+  const [liveInteractiveOverrides, setLiveInteractiveOverrides] = useState<Record<string, Partial<DesignElement>>>({});
+  const [isCursorHidden, setIsCursorHidden] = useState(false);
+  const cursorIdleTimerRef = useRef<any>(null);
+
+  const handleMouseMove = () => {
+    setIsCursorHidden(false);
+    if (cursorIdleTimerRef.current) clearTimeout(cursorIdleTimerRef.current);
+    cursorIdleTimerRef.current = setTimeout(() => {
+      setIsCursorHidden(true);
+    }, 2500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (cursorIdleTimerRef.current) clearTimeout(cursorIdleTimerRef.current);
+    };
+  }, []);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
@@ -155,11 +175,23 @@ export const AudienceScreen: React.FC = () => {
           });
         }
         if (data.blankMode) setBlankMode(data.blankMode);
+        if (typeof data.isClickToReveal === "boolean") setIsClickToReveal(data.isClickToReveal);
+        if (typeof data.revealStep === "number") setRevealStep(data.revealStep);
+        if (data.liveInteractiveOverrides) setLiveInteractiveOverrides(data.liveInteractiveOverrides);
       } else if (data.type === "SLIDE_CHANGE") {
         if (typeof data.index === "number") {
           setCurrentIndex(data.index);
           setStrokes([]);
+          setLiveInteractiveOverrides({});
+          if (typeof data.revealStep === "number") setRevealStep(data.revealStep);
+          else setRevealStep(1);
+          if (typeof data.isClickToReveal === "boolean") setIsClickToReveal(data.isClickToReveal);
         }
+      } else if (data.type === "REVEAL_STEP") {
+        if (typeof data.step === "number") setRevealStep(data.step);
+        if (typeof data.isClickToReveal === "boolean") setIsClickToReveal(data.isClickToReveal);
+      } else if (data.type === "INTERACTIVE_OVERRIDE" && data.overrides) {
+        setLiveInteractiveOverrides(data.overrides);
       } else if (data.type === "BLANK_MODE") {
         setBlankMode(data.mode);
       } else if (data.type === "LASER_MOVE") {
@@ -382,7 +414,10 @@ export const AudienceScreen: React.FC = () => {
   return (
     <div
       onDoubleClick={handleToggleFullscreen}
-      className="fixed inset-0 bg-black flex items-center justify-center overflow-hidden select-none cursor-default"
+      onMouseMove={handleMouseMove}
+      className={`fixed inset-0 bg-black flex items-center justify-center overflow-hidden select-none ${
+        isCursorHidden ? "cursor-none" : "cursor-default"
+      }`}
       title="Klik ganda untuk beralih mode Layar Penuh"
     >
       {/* Subtle Hint */}
@@ -538,16 +573,19 @@ export const AudienceScreen: React.FC = () => {
           return elementsToRender
             .slice()
             .sort((a, b) => a.zIndex - b.zIndex)
-            .map((el) => {
+            .map((el, elIdx) => {
               if (el.hidden) return null;
+              const effectiveEl = { ...el, ...(liveInteractiveOverrides[el.id] || {}) };
+              const isRevealed = !isClickToReveal || elIdx < revealStep;
+
               return (
                 <div
-                  key={el.id}
-                  className={`absolute ${el.linkToSlideId ? "cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm" : ""}`}
+                  key={effectiveEl.id}
+                  className={`absolute ${effectiveEl.linkToSlideId ? "cursor-pointer hover:ring-2 hover:ring-indigo-400/80 transition-all rounded-sm" : ""}`}
                   onClick={() => {
-                    if (el.linkToSlideId) {
+                    if (effectiveEl.linkToSlideId) {
                       const targetIdx = slides.findIndex(
-                        (s) => s.id === el.linkToSlideId,
+                        (s) => s.id === effectiveEl.linkToSlideId,
                       );
                       if (targetIdx !== -1 && targetIdx !== currentIndex) {
                         setCurrentIndex(targetIdx);
@@ -560,23 +598,28 @@ export const AudienceScreen: React.FC = () => {
                     }
                   }}
                   style={{
-                    left: `${el.x}px`,
-                    top: `${el.y}px`,
-                    width: `${el.width}px`,
-                    height: `${el.height}px`,
-                    zIndex: el.zIndex,
-                    transform:
-                      [
-                        el.rotation ? `rotate(${el.rotation}deg)` : "",
-                        el.flipX ? "scaleX(-1)" : "",
-                        el.flipY ? "scaleY(-1)" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ") || undefined,
-                    opacity: el.opacity !== undefined ? el.opacity : 1,
+                    left: `${effectiveEl.x}px`,
+                    top: `${effectiveEl.y}px`,
+                    width: `${effectiveEl.width}px`,
+                    height: `${effectiveEl.height}px`,
+                    zIndex: effectiveEl.zIndex,
+                    transform: !isRevealed
+                      ? "translateY(16px) scale(0.96)"
+                      : [
+                          effectiveEl.rotation ? `rotate(${effectiveEl.rotation}deg)` : "",
+                          effectiveEl.flipX ? "scaleX(-1)" : "",
+                          effectiveEl.flipY ? "scaleY(-1)" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ") || undefined,
+                    opacity: !isRevealed ? 0 : effectiveEl.opacity !== undefined ? effectiveEl.opacity : 1,
+                    transition: isClickToReveal
+                      ? "opacity 0.35s ease-out, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)"
+                      : undefined,
+                    pointerEvents: !isRevealed ? "none" : undefined,
                   }}
                 >
-                  <ElementRenderer element={el} isSelected={false} />
+                  <ElementRenderer element={effectiveEl} isSelected={false} />
                 </div>
               );
             });

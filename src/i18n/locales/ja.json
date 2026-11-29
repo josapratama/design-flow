@@ -1030,6 +1030,8 @@
     "batchDeleteMsg": "選択した{count}枚のスライドを削除してもよろしいですか？",
     "duplicateBatch": "複製 ({count})",
     "deleteBatch": "削除 ({count})",
+    "batchSelectedTransitions": "トランジション ({count})...",
+    "batchSelectedTransitionsTitle": "選択したスライドにのみトランジション効果を適用",
     "clearSelection": "選択解除",
     "selectAll": "すべて選択"
   },

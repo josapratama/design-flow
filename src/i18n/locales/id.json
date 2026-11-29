@@ -1030,6 +1030,8 @@
     "batchDeleteMsg": "Apakah Anda yakin ingin menghapus {count} slide yang dipilih?",
     "duplicateBatch": "Duplikasi ({count})",
     "deleteBatch": "Hapus ({count})",
+    "batchSelectedTransitions": "Transisi ({count})...",
+    "batchSelectedTransitionsTitle": "Terapkan efek transisi hanya untuk slide yang dipilih",
     "clearSelection": "Batal Pilihan",
     "selectAll": "Pilih Semua"
   },

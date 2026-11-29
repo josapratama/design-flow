@@ -219,6 +219,35 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   });
   const [liveInteractiveOverrides, setLiveInteractiveOverrides] = useState<Record<string, Partial<DesignElement>>>({});
 
+  const handleUpdateInteractiveOverride = (elId: string, updates: Partial<DesignElement>) => {
+    setLiveInteractiveOverrides(prev => {
+      const next = {
+        ...prev,
+        [elId]: {
+          ...prev[elId],
+          ...updates,
+        },
+      };
+      channelRef.current?.postMessage({
+        type: 'INTERACTIVE_OVERRIDE',
+        overrides: next,
+      });
+      return next;
+    });
+  };
+
+  const handleToggleClickToReveal = (val?: boolean) => {
+    setIsClickToReveal(prev => {
+      const next = val !== undefined ? val : !prev;
+      channelRef.current?.postMessage({
+        type: 'REVEAL_STEP',
+        step: revealStep,
+        isClickToReveal: next,
+      });
+      return next;
+    });
+  };
+
   const resetIdleTimer = useCallback(() => {
     setIsControlsIdle(false);
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
@@ -313,6 +342,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           currentIndex,
           blankMode,
           transitionEffect,
+          isClickToReveal,
+          revealStep,
+          liveInteractiveOverrides,
         });
         channelRef.current?.postMessage({
           type: 'SYNC_POLL',
@@ -332,7 +364,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     try {
       localStorage.setItem(
         'designflow_audience_state',
-        JSON.stringify({ slides, currentIndex, blankMode, transitionEffect })
+        JSON.stringify({ slides, currentIndex, blankMode, transitionEffect, isClickToReveal, revealStep })
       );
     } catch { }
 
@@ -342,12 +374,15 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       currentIndex,
       blankMode,
       transitionEffect,
+      isClickToReveal,
+      revealStep,
+      liveInteractiveOverrides,
     });
 
     return () => {
       channelRef.current?.close();
     };
-  }, [slides, currentIndex, blankMode, transitionEffect, livePoll]);
+  }, [slides, currentIndex, blankMode, transitionEffect, livePoll, isClickToReveal, revealStep, liveInteractiveOverrides]);
 
   useEffect(() => {
     if (!isLaserActive && !isSpotlightActive) {
@@ -897,6 +932,34 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           if (!prev) setIsLaserActive(false);
           return !prev;
         });
+      } else if (isLaserActive && ['1', '2', '3', '4'].includes(e.key)) {
+        const colorMap: Record<string, string> = {
+          '1': '#f43f5e',
+          '2': '#10b981',
+          '3': '#06b6d4',
+          '4': '#f59e0b',
+        };
+        const col = colorMap[e.key];
+        if (col) {
+          setLaserColor(col);
+          const name = e.key === '1' ? 'Merah' : e.key === '2' ? 'Hijau Neon' : e.key === '3' ? 'Cyan' : 'Kuning';
+          setSoundToast(`Laser: ${name} [${e.key}]`);
+          setTimeout(() => setSoundToast(null), 1200);
+        }
+      } else if (isPenActive && ['1', '2', '3', '4'].includes(e.key)) {
+        const colorMap: Record<string, string> = {
+          '1': '#f43f5e',
+          '2': '#10b981',
+          '3': '#06b6d4',
+          '4': '#f59e0b',
+        };
+        const col = colorMap[e.key];
+        if (col) {
+          setPenColor(col);
+          const name = e.key === '1' ? 'Merah' : e.key === '2' ? 'Hijau Neon' : e.key === '3' ? 'Cyan' : 'Kuning';
+          setSoundToast(`Pena: ${name} [${e.key}]`);
+          setTimeout(() => setSoundToast(null), 1200);
+        }
       } else if (e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'e') {
         clearPenCanvas();
         setSoundToast(t('presenter.hud.clearedDrawings') || 'Semua Coretan Dihapus [C/E]');
@@ -930,6 +993,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     showReactionMenu,
     isSpotlightActive,
     isLaserActive,
+    isPenActive,
     isPodiumMode,
     livePoll,
     cycleTransitionEffect,
@@ -967,10 +1031,20 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
           setCurrentIndex(index);
           setRevealStep(stepToSet);
+          setLiveInteractiveOverrides({});
           setActiveExitClass('');
           setIsNavigating(false);
           soundEffects.playSlideTransition();
-          channelRef.current?.postMessage({ type: 'SLIDE_CHANGE', index });
+          channelRef.current?.postMessage({
+            type: 'SLIDE_CHANGE',
+            index,
+            revealStep: stepToSet,
+            isClickToReveal,
+          });
+          channelRef.current?.postMessage({
+            type: 'INTERACTIVE_OVERRIDE',
+            overrides: {},
+          });
           if (index === slides.length - 1) {
             confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
             channelRef.current?.postMessage({ type: 'CONFETTI' });
@@ -980,9 +1054,19 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
         setCurrentIndex(index);
         setRevealStep(stepToSet);
+        setLiveInteractiveOverrides({});
         setActiveExitClass('');
         soundEffects.playSlideTransition();
-        channelRef.current?.postMessage({ type: 'SLIDE_CHANGE', index });
+        channelRef.current?.postMessage({
+          type: 'SLIDE_CHANGE',
+          index,
+          revealStep: stepToSet,
+          isClickToReveal,
+        });
+        channelRef.current?.postMessage({
+          type: 'INTERACTIVE_OVERRIDE',
+          overrides: {},
+        });
         if (index === slides.length - 1) {
           confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
           channelRef.current?.postMessage({ type: 'CONFETTI' });
@@ -995,8 +1079,14 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     if (isClickToReveal) {
       const nonHiddenElements = currentSlide.elements?.filter(e => !e.hidden) || [];
       if (revealStep < nonHiddenElements.length) {
-        setRevealStep(prev => prev + 1);
+        const nextStep = revealStep + 1;
+        setRevealStep(nextStep);
         soundEffects.playClick();
+        channelRef.current?.postMessage({
+          type: 'REVEAL_STEP',
+          step: nextStep,
+          isClickToReveal: true,
+        });
         return;
       }
     }
@@ -1008,8 +1098,14 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   const goToPrev = () => {
     if (isClickToReveal && revealStep > 1) {
-      setRevealStep(prev => prev - 1);
+      const prevStep = revealStep - 1;
+      setRevealStep(prevStep);
       soundEffects.playClick();
+      channelRef.current?.postMessage({
+        type: 'REVEAL_STEP',
+        step: prevStep,
+        isClickToReveal: true,
+      });
       return;
     }
     if (currentIndex > 0 && !isNavigating) {
@@ -1356,7 +1452,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setIsWebcamActive={setIsWebcamActive}
         onOpenRemoteModal={() => setIsRemoteModalOpen(true)}
         isClickToReveal={isClickToReveal}
-        setIsClickToReveal={setIsClickToReveal}
+        setIsClickToReveal={handleToggleClickToReveal}
       />
 
       {/* Floating Audio Narration Recorder */}
@@ -1556,10 +1652,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                               e.stopPropagation();
                               soundEffects.playClick();
                               const nextState = effectiveEl.content === 'off' ? 'on' : 'off';
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: { ...prev[effectiveEl.id], content: nextState },
-                              }));
+                              handleUpdateInteractiveOverride(effectiveEl.id, { content: nextState });
                             } else if (effectiveEl.type === 'segmented-control') {
                               e.stopPropagation();
                               soundEffects.playClick();
@@ -1569,10 +1662,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                                 .filter(Boolean);
                               const curIdx = opts.indexOf(effectiveEl.value || opts[0]);
                               const nextOpt = opts[(curIdx + 1) % opts.length];
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: { ...prev[effectiveEl.id], value: nextOpt },
-                              }));
+                              handleUpdateInteractiveOverride(effectiveEl.id, { value: nextOpt });
                             } else if (effectiveEl.type === 'code-tabs') {
                               e.stopPropagation();
                               soundEffects.playClick();
@@ -1582,66 +1672,36 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                                 .filter(Boolean);
                               const curIdx = langs.indexOf(effectiveEl.value || langs[0]);
                               const nextLang = langs[(curIdx + 1) % langs.length];
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: { ...prev[effectiveEl.id], value: nextLang },
-                              }));
+                              handleUpdateInteractiveOverride(effectiveEl.id, { value: nextLang });
                             } else if (effectiveEl.type === 'audio-player') {
                               e.stopPropagation();
                               soundEffects.playClick();
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: {
-                                  ...prev[effectiveEl.id],
-                                  value: prev[effectiveEl.id]?.value === 'Playing' ? '02:18 / 05:40' : 'Playing',
-                                },
-                              }));
+                              const nextAudioVal = liveInteractiveOverrides[effectiveEl.id]?.value === 'Playing' ? '02:18 / 05:40' : 'Playing';
+                              handleUpdateInteractiveOverride(effectiveEl.id, { value: nextAudioVal });
                             } else if (effectiveEl.type === 'poll-card') {
                               e.stopPropagation();
                               soundEffects.playClick();
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: {
-                                  ...prev[effectiveEl.id],
-                                  value: '✓ Pilihan Tercatat • ' + (effectiveEl.value || '1.248 responden'),
-                                },
-                              }));
+                              handleUpdateInteractiveOverride(effectiveEl.id, {
+                                value: '✓ Pilihan Tercatat • ' + (effectiveEl.value || '1.248 responden'),
+                              });
                             } else if (effectiveEl.type === 'avatar-stack') {
                               e.stopPropagation();
                               soundEffects.playClick();
                               const extra = effectiveEl.value || '+12';
                               const nextExtra = extra === '+12' ? '+18' : extra === '+18' ? '+99' : '+12';
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: {
-                                  ...prev[effectiveEl.id],
-                                  value: nextExtra,
-                                },
-                              }));
+                              handleUpdateInteractiveOverride(effectiveEl.id, { value: nextExtra });
                             } else if (effectiveEl.type === 'rating') {
                               e.stopPropagation();
                               soundEffects.playClick();
                               const ratings = ['5.0', '4.8', '4.5', '4.0', '3.5'];
                               const cur = effectiveEl.content || '4.9';
                               const nextIdx = (ratings.findIndex(r => r === cur) + 1) % ratings.length;
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: {
-                                  ...prev[effectiveEl.id],
-                                  content: ratings[nextIdx],
-                                },
-                              }));
+                              handleUpdateInteractiveOverride(effectiveEl.id, { content: ratings[nextIdx] });
                             } else if (effectiveEl.type === 'accordion-item') {
                               e.stopPropagation();
                               soundEffects.playClick();
                               const nextVal = effectiveEl.value === 'closed' ? 'open' : 'closed';
-                              setLiveInteractiveOverrides(prev => ({
-                                ...prev,
-                                [effectiveEl.id]: {
-                                  ...prev[effectiveEl.id],
-                                  value: nextVal,
-                                },
-                              }));
+                              handleUpdateInteractiveOverride(effectiveEl.id, { value: nextVal });
                             }
                           }}
                           style={{

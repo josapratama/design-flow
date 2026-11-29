@@ -1030,6 +1030,8 @@
     "batchDeleteMsg": "Are you sure you want to delete {count} selected slides?",
     "duplicateBatch": "Duplicate ({count})",
     "deleteBatch": "Delete ({count})",
+    "batchSelectedTransitions": "Transitions ({count})...",
+    "batchSelectedTransitionsTitle": "Apply transition effect only to selected slides",
     "clearSelection": "Deselect",
     "selectAll": "Select All"
   },

@@ -2102,12 +2102,19 @@ export function useDesignStore() {
 
   // Batch Update Transitions across all slides
   const batchUpdateSlideTransitions = useCallback(
-    (transition: Slide["transition"]) => {
+    (transition: Slide["transition"], targetSlideIds?: string[]) => {
       pushHistory(project.slides);
-      setProject((prev) => ({
-        ...prev,
-        slides: prev.slides.map((s) => ({ ...s, transition })),
-      }));
+      setProject((prev) => {
+        const idSet = targetSlideIds && targetSlideIds.length > 0 ? new Set(targetSlideIds) : null;
+        return {
+          ...prev,
+          slides: prev.slides.map((s) =>
+            !idSet || idSet.has(s.id)
+              ? { ...s, transition, transitionIn: transition as any }
+              : s
+          ),
+        };
+      });
     },
     [project.slides, pushHistory],
   );
