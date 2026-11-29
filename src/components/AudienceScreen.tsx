@@ -73,7 +73,7 @@ export const AudienceScreen: React.FC = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  // Window resize handler
+  // Window resize & fullscreen change handler
   useEffect(() => {
     const handleResize = () => {
       setWindowDimensions({
@@ -82,7 +82,11 @@ export const AudienceScreen: React.FC = () => {
       });
     };
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    document.addEventListener("fullscreenchange", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      document.removeEventListener("fullscreenchange", handleResize);
+    };
   }, []);
 
   // Redraw doodle strokes on canvas whenever strokes or slide changes
@@ -363,10 +367,14 @@ export const AudienceScreen: React.FC = () => {
     );
   }
 
+  const slideWidth = currentSlide.width || 1920;
+  const slideHeight = currentSlide.height || 1080;
   const scale = Math.min(
-    windowDimensions.width / currentSlide.width,
-    windowDimensions.height / currentSlide.height,
+    windowDimensions.width / slideWidth,
+    windowDimensions.height / slideHeight,
   );
+  const scaledWidth = Math.round(slideWidth * scale);
+  const scaledHeight = Math.round(slideHeight * scale);
 
   const { effectiveIn, inDuration } = resolveSlideTransitions(currentSlide);
   const transitionClass = getTransitionInClass(effectiveIn || (transitionEffect as any));
@@ -467,20 +475,57 @@ export const AudienceScreen: React.FC = () => {
           );
         })()}
 
-      {/* Slide Canvas Container */}
+      {/* Scaled Slide Box (centers in viewport without flex layout blowout) */}
       <div
-        key={currentIndex}
-        className={`relative shadow-2xl overflow-hidden shrink-0 ${transitionClass}`}
         style={{
-          width: `${currentSlide.width}px`,
-          height: `${currentSlide.height}px`,
-          background: getSlideBackground(currentSlide),
-          transform: `scale(${scale})`,
-          transformOrigin: "center center",
-          ["--df-trans-in-dur" as any]: `${inDuration}s`,
+          width: `${scaledWidth}px`,
+          height: `${scaledHeight}px`,
+          position: "relative",
+          flexShrink: 0,
         }}
       >
-        {/* Slide Elements */}
+        {/* Scale Transformer (isolated from CSS animations) */}
+        <div
+          style={{
+            width: `${slideWidth}px`,
+            height: `${slideHeight}px`,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+            position: "absolute",
+            top: 0,
+            left: 0,
+          }}
+        >
+          {/* Animated Slide Canvas */}
+          <div
+            key={currentIndex}
+            className={`w-full h-full relative shadow-2xl overflow-hidden ${transitionClass}`}
+            style={{
+              background: currentSlide.wallpaperBlur ? (currentSlide.background || '#0f172a') : getSlideBackground(currentSlide),
+              ["--df-trans-in-dur" as any]: `${inDuration}s`,
+            }}
+          >
+            {/* Blurred Wallpaper Background Layer */}
+            {currentSlide.wallpaper && currentSlide.wallpaperBlur !== undefined && currentSlide.wallpaperBlur > 0 && (
+              <div
+                className="absolute inset-0 pointer-events-none z-0"
+                style={{
+                  backgroundImage: `url('${currentSlide.wallpaper}')`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  filter: `blur(${currentSlide.wallpaperBlur}px)`,
+                  transform: 'scale(1.08)',
+                }}
+              >
+                {currentSlide.wallpaperOverlay !== undefined && currentSlide.wallpaperOverlay > 0 && (
+                  <div
+                    className="absolute inset-0"
+                    style={{ backgroundColor: `rgba(0, 0, 0, ${currentSlide.wallpaperOverlay})` }}
+                  />
+                )}
+              </div>
+            )}
+            {/* Slide Elements */}
         {(() => {
           const elementsToRender = currentSlide.staggerAnimation
             ? getStaggeredElements(
@@ -589,6 +634,8 @@ export const AudienceScreen: React.FC = () => {
             </div>
           </div>
         )}
+          </div>
+        </div>
       </div>
 
       {/* Floating Audience Reactions Overlay */}

@@ -1456,7 +1456,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               </div>
             )}
 
-            {/* Scaled Slide Container */}
+            {/* Scaled Slide Container Frame */}
             <div
               style={{
                 width: `${Math.round(currentSlide.width * scale)}px`,
@@ -1465,20 +1465,28 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 flexShrink: 0,
               }}
             >
+              {/* Isolated Scaler (prevents transition animation keyframes from resetting transform: scale) */}
               <div
-                key={currentIndex}
-                ref={slideContainerRef}
-                className={`absolute top-0 left-0 shadow-2xl shadow-black/90 rounded-sm overflow-hidden ${activeAnimClass}`}
                 style={{
                   width: `${currentSlide.width}px`,
                   height: `${currentSlide.height}px`,
-                  background: currentSlide.wallpaperBlur ? (currentSlide.background || '#0f172a') : getSlideBackground(currentSlide),
                   transform: `scale(${scale})`,
                   transformOrigin: 'top left',
-                  ['--df-trans-in-dur' as any]: `${inDuration}s`,
-                  ['--df-trans-out-dur' as any]: `${outDuration}s`,
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
                 }}
               >
+                <div
+                  key={currentIndex}
+                  ref={slideContainerRef}
+                  className={`w-full h-full relative shadow-2xl shadow-black/90 rounded-sm overflow-hidden ${activeAnimClass}`}
+                  style={{
+                    background: currentSlide.wallpaperBlur ? (currentSlide.background || '#0f172a') : getSlideBackground(currentSlide),
+                    ['--df-trans-in-dur' as any]: `${inDuration}s`,
+                    ['--df-trans-out-dur' as any]: `${outDuration}s`,
+                  }}
+                >
                 {/* Blurred Wallpaper Background Layer */}
                 {currentSlide.wallpaper && currentSlide.wallpaperBlur !== undefined && currentSlide.wallpaperBlur > 0 && (
                   <div
@@ -1707,6 +1715,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 />
               </div>
             </div>
+          </div>
 
             {/* Floating Pen Palette Toolbar */}
             <PresenterPenToolbar
