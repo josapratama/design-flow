@@ -187,7 +187,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             onClick={() => onExportImage('svg')}
             disabled={isExporting}
             className="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-indigo-700 dark:text-indigo-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-300 dark:border-slate-700 active:scale-95 shadow-xs"
-            title="Unduh berkas .svg ke perangkat Anda"
+            title={t("exportModal.image.downloadSvgTooltip")}
           >
             <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>{t("exportModal.image.downloadSvg")}</span>
@@ -197,7 +197,7 @@ export const ImageExportTab: React.FC<ImageExportTabProps> = ({
             onClick={onCopySvg}
             disabled={isExporting}
             className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm active:scale-95"
-            title="Salin markup SVG ke clipboard"
+            title={t("exportModal.image.copySvgTooltip")}
           >
             {copiedSvg ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedSvg ? t("exportModal.common.copied") : t("exportModal.image.copySvg")}</span>

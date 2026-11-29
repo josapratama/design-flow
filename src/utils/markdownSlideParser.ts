@@ -98,10 +98,13 @@ export function parseMarkdownToProject(markdownContent: string): DesignProject {
       const lineCount = joined.split("\n").length;
       const elHeight = Math.max(80, Math.min(480, lineCount * 36 + 40));
 
+      const isList = joined.split("\n").some((l) => /^\s*(\d+\.|[-*+])\s+/.test(l));
+      const hasNumberedList = joined.split("\n").some((l) => /^\s*\d+\.\s+/.test(l));
+
       elements.push({
         id: genElementId(),
         type: "text",
-        name: "Konten Teks",
+        name: hasNumberedList ? "Daftar Berurutan" : isList ? "Daftar Poin" : "Konten Teks",
         x: 180,
         y: cursorY,
         width: 1560,
@@ -255,11 +258,21 @@ export function parseMarkdownToProject(markdownContent: string): DesignProject {
         continue;
       }
 
-      // Regular text / bullet points
+      // Regular text / bullet points / ordered lists
       if (trimmed.length > 0) {
         textBuffer.push(line);
       } else {
-        flushTextBuffer();
+        const nextNonEmpty = lines.slice(i + 1).find((l) => l.trim().length > 0);
+        const bufferHasList = textBuffer.some((l) => /^\s*(\d+\.|[-*+])\s+/.test(l));
+        const nextIsListContinuation =
+          nextNonEmpty &&
+          (/^\s*(\d+\.|[-*+])\s+/.test(nextNonEmpty) || /^\s{2,}/.test(nextNonEmpty));
+
+        if (bufferHasList && nextIsListContinuation) {
+          textBuffer.push("");
+        } else {
+          flushTextBuffer();
+        }
       }
 
       i++;

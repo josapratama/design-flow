@@ -30,6 +30,14 @@ export interface VideoExportOptions {
   bgmVolume?: number;
   /** Progress callback — receives a human-readable status string */
   onProgress?: (message: string) => void;
+  /** Optional AbortSignal to cancel recording in-flight */
+  signal?: AbortSignal;
+  /** Whether to draw a sleek progress bar at the bottom of the video (default true) */
+  enableProgressBar?: boolean;
+  /** Custom progress bar fill color (default '#6366f1') */
+  progressBarColor?: string;
+  /** Whether to draw a subtle slide number badge (e.g. '1 / 5') at the top right (default false) */
+  showSlideNumber?: boolean;
 }
 
 export interface VideoFormatSupport {
@@ -130,8 +138,74 @@ export function getResolvedMimeType(preferred: "mp4" | "webm" = "mp4"): {
 }
 
 /**
+ * Procedural ambient chord generator using Web Audio API oscillators.
+ * Creates a soothing, lush Cmaj9 pad (C3, E3, G3, B3, D4) with gentle LFO filtering.
+ * Works 100% offline with zero external audio assets required.
+ */
+function createAmbientPadSynth(
+  ctx: AudioContext,
+  dest: MediaStreamAudioDestinationNode,
+  volume = 0.25,
+): { stop: () => void } {
+  const masterGain = ctx.createGain();
+  masterGain.gain.value = Math.min(0.4, Math.max(0.01, volume * 0.35));
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 520;
+  filter.Q.value = 1.2;
+
+  // LFO to slowly sweep the low-pass filter for an organic breathing sensation
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  lfo.frequency.value = 0.12; // 8-second gentle cycle
+  lfoGain.gain.value = 180;
+  lfo.connect(lfoGain);
+  lfoGain.connect(filter.frequency);
+  lfo.start();
+
+  filter.connect(masterGain);
+  masterGain.connect(dest);
+
+  // Cmaj9 frequencies: C3, E3, G3, B3, D4
+  const chordFrequencies = [130.81, 164.81, 196.0, 246.94, 293.66];
+  const oscillators: OscillatorNode[] = [];
+
+  chordFrequencies.forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    osc.type = idx % 2 === 0 ? "sine" : "triangle";
+    osc.frequency.value = freq;
+    // Slight detuning for rich acoustic chorus width
+    const detunes = [-5, 4, -3, 6, -2];
+    osc.detune.value = detunes[idx % detunes.length];
+
+    const voiceGain = ctx.createGain();
+    voiceGain.gain.value = 0.22;
+    osc.connect(voiceGain);
+    voiceGain.connect(filter);
+    osc.start();
+    oscillators.push(osc);
+  });
+
+  return {
+    stop: () => {
+      try {
+        lfo.stop();
+        oscillators.forEach((o) => {
+          try {
+            o.stop();
+          } catch (_) {}
+        });
+      } catch (_) {}
+    },
+  };
+}
+
+/**
  * Creates an audio track using Web Audio API.
- * If bgmAudioUrl is provided, it streams and loops that audio; otherwise creates a silent track.
+ * If bgmAudioUrl is provided, it streams and loops that audio;
+ * if 'ambient_synth', synthesizes a relaxing procedural ambient pad;
+ * otherwise creates a silent track.
  * Attaching an audio track to MediaStream prevents mobile players (especially WhatsApp
  * and Android ExoPlayer) from throwing "something is wrong with the video file" due to
  * missing audio descriptors or container corruption.
@@ -150,8 +224,11 @@ async function createAudioTrack(options?: {
 
     let audioEl: HTMLAudioElement | null = null;
     let osc: OscillatorNode | null = null;
+    let padSynth: { stop: () => void } | null = null;
 
-    if (options?.audioUrl) {
+    if (options?.audioUrl === "ambient_synth") {
+      padSynth = createAmbientPadSynth(ctx, dest, options.volume ?? 0.25);
+    } else if (options?.audioUrl && options.audioUrl !== "none") {
       try {
         audioEl = new Audio(options.audioUrl);
         audioEl.crossOrigin = "anonymous";
@@ -162,11 +239,8 @@ async function createAudioTrack(options?: {
         gain.gain.value = options.volume ?? 0.25;
         await audioEl.play().catch(() => {});
       } catch {
-        // Fallback to oscillator if audio fails to load
-        osc = ctx.createOscillator();
-        gain.gain.value = 0;
-        osc.connect(gain);
-        osc.start();
+        // Fallback to offline ambient pad synth if remote audio fails to load
+        padSynth = createAmbientPadSynth(ctx, dest, options.volume ?? 0.25);
       }
     } else {
       osc = ctx.createOscillator();
@@ -187,6 +261,9 @@ async function createAudioTrack(options?: {
           }
           if (osc) {
             osc.stop();
+          }
+          if (padSynth) {
+            padSynth.stop();
           }
           ctx.close();
         } catch (_) {}
@@ -236,6 +313,9 @@ export async function exportToVideo(
     videoBitsPerSecond = 6_000_000,
     enableTransition = true,
     transitionDuration = 0.35,
+    enableProgressBar = true,
+    progressBarColor = "#6366f1",
+    showSlideNumber = false,
     slideRange,
     onProgress,
   } = options;
@@ -268,6 +348,9 @@ export async function exportToVideo(
   await fontsReady.catch(() => {});
 
   for (let i = 0; i < slides.length; i++) {
+    if (options.signal?.aborted) {
+      throw new Error("Perekaman video dibatalkan.");
+    }
     const slide = slides[i];
     onProgress?.(`Menyiapkan slide ${i + 1} dari ${slides.length} ke frame...`);
 
@@ -354,14 +437,51 @@ export async function exportToVideo(
   };
 
   return new Promise<void>((resolve, reject) => {
-    recorder.onstop = () => {
+    let timerId: any = null;
+    let isTerminated = false;
+
+    const cleanup = () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
       audioTrack?.close();
+      if (options.signal) {
+        options.signal.removeEventListener("abort", handleAbort);
+      }
+    };
+
+    const handleAbort = () => {
+      if (isTerminated) return;
+      isTerminated = true;
+      cleanup();
+      try {
+        if (recorder.state === "recording") {
+          recorder.stop();
+        }
+      } catch (_) {}
+      reject(new Error("Perekaman video dibatalkan."));
+    };
+
+    if (options.signal?.aborted) {
+      handleAbort();
+      return;
+    }
+
+    if (options.signal) {
+      options.signal.addEventListener("abort", handleAbort, { once: true });
+    }
+
+    recorder.onstop = () => {
+      cleanup();
+      if (isTerminated) return;
+      isTerminated = true;
       const outputMime = resolved.extension === "mp4" ? "video/mp4" : "video/webm";
       const blob = new Blob(chunks, { type: outputMime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const safeTitle = project.title.toLowerCase().replace(/[^a-z0-9]/g, "_") || "presentasi";
+      const safeTitle = (project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_") || "presentasi";
       a.download = `${safeTitle}_video.${resolved.extension}`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2500);
@@ -369,7 +489,9 @@ export async function exportToVideo(
     };
 
     recorder.onerror = (e) => {
-      audioTrack?.close();
+      cleanup();
+      if (isTerminated) return;
+      isTerminated = true;
       reject(new Error("MediaRecorder error: " + String(e)));
     };
 
@@ -384,9 +506,13 @@ export async function exportToVideo(
 
     let currentSlideIdx = 0;
     let frameInCurrentSlide = 0;
-    let timerId: any = null;
 
     function renderNextFrame() {
+      if (options.signal?.aborted) {
+        handleAbort();
+        return;
+      }
+
       if (currentSlideIdx >= slides.length) {
         clearInterval(timerId);
         onProgress?.("Menyelesaikan dan mengemas video...");
@@ -415,6 +541,51 @@ export async function exportToVideo(
         ctx!.save();
         ctx!.globalAlpha = Math.min(1, Math.max(0, progress));
         drawFittedSlide(ctx!, nextImg, canvasWidth, canvasHeight, nextSlide?.background);
+        ctx!.restore();
+      }
+
+      // Draw dynamic retention progress bar at the bottom
+      if (enableProgressBar) {
+        const totalSlides = slides.length;
+        const totalVideoFrames = Math.max(1, totalSlides * totalFramesPerSlide);
+        const currentTotalFrame = currentSlideIdx * totalFramesPerSlide + frameInCurrentSlide;
+        const progressRatio = Math.min(1, Math.max(0, currentTotalFrame / totalVideoFrames));
+        const barHeight = Math.max(4, Math.round(canvasHeight * 0.005));
+
+        ctx!.save();
+        ctx!.fillStyle = "rgba(0, 0, 0, 0.4)";
+        ctx!.fillRect(0, canvasHeight - barHeight, canvasWidth, barHeight);
+        ctx!.fillStyle = progressBarColor;
+        ctx!.fillRect(0, canvasHeight - barHeight, Math.round(canvasWidth * progressRatio), barHeight);
+        ctx!.restore();
+      }
+
+      // Draw slide number badge in the corner if enabled
+      if (showSlideNumber) {
+        const badgeText = `${currentSlideIdx + 1} / ${slides.length}`;
+        ctx!.save();
+        const fontSize = Math.max(14, Math.round(canvasHeight * 0.022));
+        ctx!.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        const textMetrics = ctx!.measureText(badgeText);
+        const paddingX = Math.round(canvasWidth * 0.012);
+        const paddingY = Math.round(canvasHeight * 0.008);
+        const badgeW = textMetrics.width + paddingX * 2;
+        const badgeH = Math.round(canvasHeight * 0.038);
+        const badgeX = canvasWidth - badgeW - Math.round(canvasWidth * 0.02);
+        const badgeY = Math.round(canvasHeight * 0.025);
+
+        ctx!.fillStyle = "rgba(15, 23, 42, 0.75)";
+        ctx!.beginPath();
+        if (typeof (ctx as any).roundRect === "function") {
+          (ctx as any).roundRect(badgeX, badgeY, badgeW, badgeH, 8);
+        } else {
+          ctx!.rect(badgeX, badgeY, badgeW, badgeH);
+        }
+        ctx!.fill();
+
+        ctx!.fillStyle = "#f8fafc";
+        ctx!.textBaseline = "middle";
+        ctx!.fillText(badgeText, badgeX + paddingX, badgeY + badgeH / 2);
         ctx!.restore();
       }
 

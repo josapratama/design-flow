@@ -64,7 +64,7 @@ export const CodeExportTab: React.FC<CodeExportTabProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={onDownloadCode}
-            title="Unduh file komponen .tsx langsung ke komputer"
+            title={t("exportModal.code.downloadComponentTooltip")}
             className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-lg shadow-indigo-600/20 active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />

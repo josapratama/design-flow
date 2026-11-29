@@ -88,6 +88,8 @@ interface SlideSorterModalProps {
   onAddSlide: () => void;
   onDuplicateSlide: (slideId: string) => void;
   onDeleteSlide: (slideId: string) => void;
+  onDeleteMultipleSlides?: (slideIds: string[]) => void;
+  onDuplicateMultipleSlides?: (slideIds: string[]) => void;
   onReorderSlide: (slideId: string, direction: 'left' | 'right' | 'start' | 'end') => void;
   onMoveSlideToIndex?: (slideId: string, targetIndex: number) => void;
   onUpdateSlideTitle: (slideId: string, title: string) => void;
@@ -110,6 +112,8 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
   onAddSlide,
   onDuplicateSlide,
   onDeleteSlide,
+  onDeleteMultipleSlides,
+  onDuplicateMultipleSlides,
   onReorderSlide,
   onMoveSlideToIndex,
   onUpdateSlideTitle,
@@ -132,6 +136,58 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
   const [transitionTab, setTransitionTab] = useState<'in' | 'out' | 'preset'>('in');
   const [applyToAllTransitions, setApplyToAllTransitions] = useState(false);
   const [transitionPickerSlideId, setTransitionPickerSlideId] = useState<string | null>(null);
+  const [selectedSlideIds, setSelectedSlideIds] = useState<string[]>([activeSlideId]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedSlideIds([activeSlideId]);
+    }
+  }, [isOpen]);
+
+  const filteredSlides = useMemo(() => {
+    return slides.filter(s => {
+      const matchesSearch =
+        s.title.toLowerCase().includes(search.toLowerCase()) ||
+        s.elements.some(el => (el.name || el.content || '').toLowerCase().includes(search.toLowerCase())) ||
+        (s.notes || '').toLowerCase().includes(search.toLowerCase());
+      if (!matchesSearch) return false;
+      if (filterType === 'notes') return Boolean(s.notes && s.notes.trim().length > 0);
+      if (filterType === 'wallpaper') return Boolean(s.wallpaper);
+      return true;
+    });
+  }, [slides, search, filterType]);
+
+  const handleDeleteSelected = async () => {
+    const toDelete = selectedSlideIds.filter(id => slides.some(s => s.id === id));
+    if (toDelete.length === 0) return;
+    if (slides.length - toDelete.length < 1) {
+      return;
+    }
+    const ok = await confirm({
+      title: t('slideSorter.batchDeleteTitle') || 'Hapus Slide Terpilih',
+      message: t('slideSorter.batchDeleteMsg', { count: toDelete.length }),
+      variant: 'danger',
+      confirmText: t('common.delete') || 'Hapus',
+    });
+    if (ok) {
+      if (onDeleteMultipleSlides) {
+        onDeleteMultipleSlides(toDelete);
+      } else {
+        toDelete.forEach(id => onDeleteSlide(id));
+      }
+      setSelectedSlideIds([activeSlideId]);
+    }
+  };
+
+  const handleDuplicateSelected = () => {
+    const toDuplicate = selectedSlideIds.filter(id => slides.some(s => s.id === id));
+    if (toDuplicate.length === 0) return;
+    if (onDuplicateMultipleSlides) {
+      onDuplicateMultipleSlides(toDuplicate);
+    } else {
+      toDuplicate.forEach(id => onDuplicateSlide(id));
+    }
+  };
 
   // Presentation Time Estimator: ~1.5 min per slide + ~130 words per minute for notes
   const presentationStats = useMemo(() => {
@@ -163,22 +219,71 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
       if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
 
       if (e.key === 'Escape') {
+        if (selectedSlideIds.length > 1) {
+          e.preventDefault();
+          setSelectedSlideIds([activeSlideId]);
+          return;
+        }
         onClose();
         return;
       }
 
-      // Ctrl+D / Cmd+D: duplikasi slide aktif
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+      // Ctrl+A / Cmd+A: Pilih semua slide
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
         e.preventDefault();
-        onDuplicateSlide(activeSlideId);
+        setSelectedSlideIds(filteredSlides.map(s => s.id));
         return;
       }
 
-      // Del / Backspace: hapus slide aktif
+      // F2: Mulai edit nama judul slide aktif
+      if (e.key === 'F2') {
+        const curSlide = slides.find(s => s.id === activeSlideId);
+        if (curSlide) {
+          e.preventDefault();
+          setEditingId(curSlide.id);
+          setTempTitle(curSlide.title);
+        }
+        return;
+      }
+
+      // Alt+Arrow / Ctrl+Shift+Arrow: Reorder slide aktif
+      if ((e.altKey || (e.ctrlKey && e.shiftKey)) && e.key === 'ArrowLeft') {
+        const curIdx = slides.findIndex(s => s.id === activeSlideId);
+        if (curIdx > 0) {
+          e.preventDefault();
+          onReorderSlide(activeSlideId, 'left');
+        }
+        return;
+      }
+      if ((e.altKey || (e.ctrlKey && e.shiftKey)) && e.key === 'ArrowRight') {
+        const curIdx = slides.findIndex(s => s.id === activeSlideId);
+        if (curIdx < slides.length - 1) {
+          e.preventDefault();
+          onReorderSlide(activeSlideId, 'right');
+        }
+        return;
+      }
+
+      // Ctrl+D / Cmd+D: duplikasi slide aktif atau semua terpilih
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        if (selectedSlideIds.length > 1) {
+          handleDuplicateSelected();
+        } else {
+          onDuplicateSlide(activeSlideId);
+        }
+        return;
+      }
+
+      // Del / Backspace: hapus slide aktif atau semua terpilih
       if (e.key === 'Delete' || e.key === 'Backspace') {
         if (slides.length > 1) {
           e.preventDefault();
-          onDeleteSlide(activeSlideId);
+          if (selectedSlideIds.length > 1) {
+            handleDeleteSelected();
+          } else {
+            onDeleteSlide(activeSlideId);
+          }
         }
         return;
       }
@@ -200,20 +305,23 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, editingId, activeSlideId, slides, onDuplicateSlide, onDeleteSlide, onSelectSlide]);
+  }, [
+    isOpen,
+    onClose,
+    editingId,
+    activeSlideId,
+    slides,
+    selectedSlideIds,
+    filteredSlides,
+    onDuplicateSlide,
+    onDeleteSlide,
+    onSelectSlide,
+    onReorderSlide,
+    handleDuplicateSelected,
+    handleDeleteSelected,
+  ]);
 
   if (!isOpen) return null;
-
-  const filteredSlides = slides.filter(s => {
-    const matchesSearch =
-      s.title.toLowerCase().includes(search.toLowerCase()) ||
-      s.elements.some(el => (el.name || el.content || '').toLowerCase().includes(search.toLowerCase())) ||
-      (s.notes || '').toLowerCase().includes(search.toLowerCase());
-    if (!matchesSearch) return false;
-    if (filterType === 'notes') return Boolean(s.notes && s.notes.trim().length > 0);
-    if (filterType === 'wallpaper') return Boolean(s.wallpaper);
-    return true;
-  });
 
   return (
     <div
@@ -252,11 +360,15 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                   {t('slideSorter.slideCount', { count: slides.length })}
                 </span>
                 <span
-                  title={`Estimasi durasi presentasi: ~${presentationStats.estMinutes} menit (dihitung dari ${slides.length} slide & ${presentationStats.totalNotesWords} kata catatan)`}
+                  title={t('slideSorter.statsTooltip', {
+                    minutes: presentationStats.estMinutes,
+                    slides: slides.length,
+                    words: presentationStats.totalNotesWords,
+                  })}
                   className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold border border-emerald-500/30 shrink-0 flex items-center gap-1"
                 >
                   <Clock className="w-3 h-3 text-emerald-500" />
-                  <span>~{presentationStats.estMinutes} Menit</span>
+                  <span>~{presentationStats.estMinutes} {t('slideSorter.minutesUnit')}</span>
                 </span>
               </div>
               <p
@@ -537,6 +649,7 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
               const originalIndex = slides.findIndex(s => s.id === slide.id);
               const targetActiveIndex = slides.findIndex(s => s.id === activeSlideId);
               const isActive = originalIndex === (targetActiveIndex !== -1 ? targetActiveIndex : 0);
+              const isSelected = selectedSlideIds.includes(slide.id);
               const scale =
                 (density === 'large' ? 340 : density === 'compact' ? 170 : 260) /
                 (slide.width || 1920);
@@ -573,13 +686,48 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                     setDraggedSlideId(null);
                     setDragOverIndex(null);
                   }}
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (e.ctrlKey || e.metaKey) {
+                      e.stopPropagation();
+                      setSelectedSlideIds(prev => {
+                        if (prev.includes(slide.id)) {
+                          const next = prev.filter(id => id !== slide.id);
+                          return next.length > 0 ? next : [slide.id];
+                        }
+                        return [...prev, slide.id];
+                      });
+                      onSelectSlide(slide.id);
+                      return;
+                    }
+                    if (e.shiftKey) {
+                      e.stopPropagation();
+                      const lastId = selectedSlideIds[selectedSlideIds.length - 1] || activeSlideId;
+                      const lastIdx = filteredSlides.findIndex(s => s.id === lastId);
+                      const currIdx = filteredSlides.findIndex(s => s.id === slide.id);
+                      if (lastIdx !== -1 && currIdx !== -1) {
+                        const start = Math.min(lastIdx, currIdx);
+                        const end = Math.max(lastIdx, currIdx);
+                        const rangeIds = filteredSlides.slice(start, end + 1).map(s => s.id);
+                        setSelectedSlideIds(Array.from(new Set([...selectedSlideIds, ...rangeIds])));
+                      } else {
+                        setSelectedSlideIds([slide.id]);
+                      }
+                      onSelectSlide(slide.id);
+                      return;
+                    }
+                    if (selectedSlideIds.length > 1) {
+                      setSelectedSlideIds([slide.id]);
+                      onSelectSlide(slide.id);
+                      return;
+                    }
                     onSelectSlide(slide.id);
                     onClose();
                   }}
                   className={`group relative rounded-2xl border transition-all cursor-grab active:cursor-grabbing flex flex-col justify-between p-3 sm:p-3.5 ${
                     dragOverIndex === originalIndex && draggedSlideId !== slide.id
                       ? 'border-indigo-500 ring-4 ring-indigo-500/30 scale-[1.02] shadow-xl'
+                      : isSelected
+                      ? 'border-indigo-500 ring-2 ring-indigo-500/50 shadow-md shadow-indigo-500/20 bg-indigo-50/20 dark:bg-indigo-950/25'
                       : isActive
                       ? 'border-indigo-500 ring-2 ring-indigo-500/40 shadow-md shadow-indigo-500/10'
                       : isDark
@@ -590,6 +738,31 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                   {/* Header: Slide Number & Editable Title */}
                   <div className="flex items-center justify-between mb-2.5 gap-2">
                     <div className="flex items-center gap-2 min-w-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedSlideIds(prev => {
+                            if (prev.includes(slide.id)) {
+                              const next = prev.filter(id => id !== slide.id);
+                              return next.length > 0 ? next : [slide.id];
+                            }
+                            return [...prev, slide.id];
+                          });
+                          onSelectSlide(slide.id);
+                        }}
+                        title={isSelected ? 'Batalkan pilihan slide' : 'Pilih slide'}
+                        className={`w-5 h-5 rounded-md flex items-center justify-center transition-all shrink-0 ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white shadow-xs'
+                            : isDark
+                            ? 'border border-slate-700 hover:border-indigo-400 bg-slate-800/80 text-transparent hover:text-slate-400 opacity-60 hover:opacity-100 group-hover:opacity-100'
+                            : 'border border-slate-300 hover:border-indigo-400 bg-white text-transparent hover:text-slate-400 opacity-60 hover:opacity-100 group-hover:opacity-100'
+                        }`}
+                      >
+                        <Check className={`w-3.5 h-3.5 ${isSelected ? 'opacity-100' : 'opacity-0 hover:opacity-100'}`} />
+                      </button>
+
                       <span
                         className={`text-xs font-mono font-bold px-2 py-0.5 rounded-lg border shrink-0 ${
                           isActive
@@ -709,11 +882,11 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                                 <>
                                   <span className="text-blue-500 font-extrabold">📥</span>
                                   <span>IN:{transInShort}</span>
-                                  <span className="text-amber-500/80 font-normal text-[7px]" title="Transisi Keluar belum diatur">| OUT:—</span>
+                                  <span className="text-amber-500/80 font-normal text-[7px]" title={t('slideStrip.transitionOutNotSet')}>| OUT:—</span>
                                 </>
                               ) : hasOut ? (
                                 <>
-                                  <span className="text-amber-500/80 font-normal text-[7px]" title="Transisi Masuk belum diatur">IN:— |</span>
+                                  <span className="text-amber-500/80 font-normal text-[7px]" title={t('slideStrip.transitionInNotSet')}>IN:— |</span>
                                   <span className="text-purple-500 font-extrabold">📤</span>
                                   <span>OUT:{transOutShort}</span>
                                 </>
@@ -924,6 +1097,15 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                           <Sparkles className="w-3.5 h-3.5" />
                         </span>
                       ) : null}
+                      {slide.notes && slide.notes.trim().length > 0 && (
+                        <span
+                          title={`Catatan Pembicara:\n${slide.notes.slice(0, 150)}${slide.notes.length > 150 ? '...' : ''}`}
+                          className="text-[9px] font-mono flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                        >
+                          <FileText className="w-2.5 h-2.5" />
+                          <span>Notes</span>
+                        </span>
+                      )}
                       <span
                         title={t('slideSorter.elementsCount', { count: slide.elements.length })}
                         className={`text-[10px] font-mono flex items-center gap-0.5 ${
@@ -1123,6 +1305,46 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* Floating Batch Action Toolbar */}
+      {selectedSlideIds.length > 1 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 sm:gap-3 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl shadow-2xl border backdrop-blur-md animate-in slide-in-from-bottom-4 duration-200 bg-slate-900/95 text-white border-slate-700/80 max-w-[90vw]">
+          <div className="flex items-center gap-2 pr-3 border-r border-slate-700 text-xs sm:text-sm font-medium shrink-0">
+            <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+            <span>{t('slideSorter.selectedSlidesCount', { count: selectedSlideIds.length })}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDuplicateSelected}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors shrink-0"
+            title="Duplikasi Semua Slide Terpilih (Ctrl+D)"
+          >
+            <Copy className="w-3.5 h-3.5 text-indigo-400" />
+            <span>{t('slideSorter.duplicateBatch', { count: selectedSlideIds.length })}</span>
+          </button>
+
+          {slides.length - selectedSlideIds.length >= 1 && (
+            <button
+              type="button"
+              onClick={handleDeleteSelected}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold transition-colors shrink-0"
+              title="Hapus Semua Slide Terpilih (Del)"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{t('slideSorter.deleteBatch', { count: selectedSlideIds.length })}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSelectedSlideIds([activeSlideId])}
+            className="text-xs text-slate-400 hover:text-white px-2 py-1 transition-colors shrink-0"
+          >
+            {t('slideSorter.clearSelection')}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

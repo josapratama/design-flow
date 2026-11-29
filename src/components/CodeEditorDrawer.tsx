@@ -4,6 +4,7 @@ import { generateDesignDSL } from '../engine/dsl-generator';
 import { parseDesignDSL } from '../engine/dsl-parser';
 import { Code, Check, AlertCircle, Copy, RefreshCw, Download, Upload, Sparkles, Search, Replace, X, ChevronUp, ChevronDown } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { useTranslation } from '../i18n/PolyglotContext';
 
 interface CodeEditorDrawerProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
   onClose,
   onApplyCode,
 }) => {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fileSuccessInfo, setFileSuccessInfo] = useState<{ fileName: string; slideCount: number } | null>(null);
@@ -125,6 +127,16 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
     }
   }, [code, project]);
 
+  // Real-time syntax validation without needing to click Apply or Format
+  const syntaxValidation = React.useMemo(() => {
+    try {
+      parseDesignDSL(code, project.mode);
+      return { valid: true, error: null };
+    } catch (err: any) {
+      return { valid: false, error: err.message || 'Syntax error' };
+    }
+  }, [code, project.mode]);
+
   const errorLineNumber = React.useMemo(() => {
     if (!error) return null;
     const match = error.match(/(?:baris|line)\s*(\d+)/i);
@@ -151,7 +163,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
       setTimeout(() => setAppliedSuccess(false), 2200);
       confetti({ particleCount: 35, spread: 50, origin: { y: 0.8 } });
     } catch (err: any) {
-      setError(err.message || 'Gagal mem-parsing sintaks kode DSL.');
+      setError(err.message || t("codeDrawer.parseError") || 'Gagal mem-parsing sintaks kode DSL.');
     }
   };
 
@@ -174,7 +186,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
       setError(null);
       confetti({ particleCount: 35, spread: 50, origin: { y: 0.8 } });
     } catch (err: any) {
-      setError('Format gagal: ' + (err.message || 'Periksa sintaks kode DSL terlebih dahulu.'));
+      setError((t("codeDrawer.formatError") || 'Format gagal:') + ' ' + (err.message || ''));
     }
   };
 
@@ -205,7 +217,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           setFileSuccessInfo({ fileName: file.name, slideCount: parsed.slides.length });
           setError(null);
         } catch (err: any) {
-          setError('File berhasil dimuat namun memiliki kesalahan sintaks: ' + err.message);
+          setError((t("codeDrawer.fileSyntaxError") || 'File berhasil dimuat namun memiliki kesalahan sintaks:') + ' ' + err.message);
           setFileSuccessInfo(null);
         }
       }
@@ -239,11 +251,22 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           <div>
             <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">Declarative Design DSL</h3>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Sinkronisasi 2 arah visual & kode</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">{t("codeDrawer.syncSubtitle")}</span>
               {isDirty && !appliedSuccess && (
                 <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.2 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-semibold animate-pulse">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Ada Perubahan
+                  {t("codeDrawer.hasChanges")}
+                </span>
+              )}
+              {syntaxValidation.valid ? (
+                <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-semibold" title={t("codeDrawer.syntaxValidDesc")}>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  {t("codeDrawer.syntaxValid")}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-[9px] px-1.5 py-0.2 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 font-semibold truncate max-w-[130px]" title={syntaxValidation.error || t("codeDrawer.syntaxError")}>
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                  {t("codeDrawer.syntaxError")}
                 </span>
               )}
             </div>
@@ -258,13 +281,13 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
                 setTimeout(() => findInputRef.current?.focus(), 50);
               }
             }}
-            title="Cari & Ganti Teks (Ctrl+F)"
+            title={t("codeDrawer.findReplaceTooltip")}
             className={`p-1.5 rounded-lg text-xs transition-colors flex items-center gap-1 ${
               showFindReplace ? 'bg-indigo-600/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/40 font-semibold' : 'hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Search className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-            <span className="hidden sm:inline text-[10px]">Cari</span>
+            <span className="hidden sm:inline text-[10px]">{t("codeDrawer.findBtn")}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -275,34 +298,34 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           />
           <button
             onClick={() => fileInputRef.current?.click()}
-            title="Buka file .dflow dari perangkat Anda"
+            title={t("codeDrawer.openFileTooltip")}
             className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs transition-colors flex items-center gap-1"
           >
             <Upload className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-            <span className="hidden sm:inline text-[10px]">Buka</span>
+            <span className="hidden sm:inline text-[10px]">{t("codeDrawer.openBtn")}</span>
           </button>
           <button
             onClick={handleDownloadDSL}
-            title="Unduh kode DSL sebagai file .dflow"
+            title={t("codeDrawer.downloadTooltip")}
             className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs transition-colors flex items-center gap-1"
           >
             <Download className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
-            <span className="hidden sm:inline text-[10px]">Unduh</span>
+            <span className="hidden sm:inline text-[10px]">{t("codeDrawer.downloadBtn")}</span>
           </button>
           <button
             onClick={handleFormatDSL}
-            title="Format dan rapikan sintaks kode DSL secara otomatis"
+            title={t("codeDrawer.formatTooltip")}
             className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-amber-500 dark:hover:text-amber-300 rounded-lg text-xs transition-colors flex items-center gap-1"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
-            <span className="hidden sm:inline text-[10px]">Format</span>
+            <span className="hidden sm:inline text-[10px]">{t("codeDrawer.formatBtn")}</span>
           </button>
           <button
             onClick={() => {
               setCode(generateDesignDSL(project));
               setError(null);
             }}
-            title="Sinkron ulang dari kanvas visual saat ini"
+            title={t("codeDrawer.resyncTooltip")}
             className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -312,7 +335,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
             className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg text-xs flex items-center gap-1.5 transition-colors font-medium border border-slate-200 dark:border-transparent"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Tersalin' : 'Salin'}</span>
+            <span>{copied ? t("codeDrawer.copiedBtn") : t("codeDrawer.copyBtn")}</span>
           </button>
           <button
             onClick={onClose}
@@ -548,7 +571,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           <div className="flex items-center gap-1.5 truncate">
             <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="truncate">
-              <b>{fileSuccessInfo.fileName}</b> ({fileSuccessInfo.slideCount} slide terdeteksi)
+              <b>{fileSuccessInfo.fileName}</b> ({t("codeDrawer.slidesDetected", { count: fileSuccessInfo.slideCount })})
             </span>
           </div>
           <button
@@ -558,7 +581,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
             }}
             className="ml-2 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] shrink-0 transition-colors shadow-sm"
           >
-            Terapkan Sekarang
+            {t("codeDrawer.applyNow")}
           </button>
         </div>
       )}
@@ -575,28 +598,28 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
       <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900 shrink-0">
         <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] font-mono overflow-x-auto scrollbar-none py-0.5">
           <span className="whitespace-nowrap px-2 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-indigo-700 dark:text-indigo-300 font-semibold shadow-2xs">
-            {lines.length.toLocaleString()} baris
+            {lines.length.toLocaleString()} {t("codeDrawer.lines")}
           </span>
           <span className="whitespace-nowrap px-2 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 shadow-2xs">
-            {(code.match(/slide\s+"[^"]*"/g) || []).length || project.slides.length} slide
+            {(code.match(/slide\s+"[^"]*"/g) || []).length || project.slides.length} {t("codeDrawer.slides")}
           </span>
           <span className="whitespace-nowrap px-2 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 shadow-2xs">
             {(new Blob([code]).size / 1024).toFixed(1)} KB
           </span>
           <span className={`whitespace-nowrap px-2 py-1 rounded-lg text-[10px] font-semibold border shadow-2xs ${
-            error
+            !syntaxValidation.valid || error
               ? 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400'
               : isDirty
                 ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300'
                 : 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
           }`}>
-            {error ? 'Sintaks Error' : isDirty ? 'Belum Diterapkan' : 'Tersinkron'}
+            {!syntaxValidation.valid || error ? t("codeDrawer.syntaxError") : isDirty ? t("codeDrawer.unapplied") : t("codeDrawer.synced")}
           </span>
         </div>
 
         <button
           onClick={handleApply}
-          title="Terapkan kode ke visual kanvas (Ctrl+Enter)"
+          title={t("codeDrawer.applyTooltip")}
           className={`shrink-0 px-4 py-2 text-white font-semibold rounded-xl text-xs flex items-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer ${
             appliedSuccess
               ? 'bg-emerald-600 shadow-emerald-600/30'
@@ -610,7 +633,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
           ) : (
             <RefreshCw className="w-3.5 h-3.5" />
           )}
-          <span>{appliedSuccess ? 'Tersinkronkan!' : 'Terapkan ke Visual'}</span>
+          <span>{appliedSuccess ? t("codeDrawer.syncedBtn") : t("codeDrawer.applyBtn")}</span>
           <kbd className="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20 text-white/90 font-normal">
             Ctrl+↵
           </kbd>

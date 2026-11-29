@@ -59,4 +59,16 @@ Hasil evaluasi menunjukkan peningkatan efisiensi 5x lipat.`;
     expect(quoteEl).toBeDefined();
     expect(quoteEl?.content).toContain("Inovasi ini mengubah");
   });
+
+  it("preserves numbered lists structure when parsing markdown", () => {
+    const md = `# Rencana Aksi\n\n1. Analisis Kebutuhan\n2. Implementasi Modul\n3. Pengujian Sistem`;
+    const project = parseMarkdownToProject(md);
+
+    expect(project.slides.length).toBe(1);
+    const listEl = project.slides[0].elements.find((e) => e.name === "Daftar Berurutan");
+    expect(listEl).toBeDefined();
+    expect(listEl?.content).toContain("1. Analisis Kebutuhan");
+    expect(listEl?.content).toContain("2. Implementasi Modul");
+    expect(listEl?.content).toContain("3. Pengujian Sistem");
+  });
 });

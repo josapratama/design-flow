@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { DesignProject, Slide } from "../types";
 import { exportToPowerPoint, PptxExportMode } from "../engine/pptx-exporter";
 import {
@@ -11,6 +11,7 @@ import {
   exportProjectToReactDeck,
 } from "../engine/tailwind-exporter";
 import { generateDesignDSL } from "../engine/dsl-generator";
+import { parseDesignDSL } from "../engine/dsl-parser";
 import { generateStandaloneHtmlPresentation } from "../engine/html-exporter";
 import { exportProjectToMarkdown } from "../utils/markdownSlideParser";
 import {
@@ -52,6 +53,29 @@ import { HtmlExportTab } from "./export/HtmlExportTab";
 import { EmbedExportTab } from "./export/EmbedExportTab";
 import { VideoExportTab } from "./export/VideoExportTab";
 
+export type ExportTabKey =
+  | "pptx"
+  | "image"
+  | "pdf"
+  | "code"
+  | "notes"
+  | "html"
+  | "embed"
+  | "video"
+  | "bundle";
+
+export const EXPORT_TABS: ExportTabKey[] = [
+  "pptx",
+  "image",
+  "pdf",
+  "code",
+  "notes",
+  "html",
+  "embed",
+  "video",
+  "bundle",
+];
+
 interface ExportModalProps {
   project: DesignProject;
   activeSlide: Slide;
@@ -69,9 +93,23 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 }) => {
   const { alert: dialogAlert } = useDialog();
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<
-    "pptx" | "image" | "pdf" | "code" | "notes" | "html" | "embed" | "video" | "bundle"
-  >("pptx");
+  const [activeTab, setActiveTabState] = useState<ExportTabKey>(() => {
+    try {
+      const saved = localStorage.getItem("df_last_export_tab");
+      if (saved && EXPORT_TABS.includes(saved as ExportTabKey)) {
+        return saved as ExportTabKey;
+      }
+    } catch {}
+    return "pptx";
+  });
+
+  const setActiveTab = (tab: ExportTabKey) => {
+    setActiveTabState(tab);
+    try {
+      localStorage.setItem("df_last_export_tab", tab);
+    } catch {}
+  };
+
   const [isExporting, setIsExporting] = useState(false);
   const [imageScale, setImageScale] = useState<number>(2);
   const [pdfScope, setPdfScope] = useState<"all" | "active" | "custom">("all");
@@ -88,11 +126,43 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [copiedOutline, setCopiedOutline] = useState(false);
   const [copiedBriefing, setCopiedBriefing] = useState(false);
   const [copiedSlidevMarkdown, setCopiedSlidevMarkdown] = useState(false);
+  const [copiedBrandStyleGuide, setCopiedBrandStyleGuide] = useState(false);
   const [copiedSvg, setCopiedSvg] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
   const [watermarkText, setWatermarkText] = useState<string>("");
   const [exportProgress, setExportProgress] = useState<string>("");
+  const browserVideoAbortControllerRef = useRef<AbortController | null>(null);
+
+  // Keyboard listener: Escape to close & number keys 1-9 to switch tabs
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.tagName === "SELECT") {
+        if (e.key === "Escape") {
+          target.blur();
+        }
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (!isExporting) {
+          onClose();
+        }
+        return;
+      }
+
+      // Keys 1 to 9 for tab switching
+      const num = parseInt(e.key, 10);
+      if (!isNaN(num) && num >= 1 && num <= EXPORT_TABS.length && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        setActiveTab(EXPORT_TABS[num - 1]);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, isExporting]);
 
   const tailwindCode =
     codeScope === "deck"
@@ -153,16 +223,18 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         .filter(Boolean);
 
       if (keyPoints.length > 0) {
-        lines.push("### Poin Konten Layar:");
+        lines.push(`### ${t("exportModal.notes.screenPointsLabel")}:`);
         keyPoints.forEach((pt) => lines.push(`- ${pt}`));
         lines.push("");
       }
 
-      lines.push("### Catatan Pembicara:");
+      lines.push(`### ${t("exportModal.notes.speakerNotesTitle")}:`);
       if (s.notes && s.notes.trim()) {
         lines.push(s.notes.trim());
+      } else if (keyPoints.length > 0) {
+        lines.push(`💡 *Saran Pembicara: Jelaskan konsep utama slide ini (${s.title || `Slide ${idx + 1}`}) dengan menekankan poin: ${keyPoints.slice(0, 3).join(", ")}.*`);
       } else {
-        lines.push("*(Tidak ada catatan pembicara khusus)*");
+        lines.push(`💡 *Saran Pembicara: Buka pembahasan mengenai ${s.title || `poin slide ${idx + 1}`} dan ajak audiens berdiskusi.*`);
       }
 
       lines.push("");
@@ -231,9 +303,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 <span class="badge">${(s.notes || "").trim().split(/\s+/).filter(Boolean).length} kata</span>
               </div>
               <div class="slide-notes ${!s.notes?.trim() ? "notes-empty" : ""}">
-                ${s.notes?.trim() ? s.notes.trim() : "Tidak ada catatan pembicara untuk slide ini."}
+                ${s.notes?.trim() ? s.notes.trim() : t("presenter.noNotesForSlide")}
               </div>
-              <div class="handwritten-area">Catatan Tambahan Saat Presentasi / Tanya Jawab:</div>
+              <div class="handwritten-area">${t("exportModal.pdf.additionalNotesMemo")}</div>
             </div>
           `,
         )
@@ -254,8 +326,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       printWin.document.close();
     } else {
       dialogAlert({
-        title: "Pop-up Diblokir",
-        message: "Izinkan pop-up peramban untuk mencetak handout presentasi.",
+        title: t("exportModal.errors.popupBlockedTitle"),
+        message: t("exportModal.errors.popupBlockedMsg"),
         variant: "warning",
       });
     }
@@ -315,13 +387,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       }
 
       if (s.notes && s.notes.trim()) {
-        lines.push(`  💬 _Catatan: ${s.notes.trim()}_`);
+        lines.push(`  💬 _${t("presenter.speakerNotes")}: ${s.notes.trim()}_`);
       }
       lines.push("");
     });
 
     lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-    lines.push(`_Dibuat otomatis oleh DesignFlow Presentation Studio_`);
+    lines.push(`_${t("exportModal.notes.autoGeneratedBy")}_`);
     return lines.join("\n");
   };
 
@@ -371,6 +443,97 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
   };
 
+  const generateBrandStyleGuideMarkdown = (): string => {
+    const title = project.title || "Presentasi Studio";
+    const fontsSet = new Set<string>();
+    const colorsSet = new Set<string>();
+
+    project.slides.forEach((s) => {
+      if (s.background) colorsSet.add(s.background.toLowerCase());
+      s.elements.forEach((el) => {
+        if (el.fontFamily) fontsSet.add(el.fontFamily);
+        if (el.fill && el.fill.startsWith("#")) colorsSet.add(el.fill.toLowerCase());
+        if (el.color && el.color.startsWith("#")) colorsSet.add(el.color.toLowerCase());
+        if (el.stroke && el.stroke.startsWith("#")) colorsSet.add(el.stroke.toLowerCase());
+      });
+    });
+
+    const fontsList = Array.from(fontsSet);
+    const colorsList = Array.from(colorsSet);
+
+    const lines = [
+      `# 🎨 Panduan Gaya Merek (Brand Style Guide): ${title}`,
+      `> Dokumen Identitas Visual, Tipografi, dan Palet Warna Proyek`,
+      "",
+      `- **Jumlah Slide**: ${project.slides.length} Halaman`,
+      `- **Format Kanvas**: ${project.slides[0]?.presetName || "16:9 (1920x1080)"}`,
+      `- **Dibuat Tanggal**: ${new Date().toLocaleDateString("id-ID", { dateStyle: "long" })}`,
+      "",
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+      `### 1. Palet Warna Proyek (Color Palette)`,
+      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+      "",
+    ];
+
+    if (colorsList.length > 0) {
+      colorsList.forEach((c, idx) => {
+        lines.push(`- **Warna ${idx + 1}**: \`${c.toUpperCase()}\``);
+      });
+    } else {
+      lines.push(`- *Tidak ada warna heksadesimal kustom.*`);
+    }
+
+    lines.push("");
+    lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+    lines.push(`### 2. Tipografi (Typography)`);
+    lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+    lines.push("");
+
+    if (fontsList.length > 0) {
+      fontsList.forEach((f) => {
+        lines.push(`- **Font Family**: ${f}`);
+      });
+    } else {
+      lines.push(`- **Font Default**: Inter / Plus Jakarta Sans / System UI`);
+    }
+
+    lines.push("");
+    lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+    lines.push(`### 3. Ringkasan Aset & Struktur Slide`);
+    lines.push(`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
+    lines.push("");
+    project.slides.forEach((s, idx) => {
+      lines.push(`- **Slide ${idx + 1}**: ${s.title || `Slide ${idx + 1}`} (${s.elements.length} elemen visual)`);
+    });
+
+    lines.push("");
+    lines.push(`---`);
+    lines.push(`_${t("exportModal.notes.autoGeneratedBy")}_`);
+
+    return lines.join("\n");
+  };
+
+  const handleDownloadBrandStyleGuide = () => {
+    const title = project.title || "Presentasi";
+    const text = generateBrandStyleGuideMarkdown();
+    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_brand_styleguide.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+    confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
+  };
+
+  const handleCopyBrandStyleGuide = () => {
+    const text = generateBrandStyleGuideMarkdown();
+    navigator.clipboard.writeText(text);
+    setCopiedBrandStyleGuide(true);
+    setTimeout(() => setCopiedBrandStyleGuide(false), 2000);
+    confetti({ particleCount: 40, spread: 40, origin: { y: 0.7 } });
+  };
+
   const handleDownloadBundle = () => {
     const bundle = {
       version: "2.3.0",
@@ -394,12 +557,24 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleImportBundleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const inputElement = e.target;
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
         const text = event.target?.result as string;
-        const parsed = JSON.parse(text);
-        const importedProject = parsed.project || parsed;
+        let importedProject: any = null;
+        try {
+          const parsed = JSON.parse(text);
+          importedProject = parsed.project || parsed;
+        } catch {
+          // Fallback: parse as DesignFlow DSL text if not JSON
+          try {
+            importedProject = parseDesignDSL(text, project.mode);
+          } catch {
+            throw new Error(t("exportModal.errors.bundleImportInvalid") || "Format berkas .dflow tidak valid (bukan JSON maupun DSL yang sah).");
+          }
+        }
+
         if (!importedProject || !Array.isArray(importedProject.slides)) {
           throw new Error("Format berkas paket .dflow tidak valid.");
         }
@@ -408,10 +583,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         onClose();
       } catch (err: any) {
         dialogAlert({
-          title: "Gagal Mengimpor Paket",
-          message: err.message || "Format berkas tidak valid",
+          title: t("exportModal.errors.bundleImportFailed"),
+          message: err.message || t("exportModal.errors.bundleImportInvalid"),
           variant: "danger",
         });
+      } finally {
+        inputElement.value = "";
       }
     };
     reader.readAsText(file);
@@ -423,7 +600,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.dflow`;
+    const safeTitle = (project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    link.download = `${safeTitle}.dflow`;
     link.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
@@ -437,7 +615,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.designflow.json`;
+    const safeTitle = (project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_");
+    link.download = `${safeTitle}.designflow.json`;
     link.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 50, origin: { y: 0.7 } });
@@ -546,9 +725,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       confetti({ particleCount: 75, spread: 65, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Membuat ZIP",
+        title: t("exportModal.errors.zipFailed"),
         message:
-          "Gagal membuat paket ZIP: " +
+          t("exportModal.errors.zipFailedMsg") +
           (err?.message || "Kesalahan tidak diketahui"),
         variant: "danger",
       });
@@ -611,9 +790,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Ekspor PowerPoint",
+        title: t("exportModal.errors.pptxFailed"),
         message:
-          "Gagal mengekspor ke PowerPoint: " +
+          t("exportModal.errors.pptxFailedMsg") +
           (err?.message || "Kesalahan tidak diketahui"),
         variant: "danger",
       });
@@ -679,9 +858,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       confetti({ particleCount: 75, spread: 65, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Ekspor ZIP",
+        title: t("exportModal.errors.zipFailed"),
         message:
-          "Gagal mengekspor berkas ZIP: " +
+          t("exportModal.errors.zipFailedMsg") +
           (err?.message || "Kesalahan tidak diketahui"),
         variant: "danger",
       });
@@ -698,19 +877,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       `Mengambil tangkapan kanvas (${format.toUpperCase()} ${imageScale}x)...`,
     );
     try {
+      const safeSlideTitle = (activeSlide?.title || "slide").toLowerCase().replace(/\s+/g, "_");
       await exportArtboardToImage(
         artboardRef.current,
         format,
-        activeSlide.title.toLowerCase().replace(/\s+/g, "_"),
+        safeSlideTitle,
         imageScale,
         watermarkText,
       );
       confetti({ particleCount: 60, spread: 50, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Ekspor Gambar",
+        title: t("exportModal.errors.imageFailed"),
         message:
-          "Gagal mengekspor gambar: " +
+          t("exportModal.errors.imageFailedMsg") +
           (err?.message || "Kesalahan tidak diketahui"),
         variant: "danger",
       });
@@ -736,17 +916,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         setTimeout(() => setCopiedImage(false), 2500);
       } else {
         dialogAlert({
-          title: "Fitur Tidak Didukung",
-          message:
-            "Browser Anda tidak mendukung penulisan gambar langsung ke clipboard.",
+          title: t("exportModal.errors.clipboardPermTitle"),
+          message: t("exportModal.errors.clipboardPermMsg"),
           variant: "warning",
         });
       }
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Menyalin Gambar",
+        title: t("exportModal.errors.copyImageFailed"),
         message:
-          "Gagal menyalin gambar: " +
+          t("exportModal.errors.copyImageFailedMsg") +
           (err?.message || "Kesalahan tidak diketahui"),
         variant: "danger",
       });
@@ -796,9 +975,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Menyalin SVG",
+        title: t("exportModal.errors.copySvgFailed"),
         message:
-          "Gagal menyalin kode SVG: " +
+          t("exportModal.errors.copySvgFailedMsg") +
           (err?.message || "Kesalahan tidak diketahui"),
         variant: "danger",
       });
@@ -917,7 +1096,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(9);
             pdf.setTextColor(79, 70, 229);
-            pdf.text("CATATAN PEMBICARA & POIN UTAMA", marginX, curY);
+            pdf.text(t("exportModal.pdf.speakerNotesHeading"), marginX, curY);
             curY += 14;
 
             // Notes Body
@@ -937,7 +1116,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               pdf.setFontSize(9);
               pdf.setTextColor(148, 163, 184);
               pdf.text(
-                "*(Tidak ada catatan khusus untuk slide ini. Gunakan area bergaris di bawah untuk memo rapat/presentasi)*",
+                t("exportModal.pdf.noNotesMemo"),
                 marginX + 2,
                 curY,
               );
@@ -1085,7 +1264,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               pdf.setFont("helvetica", "bold");
               pdf.setFontSize(8);
               pdf.setTextColor(79, 70, 229);
-              pdf.text("CATATAN AUDIENS / MEMO", notesX, rowY + 10);
+              pdf.text(t("exportModal.pdf.audienceMemoHeading"), notesX, rowY + 10);
 
               // Ruled memo lines
               pdf.setDrawColor(226, 232, 240);
@@ -1167,24 +1346,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           }
         }
 
-        const fileBase = pdfScope === "active" ? activeSlide.title : project.title;
+        const fileBase = pdfScope === "active" ? (activeSlide?.title || "slide") : (project.title || "presentasi");
         const fileName = `${fileBase.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${pdfLayout}.pdf`;
         pdf.save(fileName);
         confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
         return;
       }
 
-      // Default: Presentation Layout (Full-bleed 16:9)
-      const firstSlide = targetSlides[0];
-      const orientation =
-        firstSlide.width > firstSlide.height ? "landscape" : "portrait";
-
-      const pdf = new jsPDF({
-        orientation,
-        unit: "px",
-        format: [firstSlide.width, firstSlide.height],
-        compress: true,
-      });
+      // Default: Presentation Layout (Full-bleed 16:9, lazy initialization)
+      let pdf: jsPDF | null = null;
+      let renderedSlideCount = 0;
 
       for (let i = 0; i < targetSlides.length; i++) {
         const curSlide = targetSlides[i];
@@ -1208,7 +1379,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           if (pdfQuality === "uncompressed") {
             imgData = await toPng(targetElement, {
               quality: 1,
-              pixelRatio: 1.5,
+              pixelRatio: 2.0,
             });
             imgFormat = "PNG";
           } else if (pdfQuality === "high") {
@@ -1226,12 +1397,21 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             imgFormat = "JPEG";
           }
 
-          if (i > 0) {
-            pdf.addPage(
-              [curSlide.width, curSlide.height],
-              curSlide.width > curSlide.height ? "landscape" : "portrait",
-            );
+          const slideOrientation =
+            curSlide.width > curSlide.height ? "landscape" : "portrait";
+
+          if (!pdf) {
+            pdf = new jsPDF({
+              orientation: slideOrientation,
+              unit: "px",
+              format: [curSlide.width, curSlide.height],
+              compress: pdfQuality !== "uncompressed",
+            });
+          } else {
+            pdf.addPage([curSlide.width, curSlide.height], slideOrientation);
           }
+          renderedSlideCount++;
+
           pdf.addImage(
             imgData,
             imgFormat,
@@ -1259,16 +1439,18 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         }
       }
 
+      if (!pdf || renderedSlideCount === 0) return;
+
       const fileBase =
-        pdfScope === "active" ? activeSlide.title : project.title;
+        pdfScope === "active" ? (activeSlide?.title || "slide") : (project.title || "presentasi");
       const fileName = `${fileBase.toLowerCase().replace(/[^a-z0-9]/g, "_")}.pdf`;
       pdf.save(fileName);
       confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
     } catch (err: any) {
       dialogAlert({
-        title: "Gagal Ekspor PDF",
+        title: t("exportModal.errors.pdfFailed"),
         message:
-          "Gagal mengekspor PDF: " +
+          t("exportModal.errors.pdfFailedMsg") +
           (err?.message || "Kesalahan tidak diketahui"),
         variant: "danger",
       });
@@ -1291,10 +1473,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
+    const safeSlideTitle = (activeSlide?.title || "slide").toLowerCase().replace(/[^a-z0-9]/g, "_");
     const baseName =
       codeScope === "deck"
         ? `${(project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_")}_deck.tsx`
-        : `${activeSlide.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_slide.tsx`;
+        : `${safeSlideTitle}_slide.tsx`;
     link.download = baseName;
     link.click();
     URL.revokeObjectURL(url);
@@ -1312,10 +1495,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {t("export.title") || "Ekspor Proyek Desain"}
+                {t("exportModal.title") || "Ekspor Proyek Desain"}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {t("export.subtitle") || "Pilih format ekspor sesuai kebutuhan Anda"}
+                {t("exportModal.subtitle") || "Pilih format ekspor sesuai kebutuhan Anda"}
               </p>
             </div>
           </div>
@@ -1441,6 +1624,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               copiedOutline={copiedOutline}
               copiedBriefing={copiedBriefing}
               copiedSlidevMarkdown={copiedSlidevMarkdown}
+              copiedBrandStyleGuide={copiedBrandStyleGuide}
               onDownloadSpeakerNotes={handleDownloadSpeakerNotes}
               onCopyOutline={handleCopyOutline}
               onPrintHandout={handlePrintHandout}
@@ -1450,8 +1634,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               onCopyExecutiveBriefing={handleCopyExecutiveBriefing}
               onDownloadSlidevMarkdown={handleDownloadSlidevMarkdown}
               onCopySlidevMarkdown={handleCopySlidevMarkdown}
+              onDownloadBrandStyleGuide={handleDownloadBrandStyleGuide}
+              onCopyBrandStyleGuide={handleCopyBrandStyleGuide}
               generateOutlineMarkdown={generateOutlineMarkdown}
               generateSlidevMarkdown={generateSlidevMarkdown}
+              generateBrandStyleGuideMarkdown={generateBrandStyleGuideMarkdown}
             />
           )}
 
@@ -1488,9 +1675,27 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               project={project}
               isExporting={isExporting}
               exportProgress={exportProgress}
-              onExport={async (secondsPerSlide, format, enableTransition, slideRange, bgmAudioUrl, bgmVolume) => {
+              onCancelVideo={() => {
+                if (browserVideoAbortControllerRef.current) {
+                  browserVideoAbortControllerRef.current.abort();
+                  browserVideoAbortControllerRef.current = null;
+                }
+              }}
+              onExport={async (
+                secondsPerSlide,
+                format,
+                enableTransition,
+                slideRange,
+                bgmAudioUrl,
+                bgmVolume,
+                enableProgressBar,
+                progressBarColor,
+                showSlideNumber,
+              ) => {
                 setIsExporting(true);
                 setExportProgress("Menyiapkan perekaman video...");
+                const abortController = new AbortController();
+                browserVideoAbortControllerRef.current = abortController;
                 try {
                   const map = new Map<string, HTMLElement>();
                   project.slides.forEach((s, idx) => {
@@ -1506,6 +1711,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     slideRange,
                     bgmAudioUrl,
                     bgmVolume,
+                    enableProgressBar,
+                    progressBarColor,
+                    showSlideNumber,
+                    signal: abortController.signal,
                     onProgress: (msg) => setExportProgress(msg),
                   });
                   confetti({
@@ -1514,14 +1723,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                     origin: { y: 0.7 },
                   });
                 } catch (err: any) {
-                  dialogAlert({
-                    title: "Gagal Ekspor Video",
-                    message:
-                      "Gagal merekam video: " +
-                      (err?.message ?? "Kesalahan tidak diketahui."),
-                    variant: "danger",
-                  });
+                  if (err?.message?.includes("dibatalkan") || abortController.signal.aborted) {
+                    console.info("Perekaman video dibatalkan pengguna.");
+                  } else {
+                    dialogAlert({
+                      title: t("exportModal.errors.videoFailed"),
+                      message:
+                        t("exportModal.errors.videoFailedMsg") +
+                        (err?.message ?? "Kesalahan tidak diketahui."),
+                      variant: "danger",
+                    });
+                  }
                 } finally {
+                  browserVideoAbortControllerRef.current = null;
                   setIsExporting(false);
                   setExportProgress("");
                 }

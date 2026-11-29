@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import { DesignElement, Slide } from "../types";
 import { ArtboardRenderer } from "./ArtboardRenderer";
+import { useTranslation } from "../i18n/PolyglotContext";
 
 export type RulerUnit = "px" | "cm" | "mm" | "in";
 
@@ -113,8 +114,10 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onNavigateSlide,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation();
   const [isPanning, setIsPanning] = useState(false);
   const [isSpaceDown, setIsSpaceDown] = useState(false);
+  const [showGuides, setShowGuides] = useState(true);
   const [userGuides, setUserGuides] = useState<
     { id: string; type: "x" | "y"; pos: number }[]
   >([]);
@@ -124,6 +127,18 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     pos: number;
     isNew: boolean;
   } | null>(null);
+
+  // Figma/Illustrator-style global shortcut to toggle guides visibility (Ctrl+; or Cmd+;)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === ";" || e.code === "Semicolon")) {
+        e.preventDefault();
+        setShowGuides((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Drag guideline helper from rulers or existing guidelines
   const handleStartRulerDrag = (e: React.PointerEvent, spawnType: "x" | "y") => {
@@ -643,7 +658,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           scale={scale}
           snapToGrid={snapToGrid}
           gridSize={gridSize}
-          userGuides={userGuides}
+          userGuides={showGuides ? userGuides : []}
           selectedElementIds={selectedElementIds}
           selectedElements={selectedElements}
           onSelectElement={onSelectElement}
@@ -660,39 +675,40 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         />
 
         {/* User Custom Guidelines (Figma Style) */}
-        {userGuides.map((g) => {
-          if (draggingGuide?.id === g.id) return null;
-          return (
-            <div
-              key={g.id}
-              onPointerDown={(e) => handleStartGuideMove(e, g)}
-              onDoubleClick={(e) => {
-                e.stopPropagation();
-                setUserGuides((prev) => prev.filter((item) => item.id !== g.id));
-              }}
-              title={`${g.type.toUpperCase()}: ${formatRulerValue(g.pos, rulerUnit)} (Seret untuk memindahkan, klik 2x untuk hapus)`}
-              className={`absolute pointer-events-auto z-40 group cursor-grab active:cursor-grabbing ${
-                g.type === "x"
-                  ? "top-0 bottom-0 border-l border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:border-sky-300"
-                  : "left-0 right-0 border-t border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:border-sky-300"
-              }`}
-              data-export-ignore="true"
-              style={
-                g.type === "x" ? { left: `${g.pos}px` } : { top: `${g.pos}px` }
-              }
-            >
+        {showGuides &&
+          userGuides.map((g) => {
+            if (draggingGuide?.id === g.id) return null;
+            return (
               <div
-                className={`absolute px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-mono text-[9px] font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity select-none ${
+                key={g.id}
+                onPointerDown={(e) => handleStartGuideMove(e, g)}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  setUserGuides((prev) => prev.filter((item) => item.id !== g.id));
+                }}
+                title={`${g.type.toUpperCase()}: ${formatRulerValue(g.pos, rulerUnit)} (${t("guides.dragToMove")})`}
+                className={`absolute pointer-events-auto z-40 group cursor-grab active:cursor-grabbing ${
                   g.type === "x"
-                    ? "top-2 -translate-x-1/2"
-                    : "left-2 -translate-y-1/2"
+                    ? "top-0 bottom-0 border-l border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:border-sky-300"
+                    : "left-0 right-0 border-t border-dashed border-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:border-sky-300"
                 }`}
+                data-export-ignore="true"
+                style={
+                  g.type === "x" ? { left: `${g.pos}px` } : { top: `${g.pos}px` }
+                }
               >
-                {g.type.toUpperCase()}: {formatRulerValue(g.pos, rulerUnit, true)} ✕
+                <div
+                  className={`absolute px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-mono text-[9px] font-bold shadow-md opacity-0 group-hover:opacity-100 transition-opacity select-none ${
+                    g.type === "x"
+                      ? "top-2 -translate-x-1/2"
+                      : "left-2 -translate-y-1/2"
+                  }`}
+                >
+                  {g.type.toUpperCase()}: {formatRulerValue(g.pos, rulerUnit, true)} ✕
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
 
         {/* Live Dragging Guideline Overlay */}
         {draggingGuide && (
@@ -729,11 +745,11 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               draggingGuide.pos >
                 (draggingGuide.type === "x" ? slide.width : slide.height) ? (
                 <span className="text-[9px] font-semibold text-rose-100">
-                  (Lepas untuk hapus)
+                  ({t("guides.releaseToRemove")})
                 </span>
               ) : (
                 <span className="text-[9px] font-semibold text-slate-800">
-                  (Lepaskan di kanvas)
+                  ({t("guides.releaseOnCanvas")})
                 </span>
               )}
             </div>
@@ -832,13 +848,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                   e.stopPropagation();
                   setIsRulerUnitMenuOpen((prev) => !prev);
                 }}
-                title={`Satuan Penggaris: ${rulerUnit.toUpperCase()}. Klik untuk ganti satuan (px, cm, mm, in)`}
+                title={t("guides.unitTooltip", { unit: rulerUnit.toUpperCase() })}
                 className="absolute top-0 left-0 w-5 h-5 border-r border-b z-30 flex items-center justify-center text-[7.5px] font-mono font-bold select-none cursor-pointer bg-slate-100 hover:bg-indigo-50 dark:bg-slate-950 dark:hover:bg-slate-900 border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-xs"
                 data-export-ignore="true"
               >
                 <span>{rulerUnit}</span>
                 {userGuides.length > 0 && (
-                  <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-sky-500 ring-1 ring-white dark:ring-slate-950" />
+                  <span className={`absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full ring-1 ring-white dark:ring-slate-950 ${showGuides ? "bg-sky-500" : "bg-slate-400"}`} />
                 )}
               </div>
 
@@ -846,11 +862,11 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               {isRulerUnitMenuOpen && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-5 left-0 w-36 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl p-1 z-40 text-left animate-in fade-in zoom-in-95 duration-100 select-none"
+                  className="absolute top-5 left-0 w-44 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg shadow-2xl p-1 z-40 text-left animate-in fade-in zoom-in-95 duration-100 select-none"
                   data-export-ignore="true"
                 >
                   <div className="px-2 py-1 text-[8.5px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1">
-                    Satuan Penggaris
+                    {t("guides.rulerUnit")}
                   </div>
                   {RULER_UNITS.map((u) => {
                     const isSelected = rulerUnit === u.id;
@@ -876,8 +892,16 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                       </button>
                     );
                   })}
-                  {userGuides.length > 0 && (
-                    <div className="mt-1 pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <div className="mt-1 pt-1 border-t border-slate-100 dark:border-slate-800 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowGuides((prev) => !prev)}
+                      className="w-full flex items-center justify-between px-2 py-1 rounded text-[9.5px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
+                    >
+                      <span>{showGuides ? t("guides.hideGuides") : t("guides.showGuides")}</span>
+                      <kbd className="text-[8.5px] text-slate-400 font-mono">Ctrl+;</kbd>
+                    </button>
+                    {userGuides.length > 0 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -887,17 +911,17 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                         className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-[9.5px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                       >
                         <span>✕</span>
-                        <span>Hapus Semua Panduan ({userGuides.length})</span>
+                        <span>{t("guides.clearAllGuides", { count: userGuides.length })}</span>
                       </button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               )}
 
               {/* Top Horizontal Ruler */}
               <div
                 onPointerDown={(e) => handleStartRulerDrag(e, "y")}
-                title="Seret ke bawah untuk membuat Garis Pandu Horisontal (Y), atau klik untuk Garis Pandu Vertikal (X)"
+                title={t("guides.topRulerTooltip")}
                 className="absolute top-0 left-5 right-0 h-5 bg-white/95 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-50 dark:hover:bg-slate-900/90 transition-colors"
                 data-export-ignore="true"
               >
@@ -975,7 +999,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               {/* Left Vertical Ruler */}
               <div
                 onPointerDown={(e) => handleStartRulerDrag(e, "x")}
-                title="Seret ke kanan untuk membuat Garis Pandu Vertikal (X), atau klik untuk Garis Pandu Horisontal (Y)"
+                title={t("guides.leftRulerTooltip")}
                 className="absolute top-5 left-0 bottom-0 w-5 bg-white/95 dark:bg-slate-950/90 backdrop-blur-sm border-r border-slate-200 dark:border-slate-800/80 z-20 pointer-events-auto cursor-crosshair overflow-hidden select-none hover:bg-slate-50 dark:hover:bg-slate-900/90 transition-colors"
                 data-export-ignore="true"
               >

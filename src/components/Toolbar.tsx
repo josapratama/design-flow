@@ -161,9 +161,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               setShowZoomMenu(!showZoomMenu);
               setShowViewMenu(false);
             }}
-            title={t("toolbar.zoomPresets")}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setShowZoomMenu(false);
+              onResetZoom?.();
+            }}
+            title={t("toolbar.zoomPresetsWithFit")}
             aria-label={t("toolbar.zoomPresets") || "Pilihan Skala Zoom"}
-            className="text-xs font-mono font-medium text-slate-300 px-2 py-1 hover:bg-slate-800 rounded-lg transition-colors"
+            className="text-xs font-mono font-medium text-slate-300 px-2 py-1 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer select-none"
           >
             {Math.round(scale * 100)}%
           </button>

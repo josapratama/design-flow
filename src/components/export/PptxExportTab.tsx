@@ -37,6 +37,22 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
 }) => {
   const { t } = useTranslation();
 
+  const firstSlide = project.slides[0];
+  const rawW = firstSlide?.width || 1920;
+  const rawH = firstSlide?.height || 1080;
+  const aspect = rawW / rawH;
+  const isPortrait = rawH > rawW;
+  const isSquare = Math.abs(aspect - 1) < 0.15;
+  const isClassic = Math.abs(aspect - 4 / 3) < 0.1;
+
+  const layoutBadgeText = isPortrait
+    ? t("exportModal.pptx.layoutPortrait")
+    : isSquare
+      ? t("exportModal.pptx.layoutSquare")
+      : isClassic
+        ? t("exportModal.pptx.layoutClassic")
+        : t("exportModal.pptx.layoutWidescreen");
+
   return (
     <div className="space-y-4">
       <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-start gap-3">
@@ -45,6 +61,17 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
           <strong className="text-slate-900 dark:text-white block mb-0.5">{t("exportModal.pptx.bannerTitle")}</strong>
           {t("exportModal.pptx.bannerDesc")}
         </div>
+      </div>
+
+      {/* Auto-detected Canvas Layout Badge */}
+      <div className="flex items-center justify-between px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+        <span className="text-slate-600 dark:text-slate-400 font-medium flex items-center gap-1.5">
+          <span>📐</span>
+          <span>{t("exportModal.pptx.detectedLayoutLabel")}:</span>
+        </span>
+        <span className="font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/50">
+          {layoutBadgeText}
+        </span>
       </div>
 
       {/* Mode Selector */}
@@ -152,7 +179,7 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
               }`}
             >
               <div className="font-bold text-xs truncate">{t("exportModal.common.customRange")}</div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">Kustom (1-3, 5)</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{t("exportModal.pdf.customExample")}</div>
             </button>
           </div>
 
@@ -230,7 +257,7 @@ export const PptxExportTab: React.FC<PptxExportTabProps> = ({
             : pptxScope === 'active'
             ? t("exportModal.pptx.exportActive")
             : pptxScope === 'custom'
-            ? t("exportModal.pptx.exportCustom", { range: customRange || 'Kustom' })
+            ? t("exportModal.pptx.exportCustom", { range: customRange || t("exportModal.common.customRange") })
             : t("exportModal.pptx.exportAll", { count: project.slides.length })}
         </span>
       </button>

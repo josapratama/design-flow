@@ -140,6 +140,7 @@ export default function App() {
     loadProjectData,
     lastSaved,
     replaceTextInElements,
+    replaceSingleText,
     replaceColorInProject,
     batchUpdateSlideTransitions,
     resetProjectToDefault,
@@ -806,17 +807,7 @@ export default function App() {
         return;
       }
 
-      // 6.8 Toggle Rulers & Guidelines: Ctrl + ;
-      if ((e.ctrlKey || e.metaKey) && (e.key === ";" || e.key === ":")) {
-        e.preventDefault();
-        setProject((prev) => ({
-          ...prev,
-          showRulers: prev.showRulers === false ? true : false,
-        }));
-        return;
-      }
-
-      // 6.9 Toggle Zen Mode (Distraction-Free Mode): Ctrl + Shift + F or Shift + F
+      // 6.8 Toggle Zen Mode (Distraction-Free Mode): Ctrl + Shift + F or Shift + F
       if (
         ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") ||
         (e.shiftKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "f")
@@ -1932,11 +1923,12 @@ export default function App() {
         activeSlideId={project.activeSlideId}
         onClose={() => setIsFindReplaceOpen(false)}
         onReplaceAll={replaceTextInElements}
-        onSelectSlide={(slideId) =>
+        onReplaceSingle={replaceSingleText}
+        onSelectSlide={(slideId, matchedElementIds) =>
           setProject((prev) => ({
             ...prev,
             activeSlideId: slideId,
-            selectedElementIds: [],
+            selectedElementIds: matchedElementIds && matchedElementIds.length > 0 ? matchedElementIds : [],
           }))
         }
       />
@@ -1959,6 +1951,8 @@ export default function App() {
             onAddSlide={addSlide}
             onDuplicateSlide={duplicateSlide}
             onDeleteSlide={deleteSlide}
+            onDeleteMultipleSlides={deleteSlides}
+            onDuplicateMultipleSlides={duplicateSlides}
             onReorderSlide={reorderSlide}
             onMoveSlideToIndex={moveSlideToIndex}
             onUpdateSlideTitle={(slideId, title) =>

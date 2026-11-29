@@ -229,11 +229,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div ref={fileMenuRef} className="relative shrink-0">
           <button
             onClick={() => setIsFileMenuOpen((prev) => !prev)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
-              isFileMenuOpen
-                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 shadow-2xs"
-                : "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-transparent"
-            }`}
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${isFileMenuOpen
+              ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 shadow-2xs"
+              : "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-transparent"
+              }`}
             title="Menu Berkas & Proyek"
           >
             <FolderOpen className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
@@ -318,7 +317,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400 flex items-center justify-center">
                     ☁️
                   </span>
-                  <span>Cloud Sync</span>
+                  <span>{t("cloudSync.title") || "Cloud Sync"}</span>
                 </button>
               )}
 
@@ -332,12 +331,33 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-                  <span>Pusat Template Desain</span>
+                  <span>{t("navbar.templateHub")}</span>
                 </div>
                 <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
                   100+
                 </span>
               </button>
+
+              {/* Template Marketplace */}
+              {onOpenMarketplace && (
+                <button
+                  onClick={() => {
+                    setIsFileMenuOpen(false);
+                    onOpenMarketplace();
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 flex items-center justify-center text-xs">
+                      🛍️
+                    </span>
+                    <span>{t("navbar.marketplace")}</span>
+                  </div>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/20">
+                    Explore
+                  </span>
+                </button>
+              )}
 
               {onResetProject && (
                 <button
@@ -384,11 +404,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Auto-Save Status Indicator */}
         <div
-          title="Seluruh perubahan tersimpan otomatis ke penyimpanan lokal browser"
+          title={t("navbar.autoSaveTooltip")}
           className="hidden 2xl:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 select-none px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 shrink-0"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-          <span>Tersimpan</span>
+          <span>{t("navbar.saved")}</span>
         </div>
 
         {/* Undo / Redo Buttons */}
@@ -417,7 +437,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {[
           { id: "slide", label: t("navbar.slideMode"), shortLabel: "Slide", icon: Presentation },
           { id: "uiux", label: t("navbar.wireframeMode"), shortLabel: "UI/UX", icon: Smartphone },
-          { id: "graphic", label: t("navbar.graphicMode"), shortLabel: "Grafis", icon: Palette },
+          { id: "graphic", label: t("navbar.graphicMode"), shortLabel: t("navbar.graphic"), icon: Palette },
         ].map((item) => {
           const Icon = item.icon;
           const isActive = mode === item.id;
@@ -428,11 +448,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 soundEffects.playClick();
                 onModeChange(item.id as DesignMode);
               }}
-              className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                isActive
-                  ? "bg-indigo-600 text-white font-semibold shadow-sm"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/60"
-              }`}
+              className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${isActive
+                ? "bg-indigo-600 text-white font-semibold shadow-sm"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/60"
+                }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span className="hidden xl:inline">{item.label}</span>
@@ -448,11 +467,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         {onToggleMobileLeft && (
           <button
             onClick={onToggleMobileLeft}
-            className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${
-              isMobileLeftOpen
-                ? "bg-indigo-600 border-indigo-500 text-white"
-                : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
+            className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${isMobileLeftOpen
+              ? "bg-indigo-600 border-indigo-500 text-white"
+              : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
             title={t("sidebar.elements")}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -462,11 +480,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         {onToggleMobileRight && (
           <button
             onClick={onToggleMobileRight}
-            className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${
-              isMobileRightOpen
-                ? "bg-indigo-600 border-indigo-500 text-white"
-                : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
+            className={`p-1.5 rounded-lg border text-xs lg:hidden transition-colors ${isMobileRightOpen
+              ? "bg-indigo-600 border-indigo-500 text-white"
+              : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
             title={t("sidebar.inspector")}
           >
             <Sliders className="w-3.5 h-3.5" />
@@ -487,13 +504,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         {mode === "slide" && (
           <button
             onClick={onOpenPresenter}
-            title={`${t("navbar.startSlideshow")} (F5: dari awal, Shift+F5: slide ini)`}
+            title={`${t("navbar.startSlideshow")} (${t("navbar.presenterTooltip")})`}
             className="px-3 sm:px-3.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-2xs active:scale-95"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span className="hidden sm:inline">{t("navbar.present")}</span>
             <kbd
-              title="F5: mulai dari slide awal | Shift+F5: mulai dari slide aktif"
+              title={t("navbar.presenterKbdTooltip")}
               className="hidden md:inline text-[9px] px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 rounded border border-emerald-500/30 font-mono font-semibold cursor-help"
             >
               F5
@@ -516,11 +533,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={() => setIsMoreMenuOpen((prev) => !prev)}
             title={t("navbar.moreOptions")}
-            className={`p-1.5 sm:p-2 rounded-xl border transition-colors ${
-              isMoreMenuOpen || isCodeOpen
-                ? "bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700"
-                : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800"
-            }`}
+            className={`p-1.5 sm:p-2 rounded-xl border transition-colors ${isMoreMenuOpen || isCodeOpen
+              ? "bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700"
+              : "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800"
+              }`}
           >
             <MoreHorizontal className="w-4 h-4" />
           </button>
@@ -566,11 +582,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button
                       key={lang}
                       onClick={() => setLocale(lang)}
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold uppercase transition-all ${
-                        locale === lang
-                          ? "bg-indigo-600 text-white shadow-sm"
-                          : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
-                      }`}
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold uppercase transition-all ${locale === lang
+                        ? "bg-indigo-600 text-white shadow-sm"
+                        : "bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700"
+                        }`}
                     >
                       {lang}
                     </button>
@@ -594,16 +609,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ) : (
                     <VolumeX className="w-3.5 h-3.5 text-slate-400" />
                   )}
-                  <span>Efek Suara UI</span>
+                  <span>{t("navbar.soundEffects") || "Efek Suara UI"}</span>
                 </div>
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-md font-medium border ${
-                    isSoundEnabled
-                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-bold"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700"
-                  }`}
+                  className={`text-[10px] px-2 py-0.5 rounded-md font-medium border ${isSoundEnabled
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-bold"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700"
+                    }`}
                 >
-                  {isSoundEnabled ? "Aktif" : "Mati"}
+                  {isSoundEnabled ? (t("common.enabled") || "Aktif") : (t("common.disabled") || "Mati")}
                 </span>
               </button>
 
@@ -618,11 +632,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onToggleCode();
                   setIsMoreMenuOpen(false);
                 }}
-                className={`w-full px-2.5 py-1.5 text-left rounded-lg text-xs flex items-center justify-between transition-colors ${
-                  isCodeOpen
-                    ? "bg-indigo-50 dark:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 font-semibold"
-                    : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
+                className={`w-full px-2.5 py-1.5 text-left rounded-lg text-xs flex items-center justify-between transition-colors ${isCodeOpen
+                  ? "bg-indigo-50 dark:bg-indigo-600/20 text-indigo-600 dark:text-indigo-300 font-semibold"
+                  : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                  }`}
               >
                 <div className="flex items-center gap-2">
                   <Code className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
@@ -689,9 +702,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {t("navbar.canvasMode")}
                 </div>
                 {[
-                  { id: "slide", label: "Presentasi" },
-                  { id: "uiux", label: "UI/UX Wireframe" },
-                  { id: "graphic", label: "Grafis Bebas" },
+                  { id: "slide", label: t("navbar.slideMode") },
+                  { id: "uiux", label: t("navbar.wireframeMode") },
+                  { id: "graphic", label: t("navbar.graphicMode") },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -699,11 +712,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       onModeChange(item.id as DesignMode);
                       setIsMoreMenuOpen(false);
                     }}
-                    className={`w-full px-2.5 py-1 text-left rounded-lg text-xs flex items-center justify-between ${
-                      mode === item.id
-                        ? "text-indigo-400 font-bold bg-slate-800"
-                        : "text-slate-400 hover:text-white"
-                    }`}
+                    className={`w-full px-2.5 py-1 text-left rounded-lg text-xs flex items-center justify-between ${mode === item.id
+                      ? "text-indigo-400 font-bold bg-slate-800"
+                      : "text-slate-400 hover:text-white"
+                      }`}
                   >
                     <span>{item.label}</span>
                     {mode === item.id && <span>✓</span>}

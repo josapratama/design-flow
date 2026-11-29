@@ -15,6 +15,8 @@ import {
   vacuumIncremental,
   checkDbIntegrity,
   restoreDatabaseFromBackup,
+  exportDatabaseToPgSql,
+  getDetailedDbStatus,
   db,
   genId,
 } from "./db";
@@ -459,6 +461,31 @@ const server = Bun.serve({
         } catch (err: any) {
           response = json({ error: err.message || "Gagal memulihkan basis data" }, 500, reqOrigin);
         }
+      }
+    }
+
+    else if (path === "/api/admin/db/export-sql" && req.method === "GET") {
+      try {
+        const sqlDump = exportDatabaseToPgSql();
+        response = new Response(sqlDump, {
+          headers: {
+            "Content-Type": "application/sql",
+            "Content-Disposition": 'attachment; filename="designflow_pg_dump.sql"',
+            "Access-Control-Allow-Origin": "*",
+          },
+          status: 200,
+        });
+      } catch (err: any) {
+        response = json({ error: err.message || "Gagal membuat dump SQL PostgreSQL" }, 500, reqOrigin);
+      }
+    }
+
+    else if (path === "/api/admin/db/status" && req.method === "GET") {
+      try {
+        const status = await getDetailedDbStatus();
+        response = json(status, 200, reqOrigin);
+      } catch (err: any) {
+        response = json({ error: err.message || "Gagal memeriksa status basis data" }, 500, reqOrigin);
       }
     }
 

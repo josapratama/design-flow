@@ -583,6 +583,29 @@ export async function pruneDatabaseBackups(
   }
 }
 
+export interface DatabaseDetailedStatus {
+  engine: "postgresql" | "sqlite";
+  isPostgresActive: boolean;
+  latencyMs: number;
+  stats: {
+    userCount: number;
+    projectCount: number;
+    trashCount: number;
+    templateCount: number;
+    versionCount: number;
+    activityCount: number;
+    engine: string;
+  };
+}
+
+export async function getDatabaseDetailedStatus(): Promise<DatabaseDetailedStatus> {
+  try {
+    return await api("/api/admin/db/status");
+  } catch (e) {
+    throw normNetworkError(e);
+  }
+}
+
 export async function duplicateProject(id: string): Promise<{ ok: boolean; id: string; title: string; share_id: string }> {
   try {
     return await api(`/api/projects/${id}/duplicate`, { method: "POST" });

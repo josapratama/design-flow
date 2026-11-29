@@ -127,17 +127,40 @@ export const SlideGlobalColorReplaceSection: React.FC<SlideGlobalColorReplaceSec
 
   const documentColors = React.useMemo(() => {
     const set = new Set<string>();
-    if (activeSlide.background && activeSlide.background.startsWith("#")) {
-      set.add(activeSlide.background.toLowerCase());
-    }
+    const addColor = (c?: string) => {
+      if (c && c.startsWith("#")) {
+        const trimmed = c.trim().toLowerCase();
+        const normalized = /^#[0-9a-f]{3}$/i.test(trimmed)
+          ? `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`
+          : trimmed;
+        set.add(normalized);
+      }
+    };
+
+    // 1. Prioritize active slide
+    addColor(activeSlide.background);
     activeSlide.elements.forEach((el) => {
-      if (el.fill && el.fill.startsWith("#")) set.add(el.fill.toLowerCase());
-      if (el.color && el.color.startsWith("#")) set.add(el.color.toLowerCase());
-      if (el.stroke && el.stroke.startsWith("#"))
-        set.add(el.stroke.toLowerCase());
+      addColor(el.fill);
+      addColor(el.color);
+      addColor(el.stroke);
     });
-    return Array.from(set).slice(0, 10);
-  }, [activeSlide]);
+
+    // 2. Scan remaining slides in project for global palette
+    if (slides && Array.isArray(slides)) {
+      slides.forEach((s) => {
+        if (s.id !== activeSlide.id) {
+          addColor(s.background);
+          s.elements.forEach((el) => {
+            addColor(el.fill);
+            addColor(el.color);
+            addColor(el.stroke);
+          });
+        }
+      });
+    }
+
+    return Array.from(set).slice(0, 12);
+  }, [activeSlide, slides]);
 
   return (
     <div className="space-y-3">

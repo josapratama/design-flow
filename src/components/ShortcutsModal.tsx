@@ -32,7 +32,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         { keys: ['Ctrl', '0'], description: 'Sesuaikan Kanvas ke Layar (Fit Screen)' },
         { keys: ['Shift', '2'], description: 'Zoom ke Elemen Terpilih (Zoom to Selection)' },
         { keys: ['Shift', 'R'], description: 'Nyalakan / Matikan Penggaris Piksel (Rulers)' },
-        { keys: ['Ctrl', ';'], description: 'Nyalakan / Matikan Penggaris & Panduan (Toggle Rulers)' },
+        { keys: ['Ctrl', ';'], description: 'Nyalakan / Matikan Garis Panduan Magnetik (Magnetic Guides)' },
         { keys: ['Shift', 'M'], description: 'Nyalakan / Matikan Batas Area Aman (Safe Margin)' },
         { keys: ['Ctrl', 'Shift', 'F'], description: 'Mode Fokus Kanvas / Sembunyikan Panel (Zen Mode)' },
         { keys: ['Alt', 'S'], description: 'Buka Pengatur Kisi Slide (Slide Sorter / Light Table: 3/4/6 Kolom)' },
@@ -43,6 +43,9 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         { keys: ['Ctrl', 'F'], description: 'Cari & Ganti Teks / Warna Token di Editor DSL (Find & Replace)' },
         { keys: ['Ctrl', 'K'], description: 'Buka Spotlight Command Palette Cepat' },
         { keys: ['Ctrl', 'H'], description: 'Buka Dialog Cari & Ganti Teks (Find & Replace)' },
+        { keys: ['F3', 'Shift+F3'], description: t("shortcuts.findNavMatches") || 'Lompat ke kecocokan teks berikutnya / sebelumnya' },
+        { keys: ['Alt', 'R'], description: t("shortcuts.replaceSingle") || 'Ganti satu kecocokan teks di dialog Cari & Ganti' },
+        { keys: ['Alt', 'N'], description: t("shortcuts.speakerNotesToggle") || 'Buka / Tutup Catatan Pembicara Slide Aktif' },
         { keys: ['Ctrl', 'E'], description: 'Buka Modal Ekspor Desain (PNG/WebP/PDF/React)' },
         { keys: ['Alt', 'Shift', 'F'], description: 'Rapikan & perbaiki tata letak slide otomatis (Auto-Fix Linter)' },
         { keys: ['Ctrl', 'Shift', 'C'], description: 'Salin Gambar Artboard Aktif ke Clipboard (PNG 2x)' },
@@ -50,7 +53,9 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         { keys: ['Statistik Dek'], description: 'Analisis durasi bicara & kesiapan naskah pembicara' },
         { keys: ['←', '→'], description: 'Pindah slide saat kanvas kosong (Idle Slide Navigation)' },
         { keys: ['Drag Kartu Slide'], description: 'Geser & susun ulang urutan slide langsung di Slide Strip atau Sorter' },
-        { keys: ['Double-Click Judul'], description: 'Ubah nama slide langsung di thumbnail slide strip' },
+        { keys: ['F2', 'Double-Click'], description: 'Ubah nama judul slide langsung di thumbnail strip' },
+        { keys: ['F2'], description: 'Ganti nama judul slide aktif (di Strip & Sorter)' },
+        { keys: ['Alt', '← / →'], description: 'Tukar posisi slide aktif ke kiri / kanan di Sorter' },
       ],
     },
     {
@@ -144,28 +149,28 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-8 select-none">
-      <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto">
+      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150 max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto">
         {/* Header */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/40 shrink-0">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/40 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
               <Keyboard className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-100">{t("shortcuts.title")}</h3>
-              <p className="text-[11px] text-slate-400">{t("shortcuts.subtitle")}</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t("shortcuts.title")}</h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">{t("shortcuts.subtitle")}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition-colors"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Quick Search Bar */}
-        <div className="p-3 bg-slate-950/60 border-b border-slate-800/80 flex items-center gap-2 shrink-0">
+        <div className="p-3 bg-slate-50/60 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800/80 flex items-center gap-2 shrink-0">
           <div className="relative flex-1">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -173,19 +178,19 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("shortcuts.searchPlaceholder")}
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500 transition-colors"
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:border-indigo-500 transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-          <span className="text-[10px] font-mono px-2 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 shrink-0">
+          <span className="text-[10px] font-mono px-2 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-300 shrink-0">
             {t("shortcuts.resultsCount", { count: totalMatching })}
           </span>
         </div>
@@ -194,16 +199,16 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         <div className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto space-y-5 text-xs">
           {totalMatching === 0 ? (
             <div className="py-12 flex flex-col items-center justify-center text-center">
-              <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 mb-2">
+              <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-2">
                 <Search className="w-5 h-5" />
               </div>
-              <p className="text-sm font-semibold text-slate-300">{t("shortcuts.noResultsTitle")}</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t("shortcuts.noResultsTitle")}</p>
               <p className="text-xs text-slate-500 mt-1">
                 {t("shortcuts.noResultsDesc", { query: searchQuery })}
               </p>
               <button
                 onClick={() => setSearchQuery('')}
-                className="mt-3 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-indigo-400 rounded-lg text-xs font-medium transition-colors"
+                className="mt-3 px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-400 rounded-lg text-xs font-medium transition-colors cursor-pointer"
               >
                 {t("shortcuts.clearSearch")}
               </button>
@@ -211,21 +216,21 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           ) : (
             filteredCategories.map((cat, idx) => (
               <div key={idx} className="space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400 block border-b border-slate-800 pb-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block border-b border-slate-200 dark:border-slate-800 pb-1">
                   {cat.title} ({cat.items.length})
                 </span>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {cat.items.map((item, itemIdx) => (
                     <div
                       key={itemIdx}
-                      className="p-2 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-2"
+                      className="p-2 rounded-lg bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2"
                     >
-                      <span className="text-slate-300 text-[11px] truncate">{item.description}</span>
+                      <span className="text-slate-700 dark:text-slate-300 text-[11px] truncate">{item.description}</span>
                       <div className="flex items-center gap-1 shrink-0">
                         {item.keys.map((k, kIdx) => (
                           <kbd
                             key={kIdx}
-                            className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-mono text-[10px] font-semibold shadow-sm"
+                            className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[10px] font-semibold shadow-xs"
                           >
                             {k}
                           </kbd>
@@ -240,11 +245,11 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         </div>
 
         {/* Footer */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between text-[11px] text-slate-500">
+        <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 flex items-center justify-between text-[11px] text-slate-500">
           <span>{t("shortcuts.tip")}</span>
           <button
             onClick={onClose}
-            className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold transition-colors"
+            className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold transition-colors cursor-pointer"
           >
             {t("common.close")}
           </button>

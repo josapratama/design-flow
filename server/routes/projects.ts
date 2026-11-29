@@ -358,7 +358,8 @@ export async function handleProjects(
     if (!project) return json({ error: "Not found" }, 404);
     if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
 
-    db.prepare("UPDATE projects SET is_deleted = 0, deleted_at = NULL, updated_at = unixepoch() WHERE id = ?").run(projectId);
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare("UPDATE projects SET is_deleted = 0, deleted_at = NULL, updated_at = ? WHERE id = ?").run(now, projectId);
     logActivity(projectId, userId, username, "PROJECT_RESTORED", `Memulihkan proyek "${project.title}"`);
     return json({ ok: true, message: "Proyek berhasil dipulihkan." });
   }
@@ -624,7 +625,8 @@ export async function handleProjects(
     if (!project) return json({ error: "Not found" }, 404);
     if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
 
-    db.prepare("UPDATE projects SET is_deleted = 1, deleted_at = unixepoch() WHERE id = ?").run(projectMatch[1]);
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare("UPDATE projects SET is_deleted = 1, deleted_at = ?, updated_at = ? WHERE id = ?").run(now, now, projectMatch[1]);
     logActivity(projectMatch[1], userId, username, "PROJECT_TRASHED", `Memindahkan proyek "${project.title}" ke tempat sampah`);
     return json({ ok: true, message: "Proyek dipindahkan ke tempat sampah." });
   }

@@ -215,8 +215,8 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
   const handleReplace = async (template: TemplateDefinition) => {
     if (currentSlideCount > 1) {
       const ok = await confirm({
-        title: t('dialog.replaceTemplateTitle') || 'Ganti Seluruh Slide?',
-        message: `Perhatian: Membuka template "${template.name}" akan menggantikan seluruh ${currentSlideCount} slide proyek aktif saat ini. Lanjutkan?\n\n(Tip: Pilih tombol "+ Tambah" jika ingin menyisipkan slide template tanpa menghapus pekerjaan lama).`,
+        title: t('templates.confirmReplaceTitle') || t('dialog.replaceTemplateTitle') || 'Ganti Seluruh Slide?',
+        message: t('templates.confirmReplaceMsg', { name: template.name, count: currentSlideCount }) || `Perhatian: Membuka template "${template.name}" akan menggantikan seluruh ${currentSlideCount} slide proyek aktif saat ini. Lanjutkan?\n\n(Tip: Pilih tombol "+ Tambah" jika ingin menyisipkan slide template tanpa menghapus pekerjaan lama).`,
         confirmText: t('templates.useTemplate') || 'Ganti & Buka Template',
         cancelText: t('common.cancel') || 'Batal',
         variant: 'warning',
@@ -224,7 +224,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
       if (!ok) return;
     }
     onSelectTemplate(template);
-    showToast?.(`✨ Template "${template.name}" berhasil diterapkan!`);
+    showToast?.(t('templates.appliedToast', { name: template.name }) || `✨ Template "${template.name}" berhasil diterapkan!`);
     onClose();
   };
 
@@ -234,7 +234,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
     } else {
       onSelectTemplate(template);
     }
-    showToast?.(`➕ ${template.slides.length} slide berhasil ditambahkan ke akhir proyek!`);
+    showToast?.(t('templates.appendedToast', { count: template.slides.length }) || `➕ ${template.slides.length} slide berhasil ditambahkan ke akhir proyek!`);
     onClose();
   };
 
@@ -245,8 +245,8 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
 
     if (!isLoggedIn()) {
       await dialogAlert({
-        title: 'Perlu Masuk Akun Cloud',
-        message: 'Silakan masuk atau daftarkan nama akun cloud Anda di menu Berkas → Cloud Sync untuk dapat membagikan template ke marketplace.',
+        title: t('templates.loginRequiredTitle') || 'Perlu Masuk Akun Cloud',
+        message: t('templates.loginRequiredMsg') || 'Silakan masuk atau daftarkan nama akun cloud Anda di menu Berkas → Cloud Sync untuk dapat membagikan template ke marketplace.',
         variant: 'warning',
       });
       return;
@@ -262,14 +262,14 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
         mode: currentProject.mode,
         slides: currentProject.slides,
       });
-      showToast?.(`🎉 Template "${uploadName.trim()}" berhasil dipublikasikan ke marketplace komunitas!`);
+      showToast?.(t('templates.publishedToast', { name: uploadName.trim() }) || `🎉 Template "${uploadName.trim()}" berhasil dipublikasikan ke marketplace komunitas!`);
       setUploadName('');
       setUploadDesc('');
       setActiveTab('marketplace');
       await loadMarketplaceFromApi();
     } catch (err: any) {
       await dialogAlert({
-        title: 'Gagal Membagikan Template',
+        title: t('templates.publishFailedTitle') || 'Gagal Membagikan Template',
         message: err.message ?? 'Pastikan koneksi server backend berjalan normal.',
         variant: 'danger',
       });
@@ -308,14 +308,14 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                  Pusat Template Desain
+                  {t('templates.modalTitle') || 'Pusat Template Desain'}
                 </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                   100+ Template
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Koleksi template presentasi, UI wireframe, dan grafis siap pakai berkualitas tinggi
+                {t('templates.modalSubtitle') || 'Koleksi template presentasi, UI wireframe, dan grafis siap pakai berkualitas tinggi'}
               </p>
             </div>
           </div>
@@ -333,7 +333,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Studio Bawaan (50)</span>
+                <span>{t('templates.studioTab') || 'Studio Bawaan'} ({STUDIO_TEMPLATES_50.length})</span>
               </button>
 
               <button
@@ -346,7 +346,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                 }`}
               >
                 <Globe className="w-3.5 h-3.5" />
-                <span>Marketplace Komunitas ({cloudTemplates.length})</span>
+                <span>{t('templates.communityTab') || 'Marketplace Komunitas'} ({cloudTemplates.length})</span>
               </button>
 
               <button
@@ -357,17 +357,17 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
-                title="Bagikan template aktif Anda ke komunitas"
+                title={t('templates.shareTab') || 'Bagikan template aktif Anda ke komunitas'}
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Bagikan</span>
+                <span className="hidden md:inline">{t('templates.shareTab') || 'Bagikan'}</span>
               </button>
             </div>
 
             <button
               onClick={onClose}
               className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-xl transition-colors cursor-pointer"
-              title="Tutup Modal"
+              title={t('common.close') || 'Tutup Modal'}
             >
               <X className="w-5 h-5" />
             </button>
@@ -381,10 +381,10 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
             <div className="px-4 sm:px-6 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/30 flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
                 {[
-                  { id: 'all', label: 'Semua Kategori' },
-                  { id: 'slide', label: 'Presentasi / Slide' },
-                  { id: 'uiux', label: 'UI/UX Wireframe' },
-                  { id: 'graphic', label: 'Grafis & Media' },
+                  { id: 'all', label: t('templates.catAll') || 'Semua Kategori' },
+                  { id: 'slide', label: t('templates.catSlide') || 'Presentasi / Slide' },
+                  { id: 'uiux', label: t('templates.catUiux') || 'UI/UX Wireframe' },
+                  { id: 'graphic', label: t('templates.catGraphic') || 'Grafis & Media' },
                 ].map(cat => (
                   <button
                     key={cat.id}
@@ -402,13 +402,13 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
 
               <div className="flex items-center gap-3 w-full sm:w-auto">
                 <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden lg:inline">
-                  Menampilkan {filteredTemplates.length} dari {sourceList.length} template
+                  {t('templates.showingCount', { filtered: filteredTemplates.length, total: sourceList.length }) || `Menampilkan ${filteredTemplates.length} dari ${sourceList.length} template`}
                 </span>
                 <div className="relative flex-1 sm:w-72">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                   <input
                     type="text"
-                    placeholder="Cari nama, topik, badge, atau pembuat..."
+                    placeholder={t('templates.searchPlaceholder') || "Cari nama, topik, badge, atau pembuat..."}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-indigo-500 font-medium transition-colors"
@@ -431,14 +431,14 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                 <div className="col-span-full py-16 text-center text-slate-400 dark:text-slate-500">
                   <Sparkles className="w-10 h-10 mx-auto mb-3 opacity-40 text-indigo-400" />
                   <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    Tidak ada template yang cocok dengan "{searchQuery}"
+                    {t('templates.noMatching', { query: searchQuery }) || `Tidak ada template yang cocok dengan "${searchQuery}"`}
                   </p>
-                  <p className="text-xs mt-1">Coba gunakan kata kunci lain atau pilih tab "Semua Kategori".</p>
+                  <p className="text-xs mt-1">{t('templates.tryKeywords') || 'Coba gunakan kata kunci lain atau pilih tab "Semua Kategori".'}</p>
                   <button
                     onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
                     className="mt-4 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500 transition-colors"
                   >
-                    Reset Filter
+                    {t('templates.resetFilter') || 'Reset Filter'}
                   </button>
                 </div>
               ) : (
@@ -600,7 +600,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
 
               {currentProject && (
                 <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/40 text-xs text-indigo-900 dark:text-indigo-300 flex items-center justify-between">
-                  <span>Proyek Aktif Terhubung:</span>
+                  <span>{t('templates.connectedProject') || 'Proyek Aktif Terhubung:'}</span>
                   <span className="font-bold">{currentProject.title} ({currentProject.slides.length} Slide)</span>
                 </div>
               )}
@@ -611,7 +611,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                   onClick={() => setActiveTab('studio')}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
                 >
-                  Kembali
+                  {t('common.back') || 'Kembali'}
                 </button>
                 <button
                   type="submit"
@@ -621,12 +621,12 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                   {isUploading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Mengunggah...</span>
+                      <span>{t('templates.uploading') || 'Mengunggah...'}</span>
                     </>
                   ) : (
                     <>
                       <Upload className="w-4 h-4" />
-                      <span>Publikasikan Template</span>
+                      <span>{t('templates.publishBtn') || 'Publikasikan Template'}</span>
                     </>
                   )}
                 </button>
@@ -656,7 +656,10 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                       {previewTemplate.name}
                     </h3>
                     <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                      (Slide {previewSlideIdx + 1} dari {previewTemplate.slides.length})
+                      (Slide {previewSlideIdx + 1} / {previewTemplate.slides.length})
+                    </span>
+                    <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                      {slideW}×{slideH} ({slideW / slideH > 1.7 ? '16:9' : slideW / slideH < 0.6 ? '9:16' : '1:1'}) • {activePreviewSlide.elements.length} {t('sidebar.componentsCount') || 'elemen'}
                     </span>
                   </div>
 
@@ -669,17 +672,17 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                           if (currentSlide) {
                             onInsertSingleSlide(currentSlide, previewTemplate.name);
                             if (showToast) {
-                              showToast(`✓ Berhasil menyisipkan slide "${currentSlide.title}" ke proyek`);
+                              showToast(t('templates.slideInsertedToast', { title: currentSlide.title }) || `✓ Berhasil menyisipkan slide "${currentSlide.title}" ke proyek`);
                             }
                             setPreviewTemplate(null);
                             onClose();
                           }
                         }}
-                        title="Sisipkan hanya slide yang sedang Anda lihat ini ke dalam proyek"
+                        title={t('templates.insertSingleTooltip') || "Sisipkan hanya slide yang sedang Anda lihat ini ke dalam proyek"}
                         className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Sisipkan Slide Ini Saja (+1)</span>
+                        <span>{t('templates.insertSingle') || "Sisipkan Slide Ini Saja (+1)"}</span>
                       </button>
                     )}
 
@@ -693,7 +696,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                         className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-300 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Tambah ke Proyek</span>
+                        <span>{t('templates.addToProject') || "Tambah ke Proyek"}</span>
                       </button>
                     )}
 
@@ -706,13 +709,13 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                       className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Gunakan Template Ini</span>
+                      <span>{t('templates.useThisTemplate') || "Gunakan Template Ini"}</span>
                     </button>
 
                     <button
                       onClick={() => setPreviewTemplate(null)}
                       className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-xl transition-colors cursor-pointer"
-                      title="Tutup Pratinjau (Esc)"
+                      title={t('templates.closePreview') || "Tutup Pratinjau (Esc)"}
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -729,7 +732,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                         disabled={previewSlideIdx === 0}
                         onClick={() => setPreviewSlideIdx(prev => Math.max(0, prev - 1))}
                         className="absolute left-4 z-20 p-2.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 disabled:opacity-20 text-white border border-slate-700 shadow-xl transition-all cursor-pointer"
-                        title="Slide Sebelumnya (←)"
+                        title={t('templates.prevSlide') || "Slide Sebelumnya (←)"}
                       >
                         <ChevronLeft className="w-5 h-5" />
                       </button>
@@ -738,7 +741,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                         disabled={previewSlideIdx === previewTemplate.slides.length - 1}
                         onClick={() => setPreviewSlideIdx(prev => Math.min(previewTemplate.slides.length - 1, prev + 1))}
                         className="absolute right-4 z-20 p-2.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 disabled:opacity-20 text-white border border-slate-700 shadow-xl transition-all cursor-pointer"
-                        title="Slide Selanjutnya (→)"
+                        title={t('templates.nextSlide') || "Slide Selanjutnya (→)"}
                       >
                         <ChevronRight className="w-5 h-5" />
                       </button>

@@ -113,3 +113,11 @@ test("HTML export renders metric-card, table, and animation CSS classes", () => 
   expect(html).toContain("df-anim-slide-up");
   expect(html).toContain("@keyframes dfSlideUp");
 });
+
+test("HTML export contains Auto-Play Kiosk button and toggleAutoPlay function", () => {
+  const project = makeProject();
+  const html = generateStandaloneHtmlPresentation(project);
+  expect(html).toContain('id="autoplay-btn"');
+  expect(html).toContain('toggleAutoPlay');
+  expect(html).toContain('Auto-Play / Mode Kiosk');
+});

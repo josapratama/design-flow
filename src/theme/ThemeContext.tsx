@@ -13,6 +13,40 @@ const ThemeContext = createContext<ThemeContextType | null>(null);
 
 const STORAGE_KEY = 'designflow_theme_mode';
 
+/**
+ * Temporarily disables all CSS transitions across the entire DOM tree
+ * during theme changes. This prevents the 150ms-200ms lag/fading delay
+ * caused by `transition-colors` on 180+ components, yielding an instantaneous
+ * zero-delay theme toggle (Linear / Vercel standard).
+ */
+export const disableTransitions = (): (() => void) => {
+  if (typeof document === 'undefined') return () => {};
+  const css = document.createElement('style');
+  css.setAttribute('data-theme-transition-lock', 'true');
+  css.appendChild(
+    document.createTextNode(
+      `*,*::before,*::after{-webkit-transition:none!important;-moz-transition:none!important;-o-transition:none!important;-ms-transition:none!important;transition:none!important}`
+    )
+  );
+  document.head.appendChild(css);
+
+  return () => {
+    // Force DOM reflow so browser applies the new theme colors with transition: none
+    (() => window.getComputedStyle(document.body))();
+
+    // Re-enable normal interactive hover transitions on the next paint cycle
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        try {
+          if (css.parentNode) {
+            css.parentNode.removeChild(css);
+          }
+        } catch {}
+      });
+    });
+  };
+};
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<Theme>(() => {
     try {
@@ -38,11 +72,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const setTheme = useCallback((newTheme: Theme) => {
+    const enable = disableTransitions();
     setThemeState(newTheme);
     try {
       localStorage.setItem(STORAGE_KEY, newTheme);
     } catch {}
     applyTheme(newTheme);
+    enable();
   }, [applyTheme]);
 
   const toggleTheme = useCallback(() => {

@@ -23,6 +23,7 @@ import {
   HardDrive,
   Download,
   FileCheck,
+  Database,
 } from "lucide-react";
 import { useCloudSync } from "../hooks/useCloudSync";
 import {
@@ -33,6 +34,8 @@ import {
   pruneDatabaseBackups,
   getUploadStorageStats,
   cleanupOrphanUploadsApi,
+  getDatabaseDetailedStatus,
+  DatabaseDetailedStatus,
   DatabaseBackupItem,
 } from "../utils/apiClient";
 import type { DesignProject } from "../types";
@@ -58,6 +61,20 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 }) => {
   const { confirm, alert: dialogAlert } = useDialog();
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.tagName === "SELECT") {
+        if (e.key === "Escape") target.blur();
+        return;
+      }
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
   const {
     isLoggedIn: loggedIn,
     username,
@@ -92,6 +109,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   // Admin maintenance state
   const [adminSecret, setAdminSecret] = useState<string>(() => localStorage.getItem("designflow_admin_secret") || "");
   const [backupsList, setBackupsList] = useState<DatabaseBackupItem[]>([]);
+  const [dbStatus, setDbStatus] = useState<DatabaseDetailedStatus | null>(null);
   const [uploadStats, setUploadStats] = useState<any | null>(null);
   const [adminLoading, setAdminLoading] = useState(false);
 
@@ -110,6 +128,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       setBackupsList(bRes.backups || []);
       const uRes = await getUploadStorageStats(adminSecret || undefined);
       setUploadStats(uRes.stats);
+      try {
+        const dRes = await getDatabaseDetailedStatus();
+        setDbStatus(dRes);
+      } catch {}
     } catch (err: any) {
       console.warn("Admin data fetch note:", err);
     } finally {
@@ -353,12 +375,27 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {dbStatus?.engine && (
+              <span
+                className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  dbStatus.engine === "postgresql"
+                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                    : "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                }`}
+                title={dbStatus.engine === "postgresql" ? "PostgreSQL Connected" : "SQLite Local Engine Active"}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${dbStatus.engine === "postgresql" ? "bg-emerald-400 animate-pulse" : "bg-cyan-400"}`} />
+                <span>{dbStatus.engine === "postgresql" ? "PostgreSQL" : "SQLite"}</span>
+              </span>
+            )}
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Tab Selector when logged in */}
@@ -736,12 +773,65 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 />
               </div>
 
+              {/* Database Engine & PostgreSQL Export */}
+              <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Database className="w-4 h-4 text-indigo-400" />
+                    <span className="text-xs font-bold text-slate-200">
+                      {t("cloudSync.databaseEngineTitle")}
+                    </span>
+                    {dbStatus?.engine === "postgresql" || dbStatus?.isPostgresActive ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        PostgreSQL (Connected)
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                        SQLite (Local Engine)
+                      </span>
+                    )}
+                  </div>
+                  <a
+                    href="/api/admin/db/export-sql"
+                    download="designflow_pg_dump.sql"
+                    className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold rounded-lg transition-colors flex items-center gap-1"
+                    title={t("cloudSync.exportPgSqlTooltip")}
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>{t("cloudSync.exportPgSql")}</span>
+                  </a>
+                </div>
+                {dbStatus?.stats && (
+                  <div className="flex items-center gap-3 text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
+                    <span>
+                      <strong className="text-slate-200">{dbStatus.stats.userCount}</strong> {t("cloudSync.statUsers")}
+                    </span>
+                    <span>•</span>
+                    <span>
+                      <strong className="text-slate-200">{dbStatus.stats.projectCount}</strong> {t("cloudSync.statProjects")}
+                    </span>
+                    <span>•</span>
+                    <span>
+                      <strong className="text-slate-200">{dbStatus.stats.templateCount}</strong> {t("cloudSync.statTemplates")}
+                    </span>
+                    {dbStatus.latencyMs >= 0 && (
+                      <>
+                        <span>•</span>
+                        <span className="text-slate-500">
+                          {dbStatus.latencyMs}ms {t("cloudSync.statLatency")}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Database Backups */}
               <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                     <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>{t("cloudSync.sqliteBackupsTitle")}</span>
+                    <span>{dbStatus?.engine === "postgresql" ? t("cloudSync.pgBackupsTitle") : t("cloudSync.sqliteBackupsTitle")}</span>
                   </span>
                   <div className="flex gap-1.5">
                     <button

@@ -202,25 +202,25 @@ function parseSlideProperty(line: string, slide: Slide) {
     return;
   }
 
-  const bgMatch = line.match(/background:\s*"([^"]+)"/);
+  const bgMatch = line.match(/background:\s*"((?:\\\\|\\"|[^"])*)"/);
   if (bgMatch) {
-    slide.background = bgMatch[1];
+    slide.background = unescapeString(bgMatch[1]);
     return;
   }
 
-  const presetMatch = line.match(/preset:\s*"([^"]+)"/);
+  const presetMatch = line.match(/preset:\s*"((?:\\\\|\\"|[^"])*)"/);
   if (presetMatch) {
-    slide.presetName = presetMatch[1];
+    slide.presetName = unescapeString(presetMatch[1]);
     return;
   }
 
-  const notesMatch = line.match(/notes:\s*"([^"]+)"/);
+  const notesMatch = line.match(/notes:\s*"((?:\\\\|\\"|[^"])*)"/);
   if (notesMatch) {
     slide.notes = unescapeString(notesMatch[1]);
     return;
   }
 
-  const wallpaperMatch = line.match(/wallpaper:\s*"([^"]+)"/);
+  const wallpaperMatch = line.match(/wallpaper:\s*"((?:\\\\|\\"|[^"])*)"/);
   if (wallpaperMatch) {
     slide.wallpaper = unescapeString(wallpaperMatch[1]);
     return;
@@ -337,7 +337,7 @@ function parseElementProperty(line: string, el: Partial<DesignElement>) {
   ];
 
   for (const prop of strProps) {
-    const match = line.match(new RegExp(`^${prop}:\\s*"([^"]*)"`));
+    const match = line.match(new RegExp(`^${prop}:\\s*"((?:\\\\\\\\|\\\\"|[^"])*)"`));
     if (match) {
       (el as any)[prop] = unescapeString(match[1]);
       return;
@@ -367,5 +367,11 @@ function parseElementProperty(line: string, el: Partial<DesignElement>) {
 }
 
 function unescapeString(str: string): string {
-  return str.replace(/\\n/g, "\n").replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+  return str
+    .replace(/\\\\/g, "\u0000")
+    .replace(/\\n/g, "\n")
+    .replace(/\\r/g, "\r")
+    .replace(/\\t/g, "\t")
+    .replace(/\\"/g, '"')
+    .replace(/\u0000/g, "\\");
 }

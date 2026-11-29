@@ -10,6 +10,9 @@
     "test": "bun test scripts",
     "server": "bun run server/index.ts",
     "server:dev": "bun run --watch server/index.ts",
+    "db:migrate": "bun run server/migrate-pg.ts",
+    "db:export:sql": "bun run server/migrate-pg.ts --export-sql",
+    "db:export:json": "bun run server/migrate-pg.ts --export-json",
     "sync:i18n": "node scripts/sync-i18n.js design-flow src/i18n/locales http://localhost:4000"
   },
   "dependencies": {
@@ -20,6 +23,7 @@
     "jspdf": "^2.5.2",
     "jszip": "^3.10.2",
     "lucide-react": "^0.453.0",
+    "postgres": "^4.1.1",
     "pptxgenjs": "^3.12.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

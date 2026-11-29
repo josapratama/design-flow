@@ -182,8 +182,9 @@ export async function exportProjectToPDF(
 
   const layout = options?.layout || "presentation";
   const quality = options?.quality || "balanced";
-  const jpegQuality = quality === "high" ? 0.95 : 0.90;
-  const pixelRatio = quality === "high" ? 1.5 : 1.25;
+  const jpegQuality = quality === "uncompressed" ? 0.99 : quality === "high" ? 0.95 : 0.90;
+  const pixelRatio = quality === "uncompressed" ? 2.0 : quality === "high" ? 1.5 : 1.25;
+  const shouldCompress = quality !== "uncompressed";
 
   if (layout === "handout") {
     const a4Width = 595.28;
@@ -196,7 +197,7 @@ export async function exportProjectToPDF(
       orientation: "portrait",
       unit: "pt",
       format: "a4",
-      compress: true,
+      compress: shouldCompress,
     });
 
     let renderedCount = 0;
@@ -308,7 +309,7 @@ export async function exportProjectToPDF(
     }
 
     if (renderedCount === 0) return;
-    pdf.save(`${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}_handout.pdf`);
+    pdf.save(`${(project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_")}_handout.pdf`);
     return;
   }
 
@@ -334,7 +335,7 @@ export async function exportProjectToPDF(
         orientation,
         unit: "px",
         format: [slide.width, slide.height],
-        compress: true,
+        compress: shouldCompress,
       });
     } else {
       pdf.addPage([slide.width, slide.height], orientation);
@@ -344,5 +345,5 @@ export async function exportProjectToPDF(
 
   if (!pdf) return; // no renderable artboards found
 
-  pdf.save(`${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.pdf`);
+  pdf.save(`${(project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_")}.pdf`);
 }

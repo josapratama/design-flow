@@ -23,11 +23,43 @@ export async function exportToPowerPoint(
 ): Promise<void> {
   const pptx = new pptxgen();
 
-  pptx.layout = 'LAYOUT_16x9';
   pptx.title = project.title;
   pptx.author = 'DesignFlow Studio';
 
   const slides = slidesToExport && slidesToExport.length > 0 ? slidesToExport : project.slides;
+  const firstSlide = slides[0] || project.slides[0];
+
+  const rawW = firstSlide?.width || 1920;
+  const rawH = firstSlide?.height || 1080;
+  const aspect = rawW / rawH;
+
+  let pageW = 10;
+  let pageH = 5.625;
+
+  if (rawH > rawW) {
+    // 9:16 Portrait Mobile / Story
+    pageW = 5.625;
+    pageH = 10;
+    pptx.defineLayout({ name: 'LAYOUT_PORTRAIT_9x16', width: pageW, height: pageH });
+    pptx.layout = 'LAYOUT_PORTRAIT_9x16';
+  } else if (Math.abs(aspect - 1) < 0.15) {
+    // 1:1 Square
+    pageW = 8;
+    pageH = 8;
+    pptx.defineLayout({ name: 'LAYOUT_SQUARE_1x1', width: pageW, height: pageH });
+    pptx.layout = 'LAYOUT_SQUARE_1x1';
+  } else if (Math.abs(aspect - 4 / 3) < 0.1) {
+    // 4:3 Classic Slides
+    pageW = 10;
+    pageH = 7.5;
+    pptx.layout = 'LAYOUT_4x3';
+  } else {
+    // 16:9 Widescreen (default)
+    pageW = 10;
+    pageH = 5.625;
+    pptx.layout = 'LAYOUT_16x9';
+  }
+
   for (const [slideIndex, slideData] of slides.entries()) {
     const slide = pptx.addSlide();
 
@@ -40,12 +72,33 @@ export async function exportToPowerPoint(
     if (options?.mode === 'high_fidelity' && options.slideImagesMap?.has(slideData.id)) {
       const imgData = options.slideImagesMap.get(slideData.id);
       if (imgData) {
+        const slideW = slideData.width || rawW;
+        const slideH = slideData.height || rawH;
+        const slideAspect = slideW / slideH;
+        const pageAspect = pageW / pageH;
+        let imgW = pageW;
+        let imgH = pageH;
+        let imgX = 0;
+        let imgY = 0;
+
+        if (Math.abs(slideAspect - pageAspect) > 0.02) {
+          if (slideAspect < pageAspect) {
+            imgH = pageH;
+            imgW = pageH * slideAspect;
+            imgX = (pageW - imgW) / 2;
+          } else {
+            imgW = pageW;
+            imgH = pageW / slideAspect;
+            imgY = (pageH - imgH) / 2;
+          }
+        }
+
         slide.addImage({
           data: imgData,
-          x: 0,
-          y: 0,
-          w: 10,
-          h: 5.625,
+          x: imgX,
+          y: imgY,
+          w: imgW,
+          h: imgH,
         });
       }
       continue;
@@ -93,12 +146,13 @@ export async function exportToPowerPoint(
       }
     }
 
-    // Scale factors: PPTX 16:9 is 10 x 5.625 inches in pptxgenjs
-    // Screen width is slideData.width (default 1920 x 1080)
-    const scaleX = 10 / slideData.width;
-    const scaleY = 5.625 / slideData.height;
-    // Mathematical font conversion: 10 inches * 72 pt/in = 720 pt. 720 / 1920 = 0.375
-    const fontScale = (10 * 72) / slideData.width;
+    // Scale factors: dynamically derived from page layout (pageW x pageH inches)
+    const sWidth = slideData.width || rawW;
+    const sHeight = slideData.height || rawH;
+    const scaleX = pageW / sWidth;
+    const scaleY = pageH / sHeight;
+    // Mathematical font conversion: pageW * 72 pt / sWidth
+    const fontScale = (pageW * 72) / sWidth;
 
     for (const el of slideData.elements) {
       if (el.hidden) continue;
@@ -1493,13 +1547,13 @@ export async function exportToPowerPoint(
       try {
         slide.addText(options.watermarkText.trim().toUpperCase(), {
           x: 0.5,
-          y: 1.5,
-          w: 9.0,
-          h: 2.6,
+          y: Math.max(0.5, pageH * 0.25),
+          w: Math.max(1, pageW - 1.0),
+          h: Math.max(1, pageH * 0.5),
           align: 'center',
           valign: 'middle',
           rotate: 330,
-          fontSize: 48,
+          fontSize: Math.max(24, Math.round(pageW * 4.5)),
           bold: true,
           color: '94A3B8',
           transparency: 75,
@@ -1523,20 +1577,20 @@ export async function exportToPowerPoint(
             ? `${slideIndex + 1}`
             : `${slideIndex + 1} / ${slides.length}`;
 
-        let numX = 8.5;
-        let numY = 5.15;
+        let numX = pageW - 1.5;
+        let numY = pageH - 0.45;
         let numAlign: 'left' | 'center' | 'right' = 'right';
 
         if (position === 'bottom-left') {
-          numX = 0.5;
-          numY = 5.15;
+          numX = 0.3;
+          numY = pageH - 0.45;
           numAlign = 'left';
         } else if (position === 'bottom-center') {
-          numX = 4.2;
-          numY = 5.15;
+          numX = (pageW - 1.2) / 2;
+          numY = pageH - 0.45;
           numAlign = 'center';
         } else if (position === 'top-right') {
-          numX = 8.5;
+          numX = pageW - 1.5;
           numY = 0.3;
           numAlign = 'right';
         }
@@ -1560,7 +1614,7 @@ export async function exportToPowerPoint(
     }
   }
 
-  const fileName = `${project.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}_presentation.pptx`;
+  const fileName = `${(project.title || 'presentasi').toLowerCase().replace(/[^a-z0-9]/g, '_')}_presentation.pptx`;
   await pptx.writeFile({ fileName });
 }
 

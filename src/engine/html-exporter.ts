@@ -434,6 +434,7 @@ ${fontLink}  <style>
         <div class="help-row"><span>Catatan Pembicara</span><div><kbd>N</kbd></div></div>
         <div class="help-row"><span>Layar Kosong (Hitam / Putih)</span><div><kbd>B</kbd> <kbd>W</kbd></div></div>
         <div class="help-row"><span>Slide Pertama / Terakhir</span><div><kbd>Home</kbd> <kbd>End</kbd></div></div>
+        <div class="help-row"><span>Auto-Play / Mode Kiosk</span><div><kbd>A</kbd></div></div>
         <div class="help-row"><span>Bantuan Pintasan</span><div><kbd>?</kbd> <kbd>H</kbd></div></div>
       </div>
     </div>
@@ -445,6 +446,7 @@ ${fontLink}  <style>
     <button class="hud-btn" id="next-btn" title="Slide Selanjutnya (→ / Spasi)">▶</button>
     <button class="hud-btn" id="grid-btn" title="Ikhtisar Slide (G)">🗂 Grid</button>
     <button class="hud-btn" id="laser-btn" title="Laser Pointer Interaktif (L)">🔴 Laser</button>
+    <button class="hud-btn" id="autoplay-btn" title="Auto-Play / Kiosk Mode (A)">⏯ Auto-Play</button>
     <button class="hud-btn" id="notes-btn" title="Catatan Pembicara (N)">📝 Notes</button>
     <button class="hud-btn" id="fs-btn" title="Layar Penuh (F)">⛶ Fullscreen</button>
     <button class="hud-btn" id="help-btn" title="Bantuan Pintasan (?)">❓</button>
@@ -1035,6 +1037,39 @@ ${fontLink}  <style>
       }
     }
 
+    let isAutoPlaying = false;
+    let autoPlayTimer = null;
+    const autoPlayIntervalSec = 5;
+    const autoplayBtn = document.getElementById('autoplay-btn');
+
+    function toggleAutoPlay(force) {
+      isAutoPlaying = (force !== undefined) ? force : !isAutoPlaying;
+      if (autoPlayTimer) {
+        clearInterval(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+      if (isAutoPlaying) {
+        if (autoplayBtn) {
+          autoplayBtn.innerText = '⏸ Stop';
+          autoplayBtn.style.color = '#38bdf8';
+          autoplayBtn.style.borderColor = '#38bdf8';
+        }
+        autoPlayTimer = setInterval(() => {
+          if (currentIndex >= slides.length - 1) {
+            renderSlide(0, 'forward');
+          } else {
+            goToNext();
+          }
+        }, autoPlayIntervalSec * 1000);
+      } else {
+        if (autoplayBtn) {
+          autoplayBtn.innerText = '⏯ Auto-Play';
+          autoplayBtn.style.color = '';
+          autoplayBtn.style.borderColor = '';
+        }
+      }
+    }
+
     const gridModal = document.getElementById('grid-modal');
     const helpModal = document.getElementById('help-modal');
     const gridSearch = document.getElementById('grid-search');
@@ -1131,6 +1166,9 @@ ${fontLink}  <style>
       } else if (e.key.toLowerCase() === 'l') {
         e.preventDefault();
         toggleLaser();
+      } else if (e.key.toLowerCase() === 'a' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        toggleAutoPlay();
       } else if (e.key.toLowerCase() === 'n') {
         e.preventDefault();
         showNotes = !showNotes;
@@ -1177,6 +1215,7 @@ ${fontLink}  <style>
     document.getElementById('prev-btn').addEventListener('click', goToPrev);
     document.getElementById('next-btn').addEventListener('click', goToNext);
     document.getElementById('laser-btn').addEventListener('click', toggleLaser);
+    if (autoplayBtn) autoplayBtn.addEventListener('click', () => toggleAutoPlay());
     document.getElementById('fs-btn').addEventListener('click', toggleFullscreen);
     document.getElementById('notes-btn').addEventListener('click', () => {
       showNotes = !showNotes;

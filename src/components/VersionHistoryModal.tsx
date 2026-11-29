@@ -58,6 +58,19 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
     cloudProjectId && isLoggedIn() ? "cloud" : "local",
   );
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA") {
+        if (e.key === "Escape") target.blur();
+        return;
+      }
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   // Local storage checkpoints
   const [checkpoints, setCheckpoints] = useState<ProjectCheckpoint[]>([]);
   const [selectedCheckpointId, setSelectedCheckpointId] = useState<string | null>(null);

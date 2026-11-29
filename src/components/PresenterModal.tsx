@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from '../i18n/PolyglotContext';
-import { useTheme } from '../theme/ThemeContext';
+import { useTheme, disableTransitions } from '../theme/ThemeContext';
 import { Slide, DesignElement, DesignProject } from '../types';
 import { ElementRenderer } from './ElementRenderer';
 import { getSlideBackground } from '../utils/slideStyle';
@@ -66,6 +66,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   }, [appTheme]);
 
   const togglePresenterTheme = useCallback(() => {
+    const enable = disableTransitions();
     setPresenterTheme(prev => {
       const next = prev === 'dark' ? 'light' : 'dark';
       try {
@@ -74,6 +75,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       setStageColor(next === 'dark' ? '#070a12' : '#e2e8f0');
       return next;
     });
+    enable();
   }, []);
   // Lock body overflow while presenter modal is mounted to prevent horizontal/vertical browser scrollbars
   useEffect(() => {
@@ -420,7 +422,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           <div class="slide-meta">
             <span class="slide-badge">Slide ${idx + 1}</span>
             <h3 class="slide-title">${escapeLocalHtml(s.title || `Slide ${idx + 1}`)}</h3>
-            <div class="slide-stats">${s.elements.length} elemen | Preset: ${escapeLocalHtml(s.presetName || '16:9')}</div>
+            <div class="slide-stats">${s.elements.length} ${escapeLocalHtml(t('presenter.elements') || 'elemen')} | Preset: ${escapeLocalHtml(s.presetName || '16:9')}</div>
           </div>
           <div class="slide-notes-box">
             <div class="notes-header">${escapeLocalHtml(t('presenter.speakerNotes'))}:</div>
@@ -436,7 +438,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       <html lang="id">
       <head>
         <meta charset="UTF-8">
-        <title>Handout Pembicara - ${escapeLocalHtml(title)}</title>
+        <title>${escapeLocalHtml(t('presenter.speakerHandout') || 'Handout Pembicara')} - ${escapeLocalHtml(title)}</title>
         <style>
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 32px; color: #1e293b; background: #ffffff; }
@@ -472,11 +474,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         <div class="handout-header">
           <div>
             <h1>${escapeLocalHtml(title)}</h1>
-            <p>Handout Naskah Pembicara (${slides.length} Slide) | DesignFlow Studio</p>
+            <p>${escapeLocalHtml(t('presenter.speakerHandout') || 'Handout Naskah Pembicara')} (${slides.length} Slide) | DesignFlow Studio</p>
           </div>
           <div class="actions">
             <button class="btn-action" onclick="document.body.classList.toggle('mode-3up');">
-              Ganti Layout: 3-Up Garis Seminar / Naskah
+              ${escapeLocalHtml(t('presenter.switchLayout') || 'Ganti Layout: 3-Up Garis Seminar / Naskah')}
             </button>
             <button class="btn-print" onclick="window.print()">${escapeLocalHtml(t('presenter.printDoc'))}</button>
           </div>
@@ -492,10 +494,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               <div class="slide-meta">
                 <span class="slide-badge">Slide ${idx + 1}</span>
                 <h3 class="slide-title">${escapeLocalHtml(s.title || `Slide ${idx + 1}`)}</h3>
-                <div class="slide-stats">${s.elements.length} elemen | Preset: ${escapeLocalHtml(s.presetName || '16:9')}</div>
+                <div class="slide-stats">${s.elements.length} ${escapeLocalHtml(t('presenter.elements') || 'elemen')} | Preset: ${escapeLocalHtml(s.presetName || '16:9')}</div>
               </div>
               <div class="slide-notes-box">
-                <div class="notes-header">Catatan:</div>
+                <div class="notes-header">${escapeLocalHtml(t('presenter.speakerNotes'))}:</div>
                 <div class="notes-body">${noteHtml}</div>
                 <div class="ruled-lines-box">
                   <div class="ruled-line"></div>
@@ -679,7 +681,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           const targetSlideSec = Math.max(30, Math.round((noteWords / 130) * 60) + (noteWords > 0 ? 10 : 30));
           if (targetSlideSec >= 20 && nextSlideSec === targetSlideSec - 5) {
             soundEffects.playPacingCountdownChime();
-            setSoundToast('⏱️ Pacing: Sisa 5 detik untuk slide ini');
+            setSoundToast(t('presenter.hud.pacingWarning5s') || '⏱️ Pacing: Sisa 5 detik untuk slide ini');
             setTimeout(() => setSoundToast(null), 2500);
           }
           return nextSlideSec;
@@ -701,7 +703,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               setTimeout(() => setSoundToast(null), 3000);
             } else if (nextSec === limitSec) {
               soundEffects.playTimerAlert();
-              setSoundToast('⚠️ Batas Target Waktu Presentasi Tercapai!');
+              setSoundToast(t('presenter.hud.timeLimitReached') || '⚠️ Batas Target Waktu Presentasi Tercapai!');
               setTimeout(() => setSoundToast(null), 3500);
             }
           }
@@ -897,7 +899,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         });
       } else if (e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'e') {
         clearPenCanvas();
-        setSoundToast('Coretan Dihapus [C/E]');
+        setSoundToast(t('presenter.hud.clearedDrawings') || 'Semua Coretan Dihapus [C/E]');
         setTimeout(() => setSoundToast(null), 1200);
       } else if (e.key.toLowerCase() === 'u' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
         undoPenStroke();
@@ -937,7 +939,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     const nextState = !isSoundMuted;
     setIsSoundMuted(nextState);
     soundEffects.setSoundEnabled(!nextState);
-    setSoundToast(nextState ? 'Suara Slide: Dibisukan' : 'Suara Slide: Aktif');
+    setSoundToast(nextState ? (t('presenter.hud.soundMuted') || 'Suara Slide: Dibisukan') : (t('presenter.hud.soundActive') || 'Suara Slide: Aktif'));
     setTimeout(() => setSoundToast(null), 1800);
   };
 
@@ -1842,9 +1844,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 if (!isPenActive) {
                   setIsLaserActive(false);
                   setIsSpotlightActive(false);
-                  setSoundToast('Pulpen Coretan: Aktif (P)');
+                  setSoundToast(t('presenter.hud.penActive') || 'Pulpen Coretan: Aktif (P)');
                 } else {
-                  setSoundToast('Pulpen: Nonaktif');
+                  setSoundToast(t('presenter.hud.penInactive') || 'Pulpen: Nonaktif');
                 }
                 setTimeout(() => setSoundToast(null), 1200);
               }}
@@ -1852,12 +1854,12 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               onChangePenColor={(color) => setPenColor(color)}
               onClearPen={() => {
                 clearPenCanvas();
-                setSoundToast('Semua Coretan Dihapus [C/E]');
+                setSoundToast(t('presenter.hud.clearedDrawings') || 'Semua Coretan Dihapus [C/E]');
                 setTimeout(() => setSoundToast(null), 1200);
               }}
               onUndoPen={() => {
                 undoPenStroke();
-                setSoundToast('Coretan Dibatalkan [U]');
+                setSoundToast(t('presenter.hud.undoneDrawing') || 'Coretan Dibatalkan [U]');
                 setTimeout(() => setSoundToast(null), 1200);
               }}
               isLaserActive={isLaserActive}
@@ -1867,9 +1869,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 if (next) {
                   setIsPenActive(false);
                   setIsSpotlightActive(false);
-                  setSoundToast('Laser Pointer: Aktif (L)');
+                  setSoundToast(t('presenter.hud.laserActive') || 'Laser Pointer: Aktif (L)');
                 } else {
-                  setSoundToast('Laser Pointer: Nonaktif');
+                  setSoundToast(t('presenter.hud.laserInactive') || 'Laser Pointer: Nonaktif');
                 }
                 setTimeout(() => setSoundToast(null), 1200);
               }}
@@ -1880,9 +1882,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
                 if (next) {
                   setIsPenActive(false);
                   setIsLaserActive(false);
-                  setSoundToast('Lampu Sorot Panggung: Aktif (S)');
+                  setSoundToast(t('presenter.hud.spotlightActive') || 'Lampu Sorot Panggung: Aktif (S)');
                 } else {
-                  setSoundToast('Lampu Sorot: Nonaktif');
+                  setSoundToast(t('presenter.hud.spotlightInactive') || 'Lampu Sorot: Nonaktif');
                 }
                 setTimeout(() => setSoundToast(null), 1200);
               }}

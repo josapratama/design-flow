@@ -58,6 +58,7 @@ interface VideoExportTabProps {
   project: DesignProject;
   isExporting: boolean;
   exportProgress: string;
+  onCancelVideo?: () => void;
   onExport: (
     secondsPerSlide: number,
     format: "mp4" | "webm",
@@ -65,6 +66,9 @@ interface VideoExportTabProps {
     slideRange?: [number, number],
     bgmAudioUrl?: string,
     bgmVolume?: number,
+    enableProgressBar?: boolean,
+    progressBarColor?: string,
+    showSlideNumber?: boolean,
   ) => Promise<void>;
 }
 
@@ -72,9 +76,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   project,
   isExporting,
   exportProgress,
+  onCancelVideo,
   onExport,
 }) => {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [activeSubTab, setActiveSubTab] = useState<"browser" | "automator">("browser");
 
   // In-browser recorder state
@@ -92,9 +97,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   const [voice, setVoice] = useState("gadis");
   const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9">(() => (isCanvasVertical ? "9:16" : "16:9"));
   const [background, setBackground] = useState("gameplay");
-  const [bgmTrack, setBgmTrack] = useState("lofi_chill.mp3");
+  const [bgmTrack, setBgmTrack] = useState("niche_smart");
   const [bgmVolume, setBgmVolume] = useState(0.12);
   const [bgmOptions, setBgmOptions] = useState<{ id: string; name: string }[]>([
+    { id: "niche_smart", name: t("videoExport.smartNicheBgm") },
     { id: "lofi_chill.mp3", name: "Lofi Hip Hop Chill" },
     { id: "cinematic_epic.mp3", name: "Cinematic Motivational" },
     { id: "upbeat_vibes.mp3", name: "Upbeat Modern Pop" },
@@ -179,6 +185,11 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   const [deletingVideoId, setDeletingVideoId] = useState<string | null>(null);
   const [browserBgm, setBrowserBgm] = useState<string>("none");
   const [browserBgmVolume, setBrowserBgmVolume] = useState<number>(0.25);
+  const [enableBrowserProgressBar, setEnableBrowserProgressBar] = useState(true);
+  const [enableSlideNumberOverlay, setEnableSlideNumberOverlay] = useState(false);
+  const [isPlayingAudition, setIsPlayingAudition] = useState(false);
+  const auditionAudioRef = useRef<HTMLAudioElement | null>(null);
+  const auditionSynthRef = useRef<{ stop: () => void; ctx: AudioContext } | null>(null);
   const [schedulerConfig, setSchedulerConfig] = useState<AutomatorSchedulerConfig | null>(null);
   const [isTriggeringScheduler, setIsTriggeringScheduler] = useState(false);
   const [schedulerMessage, setSchedulerMessage] = useState<string | null>(null);
@@ -196,8 +207,107 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const previewObjectUrlRef = useRef<string | null>(null);
 
+  const stopAudition = () => {
+    if (auditionAudioRef.current) {
+      auditionAudioRef.current.pause();
+      auditionAudioRef.current.src = "";
+      auditionAudioRef.current = null;
+    }
+    if (auditionSynthRef.current) {
+      try {
+        auditionSynthRef.current.stop();
+        auditionSynthRef.current.ctx.close();
+      } catch (_) {}
+      auditionSynthRef.current = null;
+    }
+    setIsPlayingAudition(false);
+  };
+
+  const handleToggleAudition = () => {
+    if (isPlayingAudition) {
+      stopAudition();
+      return;
+    }
+
+    if (browserBgm === "none") return;
+
+    if (browserBgm === "ambient_synth") {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = Math.min(0.4, Math.max(0.01, browserBgmVolume * 0.35));
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 520;
+        filter.Q.value = 1.2;
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.value = 0.12;
+        lfoGain.gain.value = 180;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start();
+
+        filter.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        const chordFrequencies = [130.81, 164.81, 196.0, 246.94, 293.66];
+        const oscillators: OscillatorNode[] = [];
+        chordFrequencies.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          osc.type = idx % 2 === 0 ? "sine" : "triangle";
+          osc.frequency.value = freq;
+          const detunes = [-5, 4, -3, 6, -2];
+          osc.detune.value = detunes[idx % detunes.length];
+          const voiceGain = ctx.createGain();
+          voiceGain.gain.value = 0.22;
+          osc.connect(voiceGain);
+          voiceGain.connect(filter);
+          osc.start();
+          oscillators.push(osc);
+        });
+
+        auditionSynthRef.current = {
+          stop: () => {
+            try {
+              lfo.stop();
+              oscillators.forEach((o) => {
+                try { o.stop(); } catch (_) {}
+              });
+            } catch (_) {}
+          },
+          ctx,
+        };
+        setIsPlayingAudition(true);
+        setTimeout(() => stopAudition(), 8000);
+      } catch (_) {
+        setIsPlayingAudition(false);
+      }
+    } else {
+      try {
+        const audio = new Audio(browserBgm);
+        audio.crossOrigin = "anonymous";
+        audio.volume = browserBgmVolume;
+        audio.play().then(() => {
+          auditionAudioRef.current = audio;
+          setIsPlayingAudition(true);
+          setTimeout(() => stopAudition(), 8000);
+        }).catch(() => {
+          setIsPlayingAudition(false);
+        });
+      } catch (_) {
+        setIsPlayingAudition(false);
+      }
+    }
+  };
+
   useEffect(() => {
     return () => {
+      stopAudition();
       abortRef.current?.abort();
       if (previewAudioRef.current) {
         previewAudioRef.current.pause();
@@ -217,6 +327,21 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     if (automatorStatus?.config?.voices && Array.isArray(automatorStatus.config.voices)) {
       return automatorStatus.config.voices;
     }
+    if (locale === "ja") {
+      return [
+        { id: "ja_nanami", name: "Nanami (Japanese - Female)" },
+        { id: "ja_keita", name: "Keita (Japanese - Male)" },
+        { id: "en_jenny", name: "Jenny (English - Female)" },
+        { id: "gadis", name: "Gadis (Indonesian - Female)" },
+      ];
+    }
+    if (locale === "en") {
+      return [
+        { id: "en_jenny", name: "Jenny (US - Natural & Clear)" },
+        { id: "en_guy", name: "Guy (US - Confident & Deep)" },
+        { id: "gadis", name: "Gadis (Indonesian - Female)" },
+      ];
+    }
     return [
       { id: "gadis", name: "Gadis (Indonesia - Ceria & Jelas)" },
       { id: "ardi", name: "Ardi (Indonesia - Berwibawa & Tenang)" },
@@ -227,10 +352,62 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       { id: "en_jenny", name: "Jenny (English - Female)" },
       { id: "en_guy", name: "Guy (English - Male)" },
     ];
-  }, [automatorStatus]);
+  }, [automatorStatus, locale]);
+
+  useEffect(() => {
+    if (locale === "ja" && (voice === "gadis" || voice === "en_jenny")) {
+      setVoice("ja_nanami");
+    } else if (locale === "en" && (voice === "gadis" || voice === "ja_nanami")) {
+      setVoice("en_jenny");
+    } else if (locale === "id" && (voice === "en_jenny" || voice === "ja_nanami")) {
+      setVoice("gadis");
+    }
+  }, [locale]);
 
   const handleInsertCTA = (cta: string) => {
     setScriptText((prev) => (prev.trim() ? `${prev.trim()} ${cta}` : cta));
+  };
+
+  const renderSubtitlePreview = (style: string) => {
+    return (
+      <div className="mt-2 p-2.5 rounded-xl bg-slate-950/90 border border-slate-800/80 flex flex-col items-center justify-center min-h-[66px] text-center relative overflow-hidden shadow-inner">
+        <span className="text-[9px] uppercase tracking-wider text-slate-500 absolute top-1.5 left-2 font-mono">
+          {t("videoExport.subtitlePreviewTitle")}
+        </span>
+        <div className="pt-3 pb-1 select-none pointer-events-none">
+          {style === "hormozi" && (
+            <span className="text-sm sm:text-base font-black tracking-wide text-[#FFE81F] [text-shadow:_2px_2px_0_#000,_-2px_2px_0_#000,_2px_-2px_0_#000,_-2px_-2px_0_#000] uppercase font-sans inline-block">
+              3 TRIK <span className="text-white">PSIKOLOGI</span> GELAP
+            </span>
+          )}
+          {style === "mrbeast" && (
+            <span className="text-sm sm:text-base font-black tracking-wider text-[#00FF66] [text-shadow:_2px_2px_0_#000,_-2px_2px_0_#000,_2px_-2px_0_#000,_-2px_-2px_0_#000] uppercase italic transform -rotate-1 inline-block">
+              TANTANGAN <span className="text-[#38BDF8]">GILA</span> INI!
+            </span>
+          )}
+          {style === "ali_abdaal" && (
+            <span className="inline-block bg-[#FEF08A] text-slate-900 font-bold text-xs px-2.5 py-1 rounded-md shadow-md font-sans">
+              Fokus Tanpa Distraksi
+            </span>
+          )}
+          {style === "neon_cyber" && (
+            <span className="text-sm sm:text-base font-bold tracking-widest text-[#00FFFF] [text-shadow:_0_0_8px_#00FFFF,_0_0_18px_#BC13FE] uppercase font-mono inline-block">
+              AI MATRIX <span className="text-[#F43F5E] [text-shadow:_0_0_8px_#F43F5E,_0_0_18px_#BC13FE]">SYSTEM</span>
+            </span>
+          )}
+          {style === "cyberpunk" && (
+            <span className="inline-block bg-[#FCEE0A] text-black font-extrabold text-xs px-2.5 py-1 uppercase tracking-wider border-2 border-[#00FFFF] shadow-[2px_2px_0px_#000] transform skew-x-[-6deg] font-mono">
+              CYBER_PUNK // 2077
+            </span>
+          )}
+          {style === "minimalist" && (
+            <span className="inline-block bg-black/60 text-white font-medium text-xs px-2.5 py-1 rounded-md border border-white/20 backdrop-blur-sm font-sans">
+              Tips Produktivitas Harian
+            </span>
+          )}
+        </div>
+      </div>
+    );
   };
 
   // Auto-extract speaker notes from slides
@@ -275,7 +452,10 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             setRecentVideos(vids.videos);
           }
           if (bgm.tracks?.length) {
-            setBgmOptions(bgm.tracks);
+            setBgmOptions([
+              { id: "niche_smart", name: t("videoExport.smartNicheBgm") },
+              ...bgm.tracks.filter((b) => b.id !== "niche_smart"),
+            ]);
           }
           if (sched) {
             setSchedulerConfig(sched);
@@ -301,7 +481,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     setAiError(null);
     try {
       const res = await triggerAutomatorSchedulerNow();
-      setSchedulerMessage(res.message || "Antrean Auto-Pilot berhasil dipicu!");
+      setSchedulerMessage(res.message || t("videoExport.autopilotSuccess"));
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
       const [vids, sched] = await Promise.all([
         getAutomatorVideos(),
@@ -311,7 +491,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       if (sched) setSchedulerConfig(sched);
       setTimeout(() => setSchedulerMessage(null), 4000);
     } catch (err: any) {
-      setAiError(err.message || "Gagal menjalankan antrean Auto-Pilot.");
+      setAiError(err.message || t("videoExport.autopilotFailed"));
     } finally {
       setIsTriggeringScheduler(false);
     }
@@ -332,7 +512,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
         prev.map((item) => (item.id === v.id ? { ...item, status: target } : item)),
       );
     } catch (err: any) {
-      setAiError(err.message || "Gagal memperbarui status video.");
+      setAiError(err.message || t("videoExport.updateStatusFailed"));
     } finally {
       setUpdatingStatusId(null);
     }
@@ -362,7 +542,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       }
       setReburnStyleModalVideo(null);
     } catch (err: any) {
-      setAiError(err.message || "Gagal reburn subtitle video.");
+      setAiError(err.message || t("videoExport.reburnFailed"));
     } finally {
       setReburningVideoId(null);
     }
@@ -385,14 +565,14 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       const res = await polishAutomatorScript({
         script: scriptText,
         niche,
-        language: "id",
+        language: locale === "ja" ? "ja" : locale === "en" ? "en" : "id",
       });
       if (res.full_text) {
         setScriptText(res.full_text);
         confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
       }
     } catch (err: any) {
-      setAiError(err.message || "Gagal memoles naskah.");
+      setAiError(err.message || t("videoExport.polishFailed"));
     } finally {
       setIsPolishing(false);
     }
@@ -412,11 +592,11 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
         niche,
         target_duration: "standard",
       });
-      setSeriesSuccessMsg(res.message || `Berhasil menjadwalkan ${topics.length} video serial!`);
+      setSeriesSuccessMsg(res.message || t("videoExport.seriesQueuedSuccess", { count: topics.length }));
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
       setTimeout(() => setSeriesSuccessMsg(null), 4000);
     } catch (err: any) {
-      setAiError(err.message || "Gagal menjadwalkan serial ke Auto-Pilot.");
+      setAiError(err.message || t("videoExport.seriesQueuedFailed"));
     } finally {
       setIsQueuingSeries(false);
     }
@@ -431,9 +611,13 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
     setIsScoringHook(true);
     setAiError(null);
     try {
-      setHookScore(await scoreAutomatorHook({ hook, niche, language: "id" }));
+      setHookScore(await scoreAutomatorHook({
+        hook,
+        niche,
+        language: locale === "ja" ? "ja" : locale === "en" ? "en" : "id",
+      }));
     } catch (err: any) {
-      setAiError(err.message || "Gagal menghitung skor hook.");
+      setAiError(err.message || t("videoExport.scoreHookFailed"));
     } finally {
       setIsScoringHook(false);
     }
@@ -477,7 +661,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       };
       await audio.play();
     } catch (err: any) {
-      setAiError(err.message || "Gagal memutar preview suara.");
+      setAiError(err.message || t("videoExport.previewVoiceFailed"));
     } finally {
       setIsPreviewingVoice(false);
     }
@@ -489,7 +673,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
 
   const handleGenerateAiVideo = async () => {
     if (!scriptText.trim()) {
-      setAiError("Harap isi naskah narasi video terlebih dahulu.");
+      setAiError(t("videoExport.enterScriptFirst"));
       return;
     }
     const controller = new AbortController();
@@ -547,11 +731,11 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     } catch (err: any) {
       if (err?.name === "AbortError") {
-        setAiError("Render dibatalkan.");
+        setAiError(t("videoExport.renderCancelled"));
       } else {
         setAiError(
           err.message ||
-          "Gagal memproses video dengan TikTok Automator. Pastikan server Python aktif di http://localhost:5050.",
+          t("videoExport.automatorFailedMsg"),
         );
       }
     } finally {
@@ -581,7 +765,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
         setGeneratedVideo(null);
       }
     } catch (err: any) {
-      setAiError(err.message || "Gagal menghapus video dari server.");
+      setAiError(err.message || t("videoExport.deleteFailed"));
     } finally {
       setDeletingVideoId(null);
     }
@@ -828,7 +1012,8 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                 className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500"
               >
                 <option value="none">{t("videoExport.noMusic")}</option>
-                {bgmOptions.filter((b) => b.id !== "none").map((b) => (
+                <option value="ambient_synth">{t("videoExport.bgmAmbientSynth")}</option>
+                {bgmOptions.filter((b) => b.id !== "none" && b.id !== "niche_smart").map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
@@ -844,9 +1029,58 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     onChange={(e) => setBrowserBgmVolume(Number(e.target.value))}
                     className="flex-1 accent-indigo-500"
                   />
+                  <button
+                    type="button"
+                    onClick={handleToggleAudition}
+                    className={`px-2 py-1 rounded-lg border text-[10px] font-semibold flex items-center gap-1 transition-all ${
+                      isPlayingAudition
+                        ? "bg-indigo-600 border-indigo-500 text-white animate-pulse"
+                        : "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-500"
+                    }`}
+                    title={isPlayingAudition ? t("videoExport.stopAudition") : t("videoExport.playAudition")}
+                  >
+                    {isPlayingAudition ? <Volume2 className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                    <span>{isPlayingAudition ? t("videoExport.stopAudition") : t("videoExport.playAudition")}</span>
+                  </button>
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Bottom Progress Bar Option */}
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div>
+              <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 block">
+                {t("videoExport.enableProgressBar")}
+              </label>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                {t("videoExport.progressBarDesc")}
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={enableBrowserProgressBar}
+              onChange={(e) => setEnableBrowserProgressBar(e.target.checked)}
+              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            />
+          </div>
+
+          {/* Slide Number Badge Option */}
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div>
+              <label className="text-[11px] font-semibold text-slate-800 dark:text-slate-300 block">
+                {t("videoExport.showSlideNumber")}
+              </label>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                {t("videoExport.showSlideNumberDesc")}
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={enableSlideNumberOverlay}
+              onChange={(e) => setEnableSlideNumberOverlay(e.target.checked)}
+              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            />
           </div>
 
           {/* WhatsApp Compatibility Callout */}
@@ -859,29 +1093,45 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
             </p>
           </div>
 
-          <button
-            onClick={() => onExport(
-              seconds,
-              format,
-              enableTransition,
-              [slideRangeStart, slideRangeEnd],
-              browserBgm !== "none" ? browserBgm : undefined,
-              browserBgmVolume
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onExport(
+                seconds,
+                format,
+                enableTransition,
+                [slideRangeStart, slideRangeEnd],
+                browserBgm !== "none" ? browserBgm : undefined,
+                browserBgmVolume,
+                enableBrowserProgressBar,
+                undefined,
+                enableSlideNumberOverlay,
+              )}
+              disabled={isExporting}
+              className="flex-1 py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-50 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
+            >
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Video className="w-4 h-4" />
+              )}
+              <span>
+                {isExporting
+                  ? exportProgress || t("videoExport.recordingProgress")
+                  : t("videoExport.recordBtn", { format: format.toUpperCase(), count: selectedSlideCount, sec: seconds })}
+              </span>
+            </button>
+            {isExporting && onCancelVideo && (
+              <button
+                type="button"
+                onClick={onCancelVideo}
+                className="px-4 py-3 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-500 font-semibold rounded-xl text-xs transition-all active:scale-[0.98] flex items-center gap-1.5 shrink-0"
+                title={t("videoExport.cancelRecording")}
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+                <span>{t("videoExport.cancelRecording")}</span>
+              </button>
             )}
-            disabled={isExporting}
-            className="w-full py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-50 text-white font-semibold rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
-          >
-            {isExporting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Video className="w-4 h-4" />
-            )}
-            <span>
-              {isExporting
-                ? exportProgress || t("videoExport.recordingProgress")
-                : t("videoExport.recordBtn", { format: format.toUpperCase(), count: selectedSlideCount, sec: seconds })}
-            </span>
-          </button>
+          </div>
         </>
       ) : (
         /* ── Mode 2: TikTok Automator AI Bridge ────────────────────── */
@@ -1302,7 +1552,9 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                   <option value="ali_abdaal">⬛ Ali Abdaal Clean</option>
                   <option value="neon_cyber">🟣 Neon Cyber</option>
                   <option value="cyberpunk">⚡ Cyberpunk 2077</option>
+                  <option value="minimalist">◽ Minimalist Box</option>
                 </select>
+                {renderSubtitlePreview(subtitleStyle)}
               </div>
 
               {/* Subtitle Position */}
@@ -1469,7 +1721,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     href={generatedVideo.srt_url}
                     download={generatedVideo.srt_filename || "subtitles.srt"}
                     className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
-                    title="Unduh subtitle .SRT untuk TikTok"
+                    title={t("videoExport.downloadSrtTooltip")}
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>SRT</span>
@@ -1481,7 +1733,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     href={generatedVideo.audio_url}
                     download={generatedVideo.audio_filename || "voiceover.mp3"}
                     className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
-                    title="Unduh narasi suara bersih .MP3"
+                    title={t("videoExport.downloadMp3Tooltip")}
                   >
                     <Volume2 className="w-3.5 h-3.5" />
                     <span>MP3</span>
@@ -1498,7 +1750,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                       setTimeout(() => setCopiedCaption(false), 2000);
                     }}
                     className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
-                    title="Salin caption dan tagar SEO TikTok"
+                    title={t("videoExport.copyCaptionTooltip")}
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>{copiedCaption ? t("videoExport.copied") : t("videoExport.copyCaption")}</span>
@@ -1530,7 +1782,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                     href={getAutomatorDownloadAllZipUrl()}
                     download="tiktok_videos_master.zip"
                     className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold hover:underline flex items-center gap-1"
-                    title="Unduh seluruh video yang ada di galeri sebagai satu arsip .ZIP"
+                    title={t("videoExport.downloadZipTooltip")}
                   >
                     <Archive className="w-3 h-3" />
                     <span>{t("videoExport.downloadAllZip")}</span>
@@ -1613,7 +1865,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         type="button"
                         onClick={() => handlePlayRecent(v)}
                         className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-[10px] flex items-center gap-1"
-                        title="Tonton pratinjau video ini"
+                        title={t("videoExport.playTooltip")}
                       >
                         <Play className="w-3 h-3 text-cyan-500 fill-cyan-500" />
                         <span>{t("videoExport.play")}</span>
@@ -1622,7 +1874,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         href={v.url}
                         download
                         className="px-2 py-1 rounded bg-cyan-600/10 hover:bg-cyan-600/20 text-cyan-600 dark:text-cyan-400 font-semibold text-[10px] flex items-center gap-1"
-                        title="Unduh video MP4"
+                        title={t("videoExport.downloadMp4Tooltip")}
                       >
                         <Download className="w-3 h-3" />
                         <span>{t("videoExport.download")}</span>
@@ -1632,7 +1884,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                         onClick={() => handleDeleteVideo(v.id)}
                         disabled={deletingVideoId === v.id}
                         className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
-                        title="Hapus video ini dari server"
+                        title={t("videoExport.deleteTooltip")}
                       >
                         {deletingVideoId === v.id ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-500" />
@@ -1685,6 +1937,7 @@ export const VideoExportTab: React.FC<VideoExportTabProps> = ({
                       </button>
                     ))}
                   </div>
+                  {renderSubtitlePreview(reburnSelectedStyle)}
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"

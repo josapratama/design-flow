@@ -1348,7 +1348,7 @@ export function useDesignStore() {
     downloadAnchor.setAttribute("href", jsonString);
     downloadAnchor.setAttribute(
       "download",
-      `${project.title.toLowerCase().replace(/[^a-z0-9]/g, "_")}.designflow.json`,
+      `${(project.title || "presentasi").toLowerCase().replace(/[^a-z0-9]/g, "_")}.designflow.json`,
     );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
@@ -1377,14 +1377,26 @@ export function useDesignStore() {
       replaceText: string,
       scope: "active" | "all" = "active",
       matchCase: boolean = false,
+      wholeWord: boolean = false,
+      useRegex: boolean = false,
     ): number => {
       if (!findText) return 0;
       pushHistory(project.slides);
 
       let replaceCount = 0;
       const flags = matchCase ? "g" : "gi";
-      const escapedFind = findText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(escapedFind, flags);
+      let regex: RegExp;
+      try {
+        if (useRegex) {
+          regex = new RegExp(findText, flags);
+        } else {
+          const escapedFind = findText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const pattern = wholeWord ? `\\b${escapedFind}\\b` : escapedFind;
+          regex = new RegExp(pattern, flags);
+        }
+      } catch {
+        return 0;
+      }
 
       const replaceInField = (val?: string): string | undefined => {
         if (!val) return val;
@@ -1429,6 +1441,26 @@ export function useDesignStore() {
             updated.badgeText = replaceInElField(updated.badgeText);
           if (updated.placeholder)
             updated.placeholder = replaceInElField(updated.placeholder);
+          if (updated.value)
+            updated.value = replaceInElField(updated.value);
+          if (updated.chartData && Array.isArray(updated.chartData)) {
+            let chartChanged = false;
+            const newChartData = updated.chartData.map((item) => {
+              if (item.label) {
+                const matches = item.label.match(regex);
+                if (matches && matches.length > 0) {
+                  replaceCount += matches.length;
+                  changed = true;
+                  chartChanged = true;
+                  return { ...item, label: item.label.replace(regex, replaceText) };
+                }
+              }
+              return item;
+            });
+            if (chartChanged) {
+              updated.chartData = newChartData;
+            }
+          }
 
           return changed ? updated : el;
         });
@@ -1448,6 +1480,101 @@ export function useDesignStore() {
       return replaceCount;
     },
     [project.slides, project.activeSlideId, pushHistory],
+  );
+
+  // Replace single occurrence in a specific element or slide meta
+  const replaceSingleText = useCallback(
+    (
+      findText: string,
+      replaceText: string,
+      slideId: string,
+      elementId: string | null = null,
+      matchCase: boolean = false,
+      wholeWord: boolean = false,
+      useRegex: boolean = false,
+    ): boolean => {
+      if (!findText) return false;
+      pushHistory(project.slides);
+
+      const flags = matchCase ? "" : "i"; // single match
+      let regex: RegExp;
+      try {
+        if (useRegex) {
+          regex = new RegExp(findText, flags);
+        } else {
+          const escapedFind = findText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const pattern = wholeWord ? `\\b${escapedFind}\\b` : escapedFind;
+          regex = new RegExp(pattern, flags);
+        }
+      } catch {
+        return false;
+      }
+
+      let replaced = false;
+
+      const newSlides = project.slides.map((slide) => {
+        if (slide.id !== slideId || replaced) return slide;
+
+        // If targeting slide meta (no elementId or '__slide_meta__')
+        if (!elementId || elementId === "__slide_meta__") {
+          if (slide.title && regex.test(slide.title)) {
+            replaced = true;
+            return { ...slide, title: slide.title.replace(regex, replaceText) };
+          }
+          if (slide.notes && regex.test(slide.notes)) {
+            replaced = true;
+            return { ...slide, notes: slide.notes.replace(regex, replaceText) };
+          }
+          return slide;
+        }
+
+        // Targeting specific element
+        const newElements = slide.elements.map((el) => {
+          if (el.id !== elementId || replaced) return el;
+          const updated = { ...el };
+
+          const replaceFirst = (val?: string): string | undefined => {
+            if (!val || replaced) return val;
+            if (regex.test(val)) {
+              replaced = true;
+              return val.replace(regex, replaceText);
+            }
+            return val;
+          };
+
+          if (updated.content) updated.content = replaceFirst(updated.content);
+          if (!replaced && updated.subTitle) updated.subTitle = replaceFirst(updated.subTitle);
+          if (!replaced && updated.badgeText) updated.badgeText = replaceFirst(updated.badgeText);
+          if (!replaced && updated.placeholder) updated.placeholder = replaceFirst(updated.placeholder);
+          if (!replaced && updated.value) updated.value = replaceFirst(updated.value);
+          if (!replaced && updated.chartData && Array.isArray(updated.chartData)) {
+            let chartChanged = false;
+            const newChartData = updated.chartData.map((item) => {
+              if (!replaced && item.label && regex.test(item.label)) {
+                replaced = true;
+                chartChanged = true;
+                return { ...item, label: item.label.replace(regex, replaceText) };
+              }
+              return item;
+            });
+            if (chartChanged) {
+              updated.chartData = newChartData;
+            }
+          }
+
+          return replaced ? updated : el;
+        });
+
+        return { ...slide, elements: newElements };
+      });
+
+      if (replaced) {
+        setProject((prev) => ({ ...prev, slides: newSlides }));
+      }
+
+      return replaced;
+    },
+    [project.slides, pushHistory],
   );
 
   // Reset to clean initial default project
@@ -1929,7 +2056,16 @@ export function useDesignStore() {
     (fromColor: string, toColor: string) => {
       if (!fromColor || !toColor) return 0;
       pushHistory(project.slides);
-      const targetFrom = fromColor.toLowerCase();
+
+      const normalizeHex = (c: string): string => {
+        const trimmed = c.trim().toLowerCase();
+        if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+          return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`;
+        }
+        return trimmed;
+      };
+
+      const targetFrom = normalizeHex(fromColor);
       let changedCount = 0;
 
       setProject((prev) => ({
@@ -1937,20 +2073,20 @@ export function useDesignStore() {
         slides: prev.slides.map((slide) => ({
           ...slide,
           background:
-            slide.background.toLowerCase() === targetFrom
+            normalizeHex(slide.background) === targetFrom
               ? (changedCount++, toColor)
               : slide.background,
           elements: slide.elements.map((el) => {
             const updated = { ...el };
-            if (el.fill && el.fill.toLowerCase() === targetFrom) {
+            if (el.fill && normalizeHex(el.fill) === targetFrom) {
               updated.fill = toColor;
               changedCount++;
             }
-            if (el.color && el.color.toLowerCase() === targetFrom) {
+            if (el.color && normalizeHex(el.color) === targetFrom) {
               updated.color = toColor;
               changedCount++;
             }
-            if (el.stroke && el.stroke.toLowerCase() === targetFrom) {
+            if (el.stroke && normalizeHex(el.stroke) === targetFrom) {
               updated.stroke = toColor;
               changedCount++;
             }
@@ -2032,6 +2168,7 @@ export function useDesignStore() {
     saveProjectToFile,
     loadProjectData,
     replaceTextInElements,
+    replaceSingleText,
     replaceColorInProject,
     batchUpdateSlideTransitions,
     resetProjectToDefault,
