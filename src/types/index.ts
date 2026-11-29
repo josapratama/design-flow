@@ -212,6 +212,7 @@ export interface DesignElement {
   color?: string;
   letterSpacing?: number;
   lineHeight?: number;
+  autoFitText?: boolean; // automatically shrink font size to fit container bounds without clipping
 
   // Component specifics
   variant?:

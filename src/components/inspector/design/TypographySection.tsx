@@ -210,7 +210,21 @@ export const TypographySection: React.FC<TypographySectionProps> = ({
         {/* Ukuran Font dengan Slider & User Input */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] font-medium text-slate-700 dark:text-slate-300">
-            <span>{t("inspector.fontSize") || "Ukuran Font"}</span>
+            <div className="flex items-center gap-1.5">
+              <span>{t("inspector.fontSize") || "Ukuran Font"}</span>
+              <button
+                type="button"
+                onClick={() => handleChange("autoFitText", !element.autoFitText)}
+                className={`px-1.5 py-0.5 rounded text-[8.5px] font-bold border transition-all ${
+                  element.autoFitText
+                    ? "bg-indigo-600 text-white border-indigo-500 shadow-xs"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:text-slate-900 dark:hover:text-white"
+                }`}
+                title={t("inspector.autoFitTextTooltip") || "Sesuaikan ukuran font otomatis agar muat di dalam batas elemen tanpa terpotong"}
+              >
+                {t("inspector.autoFitText") || "Auto-Fit"}
+              </button>
+            </div>
             <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded px-1.5 py-0.5">
               <input
                 type="number"

@@ -203,7 +203,7 @@ export const AudienceScreen: React.FC = () => {
       } else if (data.type === "SLIDE_CHANGE") {
         if (typeof data.index === "number") {
           setCurrentIndex(data.index);
-          setStrokes([]);
+          setStrokes(Array.isArray(data.strokes) ? data.strokes : []);
           setLiveInteractiveOverrides({});
           if (typeof data.revealStep === "number") setRevealStep(data.revealStep);
           else setRevealStep(1);

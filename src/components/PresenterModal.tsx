@@ -315,6 +315,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const [recentReactionTally, setRecentReactionTally] = useState<Record<string, number>>({});
+  const reactionTimerRef = useRef<any>(null);
+
   const triggerFloatingReaction = (emoji: string) => {
     const id = Date.now() + Math.random();
     const left = Math.floor(Math.random() * 70) + 15;
@@ -322,6 +325,15 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     setTimeout(() => {
       setReactions(prev => prev.filter(r => r.id !== id));
     }, 2200);
+
+    setRecentReactionTally(prev => ({
+      ...prev,
+      [emoji]: (prev[emoji] || 0) + 1,
+    }));
+    if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+    reactionTimerRef.current = setTimeout(() => {
+      setRecentReactionTally({});
+    }, 3500);
   };
 
   useEffect(() => {
@@ -647,7 +659,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     broadcastStrokes([]);
   };
 
-  const switchSlidePenDoodles = (fromSlideId?: string, toSlideId?: string) => {
+  const switchSlidePenDoodles = (fromSlideId?: string, toSlideId?: string): DoodleStroke[] => {
     if (fromSlideId) {
       slideDoodlesRef.current[fromSlideId] = [...strokesRef.current];
     }
@@ -658,6 +670,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     currentStrokeRef.current = null;
     redrawCanvasStrokes();
     broadcastStrokes(targetStrokes);
+    return targetStrokes;
   };
 
   const getCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -956,6 +969,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         e.preventDefault();
         setShowHelpOverlay(prev => !prev);
       } else if (e.key.toLowerCase() === 's') {
+        channelRef.current?.postMessage({ type: 'LASER_MOVE', pos: null });
         setIsSpotlightActive(prev => {
           const next = !prev;
           if (next) {
@@ -965,14 +979,24 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           return next;
         });
       } else if (e.key.toLowerCase() === 'l') {
+        channelRef.current?.postMessage({ type: 'LASER_MOVE', pos: null });
         setIsLaserActive(prev => {
-          if (!prev) setIsPenActive(false);
-          return !prev;
+          const next = !prev;
+          if (next) {
+            setIsPenActive(false);
+            setIsSpotlightActive(false);
+          }
+          return next;
         });
       } else if (e.key.toLowerCase() === 'p') {
+        channelRef.current?.postMessage({ type: 'LASER_MOVE', pos: null });
         setIsPenActive(prev => {
-          if (!prev) setIsLaserActive(false);
-          return !prev;
+          const next = !prev;
+          if (next) {
+            setIsLaserActive(false);
+            setIsSpotlightActive(false);
+          }
+          return next;
         });
       } else if (isLaserActive && ['1', '2', '3', '4'].includes(e.key)) {
         const colorMap: Record<string, string> = {
@@ -1080,7 +1104,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setIsNavigating(true);
         setActiveExitClass(exitCls);
         setTimeout(() => {
-          switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
+          const targetStrokes = switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
           setCurrentIndex(index);
           setRevealStep(stepToSet);
           setLiveInteractiveOverrides({});
@@ -1092,6 +1116,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             index,
             revealStep: stepToSet,
             isClickToReveal,
+            strokes: targetStrokes,
           });
           channelRef.current?.postMessage({
             type: 'INTERACTIVE_OVERRIDE',
@@ -1103,7 +1128,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           }
         }, exitDur * 1000);
       } else {
-        switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
+        const targetStrokes = switchSlidePenDoodles(currentSlide?.id, slides[index]?.id);
         setCurrentIndex(index);
         setRevealStep(stepToSet);
         setLiveInteractiveOverrides({});
@@ -1114,6 +1139,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           index,
           revealStep: stepToSet,
           isClickToReveal,
+          strokes: targetStrokes,
         });
         channelRef.current?.postMessage({
           type: 'INTERACTIVE_OVERRIDE',
@@ -1507,6 +1533,23 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         setIsClickToReveal={handleToggleClickToReveal}
       />
 
+      {/* Live Audience Reaction Badge */}
+      {Object.keys(recentReactionTally).length > 0 && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/95 border border-indigo-500/40 shadow-2xl backdrop-blur-md animate-in slide-in-from-top-2 duration-200 pointer-events-none">
+          <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400">
+            {t('presenter.audienceReactions') || 'Audiens'}:
+          </span>
+          <div className="flex items-center gap-1.5">
+            {Object.entries(recentReactionTally).map(([emoji, count]) => (
+              <span key={emoji} className="inline-flex items-center gap-0.5 text-xs bg-slate-800/90 px-2 py-0.5 rounded-full text-white font-medium border border-slate-700/80">
+                <span>{emoji}</span>
+                <span className="text-[10px] font-mono font-bold text-amber-300">+{count}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Floating Audio Narration Recorder */}
       {showAudioRecorder && (
         <PresenterAudioRecorder
@@ -1895,6 +1938,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               navSearch={navSearch}
               setNavSearch={setNavSearch}
               goToSlide={goToSlide}
+              slideDoodles={slideDoodlesRef.current}
             />
 
             {/* Floating Navigation Controls Capsule */}
@@ -1985,6 +2029,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               }}
               isLaserActive={isLaserActive}
               onToggleLaser={() => {
+                channelRef.current?.postMessage({ type: 'LASER_MOVE', pos: null });
                 const next = !isLaserActive;
                 setIsLaserActive(next);
                 if (next) {
@@ -1998,6 +2043,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
               }}
               isSpotlightActive={isSpotlightActive}
               onToggleSpotlight={() => {
+                channelRef.current?.postMessage({ type: 'LASER_MOVE', pos: null });
                 const next = !isSpotlightActive;
                 setIsSpotlightActive(next);
                 if (next) {

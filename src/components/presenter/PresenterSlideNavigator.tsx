@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
-import { LayoutGrid, Search, X, Rows3, Check, FileText } from 'lucide-react';
+import { LayoutGrid, Search, X, Rows3, Check, FileText, Pen } from 'lucide-react';
 import { Slide } from '../../types';
 import { getSlideBackground } from '../../utils/slideStyle';
 
@@ -12,6 +12,7 @@ interface PresenterSlideNavigatorProps {
   navSearch: string;
   setNavSearch: (q: string) => void;
   goToSlide: (index: number) => void;
+  slideDoodles?: Record<string, any[]>;
 }
 
 export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = ({
@@ -22,6 +23,7 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
   navSearch,
   setNavSearch,
   goToSlide,
+  slideDoodles,
 }) => {
   const { t } = useTranslation();
   const [isGridView, setIsGridView] = useState(true);
@@ -184,11 +186,18 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
                     <span className="text-xs font-bold text-slate-100 truncate group-hover:text-indigo-400 transition-colors">
                       {s.title}
                     </span>
-                    {s.notes && s.notes.trim() && (
-                      <span title="Memiliki catatan pembicara" className="text-amber-400 shrink-0">
-                        <FileText className="w-3 h-3" />
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1 shrink-0">
+                      {slideDoodles?.[s.id] && slideDoodles[s.id].length > 0 && (
+                        <span title={t('presenter.hasDoodles') || 'Memiliki coretan pena'} className="text-rose-400">
+                          <Pen className="w-2.5 h-2.5" />
+                        </span>
+                      )}
+                      {s.notes && s.notes.trim() && (
+                        <span title="Memiliki catatan pembicara" className="text-amber-400">
+                          <FileText className="w-3 h-3" />
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono mt-1">

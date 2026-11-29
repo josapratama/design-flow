@@ -211,13 +211,24 @@ export const ShapeElementRenderer: React.FC<ShapeElementRendererProps> = ({ elem
     case 'heading':
     case 'text': {
       const hasShapeContainer = Boolean((fill && fill !== 'transparent') || stroke);
+      let effectiveFontSize = fontSize || (type === 'heading' ? 36 : 24);
+      if (element.autoFitText && element.width && element.height && content) {
+        const charCount = Math.max(content.length, 1);
+        const availableArea = element.width * element.height * 0.85;
+        const charArea = availableArea / charCount;
+        const estimatedMaxFont = Math.floor(Math.sqrt(charArea / 0.58));
+        if (estimatedMaxFont < effectiveFontSize) {
+          effectiveFontSize = Math.max(12, estimatedMaxFont);
+        }
+      }
+
       return (
         <div
           className={`w-full h-full flex flex-col justify-start select-none ${hasShapeContainer ? 'overflow-hidden' : ''} ${glassClass} ${shadowClass}`}
           style={{
             fontFamily: resolvedFontFamily,
             color: color || '#ffffff',
-            fontSize: `${fontSize || 24}px`,
+            fontSize: `${effectiveFontSize}px`,
             fontWeight:
               fontWeight === 'extrabold'
                 ? 800

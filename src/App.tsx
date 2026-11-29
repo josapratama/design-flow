@@ -1924,13 +1924,18 @@ export default function App() {
         onClose={() => setIsFindReplaceOpen(false)}
         onReplaceAll={replaceTextInElements}
         onReplaceSingle={replaceSingleText}
-        onSelectSlide={(slideId, matchedElementIds) =>
+        onSelectSlide={(slideId, matchedElementIds) => {
           setProject((prev) => ({
             ...prev,
             activeSlideId: slideId,
             selectedElementIds: matchedElementIds && matchedElementIds.length > 0 ? matchedElementIds : [],
-          }))
-        }
+          }));
+          if (matchedElementIds && matchedElementIds.length > 0) {
+            requestAnimationFrame(() => {
+              handleZoomToSelection();
+            });
+          }
+        }}
       />
 
       {/* Visual Slide Sorter / Light Table Modal (Alt+S) */}

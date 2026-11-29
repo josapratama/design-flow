@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Slide } from '../../types';
-import { Award, Clock, Download, CheckCircle2, AlertTriangle, X, Play } from 'lucide-react';
+import { Award, Clock, Download, CheckCircle2, AlertTriangle, X, Play, Copy, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { useTranslation } from '../../i18n/PolyglotContext';
 
 interface PresenterRehearsalModalProps {
   isOpen: boolean;
@@ -20,6 +21,9 @@ export const PresenterRehearsalModal: React.FC<PresenterRehearsalModalProps> = (
   totalSeconds,
   projectTitle,
 }) => {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
   if (!isOpen) return null;
 
   const formatTime = (secs: number) => {
@@ -85,6 +89,27 @@ export const PresenterRehearsalModal: React.FC<PresenterRehearsalModalProps> = (
     a.click();
     URL.revokeObjectURL(url);
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+  };
+
+  const handleCopyMarkdown = async () => {
+    const mdLines = [
+      `# 📊 ${t('presenter.rehearsalReport') || 'Laporan Hasil Latihan Presentasi'}`,
+      `**Proyek**: ${projectTitle || 'Presentasi'}  `,
+      `**Tanggal**: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}  `,
+      `**Total Durasi Aktual**: ${formatTime(totalSeconds)}  `,
+      `**Total Target Estimasi**: ${formatTime(totalTargetSec)}  `,
+      `**Performa**: ${Math.abs(totalSeconds - totalTargetSec) <= 30 ? 'Sangat Presisi (On Target)' : totalSeconds > totalTargetSec ? 'Melebihi Waktu' : 'Lebih Cepat'}  `,
+      '',
+      '| Slide | Judul | Aktual | Target | Status |',
+      '| --- | --- | --- | --- | --- |',
+      ...slideStats.map(s => `| ${s.index} | ${s.title} | ${formatTime(s.actualSec)} | ${formatTime(s.targetSec)} | ${s.status === 'good' ? '✅ Tepat Waktu' : s.status === 'slow' ? '⚠️ Over' : '⚡ Under'} |`),
+    ];
+    try {
+      await navigator.clipboard.writeText(mdLines.join('\n'));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      confetti({ particleCount: 35, spread: 50, origin: { y: 0.8 } });
+    } catch {}
   };
 
   return (
@@ -189,21 +214,31 @@ export const PresenterRehearsalModal: React.FC<PresenterRehearsalModalProps> = (
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-800/80 bg-slate-950/60 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={handleDownloadReport}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors border border-slate-700/80"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Unduh Laporan Evaluasi (.txt)</span>
-          </button>
+        <div className="p-4 border-t border-slate-800/80 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadReport}
+              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors border border-slate-700/80"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{t('presenter.downloadReport') || 'Unduh Laporan (.txt)'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyMarkdown}
+              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors border border-slate-700/80"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-indigo-400" />}
+              <span>{copied ? (t('presenter.copiedMarkdown') || 'Tersalin!') : (t('presenter.copyMarkdown') || 'Salin Markdown')}</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-600/30 transition-all"
+            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-600/30 transition-all ml-auto"
           >
-            Selesai & Tutup
+            {t('common.close') || 'Selesai & Tutup'}
           </button>
         </div>
       </div>
