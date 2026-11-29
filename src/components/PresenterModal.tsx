@@ -219,32 +219,48 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   });
   const [liveInteractiveOverrides, setLiveInteractiveOverrides] = useState<Record<string, Partial<DesignElement>>>({});
 
+  const slidesRef = useRef(slides);
+  slidesRef.current = slides;
+  const currentIndexRef = useRef(currentIndex);
+  currentIndexRef.current = currentIndex;
+  const blankModeRef = useRef(blankMode);
+  blankModeRef.current = blankMode;
+  const transitionEffectRef = useRef(transitionEffect);
+  transitionEffectRef.current = transitionEffect;
+  const isClickToRevealRef = useRef(isClickToReveal);
+  isClickToRevealRef.current = isClickToReveal;
+  const revealStepRef = useRef(revealStep);
+  revealStepRef.current = revealStep;
+  const liveInteractiveOverridesRef = useRef(liveInteractiveOverrides);
+  liveInteractiveOverridesRef.current = liveInteractiveOverrides;
+  const livePollRef = useRef(livePoll);
+  livePollRef.current = livePoll;
+  const redoStrokesMapRef = useRef<Record<string, DoodleStroke[]>>({});
+
   const handleUpdateInteractiveOverride = (elId: string, updates: Partial<DesignElement>) => {
-    setLiveInteractiveOverrides(prev => {
-      const next = {
-        ...prev,
-        [elId]: {
-          ...prev[elId],
-          ...updates,
-        },
-      };
-      channelRef.current?.postMessage({
-        type: 'INTERACTIVE_OVERRIDE',
-        overrides: next,
-      });
-      return next;
+    const next = {
+      ...liveInteractiveOverridesRef.current,
+      [elId]: {
+        ...liveInteractiveOverridesRef.current[elId],
+        ...updates,
+      },
+    };
+    liveInteractiveOverridesRef.current = next;
+    setLiveInteractiveOverrides(next);
+    channelRef.current?.postMessage({
+      type: 'INTERACTIVE_OVERRIDE',
+      overrides: next,
     });
   };
 
   const handleToggleClickToReveal = (val?: boolean) => {
-    setIsClickToReveal(prev => {
-      const next = val !== undefined ? val : !prev;
-      channelRef.current?.postMessage({
-        type: 'REVEAL_STEP',
-        step: revealStep,
-        isClickToReveal: next,
-      });
-      return next;
+    const next = val !== undefined ? val : !isClickToRevealRef.current;
+    isClickToRevealRef.current = next;
+    setIsClickToReveal(next);
+    channelRef.current?.postMessage({
+      type: 'REVEAL_STEP',
+      step: revealStepRef.current,
+      isClickToReveal: next,
     });
   };
 
@@ -331,6 +347,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     });
   };
 
+  // Stable broadcast channel lifetime (created once, torn down on unmount)
   useEffect(() => {
     channelRef.current = new BroadcastChannel('designflow_presentation');
 
@@ -338,17 +355,17 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       if (event.data?.type === 'REQUEST_SYNC') {
         channelRef.current?.postMessage({
           type: 'SYNC_PROJECT',
-          slides,
-          currentIndex,
-          blankMode,
-          transitionEffect,
-          isClickToReveal,
-          revealStep,
-          liveInteractiveOverrides,
+          slides: slidesRef.current,
+          currentIndex: currentIndexRef.current,
+          blankMode: blankModeRef.current,
+          transitionEffect: transitionEffectRef.current,
+          isClickToReveal: isClickToRevealRef.current,
+          revealStep: revealStepRef.current,
+          liveInteractiveOverrides: liveInteractiveOverridesRef.current,
         });
         channelRef.current?.postMessage({
           type: 'SYNC_POLL',
-          poll: livePoll,
+          poll: livePollRef.current,
         });
       } else if (event.data?.type === 'SLIDE_CHANGE' && typeof event.data.index === 'number') {
         setCurrentIndex(event.data.index);
@@ -361,6 +378,13 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       }
     };
 
+    return () => {
+      channelRef.current?.close();
+    };
+  }, []);
+
+  // Sync state updates without closing the channel
+  useEffect(() => {
     try {
       localStorage.setItem(
         'designflow_audience_state',
@@ -368,7 +392,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       );
     } catch { }
 
-    channelRef.current.postMessage({
+    channelRef.current?.postMessage({
       type: 'SYNC_PROJECT',
       slides,
       currentIndex,
@@ -378,11 +402,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       revealStep,
       liveInteractiveOverrides,
     });
-
-    return () => {
-      channelRef.current?.close();
-    };
-  }, [slides, currentIndex, blankMode, transitionEffect, livePoll, isClickToReveal, revealStep, liveInteractiveOverrides]);
+  }, [slides, currentIndex, blankMode, transitionEffect, isClickToReveal, revealStep, liveInteractiveOverrides]);
 
   useEffect(() => {
     if (!isLaserActive && !isSpotlightActive) {
@@ -588,12 +608,29 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
   const undoPenStroke = () => {
     if (strokesRef.current.length === 0) return;
-    strokesRef.current.pop();
-    if (currentSlide?.id) {
+    const popped = strokesRef.current.pop();
+    if (popped && currentSlide?.id) {
+      if (!redoStrokesMapRef.current[currentSlide.id]) {
+        redoStrokesMapRef.current[currentSlide.id] = [];
+      }
+      redoStrokesMapRef.current[currentSlide.id].push(popped);
       slideDoodlesRef.current[currentSlide.id] = [...strokesRef.current];
     }
     redrawCanvasStrokes();
     broadcastStrokes(strokesRef.current);
+  };
+
+  const redoPenStroke = () => {
+    if (!currentSlide?.id) return;
+    const slideRedo = redoStrokesMapRef.current[currentSlide.id];
+    if (!slideRedo || slideRedo.length === 0) return;
+    const strokeToRestore = slideRedo.pop();
+    if (strokeToRestore) {
+      strokesRef.current.push(strokeToRestore);
+      slideDoodlesRef.current[currentSlide.id] = [...strokesRef.current];
+      redrawCanvasStrokes();
+      broadcastStrokes(strokesRef.current);
+    }
   };
 
   const clearPenCanvas = () => {
@@ -601,6 +638,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     currentStrokeRef.current = null;
     if (currentSlide?.id) {
       slideDoodlesRef.current[currentSlide.id] = [];
+      redoStrokesMapRef.current[currentSlide.id] = [];
     }
     const canvas = penCanvasRef.current;
     if (!canvas) return;
@@ -670,6 +708,10 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const handlePenPointerUp = () => {
     if (currentStrokeRef.current && currentStrokeRef.current.points.length > 1) {
       strokesRef.current.push(currentStrokeRef.current);
+      if (currentSlide?.id) {
+        slideDoodlesRef.current[currentSlide.id] = [...strokesRef.current];
+        redoStrokesMapRef.current[currentSlide.id] = [];
+      }
       broadcastStrokes(strokesRef.current);
     }
     currentStrokeRef.current = null;
@@ -964,8 +1006,18 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         clearPenCanvas();
         setSoundToast(t('presenter.hud.clearedDrawings') || 'Semua Coretan Dihapus [C/E]');
         setTimeout(() => setSoundToast(null), 1200);
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))
+      ) {
+        e.preventDefault();
+        redoPenStroke();
+        setSoundToast(t('presenter.hud.redoneDrawing') || 'Coretan Dikembalikan [Ctrl+Y]');
+        setTimeout(() => setSoundToast(null), 1200);
       } else if (e.key.toLowerCase() === 'u' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) {
         undoPenStroke();
+        setSoundToast(t('presenter.hud.undoneDrawing') || 'Coretan Dibatalkan [U/Ctrl+Z]');
+        setTimeout(() => setSoundToast(null), 1200);
       } else if (e.key.toLowerCase() === 'n') {
         setShowNotes(prev => !prev);
       } else if (e.key.toLowerCase() === 'g') {

@@ -66,7 +66,29 @@ export const AudienceScreen: React.FC = () => {
   const [revealStep, setRevealStep] = useState(1);
   const [liveInteractiveOverrides, setLiveInteractiveOverrides] = useState<Record<string, Partial<DesignElement>>>({});
   const [isCursorHidden, setIsCursorHidden] = useState(false);
+  const [showAudienceHud, setShowAudienceHud] = useState(false);
+  const [currentTime, setCurrentTime] = useState("");
   const cursorIdleTimerRef = useRef<any>(null);
+
+  useEffect(() => {
+    const updateClock = () => {
+      const now = new Date();
+      setCurrentTime(now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "h") {
+        setShowAudienceHud((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, []);
 
   const handleMouseMove = () => {
     setIsCursorHidden(false);
@@ -697,7 +719,7 @@ export const AudienceScreen: React.FC = () => {
         ))}
       </div>
 
-      {/* Audience Interactive Reaction Bar */}
+      {/* Audience Interactive Reaction Bar & Optional HUD Toggle */}
       <div className="fixed bottom-4 z-40 bg-slate-900/80 hover:bg-slate-900/95 border border-slate-700/60 backdrop-blur-md rounded-full px-3 py-1 shadow-2xl flex items-center gap-1.5 transition-all">
         <span className="text-[11px] text-slate-400 font-medium mr-1 select-none hidden sm:inline">
           Reaksi:
@@ -713,7 +735,33 @@ export const AudienceScreen: React.FC = () => {
             {emoji}
           </button>
         ))}
+
+        <div className="h-4 w-px bg-slate-700 mx-1" />
+
+        <button
+          type="button"
+          onClick={() => setShowAudienceHud((prev) => !prev)}
+          title={showAudienceHud ? "Sembunyikan Jam & Info Slide [H]" : "Tampilkan Jam & Info Slide [H]"}
+          className={`px-2 py-0.5 flex items-center gap-1 text-[11px] font-medium rounded-full transition-colors ${
+            showAudienceHud
+              ? "bg-indigo-600/80 text-white font-semibold"
+              : "text-slate-400 hover:text-white hover:bg-slate-800"
+          }`}
+        >
+          <span>{currentTime || "🕒"}</span>
+        </button>
       </div>
+
+      {/* Discreet Corner Clock & Slide Counter HUD */}
+      {showAudienceHud && (
+        <div className="fixed bottom-4 right-4 z-40 bg-slate-900/90 border border-slate-700/80 backdrop-blur-md rounded-xl px-3 py-1.5 shadow-2xl flex items-center gap-2.5 text-xs text-slate-300 pointer-events-none select-none font-medium animate-in fade-in duration-200">
+          <span className="font-semibold tracking-wide text-white">{currentTime}</span>
+          <span className="w-1 h-1 rounded-full bg-slate-600" />
+          <span className="text-slate-400 font-mono">
+            {currentIndex + 1} / {slides.length}
+          </span>
+        </div>
+      )}
 
       <style>{`
         @keyframes floatUpAndFade {

@@ -95,7 +95,7 @@ interface SlideSorterModalProps {
   onUpdateSlideTitle: (slideId: string, title: string) => void;
   onReverseSlides?: () => void;
   onBatchUpdateTransitions?: (transition: Slide['transition']) => void;
-  onBatchUpdateTransitionsForSlides?: (slideIds: string[], transition: Slide['transition']) => void;
+  onBatchUpdateTransitionsForSlides?: (slideIds: string[], transition: Slide['transition'] | Partial<Slide>) => void;
   onUpdateSlideTransition?: (slideId: string, transitionIn: SlideTransitionIn) => void;
   onUpdateSlideFullTransition?: (
     slideId: string,
@@ -1320,7 +1320,7 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
             type="button"
             onClick={handleDuplicateSelected}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition-colors shrink-0"
-            title="Duplikasi Semua Slide Terpilih (Ctrl+D)"
+            title={t('slideSorter.duplicateBatchTooltip') || 'Duplikasi Semua Slide Terpilih (Ctrl+D)'}
           >
             <Copy className="w-3.5 h-3.5 text-indigo-400" />
             <span>{t('slideSorter.duplicateBatch', { count: selectedSlideIds.length })}</span>
@@ -1335,15 +1335,29 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
               <select
                 value=""
                 onChange={e => {
-                  const val = e.target.value as any;
-                  if (val) {
-                    onBatchUpdateTransitionsForSlides(selectedSlideIds, val);
+                  const val = e.target.value;
+                  if (!val) return;
+                  if (val.startsWith('pack:')) {
+                    const packId = val.replace('pack:', '');
+                    const pack = SORTER_PRESET_PACKS.find(p => p.id === packId);
+                    if (pack) {
+                      onBatchUpdateTransitionsForSlides(selectedSlideIds, {
+                        transition: pack.in as any,
+                        transitionIn: pack.in,
+                        transitionOut: pack.out,
+                        transitionInDuration: 0.5,
+                        transitionOutDuration: 0.4,
+                      });
+                      confetti({ particleCount: 30, spread: 55, origin: { y: 0.85 } });
+                    }
+                  } else {
+                    onBatchUpdateTransitionsForSlides(selectedSlideIds, val as any);
                     confetti({ particleCount: 25, spread: 45, origin: { y: 0.85 } });
                   }
                 }}
-                className="bg-transparent text-xs text-slate-200 outline-none cursor-pointer font-medium max-w-[140px] truncate"
+                className="bg-transparent text-xs text-slate-200 outline-none cursor-pointer font-medium max-w-[150px] truncate"
               >
-                <option value="" disabled className="bg-slate-900 text-slate-400">
+                <option value="" disabled className="bg-slate-900 text-slate-400 font-semibold">
                   {t('slideSorter.batchSelectedTransitions', { count: selectedSlideIds.length })}
                 </option>
                 <option value="fade" className="bg-slate-900 text-white">
@@ -1367,6 +1381,14 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
                 <option value="none" className="bg-slate-900 text-white">
                   {t('slideSorter.transitionNone')}
                 </option>
+                <option value="" disabled className="bg-slate-900 text-slate-400 font-semibold">
+                  ── {t('slideSorter.tabPreset')} (In + Out) ──
+                </option>
+                {SORTER_PRESET_PACKS.map(pack => (
+                  <option key={pack.id} value={`pack:${pack.id}`} className="bg-slate-900 text-indigo-300 font-medium">
+                    {pack.icon} {pack.name}
+                  </option>
+                ))}
               </select>
             </div>
           )}
@@ -1376,7 +1398,7 @@ export const SlideSorterModal: React.FC<SlideSorterModalProps> = ({
               type="button"
               onClick={handleDeleteSelected}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-semibold transition-colors shrink-0"
-              title="Hapus Semua Slide Terpilih (Del)"
+              title={t('slideSorter.deleteBatchTooltip') || 'Hapus Semua Slide Terpilih (Del)'}
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{t('slideSorter.deleteBatch', { count: selectedSlideIds.length })}</span>

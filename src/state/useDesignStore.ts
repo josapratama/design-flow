@@ -2100,19 +2100,24 @@ export function useDesignStore() {
     [project.slides, pushHistory],
   );
 
-  // Batch Update Transitions across all slides
+  // Batch Update Transitions across all slides or target slides
   const batchUpdateSlideTransitions = useCallback(
-    (transition: Slide["transition"], targetSlideIds?: string[]) => {
+    (
+      transition: Slide["transition"] | Partial<Slide>,
+      targetSlideIds?: string[],
+    ) => {
       pushHistory(project.slides);
       setProject((prev) => {
         const idSet = targetSlideIds && targetSlideIds.length > 0 ? new Set(targetSlideIds) : null;
         return {
           ...prev,
-          slides: prev.slides.map((s) =>
-            !idSet || idSet.has(s.id)
-              ? { ...s, transition, transitionIn: transition as any }
-              : s
-          ),
+          slides: prev.slides.map((s) => {
+            if (idSet && !idSet.has(s.id)) return s;
+            if (typeof transition === "object" && transition !== null) {
+              return { ...s, ...transition };
+            }
+            return { ...s, transition, transitionIn: transition as any };
+          }),
         };
       });
     },
