@@ -85,6 +85,7 @@ interface CanvasViewportProps {
   onNavigateSlide?: (slideId: string) => void;
   isPickingPin?: boolean;
   onPickPinPosition?: (x: number, y: number) => void;
+  pendingPinPos?: { x: number; y: number } | null;
 }
 
 export const CanvasViewport: React.FC<CanvasViewportProps> = ({
@@ -122,6 +123,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onNavigateSlide,
   isPickingPin = false,
   onPickPinPosition,
+  pendingPinPos = null,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
@@ -488,6 +490,12 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       return;
     }
 
+    if (isPickingPin) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
     const targetEl = e.target as HTMLElement;
     const isInsideElement = targetEl.closest("[data-element-id]") !== null;
     const isTransformHandle = targetEl.closest(".transform-handles") !== null;
@@ -520,6 +528,12 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
       window.addEventListener("pointermove", handlePointerMove);
       window.addEventListener("pointerup", handlePointerUp);
+      return;
+    }
+
+    if (isPickingPin) {
+      e.preventDefault();
+      e.stopPropagation();
       return;
     }
 
@@ -627,16 +641,20 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         setRulerMouse(null);
         onCursorLeave?.();
       }}
-      onClick={(e) => {
+      onClickCapture={(e) => {
         if (isPickingPin && onPickPinPosition && containerRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
           const rect = containerRef.current.getBoundingClientRect();
           const rawX = (e.clientX - rect.left - panX) / scale;
           const rawY = (e.clientY - rect.top - panY) / scale;
           const x = Math.max(0, Math.min(slide.width, Math.round(rawX)));
           const y = Math.max(0, Math.min(slide.height, Math.round(rawY)));
           onPickPinPosition(x, y);
-          return;
         }
+      }}
+      onClick={(e) => {
+        if (isPickingPin) return;
         if (e.target === containerRef.current) {
           onSelectElement("", false);
         }
@@ -718,6 +736,21 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 {idx + 1}
               </button>
             ))}
+          </div>
+        )}
+        {pendingPinPos && (
+          <div className="absolute inset-0 pointer-events-none z-30">
+            <div
+              style={{
+                left: `${pendingPinPos.x}px`,
+                top: `${pendingPinPos.y}px`,
+                transform: "translate(-50%, -100%)",
+              }}
+              className="absolute w-7 h-7 rounded-full rounded-bl-none bg-amber-400 text-slate-950 font-black text-xs shadow-lg border-2 border-white flex items-center justify-center animate-bounce"
+              title={`Calon pin komentar (${pendingPinPos.x}, ${pendingPinPos.y})`}
+            >
+              +
+            </div>
           </div>
         )}
         {showGuides &&

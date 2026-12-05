@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply, MapPin } from "lucide-react";
 import {
   CollabComment,
@@ -33,6 +33,7 @@ interface CollabCommentsDrawerProps {
   onTogglePickPin?: () => void;
   pickedPinPos?: { x: number; y: number } | null;
   onClearPickedPin?: () => void;
+  focusedCommentId?: string | null;
 }
 
 export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
@@ -52,6 +53,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   onTogglePickPin,
   pickedPinPos = null,
   onClearPickedPin,
+  focusedCommentId = null,
 }) => {
   const { t } = useTranslation();
   const [comments, setComments] = useState<CollabComment[]>(() =>
@@ -67,8 +69,18 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   const [text, setText] = useState("");
   const [showResolved, setShowResolved] = useState(false);
   const [onlySelectedElement, setOnlySelectedElement] = useState(false);
+  const [authorFilter, setAuthorFilter] = useState<string>("all");
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  const commentRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  useEffect(() => {
+    if (!isOpen || !focusedCommentId) return;
+    const el = commentRefs.current[focusedCommentId];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [isOpen, focusedCommentId]);
 
   useEffect(() => {
     setComments(loadCollabComments(projectId));
@@ -127,10 +139,21 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
 
   if (!isOpen) return null;
 
+  const slideAuthors = Array.from(
+    new Set(
+      comments
+        .filter((c) => c.slideId === activeSlideId)
+        .map((c) => c.author)
+        .filter(Boolean),
+    ),
+  );
+  const totalUnresolvedAcrossDeck = comments.filter((c) => !c.resolved).length;
+
   const slideComments = comments.filter(
     (c) =>
       c.slideId === activeSlideId &&
       (showResolved || !c.resolved) &&
+      (authorFilter === "all" || c.author === authorFilter) &&
       (!onlySelectedElement || !selectedElementId || c.elementId === selectedElementId),
   );
 
@@ -217,6 +240,11 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
               <span>
                 {isConnected ? `${peerCount} peer` : t("comments.localMode")}
               </span>
+              {totalUnresolvedAcrossDeck > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-semibold">
+                  {totalUnresolvedAcrossDeck} terbuka di deck
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -307,6 +335,35 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
             <span>Hanya elemen terpilih ({selectedElementId.slice(0, 8)})</span>
           </label>
         )}
+        {slideAuthors.length > 1 && (
+          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+            <button
+              type="button"
+              onClick={() => setAuthorFilter("all")}
+              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-colors ${
+                authorFilter === "all"
+                  ? "bg-cyan-500/20 border-cyan-500/40 text-cyan-300"
+                  : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              Semua
+            </button>
+            {slideAuthors.map((a) => (
+              <button
+                key={a}
+                type="button"
+                onClick={() => setAuthorFilter(a)}
+                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-colors ${
+                  authorFilter === a
+                    ? "bg-cyan-500/20 border-cyan-500/40 text-cyan-300"
+                    : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                @{a}
+              </button>
+            ))}
+          </div>
+        )}
       </form>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
@@ -318,10 +375,16 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
           slideComments.map((c) => (
             <div
               key={c.id}
-              className={`p-3 rounded-xl border ${c.resolved
-                ? "bg-slate-950/50 border-slate-800/60 opacity-60"
-                : "bg-slate-950 border-slate-800"
-                }`}
+              ref={(el) => {
+                commentRefs.current[c.id] = el;
+              }}
+              className={`p-3 rounded-xl border transition-all ${
+                focusedCommentId === c.id
+                  ? "bg-cyan-950/30 border-cyan-400 ring-1 ring-cyan-400/50"
+                  : c.resolved
+                    ? "bg-slate-950/50 border-slate-800/60 opacity-60"
+                    : "bg-slate-950 border-slate-800"
+              }`}
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-bold text-slate-200">{c.author}</span>

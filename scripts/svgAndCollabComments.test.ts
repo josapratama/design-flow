@@ -55,10 +55,13 @@ describe("Collaboration Comments", () => {
     expect(r.author).toBe("Andi");
     expect(r.text).toBe("Sudah diperbaiki");
 
-    const dirtySvg = `<svg><animate attributeName="href" to="javascript:alert(1)"/><a href="data:text/html,<script>alert(1)</script>">x</a><rect width="10" height="10"/></svg>`;
+    const dirtySvg = `<svg><animate attributeName="href" to="javascript:alert(1)"/><iframe src="https://evil.test"></iframe><a href="data:text/html,<script>alert(1)</script>">x</a><a href="vbscript:msgbox(1)">y</a><rect style="fill:url(javascript:alert(1))" width="10" height="10"/></svg>`;
     const clean = sanitizeSvg(dirtySvg);
     expect(clean.includes("<animate")).toBe(false);
+    expect(clean.includes("<iframe")).toBe(false);
     expect(clean.includes("data:text/html")).toBe(false);
+    expect(clean.includes("vbscript:")).toBe(false);
+    expect(clean.includes("javascript:")).toBe(false);
     expect(clean.includes("<rect")).toBe(true);
   });
 });

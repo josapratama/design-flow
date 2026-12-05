@@ -123,20 +123,19 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [adminLoading, setAdminLoading] = useState(false);
 
   useEffect(() => {
-    if (isOpen && loggedIn) {
-      refreshProjects(false, { q: searchQuery, sort: sortBy });
-      if (activeTab === "trash") refreshTrash();
-      if (activeTab === "admin") fetchAdminData();
-    }
-  }, [isOpen, loggedIn, activeTab, sortBy]);
+    if (!isOpen || !loggedIn) return;
+    if (activeTab === "trash") refreshTrash();
+    if (activeTab === "admin") fetchAdminData();
+  }, [isOpen, loggedIn, activeTab]);
 
   useEffect(() => {
-    if (!isOpen || !loggedIn || activeTab !== "projects") return;
+    if (!isOpen || !loggedIn) return;
+    const delay = searchQuery ? 300 : 0;
     const timer = setTimeout(() => {
       refreshProjects(false, { q: searchQuery, sort: sortBy });
-    }, 300);
+    }, delay);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [isOpen, loggedIn, searchQuery, sortBy]);
 
   const fetchAdminData = async () => {
     setAdminLoading(true);

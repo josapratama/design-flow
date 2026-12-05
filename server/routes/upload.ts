@@ -26,47 +26,42 @@ function json(data: unknown, status = 200) {
   });
 }
 
+function collectUploadRefs(raw: string, out: Set<string>): void {
+  const regex = /\/uploads\/([a-zA-Z0-9_\-\.]+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(raw)) !== null) {
+    out.add(match[1]);
+  }
+}
+
 /**
  * Scans projects and templates data_json to find all referenced upload filenames.
  */
 export function getReferencedUploadFiles(): Set<string> {
   const referenced = new Set<string>();
-  const regex = /\/uploads\/([a-zA-Z0-9_\-\.]+)/g;
 
   try {
     const projects = db.prepare("SELECT data_json FROM projects").all() as { data_json: string }[];
     for (const p of projects) {
-      let match: RegExpExecArray | null;
-      while ((match = regex.exec(p.data_json)) !== null) {
-        referenced.add(match[1]);
-      }
+      collectUploadRefs(p.data_json, referenced);
     }
 
     const templates = db.prepare("SELECT data_json FROM templates").all() as { data_json: string }[];
     for (const t of templates) {
-      let match: RegExpExecArray | null;
-      while ((match = regex.exec(t.data_json)) !== null) {
-        referenced.add(match[1]);
-      }
+      collectUploadRefs(t.data_json, referenced);
     }
 
     try {
       const brandKits = db.prepare("SELECT kits_json FROM user_brand_kits").all() as { kits_json: string }[];
       for (const bk of brandKits) {
-        let match: RegExpExecArray | null;
-        while ((match = regex.exec(bk.kits_json)) !== null) {
-          referenced.add(match[1]);
-        }
+        collectUploadRefs(bk.kits_json, referenced);
       }
     } catch {}
 
     try {
       const versions = db.prepare("SELECT data_json FROM project_versions").all() as { data_json: string }[];
       for (const v of versions) {
-        let match: RegExpExecArray | null;
-        while ((match = regex.exec(v.data_json)) !== null) {
-          referenced.add(match[1]);
-        }
+        collectUploadRefs(v.data_json, referenced);
       }
     } catch {}
   } catch (err) {
@@ -227,9 +222,12 @@ export function sanitizeSvg(svgContent: string): string {
   return svgContent
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
     .replace(/<foreignObject\b[^<]*(?:(?!<\/foreignObject>)<[^<]*)*<\/foreignObject>/gi, "")
+    .replace(/<(?:iframe|embed|object)\b[^<]*(?:(?!<\/(?:iframe|embed|object)>)<[^<]*)*<\/(?:iframe|embed|object)>/gi, "")
+    .replace(/<(?:iframe|embed|object)\b[^>]*\/?>/gi, "")
     .replace(/<(?:animate|set)\b[^>]*(?:href|xlink:href|on[a-z]+)[^>]*\/?>/gi, "")
     .replace(/\s+on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, "")
-    .replace(/(?:href|xlink:href)\s*=\s*['"]\s*(?:javascript:|data:text\/html)[^'"]*['"]/gi, "");
+    .replace(/(?:href|xlink:href)\s*=\s*['"]\s*(?:javascript:|vbscript:|data:text\/html|data:image\/svg\+xml)[^'"]*['"]/gi, "")
+    .replace(/url\s*\(\s*['"]?\s*(?:javascript:|vbscript:|data:text\/html)[^)]*\)/gi, "none");
 }
 
 export async function handleUpload(req: Request): Promise<Response> {
@@ -258,7 +256,7 @@ export async function handleUpload(req: Request): Promise<Response> {
     const detected = detectImageFormat(rawBuffer);
     if (!detected.valid) {
       return json(
-        { error: "Format berkas tidak valid atau bukan gambar yang didukung (PNG, JPG, WebP, GIF, SVG, BMP)." },
+        { error: "Format berkas tidak valid atau bukan gambar/font yang didukung (PNG, JPG, WebP, GIF, SVG, BMP, WOFF2, WOFF, TTF, OTF)." },
         415,
       );
     }

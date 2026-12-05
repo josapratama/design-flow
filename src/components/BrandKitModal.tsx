@@ -92,6 +92,31 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
     onClose();
   };
 
+  const uploadBrandAsset = async (file: File, onUrl: (url: string) => void) => {
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`${API_BASE}/api/upload`, {
+        method: "POST",
+        body: formData,
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { url?: string };
+        if (data.url) {
+          onUrl(`${API_BASE}${data.url}`);
+          return;
+        }
+      }
+    } catch {}
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (typeof ev.target?.result === "string") {
+        onUrl(ev.target.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleCreateKit = (e: React.FormEvent) => {
     e.preventDefault();
     const kit: BrandKit = {
@@ -225,14 +250,28 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
                 </label>
               </div>
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">URL Logo (Opsional)</label>
-                <input
-                  type="url"
-                  value={newLogoUrl}
-                  onChange={(e) => setNewLogoUrl(e.target.value)}
-                  placeholder="https://.../logo.png"
-                  className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
-                />
+                <label className="text-[11px] text-slate-400 block mb-1">Upload Logo atau URL (Opsional)</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newLogoUrl}
+                    onChange={(e) => setNewLogoUrl(e.target.value)}
+                    placeholder="https://.../logo.png"
+                    className="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
+                  />
+                  <label className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer shrink-0">
+                    File
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) uploadBrandAsset(file, setNewLogoUrl);
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -261,34 +300,13 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
                         type="file"
                         accept=".woff2,.woff,.ttf,.otf"
                         className="hidden"
-                        onChange={async (e) => {
+                        onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
                           if (!newCustomFontName.trim()) {
                             setNewCustomFontName(file.name.replace(/\.[^.]+$/, ""));
                           }
-                          try {
-                            const formData = new FormData();
-                            formData.append("file", file);
-                            const res = await fetch(`${API_BASE}/api/upload`, {
-                              method: "POST",
-                              body: formData,
-                            });
-                            if (res.ok) {
-                              const data = (await res.json()) as { url?: string };
-                              if (data.url) {
-                                setNewCustomFontUrl(`${API_BASE}${data.url}`);
-                                return;
-                              }
-                            }
-                          } catch {}
-                          const reader = new FileReader();
-                          reader.onload = (ev) => {
-                            if (typeof ev.target?.result === "string") {
-                              setNewCustomFontUrl(ev.target.result);
-                            }
-                          };
-                          reader.readAsDataURL(file);
+                          uploadBrandAsset(file, setNewCustomFontUrl);
                         }}
                       />
                     </label>

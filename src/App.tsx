@@ -190,12 +190,14 @@ export default function App() {
   const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
   const [isCloudSyncOpen, setIsCloudSyncOpen] = useState(false);
   const [isAIGeneratorOpen, setIsAIGeneratorOpen] = useState(false);
+  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<typeof project | null>(null);
   const [isBrandKitOpen, setIsBrandKitOpen] = useState(false);
   const [brandKitUndoSnapshot, setBrandKitUndoSnapshot] = useState<typeof project | null>(null);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [commentPinsVersion, setCommentPinsVersion] = useState(0);
   const [isPickingCommentPin, setIsPickingCommentPin] = useState(false);
   const [pickedCommentPin, setPickedCommentPin] = useState<{ x: number; y: number } | null>(null);
+  const [focusedCommentId, setFocusedCommentId] = useState<string | null>(null);
   const [templateHubTab, setTemplateHubTab] = useState<'studio' | 'marketplace'>('studio');
   const [showSafeMargin, setShowSafeMargin] = useState(false);
 
@@ -1320,12 +1322,16 @@ export default function App() {
                   }))
                 : undefined
             }
-            onClickCommentPin={() => setIsCommentsOpen(true)}
+            onClickCommentPin={(pinId) => {
+              setFocusedCommentId(pinId);
+              setIsCommentsOpen(true);
+            }}
             isPickingPin={isPickingCommentPin}
             onPickPinPosition={(x, y) => {
               setPickedCommentPin({ x, y });
               setIsPickingCommentPin(false);
             }}
+            pendingPinPos={pickedCommentPin}
             onCommitHistory={commitHistory}
             onDuplicateSelected={duplicateSelectedElements}
             onExplodeElement={(elementId, replacementElements) => {
@@ -2109,7 +2115,19 @@ export default function App() {
           <AIGeneratorModal
             isOpen={isAIGeneratorOpen}
             onClose={() => setIsAIGeneratorOpen(false)}
-            onApplyProject={loadProjectData}
+            onApplyProject={(generated) => {
+              commitHistory();
+              setAiUndoSnapshot(project);
+              loadProjectData(generated);
+            }}
+            canUndoGenerate={Boolean(aiUndoSnapshot)}
+            onUndoGenerate={() => {
+              if (!aiUndoSnapshot) return;
+              commitHistory();
+              loadProjectData(aiUndoSnapshot);
+              setAiUndoSnapshot(null);
+              setBridgeNotice("↩️ Hasil AI Deck dibatalkan.");
+            }}
             showToast={(msg) => setBridgeNotice(msg)}
           />
         </Suspense>
@@ -2149,6 +2167,7 @@ export default function App() {
               setIsCommentsOpen(false);
               setIsPickingCommentPin(false);
               setPickedCommentPin(null);
+              setFocusedCommentId(null);
             }}
             projectId={cloudProjectId || project.id}
             activeSlideId={project.activeSlideId}
@@ -2176,6 +2195,7 @@ export default function App() {
               setPickedCommentPin(null);
               setIsPickingCommentPin(false);
             }}
+            focusedCommentId={focusedCommentId}
           />
         </Suspense>
       )}

@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { X, Sparkles, Loader2, Wand2, AlertCircle } from "lucide-react";
+import { X, Sparkles, Loader2, Wand2, AlertCircle, RotateCcw } from "lucide-react";
 import type { DesignProject } from "../types";
 import { generateDeckWithAI, AIDeckOptions } from "../utils/aiDeckGenerator";
 import { useTranslation } from "../i18n/PolyglotContext";
+
+const AI_HISTORY_KEY = "designflow_ai_deck_history";
 
 interface AIGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onApplyProject: (project: DesignProject) => void;
+  canUndoGenerate?: boolean;
+  onUndoGenerate?: () => void;
   showToast?: (msg: string) => void;
 }
 
@@ -15,6 +19,8 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   isOpen,
   onClose,
   onApplyProject,
+  canUndoGenerate = false,
+  onUndoGenerate,
   showToast,
 }) => {
   const { t } = useTranslation();
@@ -25,6 +31,15 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   const [apiKey, setApiKey] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recentTopics, setRecentTopics] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(AI_HISTORY_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 5) : [];
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -50,17 +65,19 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
         language,
         apiKey: apiKey.trim() || undefined,
       });
+      const nextHistory = [topic.trim(), ...recentTopics.filter((item) => item !== topic.trim())].slice(0, 5);
+      setRecentTopics(nextHistory);
+      try {
+        localStorage.setItem(AI_HISTORY_KEY, JSON.stringify(nextHistory));
+      } catch {}
       onApplyProject(result.project);
       if (result.notice) {
         setNotice(result.notice);
-        if (showToast) {
-          showToast(result.notice);
-          onClose();
-        }
+        showToast?.(result.notice);
       } else {
         showToast?.(`✨ Deck "${result.project.title}" berhasil dibuat via AI Hub!`);
-        onClose();
       }
+      onClose();
     } catch (err: any) {
       setNotice(err?.message || "Gagal menghasilkan deck.");
     } finally {
@@ -105,6 +122,21 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
               placeholder="Contoh: Pitch deck aplikasi SaaS manajemen logistik untuk UMKM Indonesia..."
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 outline-none focus:border-indigo-500 resize-none"
             />
+            {recentTopics.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {recentTopics.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setTopic(item)}
+                    className="max-w-[210px] truncate px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 hover:border-indigo-500/50 text-[10px] text-slate-400 hover:text-indigo-300 transition-colors"
+                    title={item}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -178,6 +210,19 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
           )}
 
           <div className="flex justify-end gap-2 pt-2">
+            {canUndoGenerate && onUndoGenerate && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUndoGenerate();
+                  onClose();
+                }}
+                className="mr-auto px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 hover:bg-amber-500/10 border border-amber-500/30 flex items-center gap-1.5 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Undo Generate</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
