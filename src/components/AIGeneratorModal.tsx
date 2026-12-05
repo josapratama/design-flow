@@ -10,6 +10,7 @@ interface AIGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;
   onApplyProject: (project: DesignProject) => void;
+  onAppendSlides?: (slides: DesignProject["slides"]) => void;
   canUndoGenerate?: boolean;
   onUndoGenerate?: () => void;
   showToast?: (msg: string) => void;
@@ -19,6 +20,7 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   isOpen,
   onClose,
   onApplyProject,
+  onAppendSlides,
   canUndoGenerate = false,
   onUndoGenerate,
   showToast,
@@ -29,6 +31,7 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   const [tone, setTone] = useState<AIDeckOptions["tone"]>("professional");
   const [language, setLanguage] = useState<AIDeckOptions["language"]>("id");
   const [apiKey, setApiKey] = useState("");
+  const [applyMode, setApplyMode] = useState<"replace" | "append">("replace");
   const [isGenerating, setIsGenerating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [recentTopics, setRecentTopics] = useState<string[]>(() => {
@@ -70,12 +73,20 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
       try {
         localStorage.setItem(AI_HISTORY_KEY, JSON.stringify(nextHistory));
       } catch {}
-      onApplyProject(result.project);
-      if (result.notice) {
-        setNotice(result.notice);
-        showToast?.(result.notice);
+      if (applyMode === "append" && onAppendSlides) {
+        onAppendSlides(result.project.slides);
+        showToast?.(
+          result.notice ||
+            `✨ ${result.project.slides.length} slide baru ditambahkan ke deck aktif!`,
+        );
       } else {
-        showToast?.(`✨ Deck "${result.project.title}" berhasil dibuat via AI Hub!`);
+        onApplyProject(result.project);
+        if (result.notice) {
+          setNotice(result.notice);
+          showToast?.(result.notice);
+        } else {
+          showToast?.(`✨ Deck "${result.project.title}" berhasil dibuat via AI Hub!`);
+        }
       }
       onClose();
     } catch (err: any) {
@@ -188,6 +199,33 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
               </select>
             </div>
           </div>
+
+          {onAppendSlides && (
+            <div className="flex items-center gap-2 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setApplyMode("replace")}
+                className={`flex-1 py-1.5 px-2.5 rounded-lg border font-semibold transition-colors ${
+                  applyMode === "replace"
+                    ? "bg-indigo-500/20 border-indigo-500/50 text-indigo-300"
+                    : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                Buat Proyek Baru
+              </button>
+              <button
+                type="button"
+                onClick={() => setApplyMode("append")}
+                className={`flex-1 py-1.5 px-2.5 rounded-lg border font-semibold transition-colors ${
+                  applyMode === "append"
+                    ? "bg-indigo-500/20 border-indigo-500/50 text-indigo-300"
+                    : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                Sisipkan ke Deck Aktif
+              </button>
+            </div>
+          )}
 
           <div>
             <label className="text-[11px] font-semibold text-slate-400 block mb-1">

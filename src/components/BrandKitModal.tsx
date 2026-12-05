@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, Palette, Plus, Check, Trash2, Sparkles, Download, Upload, Copy, RotateCcw } from "lucide-react";
+import { X, Palette, Plus, Check, Trash2, Sparkles, Download, Upload, Copy, RotateCcw, Pencil } from "lucide-react";
 import type { DesignProject } from "../types";
 import {
   BrandKit,
@@ -44,6 +44,7 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
   const [applyColors, setApplyColors] = useState(true);
   const [onlyActiveSlide, setOnlyActiveSlide] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [editingKitId, setEditingKitId] = useState<string | null>(null);
 
   const [newName, setNewName] = useState("Brand Baru");
   const [newPrimary, setNewPrimary] = useState("#6366f1");
@@ -117,10 +118,24 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const startEditKit = (kit: BrandKit) => {
+    setEditingKitId(kit.id);
+    setNewName(kit.name);
+    setNewPrimary(kit.primaryColor);
+    setNewAccent(kit.accentColor);
+    setNewBg(kit.backgroundColor.startsWith("#") ? kit.backgroundColor : "#0f172a");
+    setNewText(kit.textColor);
+    setNewHeadingFont(kit.headingFont);
+    setNewLogoUrl(kit.logoUrl || "");
+    setNewCustomFontName(kit.customFontName || "");
+    setNewCustomFontUrl(kit.customFontUrl || "");
+    setIsCreating(true);
+  };
+
   const handleCreateKit = (e: React.FormEvent) => {
     e.preventDefault();
     const kit: BrandKit = {
-      id: `kit_${Date.now()}`,
+      id: editingKitId || `kit_${Date.now()}`,
       name: newName.trim() || "Brand Kustom",
       primaryColor: newPrimary,
       secondaryColor: newBg,
@@ -133,13 +148,21 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
       customFontName: newCustomFontName.trim() || undefined,
       customFontUrl: newCustomFontUrl.trim() || undefined,
     };
-    const next = [kit, ...kits];
+    const next = editingKitId
+      ? kits.map((k) => (k.id === editingKitId ? kit : k))
+      : [kit, ...kits];
     setKits(next);
     saveBrandKits(next);
     injectCustomBrandFont(kit.customFontName, kit.customFontUrl);
     if (isLoggedIn()) saveUserBrandKitsApi(next).catch(() => {});
     setSelectedId(kit.id);
+    setEditingKitId(null);
     setIsCreating(false);
+    showToast?.(
+      editingKitId
+        ? `✏️ Brand Kit "${kit.name}" diperbarui!`
+        : `🎨 Brand Kit "${kit.name}" disimpan!`,
+    );
   };
 
   const handleDuplicateKit = (source: BrandKit) => {
@@ -195,7 +218,15 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
             <span className="text-xs font-semibold text-slate-300">Pilih Brand Kit</span>
             <button
               type="button"
-              onClick={() => setIsCreating(!isCreating)}
+              onClick={() => {
+                if (isCreating) {
+                  setIsCreating(false);
+                  setEditingKitId(null);
+                } else {
+                  setEditingKitId(null);
+                  setIsCreating(true);
+                }
+              }}
               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 flex items-center gap-1 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -317,7 +348,7 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
                 type="submit"
                 className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white"
               >
-                Simpan Brand Kit
+                {editingKitId ? "Perbarui Brand Kit" : "Simpan Brand Kit"}
               </button>
             </form>
           )}
@@ -341,6 +372,17 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
                       {kit.name}
                     </span>
                     <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          startEditKit(kit);
+                        }}
+                        title="Edit Brand Kit"
+                        className="p-1 text-slate-500 hover:text-cyan-400 rounded"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
                       <button
                         type="button"
                         onClick={(e) => {

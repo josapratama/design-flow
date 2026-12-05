@@ -22,7 +22,7 @@ export function isSafeFontUrl(rawUrl?: string): boolean {
   return (
     /^https?:\/\//i.test(trimmed) ||
     trimmed.startsWith("/uploads/") ||
-    /^data:font\//i.test(trimmed)
+    /^data:(?:font\/|application\/(?:font-|x-font-|octet-stream))/i.test(trimmed)
   );
 }
 
@@ -35,11 +35,18 @@ export function injectCustomBrandFont(fontName?: string, fontUrl?: string): void
   const cleanUrl = fontUrl!.trim().replace(/['"();{}\r\n]/g, "");
   if (!cleanName || !cleanUrl) return;
   const styleId = `df-brand-font-${cleanName.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
-  if (document.getElementById(styleId)) return;
+  const cssRule = `@font-face { font-family: '${cleanName}'; src: url('${cleanUrl}'); font-display: swap; }`;
+  const existing = document.getElementById(styleId);
+  if (existing) {
+    if (existing.textContent !== cssRule) {
+      existing.textContent = cssRule;
+    }
+    return;
+  }
 
   const style = document.createElement("style");
   style.id = styleId;
-  style.textContent = `@font-face { font-family: '${cleanName}'; src: url('${cleanUrl}'); font-display: swap; }`;
+  style.textContent = cssRule;
   document.head.appendChild(style);
 }
 

@@ -32,34 +32,63 @@ export function generateDeckMarkdownLocal(
   const cleanTopic = topic.trim() || "Presentasi Modern";
   const count = Math.max(3, Math.min(12, options.slideCount ?? 5));
   const lang = options.language ?? "id";
+  const tone = options.tone ?? "professional";
+
+  const toneSuffix =
+    lang === "en"
+      ? tone === "pitch"
+        ? "Investor Pitch & Growth Opportunity"
+        : tone === "academic"
+          ? "Research Framework & Empirical Insights"
+          : tone === "creative"
+            ? "Creative Vision & Interactive Storytelling"
+            : "Strategic Overview & Actionable Roadmap"
+      : lang === "ja"
+        ? tone === "pitch"
+          ? "投資家向けピッチと成長戦略"
+          : tone === "academic"
+            ? "研究フレームワークと実証分析"
+            : tone === "creative"
+              ? "クリエイティブ構想とストーリー"
+              : "戦略的概要と実行ロードマップ"
+        : tone === "pitch"
+          ? "Pitch Deck, Nilai Jual & Proyeksi Pertumbuhan"
+          : tone === "academic"
+            ? "Kerangka Riset, Metodologi & Analisis"
+            : tone === "creative"
+              ? "Konsep Kreatif, Visual & Eksplorasi Ide"
+              : "Ringkasan Strategis & Peta Jalan Implementasi";
 
   const labels =
     lang === "en"
       ? {
-          subtitle: "Strategic Overview & Actionable Roadmap",
+          subtitle: toneSuffix,
           agenda: "Agenda & Key Focus",
-          problem: "Context & Challenges",
-          solution: "Proposed Solution & Architecture",
-          metrics: "Impact & Key Metrics",
+          problem: tone === "pitch" ? "Market Gap & Problem" : "Context & Challenges",
+          solution: tone === "pitch" ? "Product & Value Proposition" : "Proposed Solution & Architecture",
+          metrics: tone === "pitch" ? "Traction & Business Model" : "Impact & Key Metrics",
+          sectionPrefix: "Section",
           closing: "Thank You & Next Steps",
           cta: "Questions & Discussion",
         }
       : lang === "ja"
         ? {
-            subtitle: "戦略的概要と実行ロードマップ",
+            subtitle: toneSuffix,
             agenda: "アジェンダと重点項目",
             problem: "背景と課題",
             solution: "提案ソリューション",
             metrics: "期待される効果と指標",
+            sectionPrefix: "セクション",
             closing: "ご清聴ありがとうございました",
             cta: "質疑応答・次のステップ",
           }
         : {
-            subtitle: "Ringkasan Strategis & Peta Jalan Implementasi",
+            subtitle: toneSuffix,
             agenda: "Agenda & Fokus Utama",
-            problem: "Latar Belakang & Tantangan",
-            solution: "Solusi & Arsitektur Usulan",
-            metrics: "Dampak & Metrik Keberhasilan",
+            problem: tone === "pitch" ? "Masalah Pasar & Peluang" : "Latar Belakang & Tantangan",
+            solution: tone === "pitch" ? "Solusi Produk & Keunggulan" : "Solusi & Arsitektur Usulan",
+            metrics: tone === "pitch" ? "Traksi & Model Bisnis" : "Dampak & Metrik Keberhasilan",
+            sectionPrefix: "Bagian",
             closing: "Terima Kasih & Langkah Berikutnya",
             cta: "Diskusi & Tanya Jawab",
           };
@@ -81,8 +110,9 @@ export function generateDeckMarkdownLocal(
     );
   }
   for (let i = slides.length; i < count - 1; i++) {
+    const sectionNum = i - 4;
     slides.push(
-      `# Bagian ${i}: Implementasi ${cleanTopic}\n\n- Poin utama ${i}.1\n- Poin utama ${i}.2\n- Target pencapaian fase ini`,
+      `# ${labels.sectionPrefix} ${sectionNum}: ${cleanTopic}\n\n- Poin utama ${sectionNum}.1\n- Poin utama ${sectionNum}.2\n- Target pencapaian fase ini`,
     );
   }
 
@@ -112,6 +142,8 @@ export async function generateDeckWithAI(
     "Use `# Title`, `## Subtitle`, `- Bullet points`, and `> Quote`.",
   ].join(" ");
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
   try {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -119,9 +151,6 @@ export async function generateDeckWithAI(
     if (options.apiKey?.trim()) {
       headers.Authorization = `Bearer ${options.apiKey.trim()}`;
     }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
 
     const res = await fetch(`${AI_HUB_URL}/api/v1/chat/completions`, {
       method: "POST",
@@ -136,7 +165,6 @@ export async function generateDeckWithAI(
         temperature: 0.7,
       }),
     });
-    clearTimeout(timer);
 
     if (res.ok) {
       const data = (await res.json()) as any;
@@ -171,5 +199,7 @@ export async function generateDeckWithAI(
       notice:
         "AI Hub tidak terjangkau; menggunakan generator outline cerdas lokal.",
     };
+  } finally {
+    clearTimeout(timer);
   }
 }

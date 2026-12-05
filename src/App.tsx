@@ -2120,6 +2120,16 @@ export default function App() {
               setAiUndoSnapshot(project);
               loadProjectData(generated);
             }}
+            onAppendSlides={(newSlides) => {
+              if (newSlides.length === 0) return;
+              commitHistory();
+              setAiUndoSnapshot(project);
+              setProject((prev) => ({
+                ...prev,
+                slides: [...prev.slides, ...newSlides],
+                activeSlideId: newSlides[0].id,
+              }));
+            }}
             canUndoGenerate={Boolean(aiUndoSnapshot)}
             onUndoGenerate={() => {
               if (!aiUndoSnapshot) return;

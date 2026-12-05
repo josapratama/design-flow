@@ -22,6 +22,19 @@ describe("AI Deck Generator", () => {
     expect(jaMd).toContain("アジェンダと重点項目");
   });
 
+  it("uses tone-aware framing and sequential section numbers for larger decks", () => {
+    const md = generateDeckMarkdownLocal("SaaS Logistik", {
+      slideCount: 8,
+      language: "id",
+      tone: "pitch",
+    });
+    expect(md).toContain("Pitch Deck, Nilai Jual & Proyeksi Pertumbuhan");
+    expect(md).toContain("# Bagian 1: SaaS Logistik");
+    expect(md).toContain("# Bagian 2: SaaS Logistik");
+    const project = parseMarkdownToProject(md);
+    expect(project.slides.length).toBe(8);
+  });
+
   it("falls back cleanly to local smart outline when AI Hub is unreachable", async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = (async () => {
@@ -71,6 +84,8 @@ describe("Brand Kit Engine", () => {
   it("validates safe custom brand font URLs", () => {
     expect(isSafeFontUrl("https://cdn.example.com/font.woff2")).toBe(true);
     expect(isSafeFontUrl("/uploads/font_abc123.woff2")).toBe(true);
+    expect(isSafeFontUrl("data:font/woff2;base64,AAAA")).toBe(true);
+    expect(isSafeFontUrl("data:application/octet-stream;base64,AAAA")).toBe(true);
     expect(isSafeFontUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeFontUrl("data:text/html,<script>")).toBe(false);
   });

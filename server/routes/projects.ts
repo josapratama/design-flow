@@ -74,8 +74,10 @@ export async function handleProjects(
 
     const q = url.searchParams.get("q")?.trim() || "";
     const sort = url.searchParams.get("sort") || "updated_desc";
-    const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
-    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") || "50", 10)));
+    const parsedPage = parseInt(url.searchParams.get("page") || "1", 10);
+    const parsedLimit = parseInt(url.searchParams.get("limit") || "50", 10);
+    const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit >= 1 ? Math.min(100, parsedLimit) : 50;
     const offset = (page - 1) * limit;
 
     let orderBy = "updated_at DESC";
@@ -97,9 +99,10 @@ export async function handleProjects(
     const params: any[] = [userId];
 
     if (q) {
-      countQuery += " AND (title LIKE ? OR data_json LIKE ?)";
-      dataQuery += " AND (title LIKE ? OR data_json LIKE ?)";
-      params.push(`%${q}%`, `%${q}%`);
+      const escapedQ = q.replace(/[\\%_]/g, "\\$&");
+      countQuery += " AND (title LIKE ? ESCAPE '\\' OR data_json LIKE ? ESCAPE '\\')";
+      dataQuery += " AND (title LIKE ? ESCAPE '\\' OR data_json LIKE ? ESCAPE '\\')";
+      params.push(`%${escapedQ}%`, `%${escapedQ}%`);
     }
 
     const totalRow = db.prepare(countQuery).get(...params) as { total: number };
