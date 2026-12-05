@@ -207,6 +207,10 @@ const server = Bun.serve({
       if (await file.exists()) {
         const res = new Response(file);
         res.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+        res.headers.set("X-Content-Type-Options", "nosniff");
+        if (filename.toLowerCase().endsWith(".svg")) {
+          res.headers.set("Content-Security-Policy", "sandbox");
+        }
         return cors(res, reqOrigin);
       }
       return json({ error: "Berkas tidak ditemukan" }, 404, reqOrigin);
@@ -359,16 +363,30 @@ const server = Bun.serve({
       if (req.method === "GET") {
         const rows = db
           .prepare(
-            "SELECT id, slide_id as slideId, element_id as elementId, x, y, author, text, resolved, created_at as createdAt FROM project_comments WHERE project_id = ? ORDER BY created_at DESC",
+            "SELECT id, slide_id as slideId, element_id as elementId, x, y, author, text, resolved, replies_json as repliesJson, created_at as createdAt FROM project_comments WHERE project_id = ? ORDER BY created_at DESC",
           )
           .all(projectId) as any[];
         response = json(
           {
-            comments: rows.map((r) => ({
-              ...r,
-              resolved: Boolean(r.resolved),
-              createdAt: Number(r.createdAt) * 1000,
-            })),
+            comments: rows.map((r) => {
+              let replies = [];
+              try {
+                const parsed = JSON.parse(r.repliesJson || "[]");
+                if (Array.isArray(parsed)) replies = parsed;
+              } catch {}
+              return {
+                id: r.id,
+                slideId: r.slideId,
+                elementId: r.elementId,
+                x: r.x,
+                y: r.y,
+                author: r.author,
+                text: r.text,
+                resolved: Boolean(r.resolved),
+                replies,
+                createdAt: Number(r.createdAt) * 1000,
+              };
+            }),
           },
           200,
           reqOrigin,
@@ -376,8 +394,9 @@ const server = Bun.serve({
       } else if (req.method === "POST") {
         const body = (await req.json()) as any;
         const id = body.id || genId("cmt");
+        const repliesJson = JSON.stringify(Array.isArray(body.replies) ? body.replies : []);
         db.prepare(
-          "INSERT OR REPLACE INTO project_comments (id, project_id, slide_id, element_id, x, y, author, text, resolved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT OR REPLACE INTO project_comments (id, project_id, slide_id, element_id, x, y, author, text, resolved, replies_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).run(
           id,
           projectId,
@@ -388,14 +407,37 @@ const server = Bun.serve({
           String(body.author ?? "Reviewer").slice(0, 64),
           String(body.text ?? "").slice(0, 2000),
           body.resolved ? 1 : 0,
+          repliesJson,
           Math.floor((body.createdAt ?? Date.now()) / 1000),
         );
         response = json({ ok: true, id }, 200, reqOrigin);
       } else if (req.method === "PATCH") {
         const body = (await req.json()) as any;
-        db.prepare(
-          "UPDATE project_comments SET resolved = ? WHERE id = ? AND project_id = ?",
-        ).run(body.resolved ? 1 : 0, body.commentId, projectId);
+        if (body.reply && body.commentId) {
+          const existing = db
+            .prepare("SELECT replies_json FROM project_comments WHERE id = ? AND project_id = ?")
+            .get(body.commentId, projectId) as { replies_json?: string } | null;
+          let replies: any[] = [];
+          try {
+            const parsed = JSON.parse(existing?.replies_json || "[]");
+            if (Array.isArray(parsed)) replies = parsed;
+          } catch {}
+          if (!replies.some((r) => r.id === body.reply.id)) {
+            replies.push({
+              id: String(body.reply.id || genId("rpl")),
+              author: String(body.reply.author || "Reviewer").slice(0, 64),
+              text: String(body.reply.text || "").slice(0, 2000),
+              createdAt: Number(body.reply.createdAt || Date.now()),
+            });
+          }
+          db.prepare(
+            "UPDATE project_comments SET replies_json = ? WHERE id = ? AND project_id = ?",
+          ).run(JSON.stringify(replies), body.commentId, projectId);
+        } else {
+          db.prepare(
+            "UPDATE project_comments SET resolved = ? WHERE id = ? AND project_id = ?",
+          ).run(body.resolved ? 1 : 0, body.commentId, projectId);
+        }
         response = json({ ok: true }, 200, reqOrigin);
       } else if (req.method === "DELETE") {
         const commentId = new URL(req.url).searchParams.get("commentId");

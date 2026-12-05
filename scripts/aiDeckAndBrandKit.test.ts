@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { generateDeckMarkdownLocal, generateDeckWithAI } from "../src/utils/aiDeckGenerator";
-import { DEFAULT_BRAND_KITS, applyBrandKitToProject } from "../src/utils/brandKit";
+import { DEFAULT_BRAND_KITS, applyBrandKitToProject, isSafeFontUrl } from "../src/utils/brandKit";
 import { parseMarkdownToProject } from "../src/utils/markdownSlideParser";
 
 describe("AI Deck Generator", () => {
@@ -66,5 +66,12 @@ describe("Brand Kit Engine", () => {
         expect(t.color).toBe(kit.textColor);
       }
     }
+  });
+
+  it("validates safe custom brand font URLs", () => {
+    expect(isSafeFontUrl("https://cdn.example.com/font.woff2")).toBe(true);
+    expect(isSafeFontUrl("/uploads/font_abc123.woff2")).toBe(true);
+    expect(isSafeFontUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeFontUrl("data:text/html,<script>")).toBe(false);
   });
 });

@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { X, MessageSquare, CheckCircle2, Trash2, Send, Users } from "lucide-react";
+import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply } from "lucide-react";
 import {
   CollabComment,
   loadCollabComments,
   saveCollabComments,
   createCollabComment,
+  createCollabReply,
 } from "../utils/collabComments";
 import {
   fetchProjectComments,
   createProjectCommentApi,
   resolveProjectCommentApi,
+  replyProjectCommentApi,
   deleteProjectCommentApi,
 } from "../utils/apiClient";
 import { useTranslation } from "../i18n/PolyglotContext";
@@ -20,6 +22,7 @@ interface CollabCommentsDrawerProps {
   projectId: string;
   activeSlideId: string;
   selectedElementId?: string;
+  onSelectElement?: (elementId: string) => void;
   peerCount?: number;
   isConnected?: boolean;
   sendCommentEvent?: (payload: Record<string, unknown>) => void;
@@ -32,6 +35,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   projectId,
   activeSlideId,
   selectedElementId,
+  onSelectElement,
   peerCount = 0,
   isConnected = false,
   sendCommentEvent,
@@ -41,16 +45,25 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   const [comments, setComments] = useState<CollabComment[]>(() =>
     loadCollabComments(projectId),
   );
-  const [author, setAuthor] = useState("Reviewer");
+  const [author, setAuthor] = useState(() => {
+    try {
+      return localStorage.getItem("designflow_username")?.trim() || "Reviewer";
+    } catch {
+      return "Reviewer";
+    }
+  });
   const [text, setText] = useState("");
   const [showResolved, setShowResolved] = useState(false);
+  const [onlySelectedElement, setOnlySelectedElement] = useState(false);
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
 
   useEffect(() => {
     setComments(loadCollabComments(projectId));
     if (!isOpen) return;
     fetchProjectComments(projectId)
       .then((remote) => {
-        if (Array.isArray(remote) && remote.length > 0) {
+        if (Array.isArray(remote)) {
           setComments(remote);
           saveCollabComments(projectId, remote);
         }
@@ -83,6 +96,17 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
           saveCollabComments(projectId, next);
           return next;
         });
+      } else if (data.type === "COLLAB_COMMENT_REPLIED" && data.commentId && data.reply) {
+        setComments((prev) => {
+          const next = prev.map((c) => {
+            if (c.id !== data.commentId) return c;
+            const existing = c.replies ?? [];
+            if (existing.some((r) => r.id === data.reply.id)) return c;
+            return { ...c, replies: [...existing, data.reply] };
+          });
+          saveCollabComments(projectId, next);
+          return next;
+        });
       }
     });
     return () => onCommentEvent(null);
@@ -91,7 +115,10 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   if (!isOpen) return null;
 
   const slideComments = comments.filter(
-    (c) => c.slideId === activeSlideId && (showResolved || !c.resolved),
+    (c) =>
+      c.slideId === activeSlideId &&
+      (showResolved || !c.resolved) &&
+      (!onlySelectedElement || !selectedElementId || c.elementId === selectedElementId),
   );
 
   const handleAdd = (e: React.FormEvent) => {
@@ -136,6 +163,24 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
     saveCollabComments(projectId, next);
     sendCommentEvent?.({ type: "COLLAB_COMMENT_DELETED", commentId: id });
     deleteProjectCommentApi(projectId, id).catch(() => {});
+  };
+
+  const handleAddReply = (commentId: string) => {
+    if (!replyText.trim()) return;
+    const reply = createCollabReply(author, replyText);
+    const next = comments.map((c) =>
+      c.id === commentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c,
+    );
+    setComments(next);
+    saveCollabComments(projectId, next);
+    sendCommentEvent?.({
+      type: "COLLAB_COMMENT_REPLIED",
+      commentId,
+      reply,
+    });
+    replyProjectCommentApi(projectId, commentId, reply).catch(() => {});
+    setReplyText("");
+    setReplyingToId(null);
   };
 
   return (
@@ -197,6 +242,16 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
           />
           <span>Tampilkan komentar yang sudah selesai</span>
         </label>
+        {selectedElementId && (
+          <label className="flex items-center gap-1.5 text-[11px] text-indigo-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={onlySelectedElement}
+              onChange={(e) => setOnlySelectedElement(e.target.checked)}
+            />
+            <span>Hanya elemen terpilih ({selectedElementId.slice(0, 8)})</span>
+          </label>
+        )}
       </form>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
@@ -238,9 +293,65 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">{c.text}</p>
               {c.elementId && (
-                <span className="inline-block mt-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                <button
+                  type="button"
+                  onClick={() => onSelectElement?.(c.elementId!)}
+                  title="Klik untuk pilih elemen ini di slide"
+                  className="inline-block mt-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/20 transition cursor-pointer"
+                >
                   Elemen: {c.elementId.slice(0, 10)}
-                </span>
+                </button>
+              )}
+
+              {(c.replies?.length ?? 0) > 0 && (
+                <div className="mt-2.5 pl-3 border-l border-slate-800 space-y-1.5">
+                  {c.replies!.map((r) => (
+                    <div key={r.id} className="text-[11px] bg-slate-900/70 rounded-lg p-2">
+                      <span className="font-bold text-cyan-300 mr-1.5">{r.author}:</span>
+                      <span className="text-slate-300">{r.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReplyingToId(replyingToId === c.id ? null : c.id);
+                    setReplyText("");
+                  }}
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-cyan-400"
+                >
+                  <Reply className="w-3 h-3" />
+                  <span>{replyingToId === c.id ? "Batal" : "Balas"}</span>
+                </button>
+              </div>
+
+              {replyingToId === c.id && (
+                <div className="mt-2 flex gap-1.5">
+                  <input
+                    type="text"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddReply(c.id);
+                      }
+                    }}
+                    placeholder="Tulis balasan..."
+                    className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 outline-none focus:border-cyan-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={!replyText.trim()}
+                    onClick={() => handleAddReply(c.id)}
+                    className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-[11px] font-bold"
+                  >
+                    Kirim
+                  </button>
+                </div>
               )}
             </div>
           ))

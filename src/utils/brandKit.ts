@@ -16,18 +16,30 @@ export interface BrandKit {
   customFontUrl?: string;
 }
 
+export function isSafeFontUrl(rawUrl?: string): boolean {
+  if (!rawUrl) return false;
+  const trimmed = rawUrl.trim();
+  return (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("/uploads/") ||
+    /^data:font\//i.test(trimmed)
+  );
+}
+
 /**
  * Dynamically injects a @font-face rule into document.head for custom brand fonts (.woff2/.ttf/.otf).
  */
 export function injectCustomBrandFont(fontName?: string, fontUrl?: string): void {
-  if (typeof document === "undefined" || !fontName?.trim() || !fontUrl?.trim()) return;
-  const cleanName = fontName.trim().replace(/['"]/g, "");
+  if (typeof document === "undefined" || !fontName?.trim() || !isSafeFontUrl(fontUrl)) return;
+  const cleanName = fontName.trim().replace(/['"{};()\r\n]/g, "");
+  const cleanUrl = fontUrl!.trim().replace(/['"();{}\r\n]/g, "");
+  if (!cleanName || !cleanUrl) return;
   const styleId = `df-brand-font-${cleanName.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
   if (document.getElementById(styleId)) return;
 
   const style = document.createElement("style");
   style.id = styleId;
-  style.textContent = `@font-face { font-family: '${cleanName}'; src: url('${fontUrl.trim()}'); font-display: swap; }`;
+  style.textContent = `@font-face { font-family: '${cleanName}'; src: url('${cleanUrl}'); font-display: swap; }`;
   document.head.appendChild(style);
 }
 

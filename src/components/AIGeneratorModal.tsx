@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X, Sparkles, Loader2, Wand2, AlertCircle } from "lucide-react";
 import type { DesignProject } from "../types";
 import { generateDeckWithAI, AIDeckOptions } from "../utils/aiDeckGenerator";
@@ -26,6 +26,16 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setNotice(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleGenerate = async (e: React.FormEvent) => {
@@ -43,11 +53,14 @@ export const AIGeneratorModal: React.FC<AIGeneratorModalProps> = ({
       onApplyProject(result.project);
       if (result.notice) {
         setNotice(result.notice);
-        showToast?.(result.notice);
+        if (showToast) {
+          showToast(result.notice);
+          onClose();
+        }
       } else {
         showToast?.(`✨ Deck "${result.project.title}" berhasil dibuat via AI Hub!`);
+        onClose();
       }
-      onClose();
     } catch (err: any) {
       setNotice(err?.message || "Gagal menghasilkan deck.");
     } finally {

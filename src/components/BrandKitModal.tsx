@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { X, Palette, Plus, Check, Trash2, Sparkles } from "lucide-react";
+import { X, Palette, Plus, Check, Trash2, Sparkles, Download, Upload, Copy } from "lucide-react";
 import type { DesignProject } from "../types";
 import {
   BrandKit,
+  DEFAULT_BRAND_KITS,
   loadBrandKits,
   saveBrandKits,
   applyBrandKitToProject,
@@ -53,10 +54,11 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
     if (!isOpen || !isLoggedIn()) return;
     fetchUserBrandKitsApi()
       .then((remote) => {
-        if (Array.isArray(remote) && remote.length > 0) {
-          setKits(remote);
-          saveBrandKits(remote);
-          for (const k of remote) {
+        if (Array.isArray(remote)) {
+          const nextKits = remote.length > 0 ? remote : DEFAULT_BRAND_KITS;
+          setKits(nextKits);
+          saveBrandKits(nextKits);
+          for (const k of nextKits) {
             if (k.customFontName && k.customFontUrl) {
               injectCustomBrandFont(k.customFontName, k.customFontUrl);
             }
@@ -102,9 +104,25 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
     const next = [kit, ...kits];
     setKits(next);
     saveBrandKits(next);
+    injectCustomBrandFont(kit.customFontName, kit.customFontUrl);
     if (isLoggedIn()) saveUserBrandKitsApi(next).catch(() => {});
     setSelectedId(kit.id);
     setIsCreating(false);
+  };
+
+  const handleDuplicateKit = (source: BrandKit) => {
+    const copy: BrandKit = {
+      ...source,
+      id: `kit_${Date.now()}`,
+      name: `${source.name} (Salinan)`,
+    };
+    const next = [copy, ...kits];
+    setKits(next);
+    saveBrandKits(next);
+    injectCustomBrandFont(copy.customFontName, copy.customFontUrl);
+    if (isLoggedIn()) saveUserBrandKitsApi(next).catch(() => {});
+    setSelectedId(copy.id);
+    showToast?.(`📋 Brand Kit "${source.name}" diduplikasi!`);
   };
 
   const handleDeleteKit = (id: string) => {
@@ -297,18 +315,32 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
                       {isSelected && <Check className="w-3.5 h-3.5 text-indigo-400" />}
                       {kit.name}
                     </span>
-                    {kits.length > 1 && (
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDeleteKit(kit.id);
+                          handleDuplicateKit(kit);
                         }}
-                        className="p-1 text-slate-500 hover:text-rose-400 rounded"
+                        title="Duplikat Brand Kit"
+                        className="p-1 text-slate-500 hover:text-indigo-400 rounded"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Copy className="w-3 h-3" />
                       </button>
-                    )}
+                      {kits.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteKit(kit.id);
+                          }}
+                          title="Hapus Brand Kit"
+                          className="p-1 text-slate-500 hover:text-rose-400 rounded"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-5 h-5 rounded-full border border-white/10" style={{ background: kit.primaryColor }} />
@@ -323,6 +355,52 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
               );
             })}
           </div>
+
+          {activeKit && (
+            <div
+              className="rounded-xl border border-slate-800 p-4 flex items-center justify-between gap-4 overflow-hidden"
+              style={{
+                background: activeKit.backgroundColor,
+                color: activeKit.textColor,
+              }}
+            >
+              <div className="min-w-0">
+                <span
+                  className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1.5"
+                  style={{ background: activeKit.primaryColor, color: "#fff" }}
+                >
+                  Pratinjau {activeKit.name}
+                </span>
+                <h4
+                  className="text-sm font-extrabold truncate"
+                  style={{
+                    fontFamily: activeKit.customFontName
+                      ? `"${activeKit.customFontName}", sans-serif`
+                      : activeKit.headingFont === "serif"
+                        ? "Georgia, serif"
+                        : activeKit.headingFont === "mono"
+                          ? "monospace"
+                          : "sans-serif",
+                  }}
+                >
+                  Judul Slide Contoh — Brand Kit
+                </h4>
+                <p className="text-[11px] opacity-80 truncate">
+                  Teks isi &amp; aksen warna{" "}
+                  <span style={{ color: activeKit.accentColor }} className="font-bold">
+                    #highlight
+                  </span>
+                </p>
+              </div>
+              {activeKit.logoUrl && (
+                <img
+                  src={activeKit.logoUrl}
+                  alt="Logo"
+                  className="h-9 w-9 object-contain rounded bg-white/10 p-1 shrink-0"
+                />
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-4 pt-2 border-t border-slate-800 text-xs text-slate-300">
             <label className="flex items-center gap-1.5 cursor-pointer">
@@ -340,22 +418,88 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 px-5 py-3.5 border-t border-slate-800 bg-slate-900/90">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800"
-          >
-            Batal
-          </button>
-          <button
-            type="button"
-            onClick={handleApply}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t("brandKit.applyAll")}</span>
-          </button>
+        <div className="flex justify-between items-center gap-2 px-5 py-3.5 border-t border-slate-800 bg-slate-900/90">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(kits, null, 2)], {
+                  type: "application/json;charset=utf-8",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "designflow-brand-kits.json";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+              className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 inline-flex items-center gap-1.5"
+              title="Ekspor Brand Kits (.json)"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Ekspor</span>
+            </button>
+            <label
+              className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+              title="Impor Brand Kits (.json)"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Impor</span>
+              <input
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const parsed = JSON.parse(await file.text());
+                    const arr = Array.isArray(parsed) ? parsed : [parsed];
+                    const valid = arr.filter(
+                      (k) => k && typeof k.name === "string" && typeof k.primaryColor === "string",
+                    );
+                    if (valid.length === 0) return;
+                    const merged = [
+                      ...valid.map((k, idx) => ({
+                        ...k,
+                        id: k.id || `kit_imp_${Date.now()}_${idx}`,
+                      })),
+                      ...kits.filter((existing) => !valid.some((v) => v.id === existing.id)),
+                    ];
+                    setKits(merged);
+                    saveBrandKits(merged);
+                    for (const k of merged) {
+                      injectCustomBrandFont(k.customFontName, k.customFontUrl);
+                    }
+                    if (isLoggedIn()) saveUserBrandKitsApi(merged).catch(() => {});
+                    showToast?.(`✅ ${valid.length} Brand Kit berhasil diimpor!`);
+                  } catch {
+                    showToast?.("❌ File JSON Brand Kit tidak valid.");
+                  }
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={handleApply}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t("brandKit.applyAll")}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

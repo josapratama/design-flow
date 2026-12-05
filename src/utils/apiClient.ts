@@ -1072,6 +1072,17 @@ export async function resolveProjectCommentApi(
   });
 }
 
+export async function replyProjectCommentApi(
+  projectId: string,
+  commentId: string,
+  reply: { id: string; author: string; text: string; createdAt: number },
+): Promise<void> {
+  await api(`/api/comments/${encodeURIComponent(projectId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ commentId, reply }),
+  });
+}
+
 export async function deleteProjectCommentApi(
   projectId: string,
   commentId: string,

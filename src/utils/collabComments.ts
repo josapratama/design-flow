@@ -1,3 +1,10 @@
+export interface CollabReply {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: number;
+}
+
 export interface CollabComment {
   id: string;
   slideId: string;
@@ -8,6 +15,16 @@ export interface CollabComment {
   text: string;
   resolved: boolean;
   createdAt: number;
+  replies?: CollabReply[];
+}
+
+export function createCollabReply(author: string, text: string): CollabReply {
+  return {
+    id: `rpl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    author: author.trim() || "Reviewer",
+    text: text.trim(),
+    createdAt: Date.now(),
+  };
 }
 
 const STORAGE_PREFIX = "designflow_comments_";

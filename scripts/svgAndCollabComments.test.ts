@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { parseSvgToDesignElements } from "../src/utils/svgImporter";
-import { createCollabComment } from "../src/utils/collabComments";
+import { createCollabComment, createCollabReply } from "../src/utils/collabComments";
+import { sanitizeSvg } from "../server/routes/upload";
 
 describe("SVG Importer", () => {
   it("converts SVG primitives into editable DesignElements", () => {
@@ -46,5 +47,18 @@ describe("Collaboration Comments", () => {
     expect(c.resolved).toBe(false);
     expect(c.author).toBe("Josa");
     expect(c.elementId).toBe("el_1");
+  });
+
+  it("creates reply records and sanitizes unsafe SVG tags/URIs", () => {
+    const r = createCollabReply("Andi", "Sudah diperbaiki");
+    expect(r.id.startsWith("rpl_")).toBe(true);
+    expect(r.author).toBe("Andi");
+    expect(r.text).toBe("Sudah diperbaiki");
+
+    const dirtySvg = `<svg><animate attributeName="href" to="javascript:alert(1)"/><a href="data:text/html,<script>alert(1)</script>">x</a><rect width="10" height="10"/></svg>`;
+    const clean = sanitizeSvg(dirtySvg);
+    expect(clean.includes("<animate")).toBe(false);
+    expect(clean.includes("data:text/html")).toBe(false);
+    expect(clean.includes("<rect")).toBe(true);
   });
 });

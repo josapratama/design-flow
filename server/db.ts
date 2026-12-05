@@ -90,6 +90,7 @@ sqliteDb.exec(`
     author TEXT NOT NULL,
     text TEXT NOT NULL,
     resolved INTEGER DEFAULT 0,
+    replies_json TEXT DEFAULT '[]',
     created_at INTEGER DEFAULT (unixepoch())
   );
 
@@ -103,6 +104,7 @@ sqliteDb.exec(`
 // Safe column migrations for SQLite
 try { sqliteDb.exec("ALTER TABLE users ADD COLUMN password_hash TEXT;"); } catch {}
 try { sqliteDb.exec("ALTER TABLE users ADD COLUMN last_login_at INTEGER;"); } catch {}
+try { sqliteDb.exec("ALTER TABLE project_comments ADD COLUMN replies_json TEXT DEFAULT '[]';"); } catch {}
 try { sqliteDb.exec("ALTER TABLE projects ADD COLUMN is_deleted INTEGER DEFAULT 0;"); } catch {}
 try { sqliteDb.exec("ALTER TABLE projects ADD COLUMN deleted_at INTEGER;"); } catch {}
 try { sqliteDb.exec("ALTER TABLE projects ADD COLUMN thumbnail_url TEXT;"); } catch {}

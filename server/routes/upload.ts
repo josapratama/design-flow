@@ -49,6 +49,26 @@ export function getReferencedUploadFiles(): Set<string> {
         referenced.add(match[1]);
       }
     }
+
+    try {
+      const brandKits = db.prepare("SELECT kits_json FROM user_brand_kits").all() as { kits_json: string }[];
+      for (const bk of brandKits) {
+        let match: RegExpExecArray | null;
+        while ((match = regex.exec(bk.kits_json)) !== null) {
+          referenced.add(match[1]);
+        }
+      }
+    } catch {}
+
+    try {
+      const versions = db.prepare("SELECT data_json FROM project_versions").all() as { data_json: string }[];
+      for (const v of versions) {
+        let match: RegExpExecArray | null;
+        while ((match = regex.exec(v.data_json)) !== null) {
+          referenced.add(match[1]);
+        }
+      }
+    } catch {}
   } catch (err) {
     console.warn("Error scanning referenced upload files:", err);
   }
@@ -78,7 +98,7 @@ export function getUploadStats(): {
       const stat = statSync(filePath);
       totalSizeBytes += stat.size;
 
-      if (referenced.has(file) || file.startsWith("font_")) {
+      if (referenced.has(file)) {
         referencedCount++;
       } else {
         orphanCount++;
@@ -118,7 +138,7 @@ export function cleanupOrphanUploads(dryRun = false): {
   let freedBytes = 0;
 
   for (const file of files) {
-    if (!referenced.has(file) && !file.startsWith("font_")) {
+    if (!referenced.has(file)) {
       const filePath = `${UPLOAD_DIR}/${file}`;
       try {
         const stat = statSync(filePath);
@@ -207,8 +227,9 @@ export function sanitizeSvg(svgContent: string): string {
   return svgContent
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
     .replace(/<foreignObject\b[^<]*(?:(?!<\/foreignObject>)<[^<]*)*<\/foreignObject>/gi, "")
+    .replace(/<(?:animate|set)\b[^>]*(?:href|xlink:href|on[a-z]+)[^>]*\/?>/gi, "")
     .replace(/\s+on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, "")
-    .replace(/(?:href|xlink:href)\s*=\s*['"]\s*javascript:[^'"]*['"]/gi, "");
+    .replace(/(?:href|xlink:href)\s*=\s*['"]\s*(?:javascript:|data:text\/html)[^'"]*['"]/gi, "");
 }
 
 export async function handleUpload(req: Request): Promise<Response> {

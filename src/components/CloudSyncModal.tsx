@@ -108,8 +108,15 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [shareExpiryHours, setShareExpiryHours] = useState<number>(0);
   const [copiedShareUrl, setCopiedShareUrl] = useState<string | null>(null);
 
-  // Admin maintenance state
-  const [adminSecret, setAdminSecret] = useState<string>(() => localStorage.getItem("designflow_admin_secret") || "");
+  // Admin maintenance state (disimpan di sessionStorage agar tidak persisten lintas sesi)
+  const [adminSecret, setAdminSecret] = useState<string>(() => {
+    try {
+      localStorage.removeItem("designflow_admin_secret");
+      return sessionStorage.getItem("designflow_admin_secret") || "";
+    } catch {
+      return "";
+    }
+  });
   const [backupsList, setBackupsList] = useState<DatabaseBackupItem[]>([]);
   const [dbStatus, setDbStatus] = useState<DatabaseDetailedStatus | null>(null);
   const [uploadStats, setUploadStats] = useState<any | null>(null);
@@ -122,6 +129,14 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       if (activeTab === "admin") fetchAdminData();
     }
   }, [isOpen, loggedIn, activeTab, sortBy]);
+
+  useEffect(() => {
+    if (!isOpen || !loggedIn || activeTab !== "projects") return;
+    const timer = setTimeout(() => {
+      refreshProjects(false, { q: searchQuery, sort: sortBy });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const fetchAdminData = async () => {
     setAdminLoading(true);
@@ -143,7 +158,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleSaveAdminSecret = (sec: string) => {
     setAdminSecret(sec);
-    localStorage.setItem("designflow_admin_secret", sec);
+    try {
+      if (sec) sessionStorage.setItem("designflow_admin_secret", sec);
+      else sessionStorage.removeItem("designflow_admin_secret");
+    } catch {}
   };
 
   const handleTriggerBackup = async () => {

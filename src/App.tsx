@@ -2108,6 +2108,9 @@ export default function App() {
             projectId={cloudProjectId || project.id}
             activeSlideId={project.activeSlideId}
             selectedElementId={project.selectedElementIds[0]}
+            onSelectElement={(elId) =>
+              setProject((prev) => ({ ...prev, selectedElementIds: [elId] }))
+            }
             peerCount={peerCount}
             isConnected={isCollabConnected}
             sendCommentEvent={sendCommentEvent}
