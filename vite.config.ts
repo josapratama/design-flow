@@ -70,6 +70,20 @@ export default defineConfig({
     host: true,
   },
   build: {
-    chunkSizeWarningLimit: 2500,
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("pptxgenjs") || id.includes("jszip")) return "vendor-pptx";
+            if (id.includes("jspdf")) return "vendor-pdf";
+            if (id.includes("html2canvas") || id.includes("html-to-image")) return "vendor-canvas";
+            if (id.includes("lucide-react")) return "vendor-icons";
+            if (id.includes("react-dom") || id.includes("/react/")) return "vendor-react";
+          }
+          if (id.includes("src/templates/")) return "app-templates";
+        },
+      },
+    },
   },
 });

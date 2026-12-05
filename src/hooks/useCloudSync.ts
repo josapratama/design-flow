@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import {
   isLoggedIn,
   loginOrRegister,
+  loginWithAuthHubSso,
   listProjects,
   listTrashProjects,
   restoreProject,
@@ -40,8 +41,26 @@ export function useCloudSync() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // On mount — revalidate the saved token silently.
+  // On mount — consume AuthHub SSO token if redirected back, or revalidate saved token.
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const ssoToken = params.get("sso_token") || params.get("authhub_token");
+      if (ssoToken) {
+        params.delete("sso_token");
+        params.delete("authhub_token");
+        const cleanSearch = params.toString();
+        const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${window.location.hash}`;
+        window.history.replaceState({}, "", cleanUrl);
+        loginWithAuthHubSso(ssoToken)
+          .then((user) => {
+            setUsername(user.username);
+            refreshProjects(true).catch(() => {});
+          })
+          .catch((err) => setError(errMsg(err)));
+        return;
+      }
+    }
     if (!isLoggedIn()) return;
     verifySession()
       .then((user) => {

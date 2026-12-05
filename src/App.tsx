@@ -29,6 +29,17 @@ const VersionHistoryModal = React.lazy(() =>
 const CloudSyncModal = React.lazy(() =>
   import("./components/CloudSyncModal").then((m) => ({ default: m.CloudSyncModal })),
 );
+const AIGeneratorModal = React.lazy(() =>
+  import("./components/AIGeneratorModal").then((m) => ({ default: m.AIGeneratorModal })),
+);
+const BrandKitModal = React.lazy(() =>
+  import("./components/BrandKitModal").then((m) => ({ default: m.BrandKitModal })),
+);
+const CollabCommentsDrawer = React.lazy(() =>
+  import("./components/CollabCommentsDrawer").then((m) => ({
+    default: m.CollabCommentsDrawer,
+  })),
+);
 import { Toolbar } from "./components/Toolbar";
 import { QuickCommandPalette } from "./components/QuickCommandPalette";
 import { ContextMenu } from "./components/ContextMenu";
@@ -36,6 +47,7 @@ import { ShortcutsModal } from "./components/ShortcutsModal";
 import { FindReplaceModal } from "./components/FindReplaceModal";
 import { DesignElement, Slide, DesignProject } from "./types";
 import { preloadCoreFonts } from "./utils/fontLoader";
+import { initSavedBrandFonts } from "./utils/brandKit";
 import { AudienceScreen } from "./components/AudienceScreen";
 import { PresenterMobileRemote } from "./components/presenter/PresenterMobileRemote";
 import { renderElementJSX } from "./engine/tailwind-exporter";
@@ -176,6 +188,9 @@ export default function App() {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
   const [isCloudSyncOpen, setIsCloudSyncOpen] = useState(false);
+  const [isAIGeneratorOpen, setIsAIGeneratorOpen] = useState(false);
+  const [isBrandKitOpen, setIsBrandKitOpen] = useState(false);
+  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [templateHubTab, setTemplateHubTab] = useState<'studio' | 'marketplace'>('studio');
   const [showSafeMargin, setShowSafeMargin] = useState(false);
 
@@ -186,8 +201,11 @@ export default function App() {
     cursors: collabCursors,
     peerCount,
     isConnected: isCollabConnected,
+    lockedElements,
     sendCursor,
     sendCursorLeave,
+    sendCommentEvent,
+    onCommentEvent,
   } = useCollaboration(cloudProjectId);
   const [isZenMode, setIsZenMode] = useState(false);
   const [isMobileLeftOpen, setIsMobileLeftOpen] = useState(false);
@@ -234,6 +252,7 @@ export default function App() {
 
   useEffect(() => {
     preloadCoreFonts();
+    initSavedBrandFonts();
   }, []);
 
   const selectedElement =
@@ -1152,6 +1171,23 @@ export default function App() {
         onOpenStats={() => setIsStatsOpen(true)}
         onOpenVersionHistory={() => setIsVersionHistoryOpen(true)}
         onOpenCloudSync={() => setIsCloudSyncOpen(true)}
+        onOpenAIGenerator={() => setIsAIGeneratorOpen(true)}
+        onOpenBrandKit={() => setIsBrandKitOpen(true)}
+        onOpenComments={() => setIsCommentsOpen(true)}
+        collabPeerCount={peerCount}
+        isCollabConnected={isCollabConnected}
+        onImportSvg={(elements) => {
+          setProject((prev) => ({
+            ...prev,
+            slides: prev.slides.map((s) =>
+              s.id === prev.activeSlideId
+                ? { ...s, elements: [...s.elements, ...elements] }
+                : s,
+            ),
+            selectedElementIds: elements.map((e) => e.id),
+          }));
+          setBridgeNotice(`🧩 ${elements.length} elemen SVG berhasil diimpor ke kanvas.`);
+        }}
         onOpenMarketplace={() => {
           setTemplateHubTab('marketplace');
           setIsTemplatesOpen(true);
@@ -1242,6 +1278,7 @@ export default function App() {
             showSafeMargin={showSafeMargin}
             snapToGrid={project.snapToGrid}
             gridSize={project.gridSize}
+            lockedElements={lockedElements}
             selectedElementIds={project.selectedElementIds}
             selectedElements={selectedElements}
             artboardRef={artboardRef}
@@ -2033,6 +2070,48 @@ export default function App() {
             onLoadProject={loadProjectData}
             onCloudProjectIdChange={setCloudProjectId}
             showToast={(msg) => setBridgeNotice(msg)}
+          />
+        </Suspense>
+      )}
+
+      {/* AI Deck Generator Modal */}
+      {isAIGeneratorOpen && (
+        <Suspense fallback={null}>
+          <AIGeneratorModal
+            isOpen={isAIGeneratorOpen}
+            onClose={() => setIsAIGeneratorOpen(false)}
+            onApplyProject={loadProjectData}
+            showToast={(msg) => setBridgeNotice(msg)}
+          />
+        </Suspense>
+      )}
+
+      {/* Brand Kit Modal */}
+      {isBrandKitOpen && (
+        <Suspense fallback={null}>
+          <BrandKitModal
+            isOpen={isBrandKitOpen}
+            onClose={() => setIsBrandKitOpen(false)}
+            currentProject={project}
+            onApplyProject={(updated) => setProject(updated)}
+            showToast={(msg) => setBridgeNotice(msg)}
+          />
+        </Suspense>
+      )}
+
+      {/* Collab Comments Drawer */}
+      {isCommentsOpen && (
+        <Suspense fallback={null}>
+          <CollabCommentsDrawer
+            isOpen={isCommentsOpen}
+            onClose={() => setIsCommentsOpen(false)}
+            projectId={cloudProjectId || project.id}
+            activeSlideId={project.activeSlideId}
+            selectedElementId={project.selectedElementIds[0]}
+            peerCount={peerCount}
+            isConnected={isCollabConnected}
+            sendCommentEvent={sendCommentEvent}
+            onCommentEvent={onCommentEvent}
           />
         </Suspense>
       )}

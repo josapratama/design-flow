@@ -1388,5 +1388,35 @@
     "nextMatchTooltip": "Next Match (Enter / ↓ / F3)",
     "invalidRegex": "Invalid Regex pattern",
     "recentSearches": "Recent:"
+  },
+  "aiDeck": {
+    "title": "AI Deck Generator",
+    "subtitle": "Create multi-slide presentations automatically via AI Hub + Smart Outline",
+    "topicLabel": "Presentation Topic or Brief",
+    "slideCount": "Slide Count",
+    "tone": "Tone",
+    "language": "Language",
+    "generate": "Generate Deck",
+    "generating": "Generating...",
+    "buttonLabel": "AI Deck"
+  },
+  "brandKit": {
+    "title": "Brand Kit & Workspace Theme",
+    "subtitle": "Apply brand colors, typography, and logo across all slides in 1 click",
+    "selectLabel": "Select Brand Kit",
+    "createButton": "Create Brand Kit",
+    "applyAll": "Apply to All Slides",
+    "buttonLabel": "Brand Kit"
+  },
+  "comments": {
+    "title": "Comments & Review",
+    "menuLabel": "Slide Comments & Review",
+    "localMode": "Local Notes Mode",
+    "empty": "No comments on this slide yet.",
+    "showResolved": "Show resolved comments"
+  },
+  "authHub": {
+    "ssoButton": "Sign in with AuthHub SSO",
+    "importSvg": "Import SVG as Elements"
   }
 }

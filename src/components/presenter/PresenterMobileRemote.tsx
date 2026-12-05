@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
+import { API_BASE } from '../../utils/apiClient';
 import {
   Smartphone,
   ChevronLeft,
@@ -36,6 +37,16 @@ export const PresenterMobileRemote: React.FC = () => {
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
   const channelRef = useRef<BroadcastChannel | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const sendRemoteCommand = (payload: Record<string, unknown>) => {
+    channelRef.current?.postMessage(payload);
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify(payload));
+      } catch {}
+    }
+  };
 
   const triggerHaptic = (ms = 35) => {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -50,16 +61,14 @@ export const PresenterMobileRemote: React.FC = () => {
     setTimeout(() => setFeedbackToast(null), 1500);
   };
 
-  // Connect to persistent remote channel
+  // Connect to persistent remote channel (BroadcastChannel + cross-device WebSocket)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const channel = new BroadcastChannel('designflow_remote_channel');
     channelRef.current = channel;
 
-    channel.onmessage = (event) => {
-      const d = event.data;
+    const handleIncomingState = (d: any) => {
       if (!d) return;
-
       if (d.type === 'REMOTE_SYNC_STATE') {
         setIsConnected(true);
         if (typeof d.currentIndex === 'number') setCurrentIndex(d.currentIndex);
@@ -75,53 +84,82 @@ export const PresenterMobileRemote: React.FC = () => {
       }
     };
 
+    channel.onmessage = (event) => handleIncomingState(event.data);
+
+    // Cross-device WebSocket connection when ?session=... is present
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session');
+    let ws: WebSocket | null = null;
+    if (sessionId) {
+      const wsBase = API_BASE
+        ? API_BASE.replace(/^http/, 'ws')
+        : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+      try {
+        ws = new WebSocket(`${wsBase}/api/collab/${encodeURIComponent(sessionId)}`);
+        wsRef.current = ws;
+        ws.onopen = () => {
+          ws?.send(JSON.stringify({ type: 'REMOTE_REQUEST_SYNC' }));
+        };
+        ws.onmessage = (event) => {
+          try {
+            handleIncomingState(JSON.parse(event.data));
+          } catch {}
+        };
+        ws.onerror = () => {};
+      } catch {}
+    }
+
     // Request immediate sync from active slideshow
-    channel.postMessage({ type: 'REMOTE_REQUEST_SYNC' });
+    sendRemoteCommand({ type: 'REMOTE_REQUEST_SYNC' });
 
     const pingInterval = setInterval(() => {
-      channel.postMessage({ type: 'REMOTE_REQUEST_SYNC' });
+      sendRemoteCommand({ type: 'REMOTE_REQUEST_SYNC' });
     }, 3000);
 
     return () => {
       clearInterval(pingInterval);
       channel.close();
       channelRef.current = null;
+      if (ws) {
+        try { ws.close(); } catch {}
+      }
+      wsRef.current = null;
     };
   }, []);
 
   const handleNext = () => {
     triggerHaptic(40);
-    channelRef.current?.postMessage({ type: 'REMOTE_NEXT' });
+    sendRemoteCommand({ type: 'REMOTE_NEXT' });
   };
 
   const handlePrev = () => {
     triggerHaptic(30);
-    channelRef.current?.postMessage({ type: 'REMOTE_PREV' });
+    sendRemoteCommand({ type: 'REMOTE_PREV' });
   };
 
   const handleConfetti = () => {
     triggerHaptic(50);
     showToast('🎉 Confetti!');
-    channelRef.current?.postMessage({ type: 'REMOTE_CONFETTI' });
+    sendRemoteCommand({ type: 'REMOTE_CONFETTI' });
   };
 
   const handleBlankMode = (mode: 'black' | 'white') => {
     triggerHaptic(35);
     const nextMode = blankMode === mode ? 'none' : mode;
     setBlankMode(nextMode);
-    channelRef.current?.postMessage({ type: 'REMOTE_BLANK_MODE', mode });
+    sendRemoteCommand({ type: 'REMOTE_BLANK_MODE', mode });
   };
 
   const handleReaction = (emoji: string) => {
     triggerHaptic(25);
     showToast(`${emoji} Dikirim`);
-    channelRef.current?.postMessage({ type: 'REMOTE_REACTION', emoji });
+    sendRemoteCommand({ type: 'REMOTE_REACTION', emoji });
   };
 
   const handleSelectTransition = (effect: string) => {
     triggerHaptic(30);
     setTransitionEffect(effect);
-    channelRef.current?.postMessage({ type: 'REMOTE_SET_TRANSITION', effect });
+    sendRemoteCommand({ type: 'REMOTE_SET_TRANSITION', effect });
     const nameMap: Record<string, string> = {
       fade: t('presenter.transFade'),
       slide: t('presenter.transSlide'),

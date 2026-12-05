@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync, statSync, readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync } from "fs";
-import { join } from "path";
+import { dirname, join } from "path";
 import {
   getPostgresClient,
   convertSqliteToPostgres,
@@ -10,7 +10,9 @@ import {
 } from "./pg";
 
 // ── SQLite Local Instance (high-performance fallback & test engine) ─────────
-const sqliteDb = new Database(join(import.meta.dir, "designflow.db"), { create: true });
+const dbPath = process.env.DB_PATH || join(import.meta.dir, "designflow.db");
+mkdirSync(dirname(dbPath), { recursive: true });
+const sqliteDb = new Database(dbPath, { create: true });
 sqliteDb.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA busy_timeout = 5000;
@@ -76,6 +78,25 @@ sqliteDb.exec(`
     action TEXT NOT NULL,
     details TEXT,
     created_at INTEGER DEFAULT (unixepoch())
+  );
+
+  CREATE TABLE IF NOT EXISTS project_comments (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    slide_id TEXT NOT NULL,
+    element_id TEXT,
+    x REAL DEFAULT 100,
+    y REAL DEFAULT 100,
+    author TEXT NOT NULL,
+    text TEXT NOT NULL,
+    resolved INTEGER DEFAULT 0,
+    created_at INTEGER DEFAULT (unixepoch())
+  );
+
+  CREATE TABLE IF NOT EXISTS user_brand_kits (
+    user_id TEXT PRIMARY KEY,
+    kits_json TEXT NOT NULL,
+    updated_at INTEGER DEFAULT (unixepoch())
   );
 `);
 

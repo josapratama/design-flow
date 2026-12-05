@@ -1,0 +1,50 @@
+import { describe, expect, it } from "bun:test";
+import { parseSvgToDesignElements } from "../src/utils/svgImporter";
+import { createCollabComment } from "../src/utils/collabComments";
+
+describe("SVG Importer", () => {
+  it("converts SVG primitives into editable DesignElements", () => {
+    const svg = `
+      <svg width="400" height="200">
+        <rect x="10" y="20" width="120" height="60" rx="8" fill="#4f46e5" />
+        <circle cx="200" cy="80" r="30" fill="#10b981" />
+        <line x1="10" y1="150" x2="210" y2="150" stroke="#ffffff" stroke-width="3" />
+        <text x="20" y="55" font-size="20" fill="#ffffff">Hello SVG</text>
+      </svg>
+    `;
+    const elements = parseSvgToDesignElements(svg, 100, 100);
+    expect(elements.length).toBe(4);
+    expect(elements[0].type).toBe("rect");
+    expect(elements[0].fill).toBe("#4f46e5");
+    expect(elements[0].borderRadius).toBe(8);
+    expect(elements[1].type).toBe("circle");
+    expect(elements[1].width).toBe(60);
+    expect(elements[2].type).toBe("line");
+    expect(elements[2].width).toBe(200);
+    expect(elements[3].type).toBe("text");
+    expect(elements[3].content).toBe("Hello SVG");
+  });
+
+  it("falls back to image data URI for complex path-only SVG", () => {
+    const svg = `<svg viewBox="0 0 24 24"><path d="M12 2L2 22h20z" /></svg>`;
+    const elements = parseSvgToDesignElements(svg);
+    expect(elements.length).toBe(1);
+    expect(elements[0].type).toBe("image");
+    expect(elements[0].imageUrl).toContain("data:image/svg+xml");
+  });
+});
+
+describe("Collaboration Comments", () => {
+  it("creates unresolved comment records with defaults", () => {
+    const c = createCollabComment({
+      slideId: "slide_1",
+      elementId: "el_1",
+      author: "Josa",
+      text: "Perbesar ukuran judul",
+    });
+    expect(c.id.startsWith("cmt_")).toBe(true);
+    expect(c.resolved).toBe(false);
+    expect(c.author).toBe("Josa");
+    expect(c.elementId).toBe("el_1");
+  });
+});

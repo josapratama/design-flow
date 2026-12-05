@@ -28,6 +28,7 @@ import {
 import { PresenterRehearsalModal } from './presenter/PresenterRehearsalModal';
 import { PresenterWebcamOverlay } from './presenter/PresenterWebcamOverlay';
 import { PresenterRemoteModal } from './presenter/PresenterRemoteModal';
+import { API_BASE } from '../utils/apiClient';
 
 interface PresenterModalProps {
   project?: DesignProject;
@@ -92,6 +93,9 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const [navDirection, setNavDirection] = useState<'forward' | 'backward'>('forward');
   const [isWebcamActive, setIsWebcamActive] = useState(false);
   const [isRemoteModalOpen, setIsRemoteModalOpen] = useState(false);
+  const [remoteSessionId] = useState(() => `remote_${Math.random().toString(36).slice(2, 8)}`);
+  const remoteWsRef = useRef<WebSocket | null>(null);
+  const remoteHandlerRef = useRef<((d: any) => void) | null>(null);
   const [isClickToReveal, setIsClickToReveal] = useState(false);
   const [revealStep, setRevealStep] = useState(1);
   // Prototype navigation history: slides visited through linkToSlideId hotspots,
@@ -1195,7 +1199,33 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     }
   };
 
-  // Persistent two-way BroadcastChannel for Smartphone Remote controller
+  // Cross-device WebSocket room for Smartphone Remote controller
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const wsBase = API_BASE
+      ? API_BASE.replace(/^http/, 'ws')
+      : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    let ws: WebSocket | null = null;
+    try {
+      ws = new WebSocket(`${wsBase}/api/collab/${encodeURIComponent(remoteSessionId)}`);
+      remoteWsRef.current = ws;
+      ws.onmessage = (event) => {
+        try {
+          const d = JSON.parse(event.data);
+          remoteHandlerRef.current?.(d);
+        } catch {}
+      };
+      ws.onerror = () => {};
+    } catch {}
+    return () => {
+      if (ws) {
+        try { ws.close(); } catch {}
+      }
+      remoteWsRef.current = null;
+    };
+  }, [remoteSessionId]);
+
+  // Persistent two-way BroadcastChannel + WebSocket for Smartphone Remote controller
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const remoteChannel = new BroadcastChannel('designflow_remote_channel');
@@ -1203,7 +1233,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     const broadcastStateToRemote = () => {
       const curSlide = slides[currentIndex] || slides[0];
       const nonHidden = curSlide?.elements?.filter(e => !e.hidden) || [];
-      remoteChannel.postMessage({
+      const payload = {
         type: 'REMOTE_SYNC_STATE',
         currentIndex,
         totalSlides: slides.length,
@@ -1214,13 +1244,18 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         totalSteps: nonHidden.length,
         isClickToReveal,
         secondsElapsed,
-      });
+      };
+      remoteChannel.postMessage(payload);
+      if (remoteWsRef.current && remoteWsRef.current.readyState === WebSocket.OPEN) {
+        try {
+          remoteWsRef.current.send(JSON.stringify(payload));
+        } catch {}
+      }
     };
 
     broadcastStateToRemote();
 
-    remoteChannel.onmessage = (event) => {
-      const d = event.data;
+    const handleRemoteMessage = (d: any) => {
       if (!d) return;
 
       if (d.type === 'REMOTE_NEXT') {
@@ -1267,7 +1302,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       }
     };
 
+    remoteHandlerRef.current = handleRemoteMessage;
+    remoteChannel.onmessage = (event) => handleRemoteMessage(event.data);
+
     return () => {
+      remoteHandlerRef.current = null;
       remoteChannel.close();
     };
   }, [
@@ -2133,6 +2172,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         onClose={() => setIsRemoteModalOpen(false)}
         currentIndex={currentIndex}
         totalSlides={slides.length}
+        sessionId={remoteSessionId}
         onPrevSlide={goToPrev}
         onNextSlide={goToNext}
       />

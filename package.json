@@ -13,7 +13,7 @@
     "db:migrate": "bun run server/migrate-pg.ts",
     "db:export:sql": "bun run server/migrate-pg.ts --export-sql",
     "db:export:json": "bun run server/migrate-pg.ts --export-json",
-    "sync:i18n": "node scripts/sync-i18n.js design-flow src/i18n/locales http://localhost:4000"
+    "sync:i18n": "node scripts/sync-i18n.js design-flow src/i18n/locales https://polyglot-hub.josapratama.com"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.0.0",

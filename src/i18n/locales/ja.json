@@ -1388,5 +1388,35 @@
     "nextMatchTooltip": "次の一致 (Enter / ↓ / F3)",
     "invalidRegex": "無効な正規表現パターン",
     "recentSearches": "履歴:"
+  },
+  "aiDeck": {
+    "title": "AI デッキジェネレーター",
+    "subtitle": "AI Hub + スマートアウトラインで複数スライドを自動生成",
+    "topicLabel": "プレゼンのトピックまたは概要",
+    "slideCount": "スライド数",
+    "tone": "トーン",
+    "language": "言語",
+    "generate": "デッキを生成",
+    "generating": "生成中...",
+    "buttonLabel": "AI デッキ"
+  },
+  "brandKit": {
+    "title": "ブランドキット＆テーマ",
+    "subtitle": "ブランドカラー・フォント・ロゴを全スライドに1クリックで適用",
+    "selectLabel": "ブランドキットを選択",
+    "createButton": "新規作成",
+    "applyAll": "全スライドに適用",
+    "buttonLabel": "ブランド"
+  },
+  "comments": {
+    "title": "コメント＆レビュー",
+    "menuLabel": "スライドコメント＆レビュー",
+    "localMode": "ローカルメモモード",
+    "empty": "このスライドにはまだコメントがありません。",
+    "showResolved": "解決済みコメントを表示"
+  },
+  "authHub": {
+    "ssoButton": "AuthHub SSO でログイン",
+    "importSvg": "SVG を要素としてインポート"
   }
 }

@@ -62,6 +62,7 @@ interface CanvasViewportProps {
   onDuplicateSelected?: () => void;
   onContextMenuElement?: (e: React.MouseEvent, element: DesignElement) => void;
   onContextMenuCanvas?: (e: React.MouseEvent) => void;
+  lockedElements?: Record<string, { userId: string; username: string }>;
   /** Called with artboard-space coordinates on every mouse move (for collaboration cursor sync) */
   onCursorMove?: (x: number, y: number) => void;
   /** Called when the cursor leaves the viewport */
@@ -106,6 +107,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onDuplicateSelected,
   onContextMenuElement,
   onContextMenuCanvas,
+  lockedElements,
   onCursorMove,
   onCursorLeave,
   slideNumberInfo,
@@ -672,6 +674,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           slideNumberInfo={slideNumberInfo}
           allSlides={allSlides}
           onNavigateSlide={onNavigateSlide}
+          lockedElements={lockedElements}
         />
 
         {/* User Custom Guidelines (Figma Style) */}

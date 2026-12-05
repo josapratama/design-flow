@@ -44,6 +44,7 @@ interface ArtboardRendererProps {
   ) => void;
   allSlides?: Slide[];
   onNavigateSlide?: (slideId: string) => void;
+  lockedElements?: Record<string, { userId: string; username: string }>;
 }
 
 export const ArtboardRenderer = forwardRef<
@@ -70,6 +71,7 @@ export const ArtboardRenderer = forwardRef<
       slideNumberInfo,
       allSlides,
       onNavigateSlide,
+      lockedElements,
     },
     ref,
   ) => {
@@ -350,6 +352,16 @@ export const ArtboardRenderer = forwardRef<
                   />
                 ) : (
                   <ElementRenderer element={element} isSelected={isSelected} />
+                )}
+
+                {/* Real-Time Collaborator Lock Badge */}
+                {lockedElements?.[element.id] && (
+                  <div
+                    data-export-ignore="true"
+                    className="absolute -top-5 left-0 px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold shadow flex items-center gap-1 pointer-events-none whitespace-nowrap z-30"
+                  >
+                    <span>🔒 {lockedElements[element.id].username}</span>
+                  </div>
                 )}
 
                 {/* Visual Prototyping Link Indicator Badge on Canvas */}

@@ -6,7 +6,11 @@
 export const API_BASE: string =
   (typeof import.meta !== "undefined" &&
     (import.meta as any).env?.VITE_API_URL) ||
-  "http://localhost:4000";
+  (typeof window !== "undefined" &&
+  window.location.hostname !== "localhost" &&
+  window.location.hostname !== "127.0.0.1"
+    ? ""
+    : "http://localhost:4000");
 
 // ── Storage helpers ──────────────────────────────────────────────────────────
 
@@ -1013,4 +1017,76 @@ export function getShareUrl(shareId: string): string {
       ? window.location.origin
       : "http://localhost:5173";
   return `${origin}/?shareId=${shareId}`;
+}
+
+export const AUTH_HUB_URL: string =
+  (typeof import.meta !== "undefined" &&
+    (import.meta as any).env?.VITE_AUTH_HUB_URL) ||
+  "https://auth-hub.josapratama.com";
+
+export async function loginWithAuthHubSso(ssoToken: string): Promise<{
+  token: string;
+  userId: string;
+  username: string;
+}> {
+  const res = await api<{ token: string; userId: string; username: string }>(
+    "/api/auth/sso",
+    {
+      method: "POST",
+      body: JSON.stringify({ ssoToken }),
+    },
+  );
+  setToken(res.token);
+  setUsername(res.username);
+  return res;
+}
+
+export async function fetchProjectComments(projectId: string): Promise<any[]> {
+  const res = await api<{ comments: any[] }>(
+    `/api/comments/${encodeURIComponent(projectId)}`,
+  );
+  return res.comments ?? [];
+}
+
+export async function createProjectCommentApi(
+  projectId: string,
+  comment: any,
+): Promise<void> {
+  await api(`/api/comments/${encodeURIComponent(projectId)}`, {
+    method: "POST",
+    body: JSON.stringify(comment),
+  });
+}
+
+export async function resolveProjectCommentApi(
+  projectId: string,
+  commentId: string,
+  resolved: boolean,
+): Promise<void> {
+  await api(`/api/comments/${encodeURIComponent(projectId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ commentId, resolved }),
+  });
+}
+
+export async function deleteProjectCommentApi(
+  projectId: string,
+  commentId: string,
+): Promise<void> {
+  await api(
+    `/api/comments/${encodeURIComponent(projectId)}?commentId=${encodeURIComponent(commentId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function fetchUserBrandKitsApi(): Promise<any[] | null> {
+  const res = await api<{ kits: any[] | null }>("/api/brand-kits");
+  return res.kits ?? null;
+}
+
+export async function saveUserBrandKitsApi(kits: any[]): Promise<void> {
+  await api("/api/brand-kits", {
+    method: "PUT",
+    body: JSON.stringify({ kits }),
+  });
 }

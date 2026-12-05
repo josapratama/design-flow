@@ -28,6 +28,8 @@ import {
 import { useCloudSync } from "../hooks/useCloudSync";
 import {
   getShareUrl,
+  AUTH_HUB_URL,
+  loginWithAuthHubSso,
   triggerDatabaseBackup,
   listDatabaseBackups,
   deleteDatabaseBackup,
@@ -517,6 +519,26 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                     <LogIn className="w-3.5 h-3.5" />
                   )}
                   <span>{t("cloudSync.loginButton")}</span>
+                </button>
+
+                <div className="relative flex items-center py-2">
+                  <div className="flex-grow border-t border-slate-800" />
+                  <span className="shrink mx-2 text-[10px] uppercase tracking-wider text-slate-500">
+                    atau
+                  </span>
+                  <div className="flex-grow border-t border-slate-800" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const redirect = encodeURIComponent(window.location.href);
+                    window.location.href = `${AUTH_HUB_URL}/login?redirect=${redirect}`;
+                  }}
+                  className="w-full py-2.5 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{t("authHub.ssoButton")}</span>
                 </button>
               </div>
             </div>

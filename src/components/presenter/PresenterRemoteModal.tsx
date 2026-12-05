@@ -17,6 +17,7 @@ interface PresenterRemoteModalProps {
   onClose: () => void;
   currentIndex: number;
   totalSlides: number;
+  sessionId?: string;
   onPrevSlide: () => void;
   onNextSlide: () => void;
 }
@@ -26,6 +27,7 @@ export const PresenterRemoteModal: React.FC<PresenterRemoteModalProps> = ({
   onClose,
   currentIndex,
   totalSlides,
+  sessionId,
   onPrevSlide,
   onNextSlide,
 }) => {
@@ -33,10 +35,11 @@ export const PresenterRemoteModal: React.FC<PresenterRemoteModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
 
+  const sessionQuery = sessionId ? `&session=${encodeURIComponent(sessionId)}` : '';
   const remoteUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}?remote=1`
-      : 'https://designflow.app?remote=1';
+      ? `${window.location.origin}${window.location.pathname}?remote=1${sessionQuery}`
+      : `https://designflow.app?remote=1${sessionQuery}`;
 
   useEffect(() => {
     if (!isOpen) return;

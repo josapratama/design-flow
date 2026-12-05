@@ -28,17 +28,23 @@ export function useCollaboration(projectId: string | null) {
   const [cursors, setCursors] = useState<CollabCursor[]>([]);
   const [peerCount, setPeerCount] = useState(0);
   const [isConnected, setIsConnected] = useState(false);
+  const [lockedElements, setLockedElements] = useState<
+    Record<string, { userId: string; username: string }>
+  >({});
 
   const wsRef = useRef<WebSocket | null>(null);
   const myColorRef = useRef(pickColor());
   const onElementUpdateRef = useRef<
     ((id: string, updates: Record<string, unknown>) => void) | null
   >(null);
+  const onCommentEventRef = useRef<((data: any) => void) | null>(null);
 
   useEffect(() => {
     if (!projectId) return;
 
-    const wsBase = API_BASE.replace(/^http/, "ws");
+    const wsBase = API_BASE
+      ? API_BASE.replace(/^http/, "ws")
+      : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
     const token = getToken();
     const url = `${wsBase}/api/collab/${projectId}${token ? `?token=${token}` : ""}`;
 
@@ -67,8 +73,34 @@ export function useCollaboration(projectId: string | null) {
         const data = JSON.parse(event.data);
         switch (data.type) {
           case "COLLAB_JOINED":
+            setPeerCount(data.userCount ?? 0);
+            if (Array.isArray(data.activeLocks)) {
+              const map: Record<string, { userId: string; username: string }> = {};
+              for (const l of data.activeLocks) {
+                if (l?.elementId) map[l.elementId] = { userId: l.userId, username: l.username };
+              }
+              setLockedElements(map);
+            }
+            break;
           case "COLLAB_PEER_JOINED":
             setPeerCount(data.userCount ?? 0);
+            break;
+          case "COLLAB_ELEMENT_LOCKED":
+            if (data.elementId) {
+              setLockedElements((prev) => ({
+                ...prev,
+                [data.elementId]: { userId: data.userId, username: data.username ?? "Peer" },
+              }));
+            }
+            break;
+          case "COLLAB_ELEMENT_UNLOCKED":
+            if (data.elementId) {
+              setLockedElements((prev) => {
+                const next = { ...prev };
+                delete next[data.elementId];
+                return next;
+              });
+            }
             break;
           case "COLLAB_PEER_LEFT":
             setPeerCount(data.userCount ?? 0);
@@ -99,6 +131,11 @@ export function useCollaboration(projectId: string | null) {
             break;
           case "ELEMENT_UPDATE":
             onElementUpdateRef.current?.(data.elementId, data.updates);
+            break;
+          case "COLLAB_COMMENT_ADDED":
+          case "COLLAB_COMMENT_RESOLVED":
+          case "COLLAB_COMMENT_DELETED":
+            onCommentEventRef.current?.(data);
             break;
         }
       } catch {
@@ -150,14 +187,44 @@ export function useCollaboration(projectId: string | null) {
     [],
   );
 
+  const sendCommentEvent = useCallback(
+    (payload: Record<string, unknown>) => {
+      send(payload);
+    },
+    [send],
+  );
+
+  const onCommentEvent = useCallback((cb: ((data: any) => void) | null) => {
+    onCommentEventRef.current = cb;
+  }, []);
+
+  const lockElement = useCallback(
+    (elementId: string) => {
+      send({ type: "COLLAB_LOCK_ELEMENT", elementId });
+    },
+    [send],
+  );
+
+  const unlockElement = useCallback(
+    (elementId: string) => {
+      send({ type: "COLLAB_UNLOCK_ELEMENT", elementId });
+    },
+    [send],
+  );
+
   return {
     cursors,
     peerCount,
     isConnected,
+    lockedElements,
     myColor: myColorRef.current,
     sendCursor,
     sendCursorLeave,
     sendElementUpdate,
     onElementUpdate,
+    sendCommentEvent,
+    onCommentEvent,
+    lockElement,
+    unlockElement,
   };
 }

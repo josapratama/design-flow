@@ -1388,5 +1388,35 @@
     "nextMatchTooltip": "Kecocokan Berikutnya (Enter / ↓ / F3)",
     "invalidRegex": "Pola Regex tidak valid",
     "recentSearches": "Terkini:"
+  },
+  "aiDeck": {
+    "title": "AI Deck Generator",
+    "subtitle": "Buat presentasi multi-slide otomatis via AI Hub + Smart Outline",
+    "topicLabel": "Topik atau Brief Presentasi",
+    "slideCount": "Jumlah Slide",
+    "tone": "Gaya Bahasa",
+    "language": "Bahasa",
+    "generate": "Generate Deck",
+    "generating": "Menghasilkan...",
+    "buttonLabel": "AI Deck"
+  },
+  "brandKit": {
+    "title": "Brand Kit & Tema Workspace",
+    "subtitle": "Terapkan warna, tipografi, dan logo brand ke seluruh slide dalam 1 klik",
+    "selectLabel": "Pilih Brand Kit",
+    "createButton": "Buat Brand Kit",
+    "applyAll": "Terapkan ke Semua Slide",
+    "buttonLabel": "Brand Kit"
+  },
+  "comments": {
+    "title": "Komentar & Review",
+    "menuLabel": "Komentar & Review Slide",
+    "localMode": "Mode Catatan Lokal",
+    "empty": "Belum ada komentar pada slide ini.",
+    "showResolved": "Tampilkan komentar yang sudah selesai"
+  },
+  "authHub": {
+    "ssoButton": "Masuk dengan AuthHub SSO",
+    "importSvg": "Impor SVG ke Elemen"
   }
 }

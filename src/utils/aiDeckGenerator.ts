@@ -1,0 +1,175 @@
+import type { DesignProject } from "../types";
+import { parseMarkdownToProject } from "./markdownSlideParser";
+
+export const AI_HUB_URL: string =
+  (typeof import.meta !== "undefined" &&
+    (import.meta as any).env?.VITE_AI_HUB_URL) ||
+  "https://ai-hub.josapratama.com";
+
+export interface AIDeckOptions {
+  slideCount?: number;
+  tone?: "professional" | "creative" | "academic" | "pitch";
+  language?: "id" | "en" | "ja";
+  apiKey?: string;
+  model?: string;
+}
+
+export interface AIDeckResult {
+  project: DesignProject;
+  markdown: string;
+  source: "ai-hub" | "local-smart";
+  notice?: string;
+}
+
+/**
+ * Generates a structured Slidev/Markdown deck locally as a deterministic
+ * fallback when AI Hub is offline or no API key is configured.
+ */
+export function generateDeckMarkdownLocal(
+  topic: string,
+  options: AIDeckOptions = {},
+): string {
+  const cleanTopic = topic.trim() || "Presentasi Modern";
+  const count = Math.max(3, Math.min(12, options.slideCount ?? 5));
+  const lang = options.language ?? "id";
+
+  const labels =
+    lang === "en"
+      ? {
+          subtitle: "Strategic Overview & Actionable Roadmap",
+          agenda: "Agenda & Key Focus",
+          problem: "Context & Challenges",
+          solution: "Proposed Solution & Architecture",
+          metrics: "Impact & Key Metrics",
+          closing: "Thank You & Next Steps",
+          cta: "Questions & Discussion",
+        }
+      : lang === "ja"
+        ? {
+            subtitle: "戦略的概要と実行ロードマップ",
+            agenda: "アジェンダと重点項目",
+            problem: "背景と課題",
+            solution: "提案ソリューション",
+            metrics: "期待される効果と指標",
+            closing: "ご清聴ありがとうございました",
+            cta: "質疑応答・次のステップ",
+          }
+        : {
+            subtitle: "Ringkasan Strategis & Peta Jalan Implementasi",
+            agenda: "Agenda & Fokus Utama",
+            problem: "Latar Belakang & Tantangan",
+            solution: "Solusi & Arsitektur Usulan",
+            metrics: "Dampak & Metrik Keberhasilan",
+            closing: "Terima Kasih & Langkah Berikutnya",
+            cta: "Diskusi & Tanya Jawab",
+          };
+
+  const slides: string[] = [
+    `---\ntitle: "${cleanTopic.replace(/"/g, "'")}"\n---\n\n# ${cleanTopic}\n\n## ${labels.subtitle}\n\n> Disusun otomatis dengan DesignFlow Studio`,
+    `# ${labels.agenda}\n\n- Pemahaman konteks & ruang lingkup ${cleanTopic}\n- Identifikasi tantangan utama & peluang\n- Strategi eksekusi & metrik keberhasilan`,
+    `# ${labels.problem}\n\n- Kebutuhan efisiensi dan konsistensi alur kerja\n- Hambatan integrasi antar sistem atau tim\n- Perlunya standar visual yang mudah diukur`,
+  ];
+
+  if (count >= 4) {
+    slides.push(
+      `# ${labels.solution}\n\n- Pendekatan modular bertahap untuk ${cleanTopic}\n- Otomatisasi tugas berulang & kolaborasi real-time\n- Evaluasi berkala berbasis data`,
+    );
+  }
+  if (count >= 5) {
+    slides.push(
+      `# ${labels.metrics}\n\n- Peningkatan kecepatan eksekusi hingga 2x\n- Kualitas output lebih konsisten dan terukur\n- Adopsi tim yang cepat tanpa kurva belajar tinggi`,
+    );
+  }
+  for (let i = slides.length; i < count - 1; i++) {
+    slides.push(
+      `# Bagian ${i}: Implementasi ${cleanTopic}\n\n- Poin utama ${i}.1\n- Poin utama ${i}.2\n- Target pencapaian fase ini`,
+    );
+  }
+
+  slides.push(`# ${labels.closing}\n\n## ${labels.cta}\n\n> ${cleanTopic}`);
+
+  return slides.slice(0, count).join("\n\n---\n\n");
+}
+
+/**
+ * Generates a DesignFlow presentation project from a natural-language topic
+ * using AI Hub (OpenAI-compatible endpoint) with automatic local fallback.
+ */
+export async function generateDeckWithAI(
+  topic: string,
+  options: AIDeckOptions = {},
+): Promise<AIDeckResult> {
+  const cleanTopic = topic.trim() || "Presentasi Modern";
+  const count = Math.max(3, Math.min(12, options.slideCount ?? 5));
+  const tone = options.tone ?? "professional";
+  const lang = options.language ?? "id";
+
+  const systemPrompt = [
+    "You are an expert presentation designer.",
+    `Generate a ${count}-slide presentation in ${lang === "id" ? "Indonesian" : lang === "ja" ? "Japanese" : "English"} with a ${tone} tone.`,
+    "Output ONLY valid Markdown slides separated by `---`.",
+    "Start with YAML frontmatter `---\\ntitle: \"...\"\\n---`.",
+    "Use `# Title`, `## Subtitle`, `- Bullet points`, and `> Quote`.",
+  ].join(" ");
+
+  try {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (options.apiKey?.trim()) {
+      headers.Authorization = `Bearer ${options.apiKey.trim()}`;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+
+    const res = await fetch(`${AI_HUB_URL}/api/v1/chat/completions`, {
+      method: "POST",
+      headers,
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: options.model || "gpt-4o-mini",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Create a ${count}-slide deck about: ${cleanTopic}` },
+        ],
+        temperature: 0.7,
+      }),
+    });
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const data = (await res.json()) as any;
+      const content: string | undefined =
+        data?.choices?.[0]?.message?.content || data?.content;
+      if (content && content.trim().length > 20) {
+        const cleaned = content
+          .replace(/^```(?:markdown|md)?\n/i, "")
+          .replace(/\n```$/i, "")
+          .trim();
+        const project = parseMarkdownToProject(cleaned);
+        if (project.slides.length > 0) {
+          return { project, markdown: cleaned, source: "ai-hub" };
+        }
+      }
+    }
+
+    const fallbackMd = generateDeckMarkdownLocal(cleanTopic, options);
+    return {
+      project: parseMarkdownToProject(fallbackMd),
+      markdown: fallbackMd,
+      source: "local-smart",
+      notice:
+        "AI Hub tidak terjangkau atau memerlukan API Key; menggunakan generator outline cerdas lokal.",
+    };
+  } catch {
+    const fallbackMd = generateDeckMarkdownLocal(cleanTopic, options);
+    return {
+      project: parseMarkdownToProject(fallbackMd),
+      markdown: fallbackMd,
+      source: "local-smart",
+      notice:
+        "AI Hub tidak terjangkau; menggunakan generator outline cerdas lokal.",
+    };
+  }
+}

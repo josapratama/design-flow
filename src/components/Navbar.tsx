@@ -34,6 +34,8 @@ import {
 import { soundEffects } from "../utils/audioEffects";
 import { useTheme } from "../theme/ThemeContext";
 import { parseMarkdownToProject } from "../utils/markdownSlideParser";
+import { parseSvgToDesignElements } from "../utils/svgImporter";
+import type { DesignElement } from "../types";
 
 interface NavbarProps {
   title: string;
@@ -56,6 +58,12 @@ interface NavbarProps {
   onOpenVersionHistory?: () => void;
   onOpenCloudSync?: () => void;
   onOpenMarketplace?: () => void;
+  onOpenAIGenerator?: () => void;
+  onOpenBrandKit?: () => void;
+  onImportSvg?: (elements: DesignElement[]) => void;
+  onOpenComments?: () => void;
+  collabPeerCount?: number;
+  isCollabConnected?: boolean;
   onResetProject?: () => void;
   onSaveProject: () => void;
   onLoadProject: (project: DesignProject) => void;
@@ -87,6 +95,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenVersionHistory,
   onOpenCloudSync,
   onOpenMarketplace,
+  onOpenAIGenerator,
+  onOpenBrandKit,
+  onImportSvg,
+  onOpenComments,
+  collabPeerCount = 0,
+  isCollabConnected = false,
   onResetProject,
   onSaveProject,
   onLoadProject,
@@ -100,6 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isSoundEnabled, setIsSoundEnabled] = useState(() => soundEffects.isSoundEnabled());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mdFileInputRef = useRef<HTMLInputElement>(null);
+  const svgFileInputRef = useRef<HTMLInputElement>(null);
   const fileMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
@@ -205,6 +220,25 @@ export const Navbar: React.FC<NavbarProps> = ({
         onChange={handleMdFileChange}
         className="hidden"
       />
+      <input
+        ref={svgFileInputRef}
+        type="file"
+        accept=".svg,image/svg+xml"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file || !onImportSvg) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            if (typeof ev.target?.result === "string") {
+              const elements = parseSvgToDesignElements(ev.target.result);
+              if (elements.length > 0) onImportSvg(elements);
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        }}
+        className="hidden"
+      />
 
       {/* LEFT SECTION: Brand, File Menu, Title, Undo/Redo */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 max-w-[340px] xl:max-w-[420px]">
@@ -270,6 +304,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                   .md
                 </span>
               </button>
+              {onImportSvg && (
+                <button
+                  onClick={() => {
+                    svgFileInputRef.current?.click();
+                    setIsFileMenuOpen(false);
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                    <span>{t("authHub.importSvg")}</span>
+                  </div>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-500/20">
+                    .svg
+                  </span>
+                </button>
+              )}
               <button
                 onClick={() => {
                   onSaveProject();
@@ -490,13 +541,49 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         )}
 
-        {/* 1. Templates Button */}
+        {/* Live Collab Presence Pill */}
+        {isCollabConnected && (
+          <button
+            onClick={onOpenComments}
+            title={`Kolaborasi aktif (${collabPeerCount} peer)`}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-500/20 transition-colors"
+          >
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>{collabPeerCount}</span>
+          </button>
+        )}
+
+        {/* 1. AI Deck Generator Button */}
+        {onOpenAIGenerator && (
+          <button
+            onClick={onOpenAIGenerator}
+            className="px-2.5 sm:px-3 py-1.5 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+            title="AI Deck Generator"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+            <span className="hidden md:inline">{t("aiDeck.buttonLabel")}</span>
+          </button>
+        )}
+
+        {/* 1b. Brand Kit Button */}
+        {onOpenBrandKit && (
+          <button
+            onClick={onOpenBrandKit}
+            className="hidden sm:flex px-2.5 py-1.5 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold items-center gap-1.5 border border-slate-200 dark:border-slate-800 transition-colors shadow-2xs"
+            title="Brand Kit & Tema Workspace"
+          >
+            <Palette className="w-3.5 h-3.5 text-pink-500 dark:text-pink-400" />
+            <span className="hidden lg:inline">{t("brandKit.buttonLabel")}</span>
+          </button>
+        )}
+
+        {/* 1c. Templates Button */}
         <button
           onClick={onOpenTemplates}
           className="px-3 sm:px-3.5 py-1.5 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-2 border border-slate-200 dark:border-slate-800 transition-colors shadow-2xs"
           title={t("navbar.templates")}
         >
-          <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+          <Layers className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
           <span className="hidden sm:inline">{t("navbar.templates")}</span>
         </button>
 
@@ -625,6 +712,45 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="px-2 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800/80">
                 {t("navbar.toolsAndExtensions")}
               </div>
+
+              {onOpenAIGenerator && (
+                <button
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    onOpenAIGenerator();
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+                  <span>AI Deck Generator</span>
+                </button>
+              )}
+
+              {onOpenBrandKit && (
+                <button
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    onOpenBrandKit();
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Palette className="w-3.5 h-3.5 text-pink-500 dark:text-pink-400" />
+                  <span>Brand Kit & Tema</span>
+                </button>
+              )}
+
+              {onOpenComments && (
+                <button
+                  onClick={() => {
+                    setIsMoreMenuOpen(false);
+                    onOpenComments();
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
+                  <span>{t("comments.menuLabel")}</span>
+                </button>
+              )}
 
               {/* Code DSL Toggle */}
               <button

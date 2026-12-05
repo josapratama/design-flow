@@ -1,4 +1,4 @@
-import { registerUser, verifyToken } from "./auth";
+import { registerUser, verifyToken, loginWithAuthHub } from "./auth";
 import { handleProjects } from "./routes/projects";
 import { handleTemplates } from "./routes/templates";
 import { handleAutomator } from "./routes/automator";
@@ -38,7 +38,11 @@ if (integrity.ok) {
 }
 
 const PORT = Number(process.env.PORT ?? 4000);
-const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || "designflow-admin-secret";
+const ADMIN_SECRET =
+  process.env.ADMIN_SECRET_KEY ||
+  (process.env.NODE_ENV === "production"
+    ? genId("adm_sec")
+    : "designflow-admin-secret");
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
   : null;
@@ -331,12 +335,107 @@ const server = Bun.serve({
       }
     }
 
+    else if (path === "/api/auth/sso" && req.method === "POST") {
+      try {
+        const body = await req.json();
+        const result = await loginWithAuthHub(body.ssoToken ?? "");
+        response = json(result, 200, reqOrigin);
+      } catch (err: any) {
+        response = json({ error: err.message ?? "Gagal login SSO AuthHub" }, 401, reqOrigin);
+      }
+    }
+
     else if (path === "/api/auth/verify" && req.method === "GET") {
       const token =
         req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
       const user = verifyToken(token);
       if (!user) response = json({ error: "Token tidak valid" }, 401, reqOrigin);
       else response = json(user, 200, reqOrigin);
+    }
+
+    // ── Collaboration Comments Persistence ─────────────────────
+    else if (path.startsWith("/api/comments/")) {
+      const projectId = decodeURIComponent(path.slice("/api/comments/".length));
+      if (req.method === "GET") {
+        const rows = db
+          .prepare(
+            "SELECT id, slide_id as slideId, element_id as elementId, x, y, author, text, resolved, created_at as createdAt FROM project_comments WHERE project_id = ? ORDER BY created_at DESC",
+          )
+          .all(projectId) as any[];
+        response = json(
+          {
+            comments: rows.map((r) => ({
+              ...r,
+              resolved: Boolean(r.resolved),
+              createdAt: Number(r.createdAt) * 1000,
+            })),
+          },
+          200,
+          reqOrigin,
+        );
+      } else if (req.method === "POST") {
+        const body = (await req.json()) as any;
+        const id = body.id || genId("cmt");
+        db.prepare(
+          "INSERT OR REPLACE INTO project_comments (id, project_id, slide_id, element_id, x, y, author, text, resolved, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).run(
+          id,
+          projectId,
+          body.slideId ?? "",
+          body.elementId ?? null,
+          Number(body.x ?? 100),
+          Number(body.y ?? 100),
+          String(body.author ?? "Reviewer").slice(0, 64),
+          String(body.text ?? "").slice(0, 2000),
+          body.resolved ? 1 : 0,
+          Math.floor((body.createdAt ?? Date.now()) / 1000),
+        );
+        response = json({ ok: true, id }, 200, reqOrigin);
+      } else if (req.method === "PATCH") {
+        const body = (await req.json()) as any;
+        db.prepare(
+          "UPDATE project_comments SET resolved = ? WHERE id = ? AND project_id = ?",
+        ).run(body.resolved ? 1 : 0, body.commentId, projectId);
+        response = json({ ok: true }, 200, reqOrigin);
+      } else if (req.method === "DELETE") {
+        const commentId = new URL(req.url).searchParams.get("commentId");
+        if (commentId) {
+          db.prepare(
+            "DELETE FROM project_comments WHERE id = ? AND project_id = ?",
+          ).run(commentId, projectId);
+        }
+        response = json({ ok: true }, 200, reqOrigin);
+      } else {
+        response = json({ error: "Method not allowed" }, 405, reqOrigin);
+      }
+    }
+
+    // ── Brand Kits Persistence ─────────────────────────────────
+    else if (path === "/api/brand-kits") {
+      const token =
+        req.headers.get("Authorization")?.replace("Bearer ", "") ?? null;
+      const user = verifyToken(token);
+      if (!user) {
+        response = json({ error: "Unauthorized" }, 401, reqOrigin);
+      } else if (req.method === "GET") {
+        const row = db
+          .prepare("SELECT kits_json FROM user_brand_kits WHERE user_id = ?")
+          .get(user.userId) as any;
+        response = json(
+          { kits: row ? JSON.parse(row.kits_json) : null },
+          200,
+          reqOrigin,
+        );
+      } else if (req.method === "PUT") {
+        const body = (await req.json()) as any;
+        const kitsJson = JSON.stringify(Array.isArray(body.kits) ? body.kits : []);
+        db.prepare(
+          "INSERT OR REPLACE INTO user_brand_kits (user_id, kits_json, updated_at) VALUES (?, ?, unixepoch())",
+        ).run(user.userId, kitsJson);
+        response = json({ ok: true }, 200, reqOrigin);
+      } else {
+        response = json({ error: "Method not allowed" }, 405, reqOrigin);
+      }
     }
 
     // ── Media Upload ───────────────────────────────────────────

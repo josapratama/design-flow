@@ -78,7 +78,7 @@ export function getUploadStats(): {
       const stat = statSync(filePath);
       totalSizeBytes += stat.size;
 
-      if (referenced.has(file)) {
+      if (referenced.has(file) || file.startsWith("font_")) {
         referencedCount++;
       } else {
         orphanCount++;
@@ -118,7 +118,7 @@ export function cleanupOrphanUploads(dryRun = false): {
   let freedBytes = 0;
 
   for (const file of files) {
-    if (!referenced.has(file)) {
+    if (!referenced.has(file) && !file.startsWith("font_")) {
       const filePath = `${UPLOAD_DIR}/${file}`;
       try {
         const stat = statSync(filePath);
@@ -178,6 +178,19 @@ export function detectImageFormat(buf: Uint8Array): { valid: boolean; ext: strin
   }
   if (buf.length >= 2 && buf[0] === 0x42 && buf[1] === 0x4d) {
     return { valid: true, ext: "bmp", mime: "image/bmp" };
+  }
+  // Check for Font formats (WOFF2, WOFF, TTF, OTF)
+  if (buf.length >= 4 && buf[0] === 0x77 && buf[1] === 0x4f && buf[2] === 0x46 && buf[3] === 0x32) {
+    return { valid: true, ext: "woff2", mime: "font/woff2" };
+  }
+  if (buf.length >= 4 && buf[0] === 0x77 && buf[1] === 0x4f && buf[2] === 0x46 && buf[3] === 0x46) {
+    return { valid: true, ext: "woff", mime: "font/woff" };
+  }
+  if (buf.length >= 4 && buf[0] === 0x00 && buf[1] === 0x01 && buf[2] === 0x00 && buf[3] === 0x00) {
+    return { valid: true, ext: "ttf", mime: "font/ttf" };
+  }
+  if (buf.length >= 4 && buf[0] === 0x4f && buf[1] === 0x54 && buf[2] === 0x54 && buf[3] === 0x4f) {
+    return { valid: true, ext: "otf", mime: "font/otf" };
   }
   // Check for SVG
   const text = new TextDecoder().decode(buf.slice(0, Math.min(buf.length, 1024)));
@@ -244,7 +257,8 @@ export async function handleUpload(req: Request): Promise<Response> {
     const hasher = new Bun.CryptoHasher("sha256");
     hasher.update(finalBuffer);
     const hash = hasher.digest("hex").slice(0, 16);
-    const safeName = `img_${hash}.${finalExt}`;
+    const isFont = finalExt === "woff2" || finalExt === "woff" || finalExt === "ttf" || finalExt === "otf";
+    const safeName = `${isFont ? "font" : "img"}_${hash}.${finalExt}`;
     const destination = `${UPLOAD_DIR}/${safeName}`;
 
     const alreadyExists = existsSync(destination);

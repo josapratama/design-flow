@@ -71,3 +71,70 @@ export function verifyToken(token: string | null): AuthUser | null {
 export function getUserIdFromToken(token: string | null): string | null {
   return verifyToken(token)?.userId ?? null;
 }
+
+const AUTH_HUB_URL = process.env.AUTH_HUB_URL || "https://auth-hub.josapratama.com";
+
+/**
+ * Verify an AuthHub SSO bearer token and provision/link a local user record
+ * so all DesignFlow project ownership and sharing features work seamlessly.
+ */
+export async function loginWithAuthHub(ssoToken: string): Promise<{
+  token: string;
+  userId: string;
+  username: string;
+  provider: "authhub";
+}> {
+  if (!ssoToken || typeof ssoToken !== "string") {
+    throw new Error("Token AuthHub tidak valid.");
+  }
+
+  const res = await fetch(`${AUTH_HUB_URL}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${ssoToken}` },
+  });
+
+  if (!res.ok) {
+    throw new Error("Verifikasi AuthHub gagal atau token kedaluwarsa.");
+  }
+
+  const profile = (await res.json()) as {
+    user?: { username?: string; email?: string; name?: string };
+    username?: string;
+    email?: string;
+    name?: string;
+  };
+  const rawName =
+    profile.user?.username ||
+    profile.username ||
+    profile.user?.email?.split("@")[0] ||
+    profile.email?.split("@")[0] ||
+    profile.user?.name ||
+    profile.name;
+
+  if (!rawName) {
+    throw new Error("Profil pengguna AuthHub tidak lengkap.");
+  }
+
+  const clean = String(rawName).trim().slice(0, 32);
+  const now = Math.floor(Date.now() / 1000);
+  const existing = db
+    .prepare("SELECT * FROM users WHERE username = ?")
+    .get(clean) as any;
+
+  if (existing) {
+    db.prepare("UPDATE users SET last_login_at = ? WHERE id = ?").run(now, existing.id);
+    return {
+      token: existing.token,
+      userId: existing.id,
+      username: existing.username,
+      provider: "authhub",
+    };
+  }
+
+  const userId = genId("user");
+  const token = genId("tok");
+  db.prepare(
+    "INSERT INTO users (id, username, token, password_hash, last_login_at) VALUES (?, ?, ?, ?, ?)",
+  ).run(userId, clean, token, null, now);
+
+  return { token, userId, username: clean, provider: "authhub" };
+}
