@@ -30,6 +30,7 @@ import {
   FileText,
   Volume2,
   VolumeX,
+  MessageSquare,
 } from "lucide-react";
 import { soundEffects } from "../utils/audioEffects";
 import { useTheme } from "../theme/ThemeContext";
@@ -62,6 +63,7 @@ interface NavbarProps {
   onOpenBrandKit?: () => void;
   onImportSvg?: (elements: DesignElement[]) => void;
   onOpenComments?: () => void;
+  unresolvedCommentsCount?: number;
   collabPeerCount?: number;
   isCollabConnected?: boolean;
   onResetProject?: () => void;
@@ -99,6 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenBrandKit,
   onImportSvg,
   onOpenComments,
+  unresolvedCommentsCount = 0,
   collabPeerCount = 0,
   isCollabConnected = false,
   onResetProject,
@@ -541,6 +544,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         )}
 
+        {/* Unresolved Comments Badge */}
+        {onOpenComments && unresolvedCommentsCount > 0 && (
+          <button
+            onClick={onOpenComments}
+            title={`${unresolvedCommentsCount} komentar belum selesai di slide ini`}
+            className="hidden sm:flex items-center gap-1 px-2 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs font-semibold hover:bg-amber-500/20 transition-colors cursor-pointer"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>{unresolvedCommentsCount}</span>
+          </button>
+        )}
+
         {/* Live Collab Presence Pill */}
         {isCollabConnected && (
           <button
@@ -748,7 +763,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
-                  <span>{t("comments.menuLabel")}</span>
+                  <span className="flex-1">{t("comments.menuLabel")}</span>
+                  {unresolvedCommentsCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 dark:text-amber-300 text-[10px] font-bold">
+                      {unresolvedCommentsCount}
+                    </span>
+                  )}
                 </button>
               )}
 

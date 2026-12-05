@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply } from "lucide-react";
+import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply, MapPin } from "lucide-react";
 import {
   CollabComment,
   loadCollabComments,
@@ -29,6 +29,10 @@ interface CollabCommentsDrawerProps {
   isConnected?: boolean;
   sendCommentEvent?: (payload: Record<string, unknown>) => void;
   onCommentEvent?: (cb: ((data: any) => void) | null) => void;
+  isPickingPin?: boolean;
+  onTogglePickPin?: () => void;
+  pickedPinPos?: { x: number; y: number } | null;
+  onClearPickedPin?: () => void;
 }
 
 export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
@@ -44,6 +48,10 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   isConnected = false,
   sendCommentEvent,
   onCommentEvent,
+  isPickingPin = false,
+  onTogglePickPin,
+  pickedPinPos = null,
+  onClearPickedPin,
 }) => {
   const { t } = useTranslation();
   const [comments, setComments] = useState<CollabComment[]>(() =>
@@ -130,8 +138,8 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
     e.preventDefault();
     if (!text.trim()) return;
     const fallbackIdx = slideComments.length;
-    const pinX = defaultPosition?.x ?? 90 + (fallbackIdx % 5) * 38;
-    const pinY = defaultPosition?.y ?? 90 + (fallbackIdx % 4) * 38;
+    const pinX = pickedPinPos?.x ?? defaultPosition?.x ?? 90 + (fallbackIdx % 5) * 38;
+    const pinY = pickedPinPos?.y ?? defaultPosition?.y ?? 90 + (fallbackIdx % 4) * 38;
     const newComment = createCollabComment({
       slideId: activeSlideId,
       elementId: selectedElementId,
@@ -147,6 +155,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
     sendCommentEvent?.({ type: "COLLAB_COMMENT_ADDED", comment: newComment });
     createProjectCommentApi(projectId, newComment).catch(() => {});
     setText("");
+    onClearPickedPin?.();
   };
 
   const toggleResolve = (id: string) => {
@@ -247,6 +256,39 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
             <Send className="w-3.5 h-3.5" />
           </button>
         </div>
+        {onTogglePickPin && (
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onTogglePickPin}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                isPickingPin
+                  ? "bg-amber-500/20 border-amber-500/50 text-amber-300"
+                  : pickedPinPos
+                    ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300"
+                    : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700"
+              }`}
+            >
+              <MapPin className="w-3 h-3" />
+              <span>
+                {isPickingPin
+                  ? "Klik area kanvas untuk pin..."
+                  : pickedPinPos
+                    ? `Pin di (${pickedPinPos.x}, ${pickedPinPos.y})`
+                    : "Taruh Pin di Kanvas"}
+              </span>
+            </button>
+            {pickedPinPos && onClearPickedPin && (
+              <button
+                type="button"
+                onClick={onClearPickedPin}
+                className="text-[11px] text-slate-400 hover:text-slate-200 underline"
+              >
+                Reset pin
+              </button>
+            )}
+          </div>
+        )}
         <label className="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
           <input
             type="checkbox"

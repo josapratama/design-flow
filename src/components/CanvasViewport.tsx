@@ -83,6 +83,8 @@ interface CanvasViewportProps {
     replacementElements: DesignElement[],
   ) => void;
   onNavigateSlide?: (slideId: string) => void;
+  isPickingPin?: boolean;
+  onPickPinPosition?: (x: number, y: number) => void;
 }
 
 export const CanvasViewport: React.FC<CanvasViewportProps> = ({
@@ -118,6 +120,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   allSlides,
   onExplodeElement,
   onNavigateSlide,
+  isPickingPin = false,
+  onPickPinPosition,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
@@ -597,11 +601,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       ref={containerRef}
       style={{ touchAction: "none" }}
       className={`relative w-full h-full overflow-hidden select-none bg-slate-950 touch-none ${
-        isPanning
-          ? "cursor-grabbing"
-          : isSpaceDown
-            ? "cursor-grab"
-            : "cursor-default"
+        isPickingPin
+          ? "cursor-crosshair"
+          : isPanning
+            ? "cursor-grabbing"
+            : isSpaceDown
+              ? "cursor-grab"
+              : "cursor-default"
       }`}
       onPointerDown={handlePointerDown}
       onMouseMove={(e) => {
@@ -622,6 +628,15 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         onCursorLeave?.();
       }}
       onClick={(e) => {
+        if (isPickingPin && onPickPinPosition && containerRef.current) {
+          const rect = containerRef.current.getBoundingClientRect();
+          const rawX = (e.clientX - rect.left - panX) / scale;
+          const rawY = (e.clientY - rect.top - panY) / scale;
+          const x = Math.max(0, Math.min(slide.width, Math.round(rawX)));
+          const y = Math.max(0, Math.min(slide.height, Math.round(rawY)));
+          onPickPinPosition(x, y);
+          return;
+        }
         if (e.target === containerRef.current) {
           onSelectElement("", false);
         }

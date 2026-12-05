@@ -191,14 +191,23 @@ export default function App() {
   const [isCloudSyncOpen, setIsCloudSyncOpen] = useState(false);
   const [isAIGeneratorOpen, setIsAIGeneratorOpen] = useState(false);
   const [isBrandKitOpen, setIsBrandKitOpen] = useState(false);
+  const [brandKitUndoSnapshot, setBrandKitUndoSnapshot] = useState<typeof project | null>(null);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [commentPinsVersion, setCommentPinsVersion] = useState(0);
+  const [isPickingCommentPin, setIsPickingCommentPin] = useState(false);
+  const [pickedCommentPin, setPickedCommentPin] = useState<{ x: number; y: number } | null>(null);
   const [templateHubTab, setTemplateHubTab] = useState<'studio' | 'marketplace'>('studio');
   const [showSafeMargin, setShowSafeMargin] = useState(false);
 
   // Collaboration — connect to the active project's collab room.
   // cloudProjectId is set when the user saves/loads from cloud.
   const [cloudProjectId, setCloudProjectId] = useState<string | null>(null);
+  const unresolvedSlideComments = React.useMemo(() => {
+    void commentPinsVersion;
+    return loadCollabComments(cloudProjectId || project.id).filter(
+      (c) => c.slideId === project.activeSlideId && !c.resolved,
+    );
+  }, [cloudProjectId, project.id, project.activeSlideId, commentPinsVersion]);
   const {
     cursors: collabCursors,
     peerCount,
@@ -1176,6 +1185,7 @@ export default function App() {
         onOpenAIGenerator={() => setIsAIGeneratorOpen(true)}
         onOpenBrandKit={() => setIsBrandKitOpen(true)}
         onOpenComments={() => setIsCommentsOpen(true)}
+        unresolvedCommentsCount={unresolvedSlideComments.length}
         collabPeerCount={peerCount}
         isCollabConnected={isCollabConnected}
         onImportSvg={(elements) => {
@@ -1301,21 +1311,21 @@ export default function App() {
             onCursorLeave={sendCursorLeave}
             commentPins={
               isCommentsOpen
-                ? (() => {
-                    void commentPinsVersion;
-                    return loadCollabComments(cloudProjectId || project.id)
-                      .filter((c) => c.slideId === activeSlide.id && !c.resolved)
-                      .map((c) => ({
-                        id: c.id,
-                        x: c.x,
-                        y: c.y,
-                        author: c.author,
-                        text: c.text,
-                      }));
-                  })()
+                ? unresolvedSlideComments.map((c) => ({
+                    id: c.id,
+                    x: c.x,
+                    y: c.y,
+                    author: c.author,
+                    text: c.text,
+                  }))
                 : undefined
             }
             onClickCommentPin={() => setIsCommentsOpen(true)}
+            isPickingPin={isPickingCommentPin}
+            onPickPinPosition={(x, y) => {
+              setPickedCommentPin({ x, y });
+              setIsPickingCommentPin(false);
+            }}
             onCommitHistory={commitHistory}
             onDuplicateSelected={duplicateSelectedElements}
             onExplodeElement={(elementId, replacementElements) => {
@@ -2112,7 +2122,19 @@ export default function App() {
             isOpen={isBrandKitOpen}
             onClose={() => setIsBrandKitOpen(false)}
             currentProject={project}
-            onApplyProject={(updated) => setProject(updated)}
+            onApplyProject={(updated) => {
+              commitHistory();
+              setBrandKitUndoSnapshot(project);
+              setProject(updated);
+            }}
+            canUndoApply={Boolean(brandKitUndoSnapshot)}
+            onUndoApply={() => {
+              if (!brandKitUndoSnapshot) return;
+              commitHistory();
+              setProject(brandKitUndoSnapshot);
+              setBrandKitUndoSnapshot(null);
+              setBridgeNotice("↩️ Perubahan Brand Kit dibatalkan.");
+            }}
             showToast={(msg) => setBridgeNotice(msg)}
           />
         </Suspense>
@@ -2123,7 +2145,11 @@ export default function App() {
         <Suspense fallback={null}>
           <CollabCommentsDrawer
             isOpen={isCommentsOpen}
-            onClose={() => setIsCommentsOpen(false)}
+            onClose={() => {
+              setIsCommentsOpen(false);
+              setIsPickingCommentPin(false);
+              setPickedCommentPin(null);
+            }}
             projectId={cloudProjectId || project.id}
             activeSlideId={project.activeSlideId}
             selectedElementId={project.selectedElementIds[0]}
@@ -2143,6 +2169,13 @@ export default function App() {
             isConnected={isCollabConnected}
             sendCommentEvent={sendCommentEvent}
             onCommentEvent={onCommentEvent}
+            isPickingPin={isPickingCommentPin}
+            onTogglePickPin={() => setIsPickingCommentPin((v) => !v)}
+            pickedPinPos={pickedCommentPin}
+            onClearPickedPin={() => {
+              setPickedCommentPin(null);
+              setIsPickingCommentPin(false);
+            }}
           />
         </Suspense>
       )}

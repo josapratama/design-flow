@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, Palette, Plus, Check, Trash2, Sparkles, Download, Upload, Copy } from "lucide-react";
+import { X, Palette, Plus, Check, Trash2, Sparkles, Download, Upload, Copy, RotateCcw } from "lucide-react";
 import type { DesignProject } from "../types";
 import {
   BrandKit,
@@ -22,6 +22,8 @@ interface BrandKitModalProps {
   onClose: () => void;
   currentProject: DesignProject;
   onApplyProject: (updated: DesignProject) => void;
+  canUndoApply?: boolean;
+  onUndoApply?: () => void;
   showToast?: (msg: string) => void;
 }
 
@@ -30,6 +32,8 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
   onClose,
   currentProject,
   onApplyProject,
+  canUndoApply = false,
+  onUndoApply,
   showToast,
 }) => {
   const { t } = useTranslation();
@@ -491,6 +495,19 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
             </label>
           </div>
           <div className="flex gap-2">
+            {canUndoApply && onUndoApply && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUndoApply();
+                  showToast?.("↩️ Perubahan Brand Kit dibatalkan.");
+                }}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Undo Apply</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
