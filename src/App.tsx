@@ -192,6 +192,7 @@ export default function App() {
   const [isAIGeneratorOpen, setIsAIGeneratorOpen] = useState(false);
   const [isBrandKitOpen, setIsBrandKitOpen] = useState(false);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [commentPinsVersion, setCommentPinsVersion] = useState(0);
   const [templateHubTab, setTemplateHubTab] = useState<'studio' | 'marketplace'>('studio');
   const [showSafeMargin, setShowSafeMargin] = useState(false);
 
@@ -1300,15 +1301,18 @@ export default function App() {
             onCursorLeave={sendCursorLeave}
             commentPins={
               isCommentsOpen
-                ? loadCollabComments(cloudProjectId || project.id)
-                    .filter((c) => c.slideId === activeSlide.id && !c.resolved)
-                    .map((c) => ({
-                      id: c.id,
-                      x: c.x,
-                      y: c.y,
-                      author: c.author,
-                      text: c.text,
-                    }))
+                ? (() => {
+                    void commentPinsVersion;
+                    return loadCollabComments(cloudProjectId || project.id)
+                      .filter((c) => c.slideId === activeSlide.id && !c.resolved)
+                      .map((c) => ({
+                        id: c.id,
+                        x: c.x,
+                        y: c.y,
+                        author: c.author,
+                        text: c.text,
+                      }));
+                  })()
                 : undefined
             }
             onClickCommentPin={() => setIsCommentsOpen(true)}
@@ -2123,9 +2127,18 @@ export default function App() {
             projectId={cloudProjectId || project.id}
             activeSlideId={project.activeSlideId}
             selectedElementId={project.selectedElementIds[0]}
+            defaultPosition={
+              selectedElements[0]
+                ? {
+                    x: Math.round(selectedElements[0].x + selectedElements[0].width / 2),
+                    y: Math.round(selectedElements[0].y),
+                  }
+                : undefined
+            }
             onSelectElement={(elId) =>
               setProject((prev) => ({ ...prev, selectedElementIds: [elId] }))
             }
+            onCommentsChange={() => setCommentPinsVersion((v) => v + 1)}
             peerCount={peerCount}
             isConnected={isCollabConnected}
             sendCommentEvent={sendCommentEvent}

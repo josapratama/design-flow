@@ -22,7 +22,9 @@ interface CollabCommentsDrawerProps {
   projectId: string;
   activeSlideId: string;
   selectedElementId?: string;
+  defaultPosition?: { x: number; y: number };
   onSelectElement?: (elementId: string) => void;
+  onCommentsChange?: () => void;
   peerCount?: number;
   isConnected?: boolean;
   sendCommentEvent?: (payload: Record<string, unknown>) => void;
@@ -35,7 +37,9 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   projectId,
   activeSlideId,
   selectedElementId,
+  defaultPosition,
   onSelectElement,
+  onCommentsChange,
   peerCount = 0,
   isConnected = false,
   sendCommentEvent,
@@ -66,6 +70,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
         if (Array.isArray(remote)) {
           setComments(remote);
           saveCollabComments(projectId, remote);
+          onCommentsChange?.();
         }
       })
       .catch(() => {});
@@ -124,15 +129,21 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
+    const fallbackIdx = slideComments.length;
+    const pinX = defaultPosition?.x ?? 90 + (fallbackIdx % 5) * 38;
+    const pinY = defaultPosition?.y ?? 90 + (fallbackIdx % 4) * 38;
     const newComment = createCollabComment({
       slideId: activeSlideId,
       elementId: selectedElementId,
+      x: pinX,
+      y: pinY,
       author,
       text,
     });
     const next = [newComment, ...comments];
     setComments(next);
     saveCollabComments(projectId, next);
+    onCommentsChange?.();
     sendCommentEvent?.({ type: "COLLAB_COMMENT_ADDED", comment: newComment });
     createProjectCommentApi(projectId, newComment).catch(() => {});
     setText("");
@@ -149,6 +160,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
     });
     setComments(next);
     saveCollabComments(projectId, next);
+    onCommentsChange?.();
     sendCommentEvent?.({
       type: "COLLAB_COMMENT_RESOLVED",
       commentId: id,
@@ -161,6 +173,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
     const next = comments.filter((c) => c.id !== id);
     setComments(next);
     saveCollabComments(projectId, next);
+    onCommentsChange?.();
     sendCommentEvent?.({ type: "COLLAB_COMMENT_DELETED", commentId: id });
     deleteProjectCommentApi(projectId, id).catch(() => {});
   };
