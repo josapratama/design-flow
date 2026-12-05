@@ -6,6 +6,7 @@ import { CanvasViewport } from "./components/CanvasViewport";
 import { PropertyInspector } from "./components/PropertyInspector";
 import { SlideStrip } from "./components/SlideStrip";
 import { getSharedProject } from "./utils/apiClient";
+import { loadCollabComments } from "./utils/collabComments";
 import { detachSymbolPatch, resetOverridesPatch } from "./utils/symbols";
 import { CodeEditorDrawer } from "./components/CodeEditorDrawer";
 const ExportModal = React.lazy(() =>
@@ -1297,6 +1298,20 @@ export default function App() {
             onMoveSelectedLive={moveSelectedElementsLive}
             onCursorMove={sendCursor}
             onCursorLeave={sendCursorLeave}
+            commentPins={
+              isCommentsOpen
+                ? loadCollabComments(cloudProjectId || project.id)
+                    .filter((c) => c.slideId === activeSlide.id && !c.resolved)
+                    .map((c) => ({
+                      id: c.id,
+                      x: c.x,
+                      y: c.y,
+                      author: c.author,
+                      text: c.text,
+                    }))
+                : undefined
+            }
+            onClickCommentPin={() => setIsCommentsOpen(true)}
             onCommitHistory={commitHistory}
             onDuplicateSelected={duplicateSelectedElements}
             onExplodeElement={(elementId, replacementElements) => {

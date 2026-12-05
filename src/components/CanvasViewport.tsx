@@ -63,6 +63,8 @@ interface CanvasViewportProps {
   onContextMenuElement?: (e: React.MouseEvent, element: DesignElement) => void;
   onContextMenuCanvas?: (e: React.MouseEvent) => void;
   lockedElements?: Record<string, { userId: string; username: string }>;
+  commentPins?: { id: string; x: number; y: number; author: string; text: string }[];
+  onClickCommentPin?: (commentId: string) => void;
   /** Called with artboard-space coordinates on every mouse move (for collaboration cursor sync) */
   onCursorMove?: (x: number, y: number) => void;
   /** Called when the cursor leaves the viewport */
@@ -108,6 +110,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onContextMenuElement,
   onContextMenuCanvas,
   lockedElements,
+  commentPins,
+  onClickCommentPin,
   onCursorMove,
   onCursorLeave,
   slideNumberInfo,
@@ -678,6 +682,29 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         />
 
         {/* User Custom Guidelines (Figma Style) */}
+        {commentPins && commentPins.length > 0 && (
+          <div className="absolute inset-0 pointer-events-none z-30">
+            {commentPins.map((pin, idx) => (
+              <button
+                key={pin.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClickCommentPin?.(pin.id);
+                }}
+                title={`${pin.author}: ${pin.text}`}
+                style={{
+                  left: `${pin.x}px`,
+                  top: `${pin.y}px`,
+                  transform: "translate(-50%, -100%)",
+                }}
+                className="pointer-events-auto absolute w-7 h-7 rounded-full rounded-bl-none bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-lg border-2 border-white flex items-center justify-center transition-transform hover:scale-110"
+              >
+                {idx + 1}
+              </button>
+            ))}
+          </div>
+        )}
         {showGuides &&
           userGuides.map((g) => {
             if (draggingGuide?.id === g.id) return null;

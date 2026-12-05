@@ -125,6 +125,7 @@ export interface ApplyBrandKitOptions {
   applyTypography?: boolean;
   applyColors?: boolean;
   stampLogo?: boolean;
+  targetSlideId?: string;
 }
 
 /**
@@ -146,6 +147,9 @@ export function applyBrandKitToProject(
   const effectiveHeadingFont = kit.customFontName?.trim() || kit.headingFont;
 
   const updatedSlides: Slide[] = project.slides.map((slide) => {
+    if (options.targetSlideId && slide.id !== options.targetSlideId) {
+      return slide;
+    }
     const nextElements: DesignElement[] = slide.elements
       .filter((el) => !(stampLogo && el.name === "__brand_logo__"))
       .map((el) => {

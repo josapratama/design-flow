@@ -38,6 +38,7 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
   const [applyBg, setApplyBg] = useState(true);
   const [applyTypo, setApplyTypo] = useState(true);
   const [applyColors, setApplyColors] = useState(true);
+  const [onlyActiveSlide, setOnlyActiveSlide] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
   const [newName, setNewName] = useState("Brand Baru");
@@ -79,9 +80,11 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
       applyTypography: applyTypo,
       applyColors: applyColors,
       stampLogo: Boolean(activeKit.logoUrl?.trim()),
+      targetSlideId: onlyActiveSlide ? currentProject.activeSlideId : undefined,
     });
     onApplyProject(updated);
-    showToast?.(`🎨 Brand Kit "${activeKit.name}" diterapkan ke ${updated.slides.length} slide!`);
+    const affectedCount = onlyActiveSlide ? 1 : updated.slides.length;
+    showToast?.(`🎨 Brand Kit "${activeKit.name}" diterapkan ke ${affectedCount} slide!`);
     onClose();
   };
 
@@ -414,6 +417,10 @@ export const BrandKitModal: React.FC<BrandKitModalProps> = ({
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input type="checkbox" checked={applyTypo} onChange={(e) => setApplyTypo(e.target.checked)} />
               <span>Terapkan Font</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer text-indigo-300">
+              <input type="checkbox" checked={onlyActiveSlide} onChange={(e) => setOnlyActiveSlide(e.target.checked)} />
+              <span>Hanya slide aktif</span>
             </label>
           </div>
         </div>
