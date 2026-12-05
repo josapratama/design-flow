@@ -441,13 +441,18 @@ export async function handleProjects(
     let body: any = {};
     try {
       const text = await req.text();
-      if (text) body = JSON.parse(text);
-    } catch { }
+      if (text.trim()) body = JSON.parse(text);
+    } catch {
+      return json({ error: "Payload JSON versi tidak valid." }, 400);
+    }
 
     const maxVerRow = db.prepare("SELECT MAX(version_num) as max_v FROM project_versions WHERE project_id = ?").get(projectId) as any;
     const nextVer = (maxVerRow?.max_v ?? 0) + 1;
     const verId = genId("ver");
-    const verTitle = body.title?.trim() || `Revisi ${nextVer}`;
+    const verTitle =
+      typeof body?.title === "string" && body.title.trim()
+        ? body.title.trim()
+        : `Revisi ${nextVer}`;
     const dataJson = body.data ? JSON.stringify(body.data) : project.data_json;
     const now = Math.floor(Date.now() / 1000);
 
@@ -507,8 +512,20 @@ export async function handleProjects(
     if (!version) return json({ error: "Version not found" }, 404);
 
     const now = Math.floor(Date.now() / 1000);
-    // Update main project data
-    db.prepare("UPDATE projects SET data_json = ?, updated_at = ? WHERE id = ?").run(version.data_json, now, projectId);
+    let restoredTitle = project.title;
+    try {
+      const parsedVer = JSON.parse(version.data_json);
+      if (typeof parsedVer?.title === "string" && parsedVer.title.trim()) {
+        restoredTitle = parsedVer.title.trim();
+      }
+    } catch {}
+    // Update main project data and title
+    db.prepare("UPDATE projects SET title = ?, data_json = ?, updated_at = ? WHERE id = ?").run(
+      restoredTitle,
+      version.data_json,
+      now,
+      projectId,
+    );
 
     // Create a checkpoint noting this restore
     const maxVerRow = db.prepare("SELECT MAX(version_num) as max_v FROM project_versions WHERE project_id = ?").get(projectId) as any;

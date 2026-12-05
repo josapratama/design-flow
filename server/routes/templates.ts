@@ -24,13 +24,15 @@ export async function handleTemplates(
   if (req.method === "GET" && path === "/api/templates") {
     const q = url.searchParams.get("q")?.trim() || "";
     const category = url.searchParams.get("category")?.trim() || "all";
-    const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
-    const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") || "50", 10)));
+    const parsedPage = parseInt(url.searchParams.get("page") || "1", 10);
+    const parsedLimit = parseInt(url.searchParams.get("limit") || "50", 10);
+    const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit >= 1 ? Math.min(100, parsedLimit) : 50;
     const offset = (page - 1) * limit;
 
     let countQuery = "SELECT COUNT(*) as total FROM templates WHERE 1=1";
     let dataQuery = `
-      SELECT id, name, category, description, downloads, created_at
+      SELECT id, name, category, description, downloads, created_at, data_json
       FROM templates
       WHERE 1=1
     `;
@@ -43,16 +45,25 @@ export async function handleTemplates(
     }
 
     if (q) {
-      countQuery += " AND (name LIKE ? OR description LIKE ?)";
-      dataQuery += " AND (name LIKE ? OR description LIKE ?)";
-      params.push(`%${q}%`, `%${q}%`);
+      const escapedQ = q.replace(/[\\%_]/g, "\\$&");
+      countQuery += " AND (name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')";
+      dataQuery += " AND (name LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')";
+      params.push(`%${escapedQ}%`, `%${escapedQ}%`);
     }
 
     const totalRow = db.prepare(countQuery).get(...params) as { total: number };
     const total = totalRow?.total ?? 0;
 
     dataQuery += " ORDER BY downloads DESC, created_at DESC LIMIT ? OFFSET ?";
-    const templates = db.prepare(dataQuery).all(...params, limit, offset);
+    const rawTemplates = db.prepare(dataQuery).all(...params, limit, offset) as any[];
+    const templates = rawTemplates.map(({ data_json, ...rest }) => {
+      let slidesCount = 0;
+      try {
+        const parsed = typeof data_json === "string" ? JSON.parse(data_json) : data_json;
+        if (Array.isArray(parsed?.slides)) slidesCount = parsed.slides.length;
+      } catch {}
+      return { ...rest, slidesCount };
+    });
 
     return json({
       templates,
@@ -77,18 +88,32 @@ export async function handleTemplates(
     } catch {
       return json({ error: "Body tidak valid" }, 400);
     }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "Payload template harus berupa objek JSON." }, 400);
+    }
+    const safeName =
+      typeof body.name === "string" && body.name.trim()
+        ? body.name.trim()
+        : "Untitled Template";
+    const safeCategory =
+      typeof body.category === "string" && body.category.trim()
+        ? body.category.trim()
+        : "slide";
+    const safeDescription =
+      typeof body.description === "string" ? body.description.trim() : "";
+
     const id = genId("tmpl");
     db.prepare(
       "INSERT INTO templates (id, user_id, name, category, description, data_json) VALUES (?, ?, ?, ?, ?, ?)",
     ).run(
       id,
       userId,
-      body.name ?? "Untitled Template",
-      body.category ?? "slide",
-      body.description ?? "",
+      safeName,
+      safeCategory,
+      safeDescription,
       JSON.stringify(body),
     );
-    return json({ id, name: body.name });
+    return json({ id, name: safeName });
   }
 
   // ── GET /api/templates/:id — fetch template data + bump download count
