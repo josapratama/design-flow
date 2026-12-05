@@ -338,7 +338,7 @@ const server = Bun.serve({
     else if (path === "/api/auth/sso" && req.method === "POST") {
       try {
         const body = await req.json();
-        const result = await loginWithAuthHub(body.ssoToken ?? "");
+        const result = await loginWithAuthHub(body.ssoToken, body.code);
         response = json(result, 200, reqOrigin);
       } catch (err: any) {
         response = json({ error: err.message ?? "Gagal login SSO AuthHub" }, 401, reqOrigin);

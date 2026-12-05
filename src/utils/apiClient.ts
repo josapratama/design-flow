@@ -1022,9 +1022,12 @@ export function getShareUrl(shareId: string): string {
 export const AUTH_HUB_URL: string =
   (typeof import.meta !== "undefined" &&
     (import.meta as any).env?.VITE_AUTH_HUB_URL) ||
-  "https://auth-hub.josapratama.com";
+  "https://auth.josapratama.com";
 
-export async function loginWithAuthHubSso(ssoToken: string): Promise<{
+export async function loginWithAuthHubSso(
+  ssoTokenOrCode: string,
+  isCode = false,
+): Promise<{
   token: string;
   userId: string;
   username: string;
@@ -1033,7 +1036,7 @@ export async function loginWithAuthHubSso(ssoToken: string): Promise<{
     "/api/auth/sso",
     {
       method: "POST",
-      body: JSON.stringify({ ssoToken }),
+      body: JSON.stringify(isCode ? { code: ssoTokenOrCode } : { ssoToken: ssoTokenOrCode }),
     },
   );
   setToken(res.token);

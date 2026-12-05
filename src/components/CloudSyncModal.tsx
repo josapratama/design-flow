@@ -532,8 +532,8 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const redirect = encodeURIComponent(window.location.href);
-                    window.location.href = `${AUTH_HUB_URL}/login?redirect=${redirect}`;
+                    const redirectUri = encodeURIComponent(`${window.location.origin}/`);
+                    window.location.href = `${AUTH_HUB_URL}/oauth/authorize?client_slug=design-flow&redirect_uri=${redirectUri}&response_type=code&state=sso`;
                   }}
                   className="w-full py-2.5 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                 >

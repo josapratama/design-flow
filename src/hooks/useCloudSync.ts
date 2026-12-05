@@ -45,14 +45,17 @@ export function useCloudSync() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
       const ssoToken = params.get("sso_token") || params.get("authhub_token");
-      if (ssoToken) {
+      if (code || ssoToken) {
+        params.delete("code");
+        params.delete("state");
         params.delete("sso_token");
         params.delete("authhub_token");
         const cleanSearch = params.toString();
         const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${window.location.hash}`;
         window.history.replaceState({}, "", cleanUrl);
-        loginWithAuthHubSso(ssoToken)
+        loginWithAuthHubSso(code || ssoToken!, Boolean(code))
           .then((user) => {
             setUsername(user.username);
             refreshProjects(true).catch(() => {});

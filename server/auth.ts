@@ -72,25 +72,51 @@ export function getUserIdFromToken(token: string | null): string | null {
   return verifyToken(token)?.userId ?? null;
 }
 
-const AUTH_HUB_URL = process.env.AUTH_HUB_URL || "https://auth-hub.josapratama.com";
+const AUTH_HUB_URL = process.env.AUTH_HUB_URL || "https://auth.josapratama.com";
+const AUTH_CLIENT_ID =
+  process.env.AUTH_HUB_CLIENT_ID || "ah_client_designflow_2026";
+const AUTH_CLIENT_SECRET =
+  process.env.AUTH_HUB_CLIENT_SECRET || "ah_secret_designflow_1a2b3c4d5e6f7a8b9c0d";
 
 /**
- * Verify an AuthHub SSO bearer token and provision/link a local user record
- * so all DesignFlow project ownership and sharing features work seamlessly.
+ * Verify an AuthHub SSO bearer token or exchange an OAuth2 authorization_code
+ * and provision/link a local user record.
  */
-export async function loginWithAuthHub(ssoToken: string): Promise<{
+export async function loginWithAuthHub(
+  ssoToken?: string,
+  code?: string,
+): Promise<{
   token: string;
   userId: string;
   username: string;
   provider: "authhub";
 }> {
-  if (!ssoToken || typeof ssoToken !== "string") {
-    throw new Error("Token AuthHub tidak valid.");
+  if (!ssoToken && !code) {
+    throw new Error("Kode atau token AuthHub tidak valid.");
   }
 
-  const res = await fetch(`${AUTH_HUB_URL}/api/auth/me`, {
-    headers: { Authorization: `Bearer ${ssoToken}` },
-  });
+  let res: Response;
+  if (code) {
+    res = await fetch(`${AUTH_HUB_URL}/api/v1/auth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code,
+        clientId: AUTH_CLIENT_ID,
+        clientSecret: AUTH_CLIENT_SECRET,
+        grantType: "authorization_code",
+      }),
+    });
+  } else {
+    res = await fetch(`${AUTH_HUB_URL}/api/v1/auth/verify`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${ssoToken}`,
+      },
+      body: JSON.stringify({ token: ssoToken }),
+    });
+  }
 
   if (!res.ok) {
     throw new Error("Verifikasi AuthHub gagal atau token kedaluwarsa.");
