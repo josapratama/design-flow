@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply, MapPin } from "lucide-react";
+import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply, MapPin, Copy, Check } from "lucide-react";
 import {
   CollabComment,
   loadCollabComments,
@@ -70,6 +70,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   const [showResolved, setShowResolved] = useState(false);
   const [onlySelectedElement, setOnlySelectedElement] = useState(false);
   const [authorFilter, setAuthorFilter] = useState<string>("all");
+  const [copiedChecklist, setCopiedChecklist] = useState(false);
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const commentRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -248,19 +249,53 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
             </div>
           </div>
         </div>
-        <button
-          onClick={onClose}
-          className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {slideComments.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                const lines = slideComments.map(
+                  (c) =>
+                    `- [${c.resolved ? "x" : " "}] @${c.author} (${c.x}, ${c.y}): ${c.text}`,
+                );
+                const md = `# Review Checklist\n\n${lines.join("\n")}\n`;
+                try {
+                  await navigator.clipboard.writeText(md);
+                  setCopiedChecklist(true);
+                  setTimeout(() => setCopiedChecklist(false), 1800);
+                } catch {}
+              }}
+              title="Salin checklist komentar sebagai Markdown"
+              className="px-2 py-1 text-[11px] font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg inline-flex items-center gap-1 transition-colors"
+            >
+              {copiedChecklist ? (
+                <Check className="w-3 h-3 text-emerald-400" />
+              ) : (
+                <Copy className="w-3 h-3" />
+              )}
+              <span>{copiedChecklist ? "Disalin" : "MD"}</span>
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       <form onSubmit={handleAdd} className="p-4 border-b border-slate-800 space-y-2.5">
         <input
           type="text"
           value={author}
-          onChange={(e) => setAuthor(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setAuthor(val);
+            try {
+              if (val.trim()) localStorage.setItem("designflow_username", val.trim());
+            } catch {}
+          }}
           placeholder="Nama reviewer"
           className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-cyan-500"
         />

@@ -40,6 +40,8 @@ describe("Collaboration Comments", () => {
     const c = createCollabComment({
       slideId: "slide_1",
       elementId: "el_1",
+      x: -12.4,
+      y: 245.7,
       author: "Josa",
       text: "Perbesar ukuran judul",
     });
@@ -47,6 +49,8 @@ describe("Collaboration Comments", () => {
     expect(c.resolved).toBe(false);
     expect(c.author).toBe("Josa");
     expect(c.elementId).toBe("el_1");
+    expect(c.x).toBe(0);
+    expect(c.y).toBe(246);
   });
 
   it("creates reply records and sanitizes unsafe SVG tags/URIs", () => {

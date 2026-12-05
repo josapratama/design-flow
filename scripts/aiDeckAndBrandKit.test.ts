@@ -33,6 +33,7 @@ describe("AI Deck Generator", () => {
     expect(md).toContain("# Bagian 2: SaaS Logistik");
     const project = parseMarkdownToProject(md);
     expect(project.slides.length).toBe(8);
+    expect(Boolean(project.slides[0].notes?.trim())).toBe(true);
   });
 
   it("falls back cleanly to local smart outline when AI Hub is unreachable", async () => {

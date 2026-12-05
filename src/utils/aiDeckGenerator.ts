@@ -93,30 +93,34 @@ export function generateDeckMarkdownLocal(
             cta: "Diskusi & Tanya Jawab",
           };
 
+  const noteHint = (text: string) => `\n\n<!-- notes\n${text}\n-->`;
+
   const slides: string[] = [
-    `---\ntitle: "${cleanTopic.replace(/"/g, "'")}"\n---\n\n# ${cleanTopic}\n\n## ${labels.subtitle}\n\n> Disusun otomatis dengan DesignFlow Studio`,
-    `# ${labels.agenda}\n\n- Pemahaman konteks & ruang lingkup ${cleanTopic}\n- Identifikasi tantangan utama & peluang\n- Strategi eksekusi & metrik keberhasilan`,
-    `# ${labels.problem}\n\n- Kebutuhan efisiensi dan konsistensi alur kerja\n- Hambatan integrasi antar sistem atau tim\n- Perlunya standar visual yang mudah diukur`,
+    `---\ntitle: "${cleanTopic.replace(/"/g, "'")}"\n---\n\n# ${cleanTopic}\n\n## ${labels.subtitle}\n\n> Disusun otomatis dengan DesignFlow Studio${noteHint(`Perkenalkan topik "${cleanTopic}" dan jelaskan tujuan utama presentasi ini.`)}`,
+    `# ${labels.agenda}\n\n- Pemahaman konteks & ruang lingkup ${cleanTopic}\n- Identifikasi tantangan utama & peluang\n- Strategi eksekusi & metrik keberhasilan${noteHint(`Sampaikan alur pembahasan dari latar belakang hingga langkah implementasi.`)}`,
+    `# ${labels.problem}\n\n- Kebutuhan efisiensi dan konsistensi alur kerja\n- Hambatan integrasi antar sistem atau tim\n- Perlunya standar visual yang mudah diukur${noteHint(`Tekankan masalah utama yang ingin diselesaikan melalui ${cleanTopic}.`)}`,
   ];
 
   if (count >= 4) {
     slides.push(
-      `# ${labels.solution}\n\n- Pendekatan modular bertahap untuk ${cleanTopic}\n- Otomatisasi tugas berulang & kolaborasi real-time\n- Evaluasi berkala berbasis data`,
+      `# ${labels.solution}\n\n- Pendekatan modular bertahap untuk ${cleanTopic}\n- Otomatisasi tugas berulang & kolaborasi real-time\n- Evaluasi berkala berbasis data${noteHint(`Jelaskan arsitektur solusi dan keunggulan pendekatan yang diusulkan.`)}`,
     );
   }
   if (count >= 5) {
     slides.push(
-      `# ${labels.metrics}\n\n- Peningkatan kecepatan eksekusi hingga 2x\n- Kualitas output lebih konsisten dan terukur\n- Adopsi tim yang cepat tanpa kurva belajar tinggi`,
+      `# ${labels.metrics}\n\n- Peningkatan kecepatan eksekusi hingga 2x\n- Kualitas output lebih konsisten dan terukur\n- Adopsi tim yang cepat tanpa kurva belajar tinggi${noteHint(`Soroti indikator keberhasilan dan dampak terukur bagi tim atau bisnis.`)}`,
     );
   }
   for (let i = slides.length; i < count - 1; i++) {
     const sectionNum = i - 4;
     slides.push(
-      `# ${labels.sectionPrefix} ${sectionNum}: ${cleanTopic}\n\n- Poin utama ${sectionNum}.1\n- Poin utama ${sectionNum}.2\n- Target pencapaian fase ini`,
+      `# ${labels.sectionPrefix} ${sectionNum}: ${cleanTopic}\n\n- Poin utama ${sectionNum}.1\n- Poin utama ${sectionNum}.2\n- Target pencapaian fase ini${noteHint(`Rincikan langkah eksekusi dan target pada ${labels.sectionPrefix.toLowerCase()} ${sectionNum}.`)}`,
     );
   }
 
-  slides.push(`# ${labels.closing}\n\n## ${labels.cta}\n\n> ${cleanTopic}`);
+  slides.push(
+    `# ${labels.closing}\n\n## ${labels.cta}\n\n> ${cleanTopic}${noteHint(`Tutup presentasi dengan ringkasan singkat dan ajak audiens berdiskusi.`)}`,
+  );
 
   return slides.slice(0, count).join("\n\n---\n\n");
 }
@@ -139,7 +143,7 @@ export async function generateDeckWithAI(
     `Generate a ${count}-slide presentation in ${lang === "id" ? "Indonesian" : lang === "ja" ? "Japanese" : "English"} with a ${tone} tone.`,
     "Output ONLY valid Markdown slides separated by `---`.",
     "Start with YAML frontmatter `---\\ntitle: \"...\"\\n---`.",
-    "Use `# Title`, `## Subtitle`, `- Bullet points`, and `> Quote`.",
+    "Use `# Title`, `## Subtitle`, `- Bullet points`, `> Quote`, and optional speaker notes `<!-- notes ... -->` per slide.",
   ].join(" ");
 
   const controller = new AbortController();

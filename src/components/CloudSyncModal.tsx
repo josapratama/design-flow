@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   X,
   Cloud,
@@ -121,6 +121,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   const [dbStatus, setDbStatus] = useState<DatabaseDetailedStatus | null>(null);
   const [uploadStats, setUploadStats] = useState<any | null>(null);
   const [adminLoading, setAdminLoading] = useState(false);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!isOpen || !loggedIn) return;
@@ -130,11 +131,18 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || !loggedIn) return;
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     const delay = searchQuery ? 300 : 0;
-    const timer = setTimeout(() => {
+    searchTimerRef.current = setTimeout(() => {
+      searchTimerRef.current = null;
       refreshProjects(false, { q: searchQuery, sort: sortBy });
     }, delay);
-    return () => clearTimeout(timer);
+    return () => {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = null;
+      }
+    };
   }, [isOpen, loggedIn, searchQuery, sortBy]);
 
   const fetchAdminData = async () => {
@@ -243,6 +251,10 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
     refreshProjects(false, { q: searchQuery, sort: sortBy });
   };
 

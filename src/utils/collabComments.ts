@@ -18,9 +18,17 @@ export interface CollabComment {
   replies?: CollabReply[];
 }
 
+function genCommentId(prefix: "cmt" | "rpl"): string {
+  const rand =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `${prefix}_${Date.now()}_${rand}`;
+}
+
 export function createCollabReply(author: string, text: string): CollabReply {
   return {
-    id: `rpl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: genCommentId("rpl"),
     author: author.trim() || "Reviewer",
     text: text.trim(),
     createdAt: Date.now(),
@@ -55,11 +63,11 @@ export function createCollabComment(params: {
   text: string;
 }): CollabComment {
   return {
-    id: `cmt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: genCommentId("cmt"),
     slideId: params.slideId,
     elementId: params.elementId,
-    x: params.x ?? 100,
-    y: params.y ?? 100,
+    x: Math.max(0, Math.round(params.x ?? 100)),
+    y: Math.max(0, Math.round(params.y ?? 100)),
     author: params.author?.trim() || "Reviewer",
     text: params.text.trim(),
     resolved: false,
