@@ -171,12 +171,13 @@ export function useCloudSync() {
         if (options?.shareExpiresAt !== undefined) payload.share_expires_at = options.shareExpiresAt;
 
         await updateProject(cloudProjectId, payload);
+        await refreshProjects(true);
       } catch (err: any) {
         setError(errMsg(err));
         throw err;
       }
     },
-    [],
+    [refreshProjects],
   );
 
   const loadFromCloud = useCallback(

@@ -311,7 +311,17 @@ export async function handleProjects(
       return json({ error: "Payload JSON tidak valid" }, 400);
     }
 
-    const patch = patchBody.patch || patchBody;
+    const rawPatch = patchBody?.patch !== undefined ? patchBody.patch : patchBody;
+    if (!rawPatch || typeof rawPatch !== "object" || Array.isArray(rawPatch)) {
+      return json({ error: "Payload patch elemen harus berupa objek." }, 400);
+    }
+    const safePatch: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(rawPatch)) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype" || k === "id") {
+        continue;
+      }
+      safePatch[k] = v;
+    }
     const projectData = JSON.parse(project.data_json);
     let elementFound = false;
 
@@ -321,7 +331,7 @@ export async function handleProjects(
         if (Array.isArray(slide.elements)) {
           const el = slide.elements.find((e: any) => e.id === elId);
           if (el) {
-            Object.assign(el, patch);
+            Object.assign(el, safePatch);
             elementFound = true;
             break;
           }
@@ -333,7 +343,7 @@ export async function handleProjects(
     if (!elementFound && Array.isArray(projectData.elements)) {
       const el = projectData.elements.find((e: any) => e.id === elId);
       if (el) {
-        Object.assign(el, patch);
+        Object.assign(el, safePatch);
         elementFound = true;
       }
     }
@@ -349,7 +359,7 @@ export async function handleProjects(
       projectId,
     );
 
-    return json({ ok: true, elementId: elId, patch });
+    return json({ ok: true, elementId: elId, patch: safePatch });
   }
 
   // ── POST /api/projects/:id/restore — restore from trash
@@ -376,8 +386,11 @@ export async function handleProjects(
     if (!project) return json({ error: "Not found" }, 404);
     if (project.user_id !== userId) return json({ error: "Unauthorized" }, 401);
 
-    // Delete versions and project
+    // Delete versions, comments, and project
     db.prepare("DELETE FROM project_versions WHERE project_id = ?").run(projectId);
+    try {
+      db.prepare("DELETE FROM project_comments WHERE project_id = ?").run(projectId);
+    } catch {}
     db.prepare("DELETE FROM projects WHERE id = ?").run(projectId);
     logActivity(null, userId, username, "PROJECT_PERMANENTLY_DELETED", `Menghapus permanen proyek "${project.title}"`);
     return json({ ok: true, message: "Proyek dihapus permanen." });

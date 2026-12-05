@@ -14,6 +14,7 @@ import { generateDesignDSL } from "../engine/dsl-generator";
 import { parseDesignDSL } from "../engine/dsl-parser";
 import { generateStandaloneHtmlPresentation } from "../engine/html-exporter";
 import { exportProjectToMarkdown } from "../utils/markdownSlideParser";
+import { checkDeckHealth } from "../utils/slideHealthCheck";
 import {
   Download,
   FileText,
@@ -1549,6 +1550,29 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
         {/* Tab Body */}
         <div className="p-4 sm:p-6 flex-1 min-h-0 overflow-y-auto bg-white dark:bg-slate-900">
+          {(activeTab === "pptx" || activeTab === "pdf") && (() => {
+            const issues = checkDeckHealth(project);
+            return issues.length === 0 ? (
+              <div className="mb-4 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span>Health Check: semua slide siap diekspor (0 masalah).</span>
+              </div>
+            ) : (
+              <div className="mb-4 px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs space-y-1">
+                <div className="font-bold">
+                  Health Check: ditemukan {issues.length} catatan sebelum ekspor
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5 text-[11px] opacity-90">
+                  {issues.slice(0, 3).map((issue, idx) => (
+                    <li key={`${issue.slideIndex}_${issue.elementId || idx}`}>{issue.message}</li>
+                  ))}
+                  {issues.length > 3 && (
+                    <li>...dan {issues.length - 3} catatan lainnya.</li>
+                  )}
+                </ul>
+              </div>
+            );
+          })()}
           {activeTab === "pptx" && (
             <PptxExportTab
               project={project}
