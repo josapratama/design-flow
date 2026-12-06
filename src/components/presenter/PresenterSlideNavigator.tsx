@@ -27,19 +27,23 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
 }) => {
   const { t } = useTranslation();
   const [isGridView, setIsGridView] = useState(true);
+  const [onlyWithNotes, setOnlyWithNotes] = useState(false);
 
   if (!showSlideNavigator) return null;
 
   const filteredNavSlides = slides
     .map((s, idx) => ({ slide: s, originalIndex: idx }))
     .filter(({ slide: s, originalIndex: idx }) => {
+      if (onlyWithNotes && !(s.notes && s.notes.trim())) return false;
       if (!navSearch.trim()) return true;
       const q = navSearch.toLowerCase().trim();
-      return (
-        s.title.toLowerCase().includes(q) ||
-        (s.notes && s.notes.toLowerCase().includes(q)) ||
-        `slide ${idx + 1}`.includes(q)
-      );
+      const titleMatch = (s.title || "").toLowerCase().includes(q);
+      const notesMatch = Boolean(s.notes && s.notes.toLowerCase().includes(q));
+      const indexMatch = `slide ${idx + 1}`.includes(q);
+      const elementMatch = Array.isArray(s.elements)
+        ? s.elements.some((el) => typeof el.content === "string" && el.content.toLowerCase().includes(q))
+        : false;
+      return titleMatch || notesMatch || indexMatch || elementMatch;
     });
 
   return (
@@ -89,7 +93,13 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
                 type="text"
                 value={navSearch}
                 onChange={(e) => setNavSearch(e.target.value)}
-                placeholder="Cari judul slide atau catatan..."
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    setShowSlideNavigator(false);
+                  }
+                }}
+                placeholder="Cari judul, isi slide, atau catatan..."
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none focus:border-indigo-500 font-medium"
               />
               {navSearch && (
@@ -102,6 +112,20 @@ export const PresenterSlideNavigator: React.FC<PresenterSlideNavigatorProps> = (
                 </button>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setOnlyWithNotes((v) => !v)}
+              title="Filter hanya slide yang memiliki Speaker Notes"
+              className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1 shrink-0 transition-colors ${
+                onlyWithNotes
+                  ? "bg-amber-500/20 border-amber-500/50 text-amber-300"
+                  : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Notes</span>
+            </button>
 
             {/* View Mode Toggle: Grid vs Strip */}
             <div className="flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-800 shrink-0">
