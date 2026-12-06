@@ -199,14 +199,25 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
     loadMarketplaceFromApi();
   }, [loadMarketplaceFromApi]);
 
-  // Keyboard navigation for carousel preview lightbox
+  // Keyboard navigation for modal & carousel preview lightbox
   useEffect(() => {
-    if (!previewTemplate) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        e.stopPropagation();
-        setPreviewTemplate(null);
-      } else if (e.key === 'ArrowLeft') {
+        if (previewTemplate) {
+          e.stopPropagation();
+          setPreviewTemplate(null);
+        } else {
+          const target = e.target as HTMLElement;
+          if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') {
+            target.blur();
+            return;
+          }
+          onClose();
+        }
+        return;
+      }
+      if (!previewTemplate) return;
+      if (e.key === 'ArrowLeft') {
         e.preventDefault();
         setPreviewSlideIdx(prev => Math.max(0, prev - 1));
       } else if (e.key === 'ArrowRight') {
@@ -216,7 +227,7 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [previewTemplate]);
+  }, [previewTemplate, onClose]);
 
   const resolveFullTemplate = async (template: TemplateDefinition): Promise<TemplateDefinition> => {
     if (!(template as any).needsHydration) return template;
@@ -326,8 +337,14 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
   }, [sourceList, selectedCategory, searchQuery]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-8 select-none animate-in fade-in duration-150">
-      <div className="w-full max-w-5xl max-h-[calc(100vh-2.5rem)] sm:max-h-[calc(100vh-4rem)] my-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 md:p-8 select-none animate-in fade-in duration-150"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-5xl max-h-[calc(100vh-2.5rem)] sm:max-h-[calc(100vh-4rem)] my-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+      >
         
         {/* MODAL HEADER: Title, Tab Switcher & Close */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950/60 shrink-0">

@@ -71,3 +71,10 @@ test("QR encodes and decodes localized ASCII text", () => {
 test("QR encodes and decodes multibyte (Japanese) text", () => {
   expect(decodesTo("プレゼン 2025")).toBe(true);
 });
+
+test("QR encodes and decodes long share/remote URLs (>160 bytes, Version 8+)", () => {
+  const longUrl =
+    "https://design-flow.josapratama.com/?remote=1&session=remote_abc12345&project=proj_very_long_identifier_9876543210&token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9_extra_long_payload";
+  expect(longUrl.length).toBeGreaterThan(160);
+  expect(decodesTo(longUrl)).toBe(true);
+});

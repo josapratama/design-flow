@@ -9,14 +9,17 @@ const VERSIONS: Array<{
   totalDataBytes: number;
   ecBytesPerBlock: number;
   numBlocks: number;
-  alignCenter?: number;
+  alignCenters?: number[];
 }> = [
   { version: 1, size: 21, totalDataBytes: 19, ecBytesPerBlock: 7, numBlocks: 1 },
-  { version: 2, size: 25, totalDataBytes: 34, ecBytesPerBlock: 10, numBlocks: 1, alignCenter: 18 },
-  { version: 3, size: 29, totalDataBytes: 55, ecBytesPerBlock: 15, numBlocks: 1, alignCenter: 22 },
-  { version: 4, size: 33, totalDataBytes: 80, ecBytesPerBlock: 20, numBlocks: 1, alignCenter: 26 },
-  { version: 5, size: 37, totalDataBytes: 108, ecBytesPerBlock: 26, numBlocks: 1, alignCenter: 30 },
-  { version: 6, size: 41, totalDataBytes: 136, ecBytesPerBlock: 18, numBlocks: 2, alignCenter: 34 },
+  { version: 2, size: 25, totalDataBytes: 34, ecBytesPerBlock: 10, numBlocks: 1, alignCenters: [6, 18] },
+  { version: 3, size: 29, totalDataBytes: 55, ecBytesPerBlock: 15, numBlocks: 1, alignCenters: [6, 22] },
+  { version: 4, size: 33, totalDataBytes: 80, ecBytesPerBlock: 20, numBlocks: 1, alignCenters: [6, 26] },
+  { version: 5, size: 37, totalDataBytes: 108, ecBytesPerBlock: 26, numBlocks: 1, alignCenters: [6, 30] },
+  { version: 6, size: 41, totalDataBytes: 136, ecBytesPerBlock: 18, numBlocks: 2, alignCenters: [6, 34] },
+  { version: 7, size: 45, totalDataBytes: 156, ecBytesPerBlock: 20, numBlocks: 4, alignCenters: [6, 22, 38] },
+  { version: 8, size: 49, totalDataBytes: 194, ecBytesPerBlock: 24, numBlocks: 2, alignCenters: [6, 24, 42] },
+  { version: 9, size: 53, totalDataBytes: 232, ecBytesPerBlock: 30, numBlocks: 2, alignCenters: [6, 26, 46] },
 ];
 
 // GF(256) tables for Reed-Solomon Error Correction (primitive polynomial 0x11D)
@@ -68,16 +71,26 @@ function computeReedSolomon(data: Uint8Array, ecLen: number): Uint8Array {
   return rem;
 }
 
+function computeVersionInfoBits(version: number): number {
+  let d = version << 12;
+  for (let i = 17; i >= 12; i--) {
+    if ((d >> i) & 1) {
+      d ^= 0x1f25 << (i - 12);
+    }
+  }
+  return (version << 12) | d;
+}
+
 export function generateQrMatrix(rawText: string): boolean[][] {
   const text = (rawText || 'https://designflow.app').trim();
   const encoder = new TextEncoder();
   let utf8 = encoder.encode(text);
-  if (utf8.length > 130) {
-    utf8 = utf8.slice(0, 130);
+  if (utf8.length > 230) {
+    utf8 = utf8.slice(0, 230);
   }
 
   const vInfo = VERSIONS.find(v => utf8.length + 2 <= v.totalDataBytes) || VERSIONS[VERSIONS.length - 1];
-  const { size, totalDataBytes, ecBytesPerBlock, numBlocks, alignCenter } = vInfo;
+  const { version, size, totalDataBytes, ecBytesPerBlock, numBlocks, alignCenters } = vInfo;
 
   // Build data bit stream: Byte mode (0100) + 8-bit length + bytes + 0000 terminator
   const bits: number[] = [];
@@ -151,13 +164,34 @@ export function generateQrMatrix(rawText: string): boolean[][] {
   drawFinder(0, size - 7);
   drawFinder(size - 7, 0);
 
-  // Alignment pattern for V2+
-  if (alignCenter) {
-    for (let r = -2; r <= 2; r++) {
-      for (let c = -2; c <= 2; c++) {
-        const dark = Math.max(Math.abs(r), Math.abs(c)) !== 1;
-        setFunctionModule(alignCenter + r, alignCenter + c, dark);
+  // Alignment patterns for V2+
+  if (alignCenters && alignCenters.length > 0) {
+    for (const ar of alignCenters) {
+      for (const ac of alignCenters) {
+        // Skip corners overlapping the 3 finder patterns
+        const isTopLeft = ar === 6 && ac === 6;
+        const isTopRight = ar === 6 && ac === alignCenters[alignCenters.length - 1];
+        const isBottomLeft = ar === alignCenters[alignCenters.length - 1] && ac === 6;
+        if (isTopLeft || isTopRight || isBottomLeft) continue;
+        for (let r = -2; r <= 2; r++) {
+          for (let c = -2; c <= 2; c++) {
+            const dark = Math.max(Math.abs(r), Math.abs(c)) !== 1;
+            setFunctionModule(ar + r, ac + c, dark);
+          }
+        }
       }
+    }
+  }
+
+  // Version information blocks for V7+
+  if (version >= 7) {
+    const vBits = computeVersionInfoBits(version);
+    for (let k = 0; k < 18; k++) {
+      const dark = ((vBits >> k) & 1) === 1;
+      const a = size - 11 + (k % 3);
+      const b = Math.floor(k / 3);
+      setFunctionModule(a, b, dark);
+      setFunctionModule(b, a, dark);
     }
   }
 
