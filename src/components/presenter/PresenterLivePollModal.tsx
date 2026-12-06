@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
 import { BarChart3, Plus, RotateCcw, Trophy, X, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -44,6 +44,26 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
   onTriggerConfetti,
 }) => {
   const { t } = useTranslation();
+  useEffect(() => {
+    if (!poll.isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          target.blur();
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [poll.isOpen, onClose]);
+
   if (!poll.isOpen) return null;
 
   const totalVotes = poll.options.reduce((acc, o) => acc + o.votes, 0);
@@ -70,9 +90,9 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
 
   const handleAnnounceWinner = () => {
     if (totalVotes === 0) return;
-    const sorted = [...poll.options].sort((a, b) => b.votes - a.votes);
-    const top = sorted[0];
-    onUpdatePoll({ ...poll, winnerId: top.id });
+    const maxVotes = Math.max(...poll.options.map((o) => o.votes));
+    const winners = poll.options.filter((o) => o.votes === maxVotes);
+    onUpdatePoll({ ...poll, winnerId: winners.map((w) => w.id).join(',') });
     confetti({ particleCount: 95, spread: 80, origin: { y: 0.6 } });
     onTriggerConfetti?.();
   };
@@ -91,7 +111,12 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-150">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-150"
+    >
       <div className="w-full max-w-2xl max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] bg-slate-900 border border-indigo-500/40 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-3.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between shrink-0">
@@ -190,7 +215,9 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
           <div className="space-y-2.5">
             {poll.options.map(opt => {
               const pct = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
-              const isWinner = poll.winnerId === opt.id;
+              const winnerIds = poll.winnerId ? poll.winnerId.split(',') : [];
+              const isWinner = winnerIds.includes(opt.id);
+              const isTiedWinner = isWinner && winnerIds.length > 1;
               return (
                 <div
                   key={opt.id}
@@ -225,6 +252,11 @@ export const PresenterLivePollModal: React.FC<PresenterLivePollModalProps> = ({
                         className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-100 outline-none focus:underline truncate"
                       />
                       <div className="flex items-center gap-2 mt-1">
+                        {isTiedWinner && (
+                          <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
+                            Seri
+                          </span>
+                        )}
                         <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
                           <div
                             className="h-full rounded-full transition-all duration-500"

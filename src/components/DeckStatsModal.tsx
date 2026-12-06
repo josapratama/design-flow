@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DesignProject } from '../types';
 import {
   BarChart2,
@@ -31,6 +31,16 @@ export const DeckStatsModal: React.FC<DeckStatsModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [copiedNotes, setCopiedNotes] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const totalSlides = project.slides.length;
@@ -43,9 +53,10 @@ export const DeckStatsModal: React.FC<DeckStatsModalProps> = ({
   const slidesWithoutNotes: Array<{ id: string; index: number; title: string }> = [];
 
   project.slides.forEach((slide, index) => {
-    totalElements += slide.elements.length;
+    const visibleElements = slide.elements.filter((el) => !el.hidden);
+    totalElements += visibleElements.length;
 
-    slide.elements.forEach(el => {
+    visibleElements.forEach(el => {
       if (el.type === 'heading' || el.type === 'text' || el.type === 'quote') {
         textElementCount++;
       } else if (el.type === 'image' || el.type === 'avatar') {
