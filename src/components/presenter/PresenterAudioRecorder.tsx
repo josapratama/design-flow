@@ -40,18 +40,39 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
   const { alert } = useDialog();
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<number | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  const recordSecondsRef = useRef(0);
+  recordSecondsRef.current = recordSeconds;
 
-  // Track slide index change during active recording
+  // Stop active recording & release microphone on unmount
   useEffect(() => {
-    if (isRecording) {
-      setSlideTimestamps((prev) => [
-        ...prev,
-        { slideIndex: currentSlideIndex + 1, timeOffsetSeconds: recordSeconds },
-      ]);
-    }
+    return () => {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        try {
+          mediaRecorderRef.current.onstop = null;
+          mediaRecorderRef.current.stop();
+        } catch {}
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  // Track slide index change during active recording (avoid duplicate consecutive entries)
+  useEffect(() => {
+    if (!isRecording) return;
+    const nextSlideNum = currentSlideIndex + 1;
+    setSlideTimestamps((prev) => {
+      if (prev.length > 0 && prev[prev.length - 1].slideIndex === nextSlideNum) {
+        return prev;
+      }
+      return [...prev, { slideIndex: nextSlideNum, timeOffsetSeconds: recordSecondsRef.current }];
+    });
   }, [currentSlideIndex, isRecording]);
 
   // Recording Timer
@@ -83,6 +104,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
       audioChunksRef.current = [];
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
@@ -100,6 +122,7 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
         const url = URL.createObjectURL(audioBlob);
         setAudioUrl(url);
         stream.getTracks().forEach((track) => track.stop());
+        if (streamRef.current === stream) streamRef.current = null;
         confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       };
 
@@ -270,9 +293,33 @@ export const PresenterAudioRecorder: React.FC<PresenterAudioRecorderProps> = ({
       {/* Slide Timestamp Markers */}
       {slideTimestamps.length > 0 && (
         <div className="mt-3 pt-2.5 border-t border-slate-800/80">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-            Riwayat Pergantian Slide:
-          </span>
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+              Riwayat Pergantian Slide:
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const lines = slideTimestamps.map(
+                  (st) => `${formatTime(st.timeOffsetSeconds)} Slide ${st.slideIndex}`,
+                );
+                const blob = new Blob([lines.join("\n") + "\n"], {
+                  type: "text/plain;charset=utf-8",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `chapters-presentasi-${new Date().toISOString().slice(0, 10)}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              title="Unduh Chapter Timestamps (.txt)"
+              className="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+            >
+              <Download className="w-3 h-3" />
+              <span>Chapters .txt</span>
+            </button>
+          </div>
           <div className="max-h-24 overflow-y-auto space-y-1 pr-1 font-mono text-[10px]">
             {slideTimestamps.map((st, i) => (
               <div
