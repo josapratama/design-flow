@@ -594,7 +594,12 @@ export async function handleProjects(
 
     // Optimistic Concurrency Control (Conflict Detection)
     const ifMatch = req.headers.get("if-match")?.replace(/"/g, "") || null;
-    const expectedUpdatedAt = body.expected_updated_at !== undefined ? Number(body.expected_updated_at) : null;
+    const hasExpectedUpdatedAt =
+      body.expected_updated_at !== undefined &&
+      body.expected_updated_at !== null &&
+      body.expected_updated_at !== "" &&
+      Number.isFinite(Number(body.expected_updated_at));
+    const expectedUpdatedAt = hasExpectedUpdatedAt ? Number(body.expected_updated_at) : null;
     if (ifMatch && ifMatch !== "*" && ifMatch !== String(project.updated_at)) {
       return json({
         error: "Konflik revisi proyek (Optimistic Lock). Dokumen di server telah diperbarui oleh sesi lain.",
@@ -610,7 +615,10 @@ export async function handleProjects(
       }, 409);
     }
 
-    const title = body.title ?? project.title;
+    const title =
+      typeof body.title === "string" && body.title.trim()
+        ? body.title.trim()
+        : project.title;
     const thumbnailUrl = body.thumbnail_url !== undefined ? body.thumbnail_url : project.thumbnail_url;
 
     let sharePasswordHash = project.share_password_hash;
@@ -620,7 +628,12 @@ export async function handleProjects(
       sharePasswordHash = Bun.password.hashSync(body.share_password, { algorithm: "argon2id" });
     }
 
-    const shareExpiresAt = body.share_expires_at !== undefined ? (body.share_expires_at ? Number(body.share_expires_at) : null) : project.share_expires_at;
+    const shareExpiresAt =
+      body.share_expires_at !== undefined
+        ? body.share_expires_at && Number.isFinite(Number(body.share_expires_at))
+          ? Number(body.share_expires_at)
+          : null
+        : project.share_expires_at;
     const now = Math.floor(Date.now() / 1000);
 
     db.prepare(`

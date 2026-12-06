@@ -164,7 +164,11 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
         data.templates.forEach((t: any) => {
           const existing = map.get(t.id);
           if (existing) {
-            map.set(t.id, { ...existing, downloads: t.downloads ?? existing.downloads });
+            map.set(t.id, {
+              ...existing,
+              downloads: t.downloads ?? existing.downloads,
+              ...(typeof t.slidesCount === 'number' ? { slidesCount: t.slidesCount } : {}),
+            } as any);
           } else {
             map.set(t.id, {
               id: t.id,
@@ -175,8 +179,10 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
               badge: 'Komunitas',
               author: 'Komunitas DesignFlow',
               downloads: t.downloads ?? 10,
+              slidesCount: typeof t.slidesCount === 'number' ? t.slidesCount : undefined,
+              needsHydration: !Array.isArray((t as any).slides),
               slides: (t as any).slides ?? MARKETPLACE_TEMPLATES_50[0].slides,
-            });
+            } as any);
           }
         });
         setCloudTemplates(Array.from(map.values()));
@@ -212,6 +218,28 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [previewTemplate]);
 
+  const resolveFullTemplate = async (template: TemplateDefinition): Promise<TemplateDefinition> => {
+    if (!(template as any).needsHydration) return template;
+    try {
+      const full = (await getTemplate(template.id)) as {
+        slides?: TemplateDefinition["slides"];
+      } | null;
+      if (full && Array.isArray(full.slides) && full.slides.length > 0) {
+        const hydrated = {
+          ...template,
+          slides: full.slides,
+          needsHydration: false,
+          slidesCount: full.slides.length,
+        } as TemplateDefinition;
+        setCloudTemplates((prev) =>
+          prev.map((item) => (item.id === template.id ? ({ ...item, ...hydrated } as MarketplaceItem) : item)),
+        );
+        return hydrated;
+      }
+    } catch {}
+    return template;
+  };
+
   const handleReplace = async (template: TemplateDefinition) => {
     if (currentSlideCount > 1) {
       const ok = await confirm({
@@ -223,18 +251,20 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
       });
       if (!ok) return;
     }
-    onSelectTemplate(template);
-    showToast?.(t('templates.appliedToast', { name: template.name }) || `✨ Template "${template.name}" berhasil diterapkan!`);
+    const resolved = await resolveFullTemplate(template);
+    onSelectTemplate(resolved);
+    showToast?.(t('templates.appliedToast', { name: resolved.name }) || `✨ Template "${resolved.name}" berhasil diterapkan!`);
     onClose();
   };
 
-  const handleAppend = (template: TemplateDefinition) => {
+  const handleAppend = async (template: TemplateDefinition) => {
+    const resolved = await resolveFullTemplate(template);
     if (onAppendTemplate) {
-      onAppendTemplate(template);
+      onAppendTemplate(resolved);
     } else {
-      onSelectTemplate(template);
+      onSelectTemplate(resolved);
     }
-    showToast?.(t('templates.appendedToast', { count: template.slides.length }) || `➕ ${template.slides.length} slide berhasil ditambahkan ke akhir proyek!`);
+    showToast?.(t('templates.appendedToast', { count: resolved.slides.length }) || `➕ ${resolved.slides.length} slide berhasil ditambahkan ke akhir proyek!`);
     onClose();
   };
 
@@ -501,9 +531,16 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                               <User className="w-3 h-3 text-indigo-400" />
                               {mktItem.author}
                             </span>
-                            <span className="flex items-center gap-1 font-mono text-emerald-600 dark:text-emerald-400">
-                              <Download className="w-3 h-3" />
-                              {(mktItem.downloads ?? 100).toLocaleString()}
+                            <span className="flex items-center gap-2 font-mono text-emerald-600 dark:text-emerald-400">
+                              {typeof (mktItem as any).slidesCount === 'number' && (mktItem as any).slidesCount > 0 && (
+                                <span className="text-slate-500 dark:text-slate-400">
+                                  {(mktItem as any).slidesCount} slide
+                                </span>
+                              )}
+                              <span className="flex items-center gap-1">
+                                <Download className="w-3 h-3" />
+                                {(mktItem.downloads ?? 100).toLocaleString()}
+                              </span>
                             </span>
                           </div>
                         )}
@@ -513,8 +550,9 @@ export const TemplatesModal: React.FC<TemplatesModalProps> = ({
                       <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() => {
-                            setPreviewTemplate(template);
+                          onClick={async () => {
+                            const resolved = await resolveFullTemplate(template);
+                            setPreviewTemplate(resolved);
                             setPreviewSlideIdx(0);
                           }}
                           className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
