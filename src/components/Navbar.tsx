@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { DesignMode, DesignProject } from "../types";
+import { DesignMode, DesignProject, Slide } from "../types";
 import { useDialog } from "./dialogs/DialogProvider";
 import { useTranslation } from "../i18n/PolyglotContext";
 import {
@@ -38,6 +38,7 @@ import { useTheme } from "../theme/ThemeContext";
 import { parseMarkdownToProject } from "../utils/markdownSlideParser";
 import { parseSvgToDesignElements } from "../utils/svgImporter";
 import type { DesignElement } from "../types";
+import { genSlideId, genElementId } from "../utils/id";
 
 interface NavbarProps {
   title: string;
@@ -63,6 +64,7 @@ interface NavbarProps {
   onOpenAIGenerator?: () => void;
   onOpenBrandKit?: () => void;
   onImportSvg?: (elements: DesignElement[]) => void;
+  onBatchImportImages?: (slides: Slide[]) => void;
   onOpenComments?: () => void;
   unresolvedCommentsCount?: number;
   collabPeerCount?: number;
@@ -101,6 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAIGenerator,
   onOpenBrandKit,
   onImportSvg,
+  onBatchImportImages,
   onOpenComments,
   unresolvedCommentsCount = 0,
   collabPeerCount = 0,
@@ -119,6 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mdFileInputRef = useRef<HTMLInputElement>(null);
   const svgFileInputRef = useRef<HTMLInputElement>(null);
+  const batchImgInputRef = useRef<HTMLInputElement>(null);
   const fileMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
@@ -243,6 +247,74 @@ export const Navbar: React.FC<NavbarProps> = ({
         }}
         className="hidden"
       />
+      <input
+        ref={batchImgInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={async (e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = "";
+          if (files.length === 0 || !onBatchImportImages) return;
+          const readAsDataUrl = (file: File) =>
+            new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ""));
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+          const measureImage = (src: string) =>
+            new Promise<{ w: number; h: number }>((resolve) => {
+              const img = new Image();
+              img.onload = () => resolve({ w: img.naturalWidth || 1600, h: img.naturalHeight || 900 });
+              img.onerror = () => resolve({ w: 1600, h: 900 });
+              img.src = src;
+            });
+          const createdSlides: Slide[] = [];
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            try {
+              const dataUrl = await readAsDataUrl(file);
+              if (!dataUrl) continue;
+              const { w, h } = await measureImage(dataUrl);
+              const maxW = 1680;
+              const maxH = 880;
+              const ratio = Math.min(maxW / w, maxH / h, 1);
+              const elW = Math.max(120, Math.round(w * ratio));
+              const elH = Math.max(80, Math.round(h * ratio));
+              const title = file.name.replace(/\.[^/.]+$/, "") || `Gambar ${i + 1}`;
+              createdSlides.push({
+                id: genSlideId(),
+                title,
+                presetName: "16:9 (FHD)",
+                width: 1920,
+                height: 1080,
+                background: "#0f172a",
+                elements: [
+                  {
+                    id: genElementId(),
+                    type: "image",
+                    name: title,
+                    x: Math.round((1920 - elW) / 2),
+                    y: Math.round((1080 - elH) / 2),
+                    width: elW,
+                    height: elH,
+                    zIndex: 1,
+                    imageUrl: dataUrl,
+                    objectFit: "contain",
+                    borderRadius: 16,
+                    content: "",
+                  } as DesignElement,
+                ],
+              });
+            } catch {}
+          }
+          if (createdSlides.length > 0) {
+            onBatchImportImages(createdSlides);
+          }
+        }}
+      />
 
       {/* LEFT SECTION: Brand, File Menu, Title, Undo/Redo */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 max-w-[340px] xl:max-w-[420px]">
@@ -322,6 +394,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                   <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-500/20">
                     .svg
+                  </span>
+                </button>
+              )}
+              {onBatchImportImages && (
+                <button
+                  onClick={() => {
+                    batchImgInputRef.current?.click();
+                    setIsFileMenuOpen(false);
+                  }}
+                  className="w-full px-2.5 py-1.5 text-left rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
+                    <span>Impor Gambar (Batch Slide)</span>
+                  </div>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/20">
+                    IMG×N
                   </span>
                 </button>
               )}

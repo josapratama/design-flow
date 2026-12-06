@@ -45,6 +45,15 @@ export const AudienceScreen: React.FC = () => {
     Array<{ id: number; emoji: string; left: number }>
   >([]);
   const [livePoll, setLivePoll] = useState<LivePollState | null>(null);
+  const [pinnedQuestion, setPinnedQuestion] = useState<{
+    id: string;
+    author: string;
+    text: string;
+  } | null>(null);
+  const [showQaBox, setShowQaBox] = useState(false);
+  const [qaAuthor, setQaAuthor] = useState("");
+  const [qaText, setQaText] = useState("");
+  const [qaSentNotice, setQaSentNotice] = useState(false);
 
   const triggerFloatingReaction = (emoji: string) => {
     const id = Date.now() + Math.random();
@@ -208,6 +217,7 @@ export const AudienceScreen: React.FC = () => {
         if (data.liveInteractiveOverrides) setLiveInteractiveOverrides(data.liveInteractiveOverrides);
         if (data.livePoll) setLivePoll(data.livePoll);
         if (data.qaTimer !== undefined) setQaTimer(data.qaTimer);
+        if (data.pinnedQuestion !== undefined) setPinnedQuestion(data.pinnedQuestion);
       } else if (data.type === "SLIDE_CHANGE") {
         if (typeof data.index === "number") {
           setCurrentIndex(data.index);
@@ -249,6 +259,8 @@ export const AudienceScreen: React.FC = () => {
         setLivePoll(data.poll);
       } else if (data.type === "SYNC_QA_TIMER") {
         setQaTimer(data.qaTimer || null);
+      } else if (data.type === "SYNC_PINNED_QUESTION") {
+        setPinnedQuestion(data.question || null);
       }
     };
 
@@ -492,6 +504,23 @@ export const AudienceScreen: React.FC = () => {
               .padStart(2, "0")}
             :{(qaTimer.remainingSeconds % 60).toString().padStart(2, "0")}
           </span>
+        </div>
+      )}
+
+      {/* Pinned Audience Q&A Spotlight Card */}
+      {pinnedQuestion && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-2xl bg-slate-900/95 border-2 border-cyan-500/50 rounded-2xl p-4 sm:p-5 shadow-2xl backdrop-blur-xl animate-in slide-in-from-bottom-4 duration-200">
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold uppercase tracking-wider">
+              Pertanyaan Audiens
+            </span>
+            <span className="text-xs font-bold text-slate-300">
+              @{pinnedQuestion.author || "Audiens"}
+            </span>
+          </div>
+          <p className="text-sm sm:text-base font-semibold text-white leading-relaxed">
+            “{pinnedQuestion.text}”
+          </p>
         </div>
       )}
 
@@ -774,6 +803,21 @@ export const AudienceScreen: React.FC = () => {
 
         <button
           type="button"
+          onClick={() => setShowQaBox((prev) => !prev)}
+          title="Kirim pertanyaan ke pembicara"
+          className={`px-2.5 py-1 flex items-center gap-1 text-[11px] font-semibold rounded-full transition-colors ${
+            showQaBox
+              ? "bg-cyan-600 text-white"
+              : "text-cyan-300 hover:text-white hover:bg-slate-800"
+          }`}
+        >
+          <span>💬 Tanya</span>
+        </button>
+
+        <div className="h-4 w-px bg-slate-700 mx-1" />
+
+        <button
+          type="button"
           onClick={() => setShowAudienceHud((prev) => !prev)}
           title={showAudienceHud ? "Sembunyikan Jam & Info Slide [H]" : "Tampilkan Jam & Info Slide [H]"}
           className={`px-2 py-0.5 flex items-center gap-1 text-[11px] font-medium rounded-full transition-colors ${
@@ -785,6 +829,65 @@ export const AudienceScreen: React.FC = () => {
           <span>{currentTime || "🕒"}</span>
         </button>
       </div>
+
+      {/* Audience Q&A Question Submission Popover */}
+      {showQaBox && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!qaText.trim()) return;
+            channelRef.current?.postMessage({
+              type: "AUDIENCE_QUESTION",
+              question: {
+                id: `qa_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                author: qaAuthor.trim() || "Audiens",
+                text: qaText.trim(),
+                timestamp: Date.now(),
+              },
+            });
+            setQaText("");
+            setQaSentNotice(true);
+            setTimeout(() => {
+              setQaSentNotice(false);
+              setShowQaBox(false);
+            }, 1200);
+          }}
+          onClick={(e) => e.stopPropagation()}
+          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 w-[90vw] max-w-sm bg-slate-900/95 border border-slate-700 rounded-2xl p-3.5 shadow-2xl backdrop-blur-xl space-y-2 animate-in zoom-in-95 duration-150"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-cyan-300">Kirim Pertanyaan Q&A</span>
+            <button
+              type="button"
+              onClick={() => setShowQaBox(false)}
+              className="text-xs text-slate-400 hover:text-white px-1.5"
+            >
+              ✕
+            </button>
+          </div>
+          <input
+            type="text"
+            value={qaAuthor}
+            onChange={(e) => setQaAuthor(e.target.value)}
+            placeholder="Nama Anda (opsional)"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-500"
+          />
+          <textarea
+            value={qaText}
+            onChange={(e) => setQaText(e.target.value)}
+            placeholder="Tulis pertanyaan singkat..."
+            rows={2}
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-500 resize-none"
+          />
+          <button
+            type="submit"
+            disabled={!qaText.trim() || qaSentNotice}
+            className="w-full py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-xs font-bold transition-colors"
+          >
+            {qaSentNotice ? "✓ Terkirim ke Pembicara" : "Kirim Pertanyaan"}
+          </button>
+        </form>
+      )}
 
       {/* Discreet Corner Clock & Slide Counter HUD */}
       {showAudienceHud && (

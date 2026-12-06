@@ -200,6 +200,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     remainingSeconds: number;
     label?: string;
   } | null>(null);
+  const [qaQuestions, setQaQuestions] = useState<
+    Array<{ id: string; author: string; text: string; timestamp: number }>
+  >([]);
+  const [pinnedQuestionId, setPinnedQuestionId] = useState<string | null>(null);
+  const [showQaQueue, setShowQaQueue] = useState(false);
 
   const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
   const podiumTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -246,6 +251,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   livePollRef.current = livePoll;
   const qaTimerRef = useRef(qaTimer);
   qaTimerRef.current = qaTimer;
+  const pinnedQuestionRef = useRef<{ id: string; author: string; text: string } | null>(null);
+  pinnedQuestionRef.current = qaQuestions.find((q) => q.id === pinnedQuestionId) || null;
   const redoStrokesMapRef = useRef<Record<string, DoodleStroke[]>>({});
 
   const handleUpdateInteractiveOverride = (elId: string, updates: Partial<DesignElement>) => {
@@ -387,6 +394,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           liveInteractiveOverrides: liveInteractiveOverridesRef.current,
           livePoll: livePollRef.current,
           qaTimer: qaTimerRef.current,
+          pinnedQuestion: pinnedQuestionRef.current,
         });
         channelRef.current?.postMessage({
           type: 'SYNC_POLL',
@@ -400,6 +408,15 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
       } else if (event.data?.type === 'REACTION' && event.data.emoji) {
         triggerFloatingReaction(event.data.emoji);
         soundEffects.playPop();
+      } else if (event.data?.type === 'AUDIENCE_QUESTION' && event.data.question) {
+        const q = event.data.question;
+        setQaQuestions(prev => {
+          if (prev.some(item => item.id === q.id)) return prev;
+          return [q, ...prev];
+        });
+        soundEffects.playPop();
+        setSoundToast(`💬 Pertanyaan baru dari ${q.author || 'Audiens'}`);
+        setTimeout(() => setSoundToast(null), 2000);
       }
     };
 
@@ -1663,6 +1680,93 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         onStartQaTimer={startQaTimer}
         onStopQaTimer={stopQaTimer}
       />
+
+      {/* Audience Q&A Queue Pill & Drawer */}
+      {qaQuestions.length > 0 && (
+        <div className="fixed bottom-24 left-4 z-40 flex flex-col items-start gap-2">
+          {showQaQueue && (
+            <div className="w-80 max-w-[90vw] max-h-72 bg-slate-900/95 border border-cyan-500/40 rounded-2xl shadow-2xl backdrop-blur-xl p-3 flex flex-col gap-2 animate-in slide-in-from-bottom-2 duration-150">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="text-xs font-bold text-cyan-300">
+                  Pertanyaan Audiens ({qaQuestions.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowQaQueue(false)}
+                  className="text-xs text-slate-400 hover:text-white px-1"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="overflow-y-auto space-y-2 pr-1">
+                {qaQuestions.map((q) => {
+                  const isPinned = pinnedQuestionId === q.id;
+                  return (
+                    <div
+                      key={q.id}
+                      className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${
+                        isPinned
+                          ? 'bg-cyan-950/60 border-cyan-400'
+                          : 'bg-slate-950/80 border-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-cyan-300 truncate">@{q.author}</span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextPinned = isPinned ? null : q.id;
+                              setPinnedQuestionId(nextPinned);
+                              channelRef.current?.postMessage({
+                                type: 'SYNC_PINNED_QUESTION',
+                                question: nextPinned ? q : null,
+                              });
+                            }}
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-colors ${
+                              isPinned
+                                ? 'bg-cyan-500 text-slate-950'
+                                : 'bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white'
+                            }`}
+                          >
+                            {isPinned ? 'Sembunyikan' : 'Tampilkan'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQaQuestions(prev => prev.filter(item => item.id !== q.id));
+                              if (isPinned) {
+                                setPinnedQuestionId(null);
+                                channelRef.current?.postMessage({
+                                  type: 'SYNC_PINNED_QUESTION',
+                                  question: null,
+                                });
+                              }
+                            }}
+                            className="px-1.5 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-[10px]"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-slate-200 leading-snug">{q.text}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowQaQueue(prev => !prev)}
+            className="px-3 py-1.5 rounded-full bg-slate-900/95 border border-cyan-500/50 text-cyan-300 hover:text-white text-xs font-bold shadow-xl backdrop-blur-md flex items-center gap-1.5 transition-colors"
+          >
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            <span>Q&A ({qaQuestions.length})</span>
+          </button>
+        </div>
+      )}
 
       {/* Active Q&A Countdown Pill on Presenter Stage */}
       {qaTimer?.active && (

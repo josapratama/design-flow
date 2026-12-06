@@ -60,6 +60,7 @@ interface ToolbarProps {
   onGroup?: () => void;
   onUngroup?: () => void;
   onTidyUp?: () => void;
+  onArrangeGrid?: (cols: 2 | 3) => void;
   onInvertSelection?: () => void;
   onToggleLockSelected?: () => void;
   onToggleHideSelected?: () => void;
@@ -96,6 +97,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onGroup,
   onUngroup,
   onTidyUp,
+  onArrangeGrid,
   onInvertSelection,
   onToggleLockSelected,
   onToggleHideSelected,
@@ -491,7 +493,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             </button>
           )}
 
-          {/* Smart Tidy Up */}
+          {/* Smart Tidy Up & Auto-Grid Presets */}
           {selectedCount > 1 && onTidyUp && (
             <button
               onClick={onTidyUp}
@@ -502,6 +504,26 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               <LayoutGrid className="w-3.5 h-3.5" />
               <span className="hidden md:inline font-semibold text-[10px]">{t("toolbar.tidyUpShort")}</span>
             </button>
+          )}
+          {selectedCount >= 2 && onArrangeGrid && (
+            <div className="flex items-center gap-0.5 px-1 py-0.5 rounded-xl bg-slate-900/90 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => onArrangeGrid(2)}
+                title="Susun Grid 2 Kolom (2×2)"
+                className="px-1.5 py-0.5 hover:bg-indigo-600/25 text-indigo-300 rounded-lg text-[10px] font-mono font-bold transition-colors cursor-pointer"
+              >
+                2×2
+              </button>
+              <button
+                type="button"
+                onClick={() => onArrangeGrid(3)}
+                title="Susun Grid 3 Kolom"
+                className="px-1.5 py-0.5 hover:bg-indigo-600/25 text-indigo-300 rounded-lg text-[10px] font-mono font-bold transition-colors cursor-pointer"
+              >
+                3-Kol
+              </button>
+            </div>
           )}
 
           {isGrouped && onUngroup && (

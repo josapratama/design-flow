@@ -1202,6 +1202,17 @@ export default function App() {
           }));
           setBridgeNotice(`🧩 ${elements.length} elemen SVG berhasil diimpor ke kanvas.`);
         }}
+        onBatchImportImages={(newSlides) => {
+          commitHistory();
+          setProject((prev) => ({
+            ...prev,
+            slides: [...prev.slides, ...newSlides],
+            activeSlideId: newSlides[0]?.id || prev.activeSlideId,
+            selectedElementIds: [],
+          }));
+          confetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
+          setBridgeNotice(`🖼️ ${newSlides.length} slide gambar berhasil ditambahkan ke dek!`);
+        }}
         onOpenMarketplace={() => {
           setTemplateHubTab('marketplace');
           setIsTemplatesOpen(true);
@@ -1542,6 +1553,53 @@ export default function App() {
             onGroup={groupSelectedElements}
             onUngroup={ungroupSelectedElements}
             onTidyUp={tidyUpSelectedElements}
+            onArrangeGrid={(cols) => {
+              const selected = activeSlide.elements.filter((el) =>
+                project.selectedElementIds.includes(el.id) && !el.locked,
+              );
+              if (selected.length < 2) return;
+              commitHistory();
+              const gap = 24;
+              const startX = Math.min(...selected.map((el) => el.x));
+              const startY = Math.min(...selected.map((el) => el.y));
+              const ordered = [...selected].sort((a, b) => a.y - b.y || a.x - b.x);
+              const colWidths: number[] = Array(cols).fill(0);
+              const rowCount = Math.ceil(ordered.length / cols);
+              const rowHeights: number[] = Array(rowCount).fill(0);
+              ordered.forEach((el, idx) => {
+                const c = idx % cols;
+                const r = Math.floor(idx / cols);
+                colWidths[c] = Math.max(colWidths[c], el.width);
+                rowHeights[r] = Math.max(rowHeights[r], el.height);
+              });
+              const posMap = new Map<string, { x: number; y: number }>();
+              ordered.forEach((el, idx) => {
+                const c = idx % cols;
+                const r = Math.floor(idx / cols);
+                const x =
+                  startX +
+                  colWidths.slice(0, c).reduce((acc, w) => acc + w + gap, 0);
+                const y =
+                  startY +
+                  rowHeights.slice(0, r).reduce((acc, h) => acc + h + gap, 0);
+                posMap.set(el.id, { x: Math.round(x), y: Math.round(y) });
+              });
+              setProject((prev) => ({
+                ...prev,
+                slides: prev.slides.map((s) =>
+                  s.id === prev.activeSlideId
+                    ? {
+                        ...s,
+                        elements: s.elements.map((el) => {
+                          const pos = posMap.get(el.id);
+                          return pos ? { ...el, x: pos.x, y: pos.y } : el;
+                        }),
+                      }
+                    : s,
+                ),
+              }));
+              setBridgeNotice(`📐 ${ordered.length} elemen disusun menjadi grid ${cols} kolom.`);
+            }}
             onAlign={alignSelectedElement}
             onDistribute={distributeSelectedElements}
             onInvertSelection={invertSelection}
