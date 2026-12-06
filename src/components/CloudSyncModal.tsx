@@ -43,7 +43,7 @@ import {
 import type { DesignProject } from "../types";
 import { useDialog } from "./dialogs/DialogProvider";
 import { useTranslation } from "../i18n/PolyglotContext";
-import { getQrCodeUrl } from "../utils/qrGenerator";
+import { getQrCodeUrl, getQrCodeSvgString } from "../utils/qrGenerator";
 
 interface CloudSyncModalProps {
   isOpen: boolean;
@@ -840,20 +840,41 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                       <p className="text-[10px] font-mono text-slate-400 truncate">
                         {shareUrl}
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyShareUrl(activeShareId)}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
-                      >
-                        {copiedShareUrl === activeShareId ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
-                        ) : (
-                          <Link className="w-3.5 h-3.5" />
-                        )}
-                        <span>
-                          {copiedShareUrl === activeShareId ? "Tautan Disalin!" : "Salin Tautan"}
-                        </span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyShareUrl(activeShareId)}
+                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          {copiedShareUrl === activeShareId ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                          ) : (
+                            <Link className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {copiedShareUrl === activeShareId ? "Tautan Disalin!" : "Salin Tautan"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const svg = getQrCodeSvgString(shareUrl, 320);
+                            const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = `share-${activeShareId}.svg`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Unduh QR</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

@@ -30,6 +30,11 @@ const RENDER_RATE_WINDOW_MS = 60_000;
 
 function checkRenderRateLimit(key: string): boolean {
   const now = Date.now();
+  if (renderRateLimitMap.size > 200) {
+    for (const [k, v] of renderRateLimitMap.entries()) {
+      if (now > v.resetAt) renderRateLimitMap.delete(k);
+    }
+  }
   const entry = renderRateLimitMap.get(key);
   if (!entry || now > entry.resetAt) {
     renderRateLimitMap.set(key, { count: 1, resetAt: now + RENDER_RATE_WINDOW_MS });
@@ -37,6 +42,12 @@ function checkRenderRateLimit(key: string): boolean {
   }
   entry.count++;
   return entry.count <= RENDER_RATE_LIMIT;
+}
+
+function clampUnitNumber(value: unknown, fallback: number): number {
+  const n = Number(value ?? fallback);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.min(1, n));
 }
 
 // ── Option whitelists (mirror tiktok-automator /api/config) ──────────────────
@@ -81,10 +92,10 @@ function buildGeneratePayload(body: any, topic: string, script: string) {
     progress_bar_color: body.progress_bar_color || "cyan",
     background: body.background || "niche_smart",
     bgm_track: body.bgm_track || "lofi_chill.mp3",
-    bgm_volume: Number(body.bgm_volume ?? 0.12),
+    bgm_volume: clampUnitNumber(body.bgm_volume, 0.12),
     enable_sfx: Boolean(body.enable_sfx ?? true),
     aspect_ratio: pickAllowed(body.aspect_ratio, VALID_ASPECTS, "9:16", "Rasio layar", warnings),
-    background_dim: Number(body.background_dim ?? 0.20),
+    background_dim: clampUnitNumber(body.background_dim, 0.20),
     auto_ducking: Boolean(body.auto_ducking ?? true),
     language: body.language || "id",
     seamless_loop: Boolean(body.seamless_loop ?? false),

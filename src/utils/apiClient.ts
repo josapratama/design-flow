@@ -52,19 +52,32 @@ async function api<T = unknown>(
   options: RequestInit = {},
 ): Promise<T> {
   const token = getToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => res.statusText);
-    throw new Error(`API ${res.status}: ${text}`);
+  const controller = options.signal ? null : new AbortController();
+  const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: options.signal ?? controller?.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers ?? {}),
+      },
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => res.statusText);
+      let message = text;
+      try {
+        const parsed = JSON.parse(text) as { error?: string; message?: string };
+        if (parsed?.error) message = parsed.error;
+        else if (parsed?.message) message = parsed.message;
+      } catch {}
+      throw new Error(message || `API ${res.status}`);
+    }
+    return res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return res.json();
 }
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
