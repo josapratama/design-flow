@@ -395,53 +395,86 @@ const server = Bun.serve({
           reqOrigin,
         );
       } else if (req.method === "POST") {
-        const body = (await req.json()) as any;
-        const id = body.id || genId("cmt");
-        const repliesJson = JSON.stringify(Array.isArray(body.replies) ? body.replies : []);
-        db.prepare(
-          "INSERT OR REPLACE INTO project_comments (id, project_id, slide_id, element_id, x, y, author, text, resolved, replies_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        ).run(
-          id,
-          projectId,
-          body.slideId ?? "",
-          body.elementId ?? null,
-          Number(body.x ?? 100),
-          Number(body.y ?? 100),
-          String(body.author ?? "Reviewer").slice(0, 64),
-          String(body.text ?? "").slice(0, 2000),
-          body.resolved ? 1 : 0,
-          repliesJson,
-          Math.floor((body.createdAt ?? Date.now()) / 1000),
-        );
-        response = json({ ok: true, id }, 200, reqOrigin);
-      } else if (req.method === "PATCH") {
-        const body = (await req.json()) as any;
-        if (body.reply && body.commentId) {
-          const existing = db
-            .prepare("SELECT replies_json FROM project_comments WHERE id = ? AND project_id = ?")
-            .get(body.commentId, projectId) as { replies_json?: string } | null;
-          let replies: any[] = [];
-          try {
-            const parsed = JSON.parse(existing?.replies_json || "[]");
-            if (Array.isArray(parsed)) replies = parsed;
-          } catch {}
-          if (!replies.some((r) => r.id === body.reply.id)) {
-            replies.push({
-              id: String(body.reply.id || genId("rpl")),
-              author: String(body.reply.author || "Reviewer").slice(0, 64),
-              text: String(body.reply.text || "").slice(0, 2000),
-              createdAt: Number(body.reply.createdAt || Date.now()),
-            });
-          }
-          db.prepare(
-            "UPDATE project_comments SET replies_json = ? WHERE id = ? AND project_id = ?",
-          ).run(JSON.stringify(replies), body.commentId, projectId);
-        } else {
-          db.prepare(
-            "UPDATE project_comments SET resolved = ? WHERE id = ? AND project_id = ?",
-          ).run(body.resolved ? 1 : 0, body.commentId, projectId);
+        let body: any;
+        try {
+          body = await req.json();
+        } catch {
+          response = json({ error: "Payload JSON komentar tidak valid." }, 400, reqOrigin);
         }
-        response = json({ ok: true }, 200, reqOrigin);
+        if (!response) {
+          const textVal = typeof body?.text === "string" ? body.text.trim() : "";
+          if (!textVal) {
+            response = json({ error: "Teks komentar tidak boleh kosong." }, 400, reqOrigin);
+          } else {
+            const id = typeof body.id === "string" && body.id.trim() ? body.id.trim() : genId("cmt");
+            const existingRow = db
+              .prepare("SELECT project_id FROM project_comments WHERE id = ?")
+              .get(id) as { project_id: string } | null;
+            if (existingRow && existingRow.project_id !== projectId) {
+              response = json({ error: "ID komentar sudah digunakan proyek lain." }, 409, reqOrigin);
+            } else {
+              const rawX = Number(body.x ?? 100);
+              const rawY = Number(body.y ?? 100);
+              const x = Number.isFinite(rawX) ? Math.max(0, Math.round(rawX)) : 100;
+              const y = Number.isFinite(rawY) ? Math.max(0, Math.round(rawY)) : 100;
+              const repliesJson = JSON.stringify(Array.isArray(body.replies) ? body.replies : []);
+              db.prepare(
+                "INSERT OR REPLACE INTO project_comments (id, project_id, slide_id, element_id, x, y, author, text, resolved, replies_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              ).run(
+                id,
+                projectId,
+                typeof body.slideId === "string" ? body.slideId : "",
+                typeof body.elementId === "string" ? body.elementId : null,
+                x,
+                y,
+                String(body.author ?? "Reviewer").slice(0, 64),
+                textVal.slice(0, 2000),
+                body.resolved ? 1 : 0,
+                repliesJson,
+                Math.floor((Number(body.createdAt) || Date.now()) / 1000),
+              );
+              response = json({ ok: true, id }, 200, reqOrigin);
+            }
+          }
+        }
+      } else if (req.method === "PATCH") {
+        let body: any;
+        try {
+          body = await req.json();
+        } catch {
+          response = json({ error: "Payload JSON komentar tidak valid." }, 400, reqOrigin);
+        }
+        if (!response) {
+          if (!body?.commentId || typeof body.commentId !== "string") {
+            response = json({ error: "commentId wajib diisi." }, 400, reqOrigin);
+          } else if (body.reply) {
+            const existing = db
+              .prepare("SELECT replies_json FROM project_comments WHERE id = ? AND project_id = ?")
+              .get(body.commentId, projectId) as { replies_json?: string } | null;
+            let replies: any[] = [];
+            try {
+              const parsed = JSON.parse(existing?.replies_json || "[]");
+              if (Array.isArray(parsed)) replies = parsed;
+            } catch {}
+            if (!replies.some((r) => r.id === body.reply.id)) {
+              replies.push({
+                id: String(body.reply.id || genId("rpl")),
+                author: String(body.reply.author || "Reviewer").slice(0, 64),
+                text: String(body.reply.text || "").slice(0, 2000),
+                createdAt: Number(body.reply.createdAt || Date.now()),
+              });
+            }
+            db.prepare(
+              "UPDATE project_comments SET replies_json = ? WHERE id = ? AND project_id = ?",
+            ).run(JSON.stringify(replies), body.commentId, projectId);
+            response = json({ ok: true }, 200, reqOrigin);
+          } else {
+            db.prepare(
+              "UPDATE project_comments SET resolved = ? WHERE id = ? AND project_id = ?",
+            ).run(body.resolved ? 1 : 0, body.commentId, projectId);
+            response = json({ ok: true }, 200, reqOrigin);
+          }
+        }
       } else if (req.method === "DELETE") {
         const commentId = new URL(req.url).searchParams.get("commentId");
         if (commentId) {
@@ -472,12 +505,23 @@ const server = Bun.serve({
           reqOrigin,
         );
       } else if (req.method === "PUT") {
-        const body = (await req.json()) as any;
-        const kitsJson = JSON.stringify(Array.isArray(body.kits) ? body.kits : []);
-        db.prepare(
-          "INSERT OR REPLACE INTO user_brand_kits (user_id, kits_json, updated_at) VALUES (?, ?, unixepoch())",
-        ).run(user.userId, kitsJson);
-        response = json({ ok: true }, 200, reqOrigin);
+        let body: any;
+        try {
+          body = await req.json();
+        } catch {
+          response = json({ error: "Payload JSON Brand Kit tidak valid." }, 400, reqOrigin);
+        }
+        if (!response) {
+          if (!Array.isArray(body?.kits)) {
+            response = json({ error: "Field 'kits' harus berupa array." }, 400, reqOrigin);
+          } else {
+            const kitsJson = JSON.stringify(body.kits);
+            db.prepare(
+              "INSERT OR REPLACE INTO user_brand_kits (user_id, kits_json, updated_at) VALUES (?, ?, unixepoch())",
+            ).run(user.userId, kitsJson);
+            response = json({ ok: true }, 200, reqOrigin);
+          }
+        }
       } else {
         response = json({ error: "Method not allowed" }, 405, reqOrigin);
       }

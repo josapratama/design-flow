@@ -108,6 +108,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
           saveCollabComments(projectId, next);
           return next;
         });
+        onCommentsChange?.();
       } else if (data.type === "COLLAB_COMMENT_RESOLVED" && data.commentId) {
         setComments((prev) => {
           const next = prev.map((c) =>
@@ -116,12 +117,14 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
           saveCollabComments(projectId, next);
           return next;
         });
+        onCommentsChange?.();
       } else if (data.type === "COLLAB_COMMENT_DELETED" && data.commentId) {
         setComments((prev) => {
           const next = prev.filter((c) => c.id !== data.commentId);
           saveCollabComments(projectId, next);
           return next;
         });
+        onCommentsChange?.();
       } else if (data.type === "COLLAB_COMMENT_REPLIED" && data.commentId && data.reply) {
         setComments((prev) => {
           const next = prev.map((c) => {

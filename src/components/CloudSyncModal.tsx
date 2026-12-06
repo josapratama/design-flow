@@ -90,6 +90,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
     refreshProjects,
     refreshTrash,
     saveToCloud,
+    syncToCloud,
     loadFromCloud,
     removeProject,
     restoreFromTrash,
@@ -276,12 +277,22 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       const expiryTimestamp =
         shareExpiryHours > 0 ? Math.floor(Date.now() / 1000) + shareExpiryHours * 3600 : undefined;
 
-      const result = await saveToCloud(currentProject, {
-        sharePassword: sharePassword || undefined,
-        shareExpiresAt: expiryTimestamp,
-      });
-      onCloudProjectIdChange?.(result.id);
-      showToast?.(`☁️ ID: ${result.id}`);
+      const existingCloud = projects.find((p) => p.id === currentProject.id);
+      if (existingCloud) {
+        await syncToCloud(currentProject.id, currentProject, {
+          sharePassword: sharePassword || undefined,
+          shareExpiresAt: expiryTimestamp,
+        });
+        onCloudProjectIdChange?.(currentProject.id);
+        showToast?.(`☁️ Proyek "${currentProject.title}" & proteksi diperbarui!`);
+      } else {
+        const result = await saveToCloud(currentProject, {
+          sharePassword: sharePassword || undefined,
+          shareExpiresAt: expiryTimestamp,
+        });
+        onCloudProjectIdChange?.(result.id);
+        showToast?.(`☁️ ID: ${result.id}`);
+      }
     } catch (err: any) {
       dialogAlert({
         title: t("common.error", { defaultValue: "Gagal" }),
