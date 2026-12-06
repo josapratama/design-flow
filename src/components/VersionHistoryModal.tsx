@@ -82,20 +82,26 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   const [isCloudLoading, setIsCloudLoading] = useState(false);
 
   const [newCheckpointName, setNewCheckpointName] = useState("");
+  const projectStorageKey = `${STORAGE_KEY}_${project.id}`;
 
-  // Load saved local checkpoints
+  // Load saved local checkpoints (scoped per project, with legacy fallback)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved =
+        localStorage.getItem(projectStorageKey) ??
+        localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
           setCheckpoints(parsed);
           if (parsed.length > 0) setSelectedCheckpointId(parsed[0].id);
         }
+      } else {
+        setCheckpoints([]);
+        setSelectedCheckpointId(null);
       }
     } catch {}
-  }, []);
+  }, [projectStorageKey]);
 
   // Load cloud versions if cloudProjectId available
   const loadCloudVersions = async () => {
@@ -132,10 +138,16 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   }, [tab, cloudProjectId]);
 
   const saveCheckpointsToStorage = (updated: ProjectCheckpoint[]) => {
-    let capped = updated.slice(0, MAX_CHECKPOINTS);
+    const capped = updated.slice(0, MAX_CHECKPOINTS);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(capped));
-    } catch {}
+      localStorage.setItem(projectStorageKey, JSON.stringify(capped));
+    } catch {
+      void alert({
+        title: "Penyimpanan Lokal Penuh",
+        message: "Gagal menyimpan checkpoint lokal karena kuota browser penuh. Hapus beberapa checkpoint lama atau gunakan Cloud Versions.",
+        variant: "warning",
+      });
+    }
     setCheckpoints(capped);
   };
 

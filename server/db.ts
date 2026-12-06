@@ -463,7 +463,7 @@ export function deleteBackupFile(filename: string): boolean {
 }
 
 export function restoreDatabaseFromBackup(filename: string): { ok: boolean; message: string; backupFilename: string } {
-  if (filename.includes("/") || filename.includes("\\") || filename.includes("..") || !filename.endsWith(".db")) {
+  if (!/^[a-zA-Z0-9._-]+$/.test(filename) || filename.includes("..") || !filename.endsWith(".db")) {
     throw new Error("Nama berkas cadangan tidak valid.");
   }
   const backupPath = `server/backups/${filename}`;
@@ -473,33 +473,64 @@ export function restoreDatabaseFromBackup(filename: string): { ok: boolean; mess
 
   // 1. Verify integrity of the backup file first
   const testDb = new Database(backupPath, { readonly: true });
+  let backupTables = new Set<string>();
   try {
     const checkRow = testDb.prepare("PRAGMA quick_check;").get() as any;
     const checkResult = checkRow ? Object.values(checkRow)[0] : "unknown";
     if (checkResult !== "ok") {
       throw new Error(`Berkas cadangan rusak (quick_check: ${checkResult})`);
     }
+    const tableRows = testDb
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all() as { name: string }[];
+    backupTables = new Set(tableRows.map((r) => r.name));
   } finally {
     testDb.close();
   }
 
-  // 2. Perform safe restore using ATTACH DATABASE inside SQLite
-  sqliteDb.exec(`
-    ATTACH DATABASE '${backupPath}' AS source_backup;
-    PRAGMA foreign_keys = OFF;
-    DELETE FROM activity_logs;
-    INSERT INTO activity_logs SELECT * FROM source_backup.activity_logs;
-    DELETE FROM project_versions;
-    INSERT INTO project_versions SELECT * FROM source_backup.project_versions;
-    DELETE FROM templates;
-    INSERT INTO templates SELECT * FROM source_backup.templates;
-    DELETE FROM projects;
-    INSERT INTO projects SELECT * FROM source_backup.projects;
-    DELETE FROM users;
-    INSERT INTO users SELECT * FROM source_backup.users;
-    PRAGMA foreign_keys = ON;
-    DETACH DATABASE source_backup;
-  `);
+  // 2. Perform safe atomic restore using ATTACH DATABASE inside SQLite
+  const escapedPath = backupPath.replace(/'/g, "''");
+  sqliteDb.exec(`PRAGMA foreign_keys = OFF; ATTACH DATABASE '${escapedPath}' AS source_backup;`);
+  try {
+    sqliteDb.exec(`
+      BEGIN IMMEDIATE;
+      DELETE FROM activity_logs;
+      INSERT INTO activity_logs SELECT * FROM source_backup.activity_logs;
+      DELETE FROM project_versions;
+      INSERT INTO project_versions SELECT * FROM source_backup.project_versions;
+      DELETE FROM templates;
+      INSERT INTO templates SELECT * FROM source_backup.templates;
+      DELETE FROM projects;
+      INSERT INTO projects SELECT * FROM source_backup.projects;
+      DELETE FROM users;
+      INSERT INTO users SELECT * FROM source_backup.users;
+    `);
+    if (backupTables.has("project_comments")) {
+      sqliteDb.exec(`
+        DELETE FROM project_comments;
+        INSERT INTO project_comments SELECT * FROM source_backup.project_comments;
+      `);
+    }
+    if (backupTables.has("user_brand_kits")) {
+      sqliteDb.exec(`
+        DELETE FROM user_brand_kits;
+        INSERT INTO user_brand_kits SELECT * FROM source_backup.user_brand_kits;
+      `);
+    }
+    sqliteDb.exec("COMMIT;");
+  } catch (err) {
+    try {
+      sqliteDb.exec("ROLLBACK;");
+    } catch {}
+    throw err;
+  } finally {
+    try {
+      sqliteDb.exec("PRAGMA foreign_keys = ON;");
+    } catch {}
+    try {
+      sqliteDb.exec("DETACH DATABASE source_backup;");
+    } catch {}
+  }
 
   checkpointDb();
 
