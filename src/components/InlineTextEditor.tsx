@@ -14,6 +14,7 @@ export const InlineTextEditor: React.FC<InlineTextEditorProps> = ({
   onCancel,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
+  const cancelledRef = useRef(false);
   const initialContent = element.content ?? "";
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export const InlineTextEditor: React.FC<InlineTextEditorProps> = ({
 
     if (e.key === "Escape") {
       e.preventDefault();
+      cancelledRef.current = true;
       onCancel();
       return;
     }
@@ -62,6 +64,7 @@ export const InlineTextEditor: React.FC<InlineTextEditorProps> = ({
   };
 
   const handleBlur = () => {
+    if (cancelledRef.current) return;
     const text = getElementText(editorRef.current);
     onSave(text);
   };
