@@ -749,7 +749,7 @@ export async function handleProjects(
       body = await req.json();
     } catch { }
 
-    const password = body.password || "";
+    const password = typeof body?.password === "string" ? body.password : "";
     const clientIp = clientIpFrom(req);
     const lockoutKey = `${clientIp}_${shareId}`;
     const lockout = checkShareLockout(lockoutKey);
@@ -774,7 +774,7 @@ export async function handleProjects(
     }
 
     const viewStats = recordProjectView(shareId);
-    return json({
+    const unlockRes = json({
       ok: true,
       project: {
         ...JSON.parse(project.data_json),
@@ -788,6 +788,10 @@ export async function handleProjects(
         },
       },
     });
+    if (project.share_password_hash) {
+      unlockRes.headers.set("Cache-Control", "no-store");
+    }
+    return unlockRes;
   }
 
   // GET /api/shared/:shareId — public read-only (password & expiration guarded)
@@ -841,7 +845,7 @@ export async function handleProjects(
     }
 
     const viewStats = recordProjectView(shareId);
-    return json({
+    const sharedRes = json({
       ...JSON.parse(project.data_json),
       _meta: {
         id: project.id,
@@ -852,6 +856,10 @@ export async function handleProjects(
         lastViewedAt: viewStats?.lastViewedAt ?? now,
       },
     });
+    if (project.share_password_hash) {
+      sharedRes.headers.set("Cache-Control", "no-store");
+    }
+    return sharedRes;
   }
 
   return json({ error: "Not found" }, 404);

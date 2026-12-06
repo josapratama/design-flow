@@ -16,6 +16,9 @@ export function registerUser(
   if (!username || typeof username !== "string" || username.trim().length < 2) {
     throw new Error("Nama pengguna minimal 2 karakter.");
   }
+  if (password !== undefined && password !== "" && password.length < 4) {
+    throw new Error("Kata sandi minimal 4 karakter.");
+  }
   const clean = username.trim().slice(0, 32);
   const existing = db
     .prepare("SELECT * FROM users WHERE username = ?")
@@ -95,27 +98,35 @@ export async function loginWithAuthHub(
     throw new Error("Kode atau token AuthHub tidak valid.");
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
   let res: Response;
-  if (code) {
-    res = await fetch(`${AUTH_HUB_URL}/api/v1/auth/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        code,
-        clientId: AUTH_CLIENT_ID,
-        clientSecret: AUTH_CLIENT_SECRET,
-        grantType: "authorization_code",
-      }),
-    });
-  } else {
-    res = await fetch(`${AUTH_HUB_URL}/api/v1/auth/verify`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${ssoToken}`,
-      },
-      body: JSON.stringify({ token: ssoToken }),
-    });
+  try {
+    if (code) {
+      res = await fetch(`${AUTH_HUB_URL}/api/v1/auth/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          code,
+          clientId: AUTH_CLIENT_ID,
+          clientSecret: AUTH_CLIENT_SECRET,
+          grantType: "authorization_code",
+        }),
+      });
+    } else {
+      res = await fetch(`${AUTH_HUB_URL}/api/v1/auth/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${ssoToken}`,
+        },
+        signal: controller.signal,
+        body: JSON.stringify({ token: ssoToken }),
+      });
+    }
+  } finally {
+    clearTimeout(timer);
   }
 
   if (!res.ok) {
