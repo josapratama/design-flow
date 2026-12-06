@@ -79,6 +79,9 @@ interface PresenterTopBarProps {
   onOpenRemoteModal: () => void;
   isClickToReveal: boolean;
   setIsClickToReveal: (active: boolean) => void;
+  qaTimer?: { active: boolean; remainingSeconds: number; label?: string } | null;
+  onStartQaTimer?: (minutes: number) => void;
+  onStopQaTimer?: () => void;
 }
 
 export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
@@ -142,6 +145,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
   onOpenRemoteModal,
   isClickToReveal,
   setIsClickToReveal,
+  qaTimer,
+  onStartQaTimer,
+  onStopQaTimer,
 }) => {
   const { t } = useTranslation();
   const isLight = presenterTheme === 'light';
@@ -559,6 +565,9 @@ export const PresenterTopBar: React.FC<PresenterTopBarProps> = ({
         onOpenRemoteModal={onOpenRemoteModal}
         isClickToReveal={isClickToReveal}
         setIsClickToReveal={setIsClickToReveal}
+        qaTimer={qaTimer}
+        onStartQaTimer={onStartQaTimer}
+        onStopQaTimer={onStopQaTimer}
       />
     </>
   );

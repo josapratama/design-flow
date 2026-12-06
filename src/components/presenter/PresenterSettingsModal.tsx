@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from '../../i18n/PolyglotContext';
 import { soundEffects, TransitionSoundPreset } from '../../utils/audioEffects';
 import {
@@ -60,6 +60,9 @@ export interface PresenterSettingsModalProps {
   onOpenRemoteModal: () => void;
   isClickToReveal: boolean;
   setIsClickToReveal: (active: boolean) => void;
+  qaTimer?: { active: boolean; remainingSeconds: number; label?: string } | null;
+  onStartQaTimer?: (minutes: number) => void;
+  onStopQaTimer?: () => void;
 }
 
 export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
@@ -96,11 +99,26 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
   onOpenRemoteModal,
   isClickToReveal,
   setIsClickToReveal,
+  qaTimer,
+  onStartQaTimer,
+  onStopQaTimer,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'theme' | 'tools' | 'playback'>('theme');
   const [soundPreset, setSoundPreset] = useState<TransitionSoundPreset>(soundEffects.getTransitionPreset());
   const isLight = presenterTheme === 'light';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -444,6 +462,45 @@ export const PresenterSettingsModal: React.FC<PresenterSettingsModalProps> = ({
                   {isPollOpen ? t('presenter.active') : t('presenter.inactive')}
                 </button>
               </div>
+
+              {/* Q&A Countdown Timer */}
+              {onStartQaTimer && (
+                <div className={`${cardBgClass} flex items-center justify-between gap-2`}>
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-xl ${isLight ? 'bg-amber-100 text-amber-700' : 'bg-amber-500/10 text-amber-400'}`}>
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className={cardTitleClass}>Timer Sesi Tanya-Jawab (Q&A)</h4>
+                      <p className={cardDescClass}>Tampilkan hitung mundur Q&A di Layar Audiens</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {[5, 10, 15].map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => {
+                          onStartQaTimer(mins);
+                          onClose();
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${inactiveBtnClass}`}
+                      >
+                        {mins}m
+                      </button>
+                    ))}
+                    {qaTimer?.active && onStopQaTimer && (
+                      <button
+                        type="button"
+                        onClick={onStopQaTimer}
+                        className="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white hover:bg-rose-500 transition-colors"
+                      >
+                        Stop
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Presenter Picture-in-Picture Webcam */}
               <div className={`${cardBgClass} flex items-center justify-between`}>

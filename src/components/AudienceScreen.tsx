@@ -31,8 +31,13 @@ export const AudienceScreen: React.FC = () => {
     "none",
   );
   const [transitionEffect, setTransitionEffect] = useState<
-    "fade" | "slide" | "zoom"
+    "fade" | "slide" | "slide-vertical" | "zoom" | "flip-cube" | "blur-fade"
   >("fade");
+  const [qaTimer, setQaTimer] = useState<{
+    active: boolean;
+    remainingSeconds: number;
+    label?: string;
+  } | null>(null);
   const [laserPos, setLaserPos] = useState<LaserData | null>(null);
   const [strokes, setStrokes] = useState<DoodleStroke[]>([]);
   const [showHint, setShowHint] = useState(true);
@@ -108,6 +113,7 @@ export const AudienceScreen: React.FC = () => {
   const channelRef = useRef<BroadcastChannel | null>(null);
   const laserTrailCanvasRef = useRef<HTMLCanvasElement>(null);
   const laserTrailPointsRef = useRef<Array<{ x: number; y: number; time: number }>>([]);
+  const currentSlideRef = useRef<Slide | undefined>(undefined);
 
   // Fade out top hint after 5 seconds
   useEffect(() => {
@@ -200,6 +206,8 @@ export const AudienceScreen: React.FC = () => {
         if (typeof data.isClickToReveal === "boolean") setIsClickToReveal(data.isClickToReveal);
         if (typeof data.revealStep === "number") setRevealStep(data.revealStep);
         if (data.liveInteractiveOverrides) setLiveInteractiveOverrides(data.liveInteractiveOverrides);
+        if (data.livePoll) setLivePoll(data.livePoll);
+        if (data.qaTimer !== undefined) setQaTimer(data.qaTimer);
       } else if (data.type === "SLIDE_CHANGE") {
         if (typeof data.index === "number") {
           setCurrentIndex(data.index);
@@ -218,10 +226,11 @@ export const AudienceScreen: React.FC = () => {
         setBlankMode(data.mode);
       } else if (data.type === "LASER_MOVE") {
         setLaserPos(data.pos);
-        if (data.pos && currentSlide) {
+        const activeSlide = currentSlideRef.current;
+        if (data.pos && activeSlide) {
           laserTrailPointsRef.current.push({
-            x: data.pos.xRatio * currentSlide.width,
-            y: data.pos.yRatio * currentSlide.height,
+            x: data.pos.xRatio * (activeSlide.width || 1920),
+            y: data.pos.yRatio * (activeSlide.height || 1080),
             time: Date.now(),
           });
           if (laserTrailPointsRef.current.length > 50) {
@@ -238,6 +247,8 @@ export const AudienceScreen: React.FC = () => {
         triggerFloatingReaction(data.emoji);
       } else if (data.type === "SYNC_POLL" && data.poll) {
         setLivePoll(data.poll);
+      } else if (data.type === "SYNC_QA_TIMER") {
+        setQaTimer(data.qaTimer || null);
       }
     };
 
@@ -346,6 +357,7 @@ export const AudienceScreen: React.FC = () => {
   }, [currentIndex, slides.length]);
 
   const currentSlide = slides[currentIndex];
+  currentSlideRef.current = currentSlide;
 
   // 60fps Glowing Laser Pointer Trail Loop for Audience Screen
   useEffect(() => {
@@ -459,6 +471,28 @@ export const AudienceScreen: React.FC = () => {
       )}
       {blankMode === "white" && (
         <div className="absolute inset-0 bg-white z-40 transition-opacity duration-300 animate-in fade-in" />
+      )}
+
+      {/* Live Q&A Countdown Timer Pill */}
+      {qaTimer && qaTimer.active && (
+        <div
+          className={`fixed top-4 left-4 z-40 px-4 py-2 rounded-2xl border backdrop-blur-md shadow-2xl flex items-center gap-2.5 animate-in fade-in duration-200 ${
+            qaTimer.remainingSeconds <= 30
+              ? "bg-rose-950/90 border-rose-500/50 text-rose-200 animate-pulse"
+              : "bg-slate-900/90 border-indigo-500/40 text-slate-100"
+          }`}
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+          <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
+            {qaTimer.label || "Sesi Q&A"}
+          </span>
+          <span className="text-base font-mono font-extrabold tabular-nums">
+            {Math.floor(qaTimer.remainingSeconds / 60)
+              .toString()
+              .padStart(2, "0")}
+            :{(qaTimer.remainingSeconds % 60).toString().padStart(2, "0")}
+          </span>
+        </div>
       )}
 
       {/* Live Poll Audience Overlay */}

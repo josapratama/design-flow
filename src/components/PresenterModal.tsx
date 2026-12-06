@@ -195,6 +195,11 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   const [isControlsIdle, setIsControlsIdle] = useState(false);
   const [isTeleprompterRunning, setIsTeleprompterRunning] = useState(false);
   const [teleprompterSpeed, setTeleprompterSpeed] = useState<number>(1);
+  const [qaTimer, setQaTimer] = useState<{
+    active: boolean;
+    remainingSeconds: number;
+    label?: string;
+  } | null>(null);
 
   const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
   const podiumTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -239,6 +244,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
   liveInteractiveOverridesRef.current = liveInteractiveOverrides;
   const livePollRef = useRef(livePoll);
   livePollRef.current = livePoll;
+  const qaTimerRef = useRef(qaTimer);
+  qaTimerRef.current = qaTimer;
   const redoStrokesMapRef = useRef<Record<string, DoodleStroke[]>>({});
 
   const handleUpdateInteractiveOverride = (elId: string, updates: Partial<DesignElement>) => {
@@ -378,6 +385,8 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
           isClickToReveal: isClickToRevealRef.current,
           revealStep: revealStepRef.current,
           liveInteractiveOverrides: liveInteractiveOverridesRef.current,
+          livePoll: livePollRef.current,
+          qaTimer: qaTimerRef.current,
         });
         channelRef.current?.postMessage({
           type: 'SYNC_POLL',
@@ -1232,6 +1241,7 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
 
     const broadcastStateToRemote = () => {
       const curSlide = slides[currentIndex] || slides[0];
+      const nextSlide = slides[currentIndex + 1];
       const nonHidden = curSlide?.elements?.filter(e => !e.hidden) || [];
       const payload = {
         type: 'REMOTE_SYNC_STATE',
@@ -1239,11 +1249,16 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         totalSlides: slides.length,
         title: curSlide?.title || `Slide ${currentIndex + 1}`,
         notes: curSlide?.notes || '',
+        nextSlideTitle: nextSlide ? (nextSlide.title || `Slide ${currentIndex + 2}`) : null,
+        nextSlideNotes: nextSlide?.notes ? nextSlide.notes.trim().slice(0, 70) : '',
+        slideTitles: slides.map((s, idx) => s.title || `Slide ${idx + 1}`),
         blankMode,
         revealStep,
         totalSteps: nonHidden.length,
         isClickToReveal,
         secondsElapsed,
+        isTimerRunning,
+        transitionEffect,
       };
       remoteChannel.postMessage(payload);
       if (remoteWsRef.current && remoteWsRef.current.readyState === WebSocket.OPEN) {
@@ -1299,14 +1314,23 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         });
       } else if (d.type === 'REMOTE_CYCLE_TRANSITION') {
         cycleTransitionEffect(d.direction || 'forward');
+      } else if (d.type === 'REMOTE_TIMER_TOGGLE') {
+        setIsTimerRunning(prev => !prev);
+      } else if (d.type === 'REMOTE_TIMER_RESET') {
+        setSecondsElapsed(0);
+        setSlideSecondsElapsed(0);
       } else if (d.type === 'REMOTE_LASER_POINTER') {
         if (d.active === false || typeof d.xRatio !== 'number' || typeof d.yRatio !== 'number') {
           setIsLaserActive(false);
+          setIsSpotlightActive(false);
           channelRef.current?.postMessage({ type: 'LASER_MOVE', pos: null });
           return;
         }
         const xRatio = Math.max(0, Math.min(1, d.xRatio));
         const yRatio = Math.max(0, Math.min(1, d.yRatio));
+        const pointerMode: 'laser' | 'spotlight' = d.mode === 'spotlight' ? 'spotlight' : 'laser';
+        const pointerColor = typeof d.color === 'string' ? d.color : laserColor;
+        if (typeof d.color === 'string') setLaserColor(d.color);
         if (slideAreaRef.current) {
           const areaRect = slideAreaRef.current.getBoundingClientRect();
           const targetRect = slideContainerRef.current
@@ -1314,15 +1338,20 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
             : areaRect;
           const x = (targetRect.left - areaRect.left) + xRatio * targetRect.width;
           const y = (targetRect.top - areaRect.top) + yRatio * targetRect.height;
-          setIsSpotlightActive(false);
-          setIsLaserActive(true);
+          if (pointerMode === 'spotlight') {
+            setIsLaserActive(false);
+            setIsSpotlightActive(true);
+          } else {
+            setIsSpotlightActive(false);
+            setIsLaserActive(true);
+            trailPointsRef.current.push({ x, y, time: Date.now() });
+            if (trailPointsRef.current.length > 50) trailPointsRef.current.shift();
+          }
           setLaserPos({ x, y });
-          trailPointsRef.current.push({ x, y, time: Date.now() });
-          if (trailPointsRef.current.length > 50) trailPointsRef.current.shift();
         }
         channelRef.current?.postMessage({
           type: 'LASER_MOVE',
-          pos: { xRatio, yRatio, color: laserColor, mode: 'laser' },
+          pos: { xRatio, yRatio, color: pointerColor, mode: pointerMode },
         });
       }
     };
@@ -1341,11 +1370,46 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
     revealStep,
     isClickToReveal,
     secondsElapsed,
+    isTimerRunning,
+    transitionEffect,
+    laserColor,
     goToNext,
     goToPrev,
     goToSlide,
     triggerCelebration,
   ]);
+
+  const startQaTimer = useCallback((minutes: number) => {
+    const next = { active: true, remainingSeconds: minutes * 60, label: 'Sesi Q&A' };
+    setQaTimer(next);
+    channelRef.current?.postMessage({ type: 'SYNC_QA_TIMER', qaTimer: next });
+    setSoundToast(`⏱️ Timer Q&A ${minutes} menit dimulai`);
+    setTimeout(() => setSoundToast(null), 1500);
+  }, []);
+
+  const stopQaTimer = useCallback(() => {
+    setQaTimer(null);
+    channelRef.current?.postMessage({ type: 'SYNC_QA_TIMER', qaTimer: null });
+    setSoundToast('⏱️ Timer Q&A dihentikan');
+    setTimeout(() => setSoundToast(null), 1200);
+  }, []);
+
+  useEffect(() => {
+    if (!qaTimer?.active) return;
+    const interval = setInterval(() => {
+      setQaTimer(prev => {
+        if (!prev || !prev.active) return null;
+        const nextSec = Math.max(0, prev.remainingSeconds - 1);
+        const nextState = nextSec > 0 ? { ...prev, remainingSeconds: nextSec } : null;
+        channelRef.current?.postMessage({ type: 'SYNC_QA_TIMER', qaTimer: nextState });
+        if (nextSec === 0) {
+          soundEffects.playPop();
+        }
+        return nextState;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [qaTimer?.active]);
 
   const formatTimer = (totalSeconds: number) => {
     const m = Math.floor(totalSeconds / 60);
@@ -1595,7 +1659,34 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         onOpenRemoteModal={() => setIsRemoteModalOpen(true)}
         isClickToReveal={isClickToReveal}
         setIsClickToReveal={handleToggleClickToReveal}
+        qaTimer={qaTimer}
+        onStartQaTimer={startQaTimer}
+        onStopQaTimer={stopQaTimer}
       />
+
+      {/* Active Q&A Countdown Pill on Presenter Stage */}
+      {qaTimer?.active && (
+        <div className={`fixed top-16 left-4 z-40 px-3 py-1.5 rounded-2xl border backdrop-blur-md shadow-xl flex items-center gap-2 ${
+          qaTimer.remainingSeconds <= 30
+            ? 'bg-rose-950/90 border-rose-500/50 text-rose-200 animate-pulse'
+            : 'bg-slate-900/90 border-indigo-500/40 text-slate-100'
+        }`}>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-300">
+            {qaTimer.label || 'Sesi Q&A'}
+          </span>
+          <span className="text-sm font-mono font-extrabold tabular-nums">
+            {formatTimer(qaTimer.remainingSeconds)}
+          </span>
+          <button
+            type="button"
+            onClick={stopQaTimer}
+            className="ml-1 px-1.5 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold transition-colors"
+          >
+            Stop
+          </button>
+        </div>
+      )}
 
       {/* Live Audience Reaction Badge */}
       {Object.keys(recentReactionTally).length > 0 && (

@@ -11,6 +11,7 @@ import {
   Eye,
   FileEdit,
   Printer,
+  FlipHorizontal2,
 } from 'lucide-react';
 import { ElementRenderer } from '../ElementRenderer';
 import { getSlideBackground } from '../../utils/slideStyle';
@@ -62,6 +63,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
 }) => {
   const { t } = useTranslation();
   const [isMarkdownPreview, setIsMarkdownPreview] = useState(false);
+  const [isMirrorMode, setIsMirrorMode] = useState(false);
   const isLight = presenterTheme === 'light';
   if (!showNotes) return null;
 
@@ -232,6 +234,22 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                   {isMarkdownPreview ? <FileEdit className="w-3 h-3" /> : <Eye className="w-3 h-3 text-indigo-500" />}
                   <span>{isMarkdownPreview ? t("common.edit") : t("presenter.format")}</span>
                 </button>
+                {/* Teleprompter Horizontal Mirror Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setIsMirrorMode(prev => !prev)}
+                  title="Mode Cermin Teleprompter (Flip Horizontal)"
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition-colors ${
+                    isMirrorMode
+                      ? 'bg-amber-500 text-slate-950 font-bold shadow-xs'
+                      : isLight
+                      ? 'bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 hover:border-slate-300'
+                      : 'bg-slate-950 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                  }`}
+                >
+                  <FlipHorizontal2 className="w-3 h-3" />
+                  <span>Mirror</span>
+                </button>
               </div>
               <div className={`flex items-center gap-1 rounded px-1.5 py-0.5 border ${
                 isLight ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-slate-950 border-slate-800'
@@ -277,7 +295,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                     : notesFontSize === 'lg'
                     ? 'text-base'
                     : 'text-lg font-medium'
-                }`}
+                } ${isMirrorMode ? 'scale-x-[-1]' : ''}`}
               >
                 {renderMarkdownNotes(currentSlide.notes || '', t("presenter.noNotesForSlide"))}
               </div>
@@ -299,7 +317,7 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                     : notesFontSize === 'lg'
                     ? 'text-base'
                     : 'text-lg font-medium'
-                }`}
+                } ${isMirrorMode ? 'scale-x-[-1]' : ''}`}
               />
             )}
           </div>

@@ -16,6 +16,12 @@ import {
   ChevronUp,
   ChevronDown,
   CircleDot,
+  Play,
+  Pause,
+  RotateCcw,
+  Sun,
+  Layers,
+  X,
 } from 'lucide-react';
 
 export const PresenterMobileRemote: React.FC = () => {
@@ -29,6 +35,11 @@ export const PresenterMobileRemote: React.FC = () => {
   const [totalSteps, setTotalSteps] = useState(0);
   const [isClickToReveal, setIsClickToReveal] = useState(false);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [nextSlideTitle, setNextSlideTitle] = useState<string | null>(null);
+  const [nextSlideNotes, setNextSlideNotes] = useState<string>('');
+  const [slideTitles, setSlideTitles] = useState<string[]>([]);
+  const [showSlidePicker, setShowSlidePicker] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isNotesExpanded, setIsNotesExpanded] = useState(true);
   const [notesFontSize, setNotesFontSize] = useState<'sm' | 'base' | 'lg'>('base');
@@ -37,6 +48,8 @@ export const PresenterMobileRemote: React.FC = () => {
   const [showTransitionMenu, setShowTransitionMenu] = useState(false);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
   const [isLaserPadActive, setIsLaserPadActive] = useState(false);
+  const [remotePointerMode, setRemotePointerMode] = useState<'laser' | 'spotlight'>('laser');
+  const [remoteLaserColor, setRemoteLaserColor] = useState('#f43f5e');
   const [laserDot, setLaserDot] = useState<{ x: number; y: number } | null>(null);
 
   const channelRef = useRef<BroadcastChannel | null>(null);
@@ -85,6 +98,10 @@ export const PresenterMobileRemote: React.FC = () => {
         if (typeof d.totalSteps === 'number') setTotalSteps(d.totalSteps);
         if (typeof d.isClickToReveal === 'boolean') setIsClickToReveal(d.isClickToReveal);
         if (typeof d.secondsElapsed === 'number') setSecondsElapsed(d.secondsElapsed);
+        if (typeof d.isTimerRunning === 'boolean') setIsTimerRunning(d.isTimerRunning);
+        if (d.nextSlideTitle !== undefined) setNextSlideTitle(d.nextSlideTitle);
+        if (d.nextSlideNotes !== undefined) setNextSlideNotes(d.nextSlideNotes);
+        if (Array.isArray(d.slideTitles)) setSlideTitles(d.slideTitles);
         if (d.transitionEffect) setTransitionEffect(d.transitionEffect);
       }
     };
@@ -237,7 +254,14 @@ export const PresenterMobileRemote: React.FC = () => {
     const xRatio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const yRatio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
     setLaserDot({ x: xRatio * 100, y: yRatio * 100 });
-    sendRemoteCommand({ type: 'REMOTE_LASER_POINTER', xRatio, yRatio, active: true });
+    sendRemoteCommand({
+      type: 'REMOTE_LASER_POINTER',
+      xRatio,
+      yRatio,
+      active: true,
+      mode: remotePointerMode,
+      color: remoteLaserColor,
+    });
   };
 
   const stopRemoteLaser = () => {
@@ -319,10 +343,37 @@ export const PresenterMobileRemote: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Live Timer Pill */}
-          <div className="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono font-bold text-indigo-300">
-            {formatTimer(secondsElapsed)}
+        <div className="flex items-center gap-1.5">
+          {/* Live Timer Pill + Play/Pause & Reset */}
+          <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-900 border border-slate-800">
+            <span className="text-xs font-mono font-bold text-indigo-300 tabular-nums">
+              {formatTimer(secondsElapsed)}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(25);
+                setIsTimerRunning((prev) => !prev);
+                sendRemoteCommand({ type: 'REMOTE_TIMER_TOGGLE' });
+              }}
+              title={isTimerRunning ? 'Jeda Timer' : 'Mulai Timer'}
+              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            >
+              {isTimerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-emerald-400" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(30);
+                setSecondsElapsed(0);
+                sendRemoteCommand({ type: 'REMOTE_TIMER_RESET' });
+                showToast('⏱️ Timer di-reset');
+              }}
+              title="Reset Timer"
+              className="p-1 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800 transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
           </div>
 
           {/* Fullscreen Button */}
@@ -339,29 +390,95 @@ export const PresenterMobileRemote: React.FC = () => {
       {/* Main Slide Info Card (supports Left/Right Swipe or Laser Touchpad) */}
       <div className="my-auto space-y-3 py-2">
         {isLaserPadActive ? (
-          <div
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              sendLaserRatio(e.clientX, e.clientY, e.currentTarget);
-            }}
-            onPointerMove={(e) => {
-              if (e.buttons > 0 || e.pointerType === 'touch') {
+          <div className="space-y-2">
+            {/* Pointer Mode & Color Controls */}
+            <div className="flex items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-xl p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(20);
+                    setRemotePointerMode('laser');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+                    remotePointerMode === 'laser'
+                      ? 'bg-rose-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <CircleDot className="w-3 h-3" />
+                  <span>Laser</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(20);
+                    setRemotePointerMode('spotlight');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+                    remotePointerMode === 'spotlight'
+                      ? 'bg-amber-500 text-slate-950 font-bold shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Sun className="w-3 h-3" />
+                  <span>Spotlight</span>
+                </button>
+              </div>
+              {remotePointerMode === 'laser' && (
+                <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl px-2 py-1">
+                  {['#f43f5e', '#38bdf8', '#34d399', '#facc15'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setRemoteLaserColor(c)}
+                      style={{ backgroundColor: c }}
+                      className={`w-4 h-4 rounded-full transition-transform ${
+                        remoteLaserColor === c ? 'scale-125 ring-2 ring-white' : 'opacity-70 hover:opacity-100'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
                 sendLaserRatio(e.clientX, e.clientY, e.currentTarget);
-              }
-            }}
-            onPointerUp={stopRemoteLaser}
-            onPointerCancel={stopRemoteLaser}
-            className="relative aspect-video w-full rounded-3xl bg-slate-900/90 border-2 border-rose-500/40 shadow-2xl overflow-hidden touch-none flex flex-col items-center justify-center gap-1.5"
-          >
-            <CircleDot className="w-6 h-6 text-rose-400/80" />
-            <p className="text-xs font-bold text-slate-200">Touchpad Laser Aktif</p>
-            <p className="text-[10px] text-slate-400">Geser jari di area ini untuk menggerakkan laser di layar</p>
-            {laserDot && (
-              <span
-                style={{ left: `${laserDot.x}%`, top: `${laserDot.y}%` }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-rose-500 shadow-[0_0_16px_4px_rgba(244,63,94,0.85)] border border-white pointer-events-none"
-              />
-            )}
+              }}
+              onPointerMove={(e) => {
+                if (e.buttons > 0 || e.pointerType === 'touch') {
+                  sendLaserRatio(e.clientX, e.clientY, e.currentTarget);
+                }
+              }}
+              onPointerUp={stopRemoteLaser}
+              onPointerCancel={stopRemoteLaser}
+              className={`relative aspect-video w-full rounded-3xl bg-slate-900/90 border-2 shadow-2xl overflow-hidden touch-none flex flex-col items-center justify-center gap-1.5 ${
+                remotePointerMode === 'spotlight' ? 'border-amber-500/40' : 'border-rose-500/40'
+              }`}
+            >
+              {remotePointerMode === 'spotlight' ? (
+                <Sun className="w-6 h-6 text-amber-400/80" />
+              ) : (
+                <CircleDot className="w-6 h-6 text-rose-400/80" />
+              )}
+              <p className="text-xs font-bold text-slate-200">
+                {remotePointerMode === 'spotlight' ? 'Touchpad Spotlight Aktif' : 'Touchpad Laser Aktif'}
+              </p>
+              <p className="text-[10px] text-slate-400">
+                Geser jari di area ini untuk menggerakkan {remotePointerMode === 'spotlight' ? 'sorotan' : 'laser'} di layar
+              </p>
+              {laserDot && (
+                <span
+                  style={{
+                    left: `${laserDot.x}%`,
+                    top: `${laserDot.y}%`,
+                    backgroundColor: remotePointerMode === 'spotlight' ? '#facc15' : remoteLaserColor,
+                  }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full shadow-[0_0_16px_4px_rgba(244,63,94,0.85)] border border-white pointer-events-none"
+                />
+              )}
+            </div>
           </div>
         ) : (
         <div
@@ -384,10 +501,18 @@ export const PresenterMobileRemote: React.FC = () => {
           className="p-4 rounded-3xl bg-slate-900/80 border border-slate-800/90 shadow-2xl space-y-2 backdrop-blur-md"
         >
           <div className="flex items-center justify-between">
-            {/* Slide Index Badge */}
-            <span className="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono font-extrabold tracking-wide">
-              {t('presenter.slide')} {currentIndex + 1} / {totalSlides}
-            </span>
+            {/* Slide Index Badge (tap to open Quick Slide Jump) */}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(25);
+                setShowSlidePicker(true);
+              }}
+              className="px-3 py-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-mono font-extrabold tracking-wide flex items-center gap-1.5 transition-colors"
+            >
+              <Layers className="w-3 h-3" />
+              <span>{t('presenter.slide')} {currentIndex + 1} / {totalSlides}</span>
+            </button>
 
             {/* Sub-step indicator */}
             {isClickToReveal && totalSteps > 1 && (
@@ -401,7 +526,16 @@ export const PresenterMobileRemote: React.FC = () => {
           <h2 className="text-base sm:text-lg font-bold text-white line-clamp-2 leading-snug">
             {title || `Slide ${currentIndex + 1}`}
           </h2>
-          <p className="text-[10px] text-slate-500">Geser kiri/kanan pada kartu ini untuk maju/mundur</p>
+          {nextSlideTitle && currentIndex < totalSlides - 1 && (
+            <div className="pt-1.5 mt-1.5 border-t border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-slate-400 shrink-0 font-semibold">Berikutnya:</span>
+              <span className="text-indigo-300 font-medium truncate">
+                {nextSlideTitle}
+                {nextSlideNotes ? ` — ${nextSlideNotes}` : ''}
+              </span>
+            </div>
+          )}
+          <p className="text-[10px] text-slate-500">Geser kiri/kanan pada kartu ini untuk maju/mundur • Ketuk badge slide untuk lompat</p>
         </div>
         )}
 
@@ -625,6 +759,62 @@ export const PresenterMobileRemote: React.FC = () => {
           </span>
         </button>
       </div>
+
+      {/* Quick Slide Jump Picker Modal */}
+      {showSlidePicker && (
+        <div
+          onClick={() => setShowSlidePicker(false)}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl p-4 max-h-[70vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-2">
+              <div className="flex items-center gap-2 text-indigo-400">
+                <Layers className="w-4 h-4" />
+                <span className="text-xs font-bold text-slate-100 uppercase tracking-wider">
+                  Lompat ke Slide ({totalSlides})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSlidePicker(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto space-y-1.5 pr-1">
+              {Array.from({ length: totalSlides }).map((_, idx) => {
+                const label = slideTitles[idx] || `Slide ${idx + 1}`;
+                const active = idx === currentIndex;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(30);
+                      sendRemoteCommand({ type: 'REMOTE_GO_TO_SLIDE', index: idx });
+                      setShowSlidePicker(false);
+                    }}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${
+                      active
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-950/70 hover:bg-slate-800 text-slate-200 border border-slate-800/70'
+                    }`}
+                  >
+                    <span className="px-2 py-0.5 rounded-md bg-black/25 font-mono text-[10px]">
+                      {idx + 1}
+                    </span>
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Overlay */}
       {feedbackToast && (
