@@ -1,6 +1,7 @@
 import { db, genId, logActivity, getProjectActivities, recordProjectView } from "../db";
 import { verifyToken } from "../auth";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { detectImageFormat, sanitizeSvg } from "./upload";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -136,6 +137,15 @@ export async function handleProjects(
   // ── POST /api/projects/trash/empty — empty all trashed projects
   if (req.method === "POST" && path === "/api/projects/trash/empty") {
     if (!userId) return json({ error: "Unauthorized" }, 401);
+    const trashedIds = db
+      .prepare("SELECT id FROM projects WHERE user_id = ? AND is_deleted = 1")
+      .all(userId) as { id: string }[];
+    for (const row of trashedIds) {
+      db.prepare("DELETE FROM project_versions WHERE project_id = ?").run(row.id);
+      try {
+        db.prepare("DELETE FROM project_comments WHERE project_id = ?").run(row.id);
+      } catch {}
+    }
     db.prepare("DELETE FROM projects WHERE user_id = ? AND is_deleted = 1").run(userId);
     logActivity(null, userId, username, "TRASH_EMPTIED", "Mengosongkan tempat sampah");
     return json({ ok: true, message: "Tempat sampah berhasil dikosongkan." });
@@ -154,16 +164,29 @@ export async function handleProjects(
     const bundleProject = body.project;
     if (!bundleProject) return json({ error: "Paket proyek tidak valid" }, 400);
 
-    // Import referenced assets to server/uploads/
+    // Import referenced assets to server/uploads/ (validated via magic bytes & SVG sanitizer)
     let assetsImported = 0;
     if (body.assets && typeof body.assets === "object") {
+      mkdirSync("server/uploads", { recursive: true });
       for (const [filename, base64Data] of Object.entries(body.assets)) {
-        if (!filename.includes("/") && !filename.includes("\\") && !filename.includes("..")) {
+        if (
+          typeof base64Data === "string" &&
+          !filename.includes("/") &&
+          !filename.includes("\\") &&
+          !filename.includes("..")
+        ) {
           const dest = `server/uploads/${filename}`;
           if (!existsSync(dest)) {
             try {
-              const buf = Buffer.from(base64Data as string, "base64");
-              writeFileSync(dest, buf);
+              const rawBuf = Buffer.from(base64Data, "base64");
+              if (rawBuf.length === 0 || rawBuf.length > 10 * 1024 * 1024) continue;
+              const detected = detectImageFormat(new Uint8Array(rawBuf));
+              if (!detected.valid) continue;
+              const finalBuf =
+                detected.ext === "svg"
+                  ? Buffer.from(sanitizeSvg(rawBuf.toString("utf8")), "utf8")
+                  : rawBuf;
+              writeFileSync(dest, finalBuf);
               assetsImported++;
             } catch { }
           }
