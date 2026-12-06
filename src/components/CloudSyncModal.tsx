@@ -43,6 +43,7 @@ import {
 import type { DesignProject } from "../types";
 import { useDialog } from "./dialogs/DialogProvider";
 import { useTranslation } from "../i18n/PolyglotContext";
+import { getQrCodeUrl } from "../utils/qrGenerator";
 
 interface CloudSyncModalProps {
   isOpen: boolean;
@@ -806,6 +807,46 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>{t("cloudSync.saveWithProtection")}</span>
               </button>
+
+              {(() => {
+                const matched = projects.find(
+                  (p) => p.id === currentProject.id || p.title === currentProject.title,
+                );
+                const activeShareId = matched?.share_id || matched?.shareId;
+                if (!activeShareId) return null;
+                const shareUrl = getShareUrl(activeShareId);
+                return (
+                  <div className="p-3.5 bg-slate-950/60 border border-slate-800 rounded-xl flex items-center gap-3.5">
+                    <img
+                      src={getQrCodeUrl(shareUrl, 120)}
+                      alt="QR Share Link"
+                      className="w-20 h-20 rounded-lg bg-white p-1 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <p className="text-[11px] font-semibold text-slate-300">
+                        Tautan Berbagi &amp; QR Code
+                      </p>
+                      <p className="text-[10px] font-mono text-slate-400 truncate">
+                        {shareUrl}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyShareUrl(activeShareId)}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                      >
+                        {copiedShareUrl === activeShareId ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                        ) : (
+                          <Link className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {copiedShareUrl === activeShareId ? "Tautan Disalin!" : "Salin Tautan"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             /* Admin & Server Maintenance */

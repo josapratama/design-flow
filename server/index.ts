@@ -88,6 +88,9 @@ function cors(res: Response, reqOrigin?: string | null): Response {
   }
 
   res.headers.set("Access-Control-Allow-Origin", originToSet);
+  if (ALLOWED_ORIGINS) {
+    res.headers.set("Vary", "Origin");
+  }
   res.headers.set(
     "Access-Control-Allow-Methods",
     "GET, POST, PUT, PATCH, DELETE, OPTIONS",
