@@ -91,9 +91,19 @@ export const PresenterRemoteModal: React.FC<PresenterRemoteModalProps> = ({
         <p className="text-xs text-slate-300 font-medium mb-1">
           {t('presenter.scanWithPhone')}
         </p>
-        <p className="text-[11px] text-slate-500 mb-4 px-2">
+        <p className="text-[11px] text-slate-500 mb-3 px-2">
           {t('presenter.remoteInstructions')}
         </p>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 mb-4">
+          {['Swipe Slide', 'Touchpad Laser', 'Media / Clicker'].map((feat) => (
+            <span
+              key={feat}
+              className="px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700/70 text-[10px] font-medium text-slate-300"
+            >
+              {feat}
+            </span>
+          ))}
+        </div>
 
         {/* Status Pill */}
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-[11px] font-mono mb-4">

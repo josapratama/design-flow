@@ -91,11 +91,15 @@ export const PresenterMobileRemote: React.FC = () => {
 
     channel.onmessage = (event) => handleIncomingState(event.data);
 
-    // Cross-device WebSocket connection when ?session=... is present
+    // Cross-device WebSocket connection when ?session=... is present (with auto-reconnect)
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get('session');
     let ws: WebSocket | null = null;
-    if (sessionId) {
+    let cancelled = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const connectWs = () => {
+      if (cancelled || !sessionId) return;
       const wsBase = API_BASE
         ? API_BASE.replace(/^http/, 'ws')
         : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
@@ -111,8 +115,34 @@ export const PresenterMobileRemote: React.FC = () => {
           } catch {}
         };
         ws.onerror = () => {};
+        ws.onclose = () => {
+          if (wsRef.current === ws) wsRef.current = null;
+          if (!cancelled) {
+            reconnectTimer = setTimeout(connectWs, 3000);
+          }
+        };
       } catch {}
-    }
+    };
+    connectWs();
+
+    // Request Screen Wake Lock so the phone display stays awake during presentation
+    let wakeLockSentinel: any = null;
+    const requestWakeLock = async () => {
+      try {
+        const wl = (navigator as any).wakeLock;
+        if (wl && typeof wl.request === 'function' && document.visibilityState === 'visible') {
+          wakeLockSentinel = await wl.request('screen');
+        }
+      } catch {}
+    };
+    requestWakeLock();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+        sendRemoteCommand({ type: 'REMOTE_REQUEST_SYNC' });
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
 
     // Request immediate sync from active slideshow
     sendRemoteCommand({ type: 'REMOTE_REQUEST_SYNC' });
@@ -122,7 +152,11 @@ export const PresenterMobileRemote: React.FC = () => {
     }, 3000);
 
     return () => {
+      cancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       clearInterval(pingInterval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      try { wakeLockSentinel?.release?.(); } catch {}
       channel.close();
       channelRef.current = null;
       if (ws) {
