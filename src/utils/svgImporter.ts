@@ -13,6 +13,27 @@ function num(val: string | undefined, fallback = 0): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+function resolveShapeFill(
+  fill: string | undefined,
+  stroke: string | undefined,
+  fallback: string,
+): string {
+  if (fill === "none" && stroke && stroke !== "none") return "transparent";
+  return fill && fill !== "none" ? fill : fallback;
+}
+
+function sanitizeClientSvg(svgContent: string): string {
+  return svgContent
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<foreignObject\b[^<]*(?:(?!<\/foreignObject>)<[^<]*)*<\/foreignObject>/gi, "")
+    .replace(/<(?:iframe|embed|object)\b[^<]*(?:(?!<\/(?:iframe|embed|object)>)<[^<]*)*<\/(?:iframe|embed|object)>/gi, "")
+    .replace(/<(?:iframe|embed|object)\b[^>]*\/?>/gi, "")
+    .replace(/<(?:animate|set)\b[^>]*(?:href|xlink:href|on[a-z]+)[^>]*\/?>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi, "")
+    .replace(/(?:href|xlink:href)\s*=\s*['"]\s*(?:javascript:|vbscript:|data:text\/html|data:image\/svg\+xml)[^'"]*['"]/gi, "")
+    .replace(/url\s*\(\s*['"]?\s*(?:javascript:|vbscript:|data:text\/html)[^)]*\)/gi, "none");
+}
+
 /**
  * Parses an SVG string into editable native DesignFlow elements (`rect`, `circle`,
  * `line`, `text`, and `image` fallback for complex vector paths).
@@ -38,7 +59,8 @@ export function parseSvgToDesignElements(
     const fill = parseAttr(attrs, "fill");
     const stroke = parseAttr(attrs, "stroke");
     const strokeWidth = num(parseAttr(attrs, "stroke-width"), stroke ? 2 : 0);
-    const opacity = parseAttr(attrs, "opacity") ? num(parseAttr(attrs, "opacity"), 1) : undefined;
+    const opacityAttr = parseAttr(attrs, "opacity");
+    const opacity = opacityAttr !== undefined ? Math.max(0, Math.min(1, num(opacityAttr, 1))) : undefined;
 
     if (tag === "rect") {
       const x = num(parseAttr(attrs, "x"), 0);
@@ -56,7 +78,7 @@ export function parseSvgToDesignElements(
         width: Math.round(width),
         height: Math.round(height),
         zIndex: z++,
-        fill: fill && fill !== "none" ? fill : "#6366f1",
+        fill: resolveShapeFill(fill, stroke, "#6366f1"),
         stroke: stroke && stroke !== "none" ? stroke : undefined,
         strokeWidth,
         borderRadius: Math.round(rx),
@@ -76,7 +98,7 @@ export function parseSvgToDesignElements(
         width: Math.round(r * 2),
         height: Math.round(r * 2),
         zIndex: z++,
-        fill: fill && fill !== "none" ? fill : "#06b6d4",
+        fill: resolveShapeFill(fill, stroke, "#06b6d4"),
         stroke: stroke && stroke !== "none" ? stroke : undefined,
         strokeWidth,
         opacity,
@@ -96,7 +118,7 @@ export function parseSvgToDesignElements(
         width: Math.round(rx * 2),
         height: Math.round(ry * 2),
         zIndex: z++,
-        fill: fill && fill !== "none" ? fill : "#06b6d4",
+        fill: resolveShapeFill(fill, stroke, "#06b6d4"),
         stroke: stroke && stroke !== "none" ? stroke : undefined,
         strokeWidth,
         opacity,
@@ -146,7 +168,8 @@ export function parseSvgToDesignElements(
 
   // Fallback for complex SVGs containing only <path>/<polygon>
   if (elements.length === 0 && /<svg[\s>]/i.test(svgText)) {
-    const encoded = `data:image/svg+xml;utf8,${encodeURIComponent(svgText.trim())}`;
+    const cleanedSvg = sanitizeClientSvg(svgText.trim());
+    const encoded = `data:image/svg+xml;utf8,${encodeURIComponent(cleanedSvg)}`;
     elements.push({
       id: genElementId(),
       type: "image",

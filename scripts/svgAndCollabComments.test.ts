@@ -26,12 +26,20 @@ describe("SVG Importer", () => {
     expect(elements[3].content).toBe("Hello SVG");
   });
 
-  it("falls back to image data URI for complex path-only SVG", () => {
-    const svg = `<svg viewBox="0 0 24 24"><path d="M12 2L2 22h20z" /></svg>`;
+  it("falls back to sanitized image data URI for complex path-only SVG and preserves outline fill", () => {
+    const svg = `<svg viewBox="0 0 24 24" onload="alert(1)"><script>alert(1)</script><path d="M12 2L2 22h20z" /></svg>`;
     const elements = parseSvgToDesignElements(svg);
     expect(elements.length).toBe(1);
     expect(elements[0].type).toBe("image");
     expect(elements[0].imageUrl).toContain("data:image/svg+xml");
+    const decoded = decodeURIComponent(elements[0].imageUrl!);
+    expect(decoded.includes("<script")).toBe(false);
+    expect(decoded.includes("onload=")).toBe(false);
+
+    const outlineSvg = `<svg><rect x="0" y="0" width="50" height="50" fill="none" stroke="#ffffff" /></svg>`;
+    const outlineEls = parseSvgToDesignElements(outlineSvg);
+    expect(outlineEls[0].fill).toBe("transparent");
+    expect(outlineEls[0].stroke).toBe("#ffffff");
   });
 });
 
