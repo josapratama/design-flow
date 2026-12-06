@@ -369,6 +369,24 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
 
+  // Auto-fit slide on initial mobile load so the artboard fits cleanly inside narrow viewports
+  const hasAutoFitMobileRef = useRef(false);
+  useEffect(() => {
+    if (hasAutoFitMobileRef.current) return;
+    hasAutoFitMobileRef.current = true;
+    const container = containerRef.current;
+    if (!container || typeof window === "undefined") return;
+    if (window.innerWidth < 768 && scale === 0.55 && panX === 40 && panY === 30) {
+      const availW = Math.max(240, container.clientWidth - 28);
+      const availH = Math.max(180, container.clientHeight - 80);
+      const fit = Math.max(0.15, Math.min(0.55, availW / slide.width, availH / slide.height));
+      const centeredX = Math.max(14, Math.round((container.clientWidth - slide.width * fit) / 2));
+      const centeredY = Math.max(20, Math.round((container.clientHeight - slide.height * fit) / 2) - 12);
+      onScaleChange(Number(fit.toFixed(2)));
+      onPanChange(centeredX, centeredY);
+    }
+  }, []);
+
   // Native Non-Passive Wheel & Touch Event Listeners (Prevents passive event error & enables touch pinch-to-zoom)
   useEffect(() => {
     const container = containerRef.current;

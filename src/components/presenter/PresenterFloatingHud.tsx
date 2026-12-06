@@ -124,7 +124,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
       <button
         onClick={() => setShowSlideNavigator(prev => !prev)}
         title={t("presenter.slideNavigator")}
-        className={`text-xs font-mono font-medium px-2.5 py-1 rounded-xl transition-colors flex items-center gap-1.5 ${
+        className={`text-xs font-mono font-medium px-2.5 py-1 rounded-xl transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
           showSlideNavigator
             ? 'bg-indigo-600 text-white font-bold shadow'
             : isLight
@@ -132,8 +132,8 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
             : 'text-slate-300 hover:text-white hover:bg-slate-800'
         }`}
       >
-        <LayoutGrid className="w-3.5 h-3.5 text-indigo-500" />
-        <span>
+        <LayoutGrid className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+        <span className="whitespace-nowrap">
           {currentIndex + 1} / {totalSlides}
         </span>
       </button>
@@ -142,7 +142,7 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
       {typeof secondsElapsed === 'number' && (
         <span
           title="Waktu Berjalan Presentasi (Detik/Menit)"
-          className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-lg border flex items-center gap-1 select-none shadow-xs ${
+          className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-lg border flex items-center gap-1 select-none shadow-xs whitespace-nowrap shrink-0 ${
             isLight
               ? 'bg-slate-100 border-slate-300 text-slate-800'
               : 'bg-slate-850 border-slate-700/80 text-amber-400'
@@ -367,13 +367,13 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
         </div>
       )}
 
-      {/* Quick Laser Pointer Toggle */}
+      {/* Quick Laser Pointer Toggle (mobile/compact only; desktop uses TopBar) */}
       {onToggleLaser && (
         <button
           type="button"
           onClick={onToggleLaser}
           title={isLaserActive ? 'Nonaktifkan Laser Pointer (L)' : 'Laser Pointer Virtual (L)'}
-          className={`p-1.5 rounded-xl transition-all ${
+          className={`md:hidden p-1.5 rounded-xl transition-all ${
             isLaserActive
               ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30 ring-1 ring-rose-400'
               : isLight
@@ -385,13 +385,13 @@ export const PresenterFloatingHud: React.FC<PresenterFloatingHudProps> = ({
         </button>
       )}
 
-      {/* Quick Spotlight Toggle */}
+      {/* Quick Spotlight Toggle (mobile/compact only; desktop uses TopBar) */}
       {onToggleSpotlight && (
         <button
           type="button"
           onClick={onToggleSpotlight}
           title={isSpotlightActive ? 'Nonaktifkan Spotlight (S)' : 'Lampu Sorot Panggung (S)'}
-          className={`p-1.5 rounded-xl transition-all ${
+          className={`md:hidden p-1.5 rounded-xl transition-all ${
             isSpotlightActive
               ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/30 ring-1 ring-amber-300'
               : isLight

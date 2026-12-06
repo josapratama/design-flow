@@ -93,7 +93,13 @@ export const PresenterNotesDrawer: React.FC<PresenterNotesDrawerProps> = ({
                 {t("presenter.speakerNotes")}
               </span>
               {speechEstimateBadge && (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 truncate">
+                <span
+                  className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border truncate ${
+                    isLight
+                      ? 'bg-amber-100 text-amber-800 border-amber-300'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                  }`}
+                >
                   {speechEstimateBadge}
                 </span>
               )}
