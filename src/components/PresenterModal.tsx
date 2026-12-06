@@ -1299,6 +1299,31 @@ export const PresenterModal: React.FC<PresenterModalProps> = ({
         });
       } else if (d.type === 'REMOTE_CYCLE_TRANSITION') {
         cycleTransitionEffect(d.direction || 'forward');
+      } else if (d.type === 'REMOTE_LASER_POINTER') {
+        if (d.active === false || typeof d.xRatio !== 'number' || typeof d.yRatio !== 'number') {
+          setIsLaserActive(false);
+          channelRef.current?.postMessage({ type: 'LASER_MOVE', pos: null });
+          return;
+        }
+        const xRatio = Math.max(0, Math.min(1, d.xRatio));
+        const yRatio = Math.max(0, Math.min(1, d.yRatio));
+        if (slideAreaRef.current) {
+          const areaRect = slideAreaRef.current.getBoundingClientRect();
+          const targetRect = slideContainerRef.current
+            ? slideContainerRef.current.getBoundingClientRect()
+            : areaRect;
+          const x = (targetRect.left - areaRect.left) + xRatio * targetRect.width;
+          const y = (targetRect.top - areaRect.top) + yRatio * targetRect.height;
+          setIsSpotlightActive(false);
+          setIsLaserActive(true);
+          setLaserPos({ x, y });
+          trailPointsRef.current.push({ x, y, time: Date.now() });
+          if (trailPointsRef.current.length > 50) trailPointsRef.current.shift();
+        }
+        channelRef.current?.postMessage({
+          type: 'LASER_MOVE',
+          pos: { xRatio, yRatio, color: laserColor, mode: 'laser' },
+        });
       }
     };
 

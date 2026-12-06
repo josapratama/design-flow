@@ -15,6 +15,7 @@ import {
   Minimize2,
   ChevronUp,
   ChevronDown,
+  CircleDot,
 } from 'lucide-react';
 
 export const PresenterMobileRemote: React.FC = () => {
@@ -35,9 +36,13 @@ export const PresenterMobileRemote: React.FC = () => {
   const [transitionEffect, setTransitionEffect] = useState<string>('fade');
   const [showTransitionMenu, setShowTransitionMenu] = useState(false);
   const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+  const [isLaserPadActive, setIsLaserPadActive] = useState(false);
+  const [laserDot, setLaserDot] = useState<{ x: number; y: number } | null>(null);
 
   const channelRef = useRef<BroadcastChannel | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const lastLaserSentRef = useRef(0);
 
   const sendRemoteCommand = (payload: Record<string, unknown>) => {
     channelRef.current?.postMessage(payload);
@@ -137,6 +142,75 @@ export const PresenterMobileRemote: React.FC = () => {
     sendRemoteCommand({ type: 'REMOTE_PREV' });
   };
 
+  // Volume / Clicker keydown + MediaSession hardware shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (
+        e.key === 'AudioVolumeDown' ||
+        e.key === 'VolumeDown' ||
+        e.key === 'PageDown' ||
+        e.key === 'ArrowRight' ||
+        e.key === ' '
+      ) {
+        e.preventDefault();
+        triggerHaptic(40);
+        sendRemoteCommand({ type: 'REMOTE_NEXT' });
+      } else if (
+        e.key === 'AudioVolumeUp' ||
+        e.key === 'VolumeUp' ||
+        e.key === 'PageUp' ||
+        e.key === 'ArrowLeft'
+      ) {
+        e.preventDefault();
+        triggerHaptic(30);
+        sendRemoteCommand({ type: 'REMOTE_PREV' });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    const ms = typeof navigator !== 'undefined' ? (navigator as any).mediaSession : undefined;
+    if (ms && typeof ms.setActionHandler === 'function') {
+      try {
+        ms.setActionHandler('nexttrack', () => {
+          triggerHaptic(40);
+          sendRemoteCommand({ type: 'REMOTE_NEXT' });
+        });
+        ms.setActionHandler('previoustrack', () => {
+          triggerHaptic(30);
+          sendRemoteCommand({ type: 'REMOTE_PREV' });
+        });
+      } catch {}
+    }
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (ms && typeof ms.setActionHandler === 'function') {
+        try {
+          ms.setActionHandler('nexttrack', null);
+          ms.setActionHandler('previoustrack', null);
+        } catch {}
+      }
+    };
+  }, []);
+
+  const sendLaserRatio = (clientX: number, clientY: number, el: HTMLDivElement) => {
+    const now = Date.now();
+    if (now - lastLaserSentRef.current < 35) return;
+    lastLaserSentRef.current = now;
+    const rect = el.getBoundingClientRect();
+    const xRatio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const yRatio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    setLaserDot({ x: xRatio * 100, y: yRatio * 100 });
+    sendRemoteCommand({ type: 'REMOTE_LASER_POINTER', xRatio, yRatio, active: true });
+  };
+
+  const stopRemoteLaser = () => {
+    setLaserDot(null);
+    sendRemoteCommand({ type: 'REMOTE_LASER_POINTER', active: false });
+  };
+
   const handleConfetti = () => {
     triggerHaptic(50);
     showToast('🎉 Confetti!');
@@ -228,9 +302,53 @@ export const PresenterMobileRemote: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Slide Info Card */}
+      {/* Main Slide Info Card (supports Left/Right Swipe or Laser Touchpad) */}
       <div className="my-auto space-y-3 py-2">
-        <div className="p-4 rounded-3xl bg-slate-900/80 border border-slate-800/90 shadow-2xl space-y-2 backdrop-blur-md">
+        {isLaserPadActive ? (
+          <div
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              sendLaserRatio(e.clientX, e.clientY, e.currentTarget);
+            }}
+            onPointerMove={(e) => {
+              if (e.buttons > 0 || e.pointerType === 'touch') {
+                sendLaserRatio(e.clientX, e.clientY, e.currentTarget);
+              }
+            }}
+            onPointerUp={stopRemoteLaser}
+            onPointerCancel={stopRemoteLaser}
+            className="relative aspect-video w-full rounded-3xl bg-slate-900/90 border-2 border-rose-500/40 shadow-2xl overflow-hidden touch-none flex flex-col items-center justify-center gap-1.5"
+          >
+            <CircleDot className="w-6 h-6 text-rose-400/80" />
+            <p className="text-xs font-bold text-slate-200">Touchpad Laser Aktif</p>
+            <p className="text-[10px] text-slate-400">Geser jari di area ini untuk menggerakkan laser di layar</p>
+            {laserDot && (
+              <span
+                style={{ left: `${laserDot.x}%`, top: `${laserDot.y}%` }}
+                className="absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-rose-500 shadow-[0_0_16px_4px_rgba(244,63,94,0.85)] border border-white pointer-events-none"
+              />
+            )}
+          </div>
+        ) : (
+        <div
+          onTouchStart={(e) => {
+            const tTouch = e.touches[0];
+            if (tTouch) swipeStartRef.current = { x: tTouch.clientX, y: tTouch.clientY };
+          }}
+          onTouchEnd={(e) => {
+            const start = swipeStartRef.current;
+            swipeStartRef.current = null;
+            const tTouch = e.changedTouches[0];
+            if (!start || !tTouch) return;
+            const dx = tTouch.clientX - start.x;
+            const dy = tTouch.clientY - start.y;
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              if (dx < 0) handleNext();
+              else handlePrev();
+            }
+          }}
+          className="p-4 rounded-3xl bg-slate-900/80 border border-slate-800/90 shadow-2xl space-y-2 backdrop-blur-md"
+        >
           <div className="flex items-center justify-between">
             {/* Slide Index Badge */}
             <span className="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono font-extrabold tracking-wide">
@@ -249,7 +367,9 @@ export const PresenterMobileRemote: React.FC = () => {
           <h2 className="text-base sm:text-lg font-bold text-white line-clamp-2 leading-snug">
             {title || `Slide ${currentIndex + 1}`}
           </h2>
+          <p className="text-[10px] text-slate-500">Geser kiri/kanan pada kartu ini untuk maju/mundur</p>
         </div>
+        )}
 
         {/* Pocket Teleprompter Notes Accordion */}
         <div className="rounded-3xl bg-slate-900/60 border border-slate-800/80 shadow-xl overflow-hidden transition-all">
@@ -350,6 +470,27 @@ export const PresenterMobileRemote: React.FC = () => {
         >
           <span className="w-2 h-2 rounded-full bg-white border border-slate-300 shrink-0" />
           <span>{t('presenter.whiteScreenBtn')}</span>
+        </button>
+
+        {/* Laser Touchpad Toggle */}
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(30);
+            setIsLaserPadActive((prev) => {
+              if (prev) stopRemoteLaser();
+              return !prev;
+            });
+          }}
+          title="Touchpad Laser Pointer"
+          className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors border ${
+            isLaserPadActive
+              ? 'bg-rose-600 text-white border-rose-400 font-bold shadow-md shadow-rose-600/30'
+              : 'bg-slate-950 border-slate-800 text-rose-400 hover:text-rose-300'
+          }`}
+        >
+          <CircleDot className="w-3.5 h-3.5" />
+          <span>Laser</span>
         </button>
 
         {/* Confetti */}
