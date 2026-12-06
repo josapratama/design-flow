@@ -1358,10 +1358,11 @@ export function useDesignStore() {
   // Load project from parsed JSON
   const loadProjectData = useCallback(
     (importedProject: DesignProject) => {
+      const sanitized = sanitizeProject(importedProject);
       pushHistory(project.slides);
       setProject((prev) => ({
-        ...importedProject,
-        activeSlideId: importedProject.slides[0]?.id || prev.activeSlideId,
+        ...sanitized,
+        activeSlideId: sanitized.slides[0]?.id || prev.activeSlideId,
         scale: prev.scale,
         panX: prev.panX,
         panY: prev.panY,

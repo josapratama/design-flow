@@ -42,33 +42,43 @@ export function useCollaboration(projectId: string | null) {
   useEffect(() => {
     if (!projectId) return;
 
-    const wsBase = API_BASE
-      ? API_BASE.replace(/^http/, "ws")
-      : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
-    const token = getToken();
-    const url = `${wsBase}/api/collab/${projectId}${token ? `?token=${token}` : ""}`;
+    let cancelled = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-    let ws: WebSocket;
-    try {
-      ws = new WebSocket(url);
-    } catch {
-      // WebSocket constructor can throw if URL is invalid or in a restricted env
-      return;
-    }
-    wsRef.current = ws;
+    const connect = () => {
+      if (cancelled) return;
+      const wsBase = API_BASE
+        ? API_BASE.replace(/^http/, "ws")
+        : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+      const token = getToken();
+      const url = `${wsBase}/api/collab/${encodeURIComponent(projectId)}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
 
-    ws.onopen = () => setIsConnected(true);
-    // onerror fires when the connection fails (server offline) — we suppress
-    // the default uncaught error since onclose will fire immediately after.
-    ws.onerror = () => {
-      /* intentionally silent */
-    };
-    ws.onclose = () => {
-      setIsConnected(false);
-      setCursors([]);
-    };
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(url);
+      } catch {
+        // WebSocket constructor can throw if URL is invalid or in a restricted env
+        return;
+      }
+      wsRef.current = ws;
 
-    ws.onmessage = (event) => {
+      ws.onopen = () => setIsConnected(true);
+      // onerror fires when the connection fails (server offline) — we suppress
+      // the default uncaught error since onclose will fire immediately after.
+      ws.onerror = () => {
+        /* intentionally silent */
+      };
+      ws.onclose = () => {
+        setIsConnected(false);
+        setCursors([]);
+        setLockedElements({});
+        setPeerCount(0);
+        if (!cancelled) {
+          reconnectTimer = setTimeout(connect, 4000);
+        }
+      };
+
+      ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
         switch (data.type) {
@@ -142,12 +152,19 @@ export function useCollaboration(projectId: string | null) {
         /* ignore malformed messages */
       }
     };
+    };
+
+    connect();
 
     return () => {
+      cancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       wsRef.current?.close();
       wsRef.current = null;
       setIsConnected(false);
       setCursors([]);
+      setLockedElements({});
+      setPeerCount(0);
     };
   }, [projectId]);
 
