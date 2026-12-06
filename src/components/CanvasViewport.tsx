@@ -395,9 +395,23 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     const onWheelHandler = (e: WheelEvent) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
+        const oldScale = scaleRef.current;
         const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
-        const newScale = Math.min(3.0, Math.max(0.15, scaleRef.current * zoomFactor));
-        onScaleChange(Number(newScale.toFixed(2)));
+        const newScale = Number(
+          Math.min(3.0, Math.max(0.15, oldScale * zoomFactor)).toFixed(2),
+        );
+        if (newScale !== oldScale) {
+          const rect = container.getBoundingClientRect();
+          const cursorX = e.clientX - rect.left;
+          const cursorY = e.clientY - rect.top;
+          const ratio = newScale / oldScale;
+          const nextPanX = Math.round(cursorX - (cursorX - panRef.current.x) * ratio);
+          const nextPanY = Math.round(cursorY - (cursorY - panRef.current.y) * ratio);
+          scaleRef.current = newScale;
+          panRef.current = { x: nextPanX, y: nextPanY };
+          onScaleChange(newScale);
+          onPanChange(nextPanX, nextPanY);
+        }
       } else {
         panRef.current.x -= e.deltaX;
         panRef.current.y -= e.deltaY;

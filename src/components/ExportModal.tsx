@@ -1550,7 +1550,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
         {/* Tab Body */}
         <div className="p-4 sm:p-6 flex-1 min-h-0 overflow-y-auto bg-white dark:bg-slate-900">
-          {(activeTab === "pptx" || activeTab === "pdf") && (() => {
+          {(activeTab === "pptx" || activeTab === "pdf" || activeTab === "html" || activeTab === "video") && (() => {
             const issues = checkDeckHealth(project);
             return issues.length === 0 ? (
               <div className="mb-4 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">

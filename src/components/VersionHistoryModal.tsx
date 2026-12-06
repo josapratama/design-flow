@@ -84,12 +84,19 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   const [newCheckpointName, setNewCheckpointName] = useState("");
   const projectStorageKey = `${STORAGE_KEY}_${project.id}`;
 
-  // Load saved local checkpoints (scoped per project, with legacy fallback)
+  // Load saved local checkpoints (strictly scoped per project; one-time legacy migration)
   useEffect(() => {
     try {
-      const saved =
-        localStorage.getItem(projectStorageKey) ??
-        localStorage.getItem(STORAGE_KEY);
+      const migratedFlagKey = `${STORAGE_KEY}_migrated_v1`;
+      let saved = localStorage.getItem(projectStorageKey);
+      if (saved === null && !localStorage.getItem(migratedFlagKey)) {
+        const legacy = localStorage.getItem(STORAGE_KEY);
+        if (legacy) {
+          localStorage.setItem(projectStorageKey, legacy);
+          localStorage.setItem(migratedFlagKey, "1");
+          saved = legacy;
+        }
+      }
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
@@ -267,8 +274,14 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   const selectedCloudVersion = cloudVersions.find((c) => c.id === selectedCloudVerId);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 md:p-8 animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-800 w-full max-w-4xl max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto flex flex-col rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 md:p-8 animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-slate-900 border border-slate-800 w-full max-w-4xl max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-5rem)] my-auto flex flex-col rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-950/40">
           <div className="flex items-center gap-2.5">
