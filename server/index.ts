@@ -818,7 +818,7 @@ const server = Bun.serve({
         data.type === "REMOTE_BLACKOUT" ||
         data.type === "REMOTE_NOTES_SYNC"
       ) {
-        if (data.type === "REMOTE_LASER_POINTER") {
+        if (data.type === "REMOTE_LASER_POINTER" && data.active !== false) {
           const now = Date.now();
           const last = userCursorThrottle.get(`laser_${userId}`) || 0;
           if (now - last < 35) return;
@@ -921,6 +921,8 @@ const server = Bun.serve({
 
     close(ws) {
       const { projectId, userId, username } = ws.data as any;
+      userCursorThrottle.delete(userId);
+      userCursorThrottle.delete(`laser_${userId}`);
       const room = collabRooms.get(projectId);
       if (!room) return;
 

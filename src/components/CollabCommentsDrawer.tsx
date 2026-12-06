@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply, MapPin, Copy, Check } from "lucide-react";
+import { X, MessageSquare, CheckCircle2, Trash2, Send, Users, Reply, MapPin, Copy, Check, Download } from "lucide-react";
 import {
   CollabComment,
   loadCollabComments,
@@ -68,6 +68,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   });
   const [text, setText] = useState("");
   const [showResolved, setShowResolved] = useState(false);
+  const [scopeAllSlides, setScopeAllSlides] = useState(false);
   const [onlySelectedElement, setOnlySelectedElement] = useState(false);
   const [authorFilter, setAuthorFilter] = useState<string>("all");
   const [copiedChecklist, setCopiedChecklist] = useState(false);
@@ -82,6 +83,18 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
       el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }, [isOpen, focusedCommentId]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     setComments(loadCollabComments(projectId));
@@ -146,7 +159,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
   const slideAuthors = Array.from(
     new Set(
       comments
-        .filter((c) => c.slideId === activeSlideId)
+        .filter((c) => scopeAllSlides || c.slideId === activeSlideId)
         .map((c) => c.author)
         .filter(Boolean),
     ),
@@ -155,7 +168,7 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
 
   const slideComments = comments.filter(
     (c) =>
-      c.slideId === activeSlideId &&
+      (scopeAllSlides || c.slideId === activeSlideId) &&
       (showResolved || !c.resolved) &&
       (authorFilter === "all" || c.author === authorFilter) &&
       (!onlySelectedElement || !selectedElementId || c.elementId === selectedElementId),
@@ -254,30 +267,56 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
         </div>
         <div className="flex items-center gap-1">
           {slideComments.length > 0 && (
-            <button
-              type="button"
-              onClick={async () => {
-                const lines = slideComments.map(
-                  (c) =>
-                    `- [${c.resolved ? "x" : " "}] @${c.author} (${c.x}, ${c.y}): ${c.text}`,
-                );
-                const md = `# Review Checklist\n\n${lines.join("\n")}\n`;
-                try {
-                  await navigator.clipboard.writeText(md);
-                  setCopiedChecklist(true);
-                  setTimeout(() => setCopiedChecklist(false), 1800);
-                } catch {}
-              }}
-              title="Salin checklist komentar sebagai Markdown"
-              className="px-2 py-1 text-[11px] font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg inline-flex items-center gap-1 transition-colors"
-            >
-              {copiedChecklist ? (
-                <Check className="w-3 h-3 text-emerald-400" />
-              ) : (
-                <Copy className="w-3 h-3" />
-              )}
-              <span>{copiedChecklist ? "Disalin" : "MD"}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={async () => {
+                  const lines = slideComments.map(
+                    (c) =>
+                      `- [${c.resolved ? "x" : " "}] @${c.author} (${c.x}, ${c.y}): ${c.text}`,
+                  );
+                  const md = `# Review Checklist\n\n${lines.join("\n")}\n`;
+                  try {
+                    await navigator.clipboard.writeText(md);
+                    setCopiedChecklist(true);
+                    setTimeout(() => setCopiedChecklist(false), 1800);
+                  } catch {}
+                }}
+                title="Salin checklist komentar sebagai Markdown"
+                className="px-2 py-1 text-[11px] font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg inline-flex items-center gap-1 transition-colors"
+              >
+                {copiedChecklist ? (
+                  <Check className="w-3 h-3 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3 h-3" />
+                )}
+                <span>{copiedChecklist ? "Disalin" : "MD"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const lines = slideComments.map((c) => {
+                    const header = `- [${c.resolved ? "x" : " "}] **@${c.author}** (Slide: \`${c.slideId}\`, Pin: ${c.x}, ${c.y}): ${c.text}`;
+                    const replies = (c.replies ?? []).map(
+                      (r) => `  - ↳ **@${r.author}**: ${r.text}`,
+                    );
+                    return [header, ...replies].join("\n");
+                  });
+                  const md = `# Laporan Komentar Review\n\nTanggal: ${new Date().toLocaleString("id-ID")}\nTotal ditampilkan: ${slideComments.length}\n\n${lines.join("\n")}\n`;
+                  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `review-comments-${projectId || "deck"}.md`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                title="Unduh laporan komentar (.md)"
+                className="p-1.5 text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
+            </>
           )}
           <button
             onClick={onClose}
@@ -355,14 +394,24 @@ export const CollabCommentsDrawer: React.FC<CollabCommentsDrawerProps> = ({
             )}
           </div>
         )}
-        <label className="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showResolved}
-            onChange={(e) => setShowResolved(e.target.checked)}
-          />
-          <span>Tampilkan komentar yang sudah selesai</span>
-        </label>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <label className="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showResolved}
+              onChange={(e) => setShowResolved(e.target.checked)}
+            />
+            <span>Tampilkan komentar selesai</span>
+          </label>
+          <label className="flex items-center gap-1.5 text-[11px] text-cyan-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={scopeAllSlides}
+              onChange={(e) => setScopeAllSlides(e.target.checked)}
+            />
+            <span>Semua slide</span>
+          </label>
+        </div>
         {selectedElementId && (
           <label className="flex items-center gap-1.5 text-[11px] text-indigo-300 cursor-pointer">
             <input

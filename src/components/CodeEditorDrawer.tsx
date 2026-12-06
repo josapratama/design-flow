@@ -5,6 +5,7 @@ import { parseDesignDSL } from '../engine/dsl-parser';
 import { Code, Check, AlertCircle, Copy, RefreshCw, Download, Upload, Sparkles, Search, Replace, X, ChevronUp, ChevronDown } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useTranslation } from '../i18n/PolyglotContext';
+import { useDialog } from './dialogs/DialogProvider';
 
 interface CodeEditorDrawerProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
   onApplyCode,
 }) => {
   const { t } = useTranslation();
+  const { confirm } = useDialog();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fileSuccessInfo, setFileSuccessInfo] = useState<{ fileName: string; slideCount: number } | null>(null);
@@ -145,6 +147,20 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
 
   if (!isOpen) return null;
 
+  const handleSafeClose = async () => {
+    if (isDirty) {
+      const ok = await confirm({
+        title: 'Tutup Editor DSL?',
+        message: 'Ada perubahan kode DSL yang belum diterapkan ke kanvas. Tutup dan buang perubahan?',
+        confirmText: 'Tutup & Buang',
+        cancelText: 'Batal',
+        variant: 'danger',
+      });
+      if (!ok) return;
+    }
+    onClose();
+  };
+
   const handleApply = () => {
     try {
       const parsed = parseDesignDSL(code, project.mode);
@@ -239,7 +255,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
       {/* Dimmed backdrop so drawer feels focused and cleanly overlays canvas & bottom strip */}
       <div
         className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-40 transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
+        onClick={handleSafeClose}
       />
       <div className="fixed top-0 bottom-0 right-0 w-full sm:w-[560px] md:w-[620px] max-w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col z-50 select-none animate-in slide-in-from-right duration-200">
       {/* Drawer Header */}
@@ -338,7 +354,7 @@ export const CodeEditorDrawer: React.FC<CodeEditorDrawerProps> = ({
             <span>{copied ? t("codeDrawer.copiedBtn") : t("codeDrawer.copyBtn")}</span>
           </button>
           <button
-            onClick={onClose}
+            onClick={handleSafeClose}
             className="p-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg text-xs transition-colors"
           >
             ✕
